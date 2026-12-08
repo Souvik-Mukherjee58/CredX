@@ -57,6 +57,10 @@ Run `node scripts/docs/check-docs.js` from the repository root after changing an
 | [evidence/phase-a/traceability-matrix.md](evidence/phase-a/traceability-matrix.md) | Phase A traceability matrix, one row per FR and NFR ID | Draft |
 | [evidence/phase-a/remediation-prompts.md](evidence/phase-a/remediation-prompts.md) | Remediation prompts CX-A.R01 to CX-A.R04 | Draft |
 | [evidence/phase-a/command-output.txt](evidence/phase-a/command-output.txt) | Raw output of every CX-A.07 verification command | Draft |
+| [evidence/phase-a/audit-report-round-1.md](evidence/phase-a/audit-report-round-1.md) | CX-A.07 round-1 audit report (archived; the current audit-report.md is round 2) | Draft |
+| [evidence/phase-a/traceability-matrix-round-1.md](evidence/phase-a/traceability-matrix-round-1.md) | Round-1 traceability matrix (archived) | Draft |
+| [evidence/phase-a/remediation-prompts-round-1.md](evidence/phase-a/remediation-prompts-round-1.md) | Round-1 remediation prompts CX-A.R01 to CX-A.R04 (archived; round-2 prompts CX-A.R05 and CX-A.R06 are in remediation-prompts.md) | Draft |
+| [evidence/phase-a/command-output-round-1.txt](evidence/phase-a/command-output-round-1.txt) | Round-1 raw command output (archived) | Draft |
 | [../scripts/docs/README.md](../scripts/docs/README.md) | How to run the docs checker and what each check means | Draft |
 
 **Status values:** "Draft" means written but not yet reviewed by the product owner. "Reviewed" means approved by the product owner.

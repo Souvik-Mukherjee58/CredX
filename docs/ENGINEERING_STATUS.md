@@ -1,6 +1,6 @@
 # CredX Engineering Status
 
-- **Current level:** Phase A (in progress; Phase A gate failed 2026-12-09, remediation pending)
+- **Current level:** Phase A (in progress; Phase A gate failed again in the round-2 audit on 2026-12-09: PA-F-22 (S1) open, remediation CX-A.R05 pending)
 - **Last gate passed:** none
 - **Gate commit:** n/a
 
@@ -32,12 +32,13 @@ These definitions come from the blueprint.
 | CX-A.R02 | 2026-12-09 | autopilot | Done | Checker exits 0; ajv level SDE-1 in register, OD-17 and 13; roadmap has the OD-17 decision point. | Contract-test validator level and fallback (PA-F-03). No package approved; OD-17 stays Open. |
 | CX-A.R03 | 2026-12-09 | autopilot | Done | Checker exits 0; OpenAPI parses; 08 SDE-1 paths still match OpenAPI. | Rate-limit split (IP before, user after authentication), configuration catalogue, SDE-1 screens and routes, PDF scan limits, DTI cap with golden cases D1-D3, no body logging and name and date-of-birth redaction (PA-F-06 to PA-F-11). |
 | CX-A.R04 | 2026-12-09 | autopilot | Done | Checker exits 0; FR-to-capability comparison reports 0 differences; roadmap lists all 30 capabilities. | 02 coverage regenerated from 04, roadmap Capabilities by level, NFR-SEC-04 SDE-1 masking note, reporting module SDE-1 note (PA-F-04, PA-F-05, PA-F-13). |
+| CX-A.07 (round 2) | 2026-12-09 | autopilot | Done (gate verdict FAIL) | [audit-report.md](evidence/phase-a/audit-report.md), [command-output.txt](evidence/phase-a/command-output.txt), [traceability-matrix.md](evidence/phase-a/traceability-matrix.md) (119 rows), [remediation-prompts.md](evidence/phase-a/remediation-prompts.md); checker exits 0 | Re-audit of HEAD 630dccf by a subagent of the building session (weaker independence than a new session). Round-1 findings: 11 closed, 10 open. New: PA-F-22 to PA-F-25. Open: 0 S0, 1 S1, 4 S2, 9 S3. Remediation prompts CX-A.R05 (required) and CX-A.R06 (recommended) written. Round-1 files kept as `*-round-1.*`. No product, architecture, security, roadmap or ADR document changed. |
 
 ## Gate results
 
 | Gate | Date | Commit audited | Verdict | Blocking findings | Evidence |
 |---|---|---|---|---|---|
-| Phase A | 2026-12-09 | 58a6098 | FAIL | PA-F-01, PA-F-02, PA-F-03 (S1) | [audit-report.md](evidence/phase-a/audit-report.md) |
+| Phase A | 2026-12-09 (round 2; round 1 at 58a6098 also FAIL, blocked by PA-F-01 to PA-F-03) | 630dccf | FAIL | PA-F-22 (S1); Authorization architecture Partial | [audit-report.md](evidence/phase-a/audit-report.md) (round 1: [audit-report-round-1.md](evidence/phase-a/audit-report-round-1.md)) |
 
 ## Requirement coverage
 
@@ -170,27 +171,31 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | ID | Severity (S0-S3) | Summary | Owner | Decision |
 |---|---|---|---|---|
 | F-A.01 | S3 | `docs/blueprint/CredX-Phase-A-Blueprint.md` is a plain-text export. It has no Markdown headings, its tables are flattened to one cell per line, and its Mermaid diagrams are not in code fences. Later prompts that extract IDs or diagrams from it must read the text, not the table structure. | User | Open: re-export as Markdown, or accept as is |
-| PA-F-01 | S1 | Invitation acceptance by an existing CredX user is unspecified; possible cross-tenant takeover (authentication.md) | User | Fixed, pending re-audit (CX-A.R01) |
-| PA-F-02 | S1 | No SDE-1 rule for which system roles ORG_OWNER and ORG_ADMIN may grant, or for self role changes (authorization.md) | User | Fixed, pending re-audit (CX-A.R01) |
-| PA-F-03 | S1 | OpenAPI contract tests start at SDE-1 but the only validator (ajv, OD-17) is planned for SDE-2 | User | Fixed, pending re-audit (CX-A.R02) |
-| PA-F-04 | S2 | Roadmap does not map capabilities C01–C30 to levels | User | Fixed, pending re-audit (CX-A.R04) |
-| PA-F-05 | S2 | 02 capability coverage table differs from the 04 Capability column (16 differences) | User | Fixed, pending re-audit (CX-A.R04) |
-| PA-F-06 | S2 | User-keyed rate limiter runs before authentication (08 middleware pipeline) | User | Fixed, pending re-audit (CX-A.R03) |
-| PA-F-07 | S2 | No configuration variable catalogue for .env.example and the Zod config | User | Fixed, pending re-audit (CX-A.R03) |
-| PA-F-08 | S2 | No SDE-1 web screen and route inventory | User | Fixed, pending re-audit (CX-A.R03) |
-| PA-F-09 | S2 | PDF active-content byte scan limits not stated (object streams, escaped names) | User | Fixed, pending re-audit (CX-A.R03) |
-| PA-F-10 | S2 | SDE-1 DTI calculator behaviour at or above 1000 unspecified | User | Fixed, pending re-audit (CX-A.R03) |
-| PA-F-11 | S2 | Log redaction does not cover borrower name or date of birth; body logging not ruled out | User | Fixed, pending re-audit (CX-A.R03) |
+| PA-F-01 | S1 | Invitation acceptance by an existing CredX user is unspecified; possible cross-tenant takeover (authentication.md) | User | Closed (round-2 audit 2026-12-09; residual gaps raised as PA-F-23) |
+| PA-F-02 | S1 | No SDE-1 rule for which system roles ORG_OWNER and ORG_ADMIN may grant, or for self role changes (authorization.md) | User | Closed (round-2 audit 2026-12-09; revocation side raised as PA-F-22) |
+| PA-F-03 | S1 | OpenAPI contract tests start at SDE-1 but the only validator (ajv, OD-17) is planned for SDE-2 | User | Closed (round-2 audit 2026-12-09) |
+| PA-F-04 | S2 | Roadmap does not map capabilities C01–C30 to levels | User | Closed (round-2 audit 2026-12-09) |
+| PA-F-05 | S2 | 02 capability coverage table differs from the 04 Capability column (16 differences) | User | Closed (round-2 audit 2026-12-09) |
+| PA-F-06 | S2 | User-keyed rate limiter runs before authentication (08 middleware pipeline) | User | Closed (round-2 audit 2026-12-09) |
+| PA-F-07 | S2 | No configuration variable catalogue for .env.example and the Zod config | User | Closed (round-2 audit 2026-12-09) |
+| PA-F-08 | S2 | No SDE-1 web screen and route inventory | User | Closed (round-2 audit 2026-12-09) |
+| PA-F-09 | S2 | PDF active-content byte scan limits not stated (object streams, escaped names) | User | Closed (round-2 audit 2026-12-09) |
+| PA-F-10 | S2 | SDE-1 DTI cap is tested on the exact ratio before rounding: ratios in [999.99995, 1000) round to "1000.0000", outside the DtiResult pattern and NUMERIC(7,4); `capped` not required in OpenAPI (financial-data-architecture.md "Ratios") | User | Open: CX-A.R03 fix incomplete; recommended fix CX-A.R06 |
+| PA-F-11 | S2 | Log redaction does not cover borrower name or date of birth; body logging not ruled out | User | Closed (round-2 audit 2026-12-09) |
 | PA-F-12 | S2 | Later-level stores without tables in 07 (DPD snapshots, batch progress, segments, review tasks) | User | Open: fix or accept before SDE-3 |
-| PA-F-13 | S2 | Unrecorded level refinements: PII masking at SDE-1 versus NFR-SEC-04 SDE-2; reporting module SDE-1 | User | Fixed, pending re-audit (CX-A.R04) |
+| PA-F-13 | S2 | Unrecorded level refinements: PII masking at SDE-1 versus NFR-SEC-04 SDE-2; reporting module SDE-1 | User | Closed (round-2 audit 2026-12-09) |
 | PA-F-14 | S3 | 15 open decisions link to no ADR | User | Open |
 | PA-F-15 | S3 | outbox_events columns and index differ between 07 and 10 | User | Open |
 | PA-F-16 | S3 | user.password_reset missing from the audit event catalogue | User | Open |
 | PA-F-17 | S3 | loan.booked mapped to two topics without stating dual publication | User | Open |
-| PA-F-18 | S3 | No queue-specific failure modes or alerts for consent.purge, portfolio.dpd, model.drift | User | Open |
-| PA-F-19 | S3 | Priya's role differs between 01 and J1 | User | Open |
+| PA-F-18 | S3 | No queue-specific failure modes or alerts: 9 of 12 queues (including consent.purge, portfolio.dpd, model.drift) are not named in observability or failure-mode documents | User | Open |
+| PA-F-19 | S3 | Priya's role differs between 01 and J1; the CX-A.R01 failure path now calls her ORG_ADMIN in the journey where she is ORG_OWNER | User | Open |
 | PA-F-20 | S3 | Blueprint plain-text export (same as F-A.01) | User | Open: see F-A.01 |
 | PA-F-21 | S3 | Master prompt deliverable list A1–A14 not in the repository; completeness judged by labels | User | Open |
+| PA-F-22 | S1 | Grant table covers only the role given: nothing stops an ORG_ADMIN demoting or deactivating an ORG_OWNER or ORG_ADMIN, and POST /users (creates an invitation with a role) is outside the grant rule (authorization.md "Granting system roles (SDE-1)"). Blocks CX-1.07 | User | Open: remediation CX-A.R05 required |
+| PA-F-23 | S2 | Invitation acceptance: no email-ownership proof at SDE-1 (inviter can create a global account for an email it does not own); 400-versus-401 reveals account existence to the token holder; from SDE-2 acceptance skips MFA (authentication.md) | User | Open: recommended fix CX-A.R06 |
+| PA-F-24 | S2 | ORG_ADMIN may grant UNDERWRITER and SENIOR_UNDERWRITER to accounts it controls, so one person can hold maker and checker from SDE-2 (FR-UW-04); T-37 residual risk not accepted by an owner | User | Open: owner decision before SDE-2 (accept with dated note, or restrict the grant) |
+| PA-F-25 | S3 | FR-IAM-12 missing from the 08 rows and the authorization.md Requirements line; rate-limit order test tagged NFR-SEC-09 (safe errors) | User | Open: recommended fix CX-A.R06 |
 
 ## Accepted risks and known limitations
 
