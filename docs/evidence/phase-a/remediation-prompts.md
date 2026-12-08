@@ -1,186 +1,206 @@
-# Phase A remediation prompts (CX-A.07, round 2)
+# Phase A remediation prompts (CX-A.07, round 3)
 
-These prompts come from the round-2 audit in [audit-report.md](audit-report.md). Round-1 prompts CX-A.R01 to CX-A.R04 are in [remediation-prompts-round-1.md](remediation-prompts-round-1.md) and were run.
+These prompts come from the round-3 audit in [audit-report.md](audit-report.md).
+- **Round-1 prompts** CX-A.R01 to CX-A.R04 are in [remediation-prompts-round-1.md](remediation-prompts-round-1.md).
+- **Round-2 prompts** CX-A.R05 and CX-A.R06 are in [remediation-prompts-round-2.md](remediation-prompts-round-2.md).
+- All six earlier prompts were run.
 
 | Prompt | Findings | Severity | Status |
 |---|---|---|---|
-| CX-A.R05 | PA-F-22 | S1 | **Required** before the Phase A gate |
-| CX-A.R06 | PA-F-10, PA-F-23, PA-F-25 | S2, S2, S3 | Recommended before CX-1.06 and CX-1.12 |
+| CX-A.R07 | PA-F-27 | S1 | **Required** before the Phase A gate |
+| CX-A.R08 | PA-F-26, PA-F-29, PA-F-28 | S2, S2, S2 | Recommended before CX-1.07 (PA-F-28 is for SDE-2) |
 
-PA-F-24 needs a decision from the product owner, not a prompt; see the audit report "Open decisions". Run each prompt in a new Claude Code session, then run CX-A.07 again in a new session.
+**How to run them:**
+- **PA-F-24** needs a decision from the product owner, not a prompt; see the audit report "Open decisions". The S3 findings and AP-01 are tracked as debt.
+- **Order:** run CX-A.R07 first, then CX-A.R08, because both edit authorization.md, 06, 13 and the OpenAPI user operations.
+- **Sessions:** run each prompt in a new Claude Code session, then run CX-A.07 again in a new session.
 
 ---
 
 ```text
-PROMPT ID: CX-A.R05
+PROMPT ID: CX-A.R07
 ENGINEERING LEVEL: Phase A remediation
-TITLE: Role removal, deactivation and every grant route under the SDE-1 role-grant rule
+TITLE: Deactivation and other tenant actions never change another tenant's rows
 
 1. OBJECTIVE
-Close audit finding PA-F-22 (S1). Specify who may change the role of, or deactivate, a member
-according to that member's current role, and bring every route that gives a role (including
-POST /users and re-invitation) under the "Granting system roles (SDE-1)" table, so that CX-1.07
-can be implemented without guessing and an ORG_ADMIN cannot remove owners or other administrators.
+Close audit finding PA-F-27 (S1). Specify that deactivating a member revokes only that member's
+sessions in the deactivating organization. State the general rule that an action taken in one
+tenant never changes another tenant's rows, even through a global user. Add the isolation test that
+proves it, so that CX-1.07 can be implemented without a cross-tenant side effect.
 
 2. BUSINESS CONTEXT
-CX-A.R01 added a table of which system roles ORG_OWNER and ORG_ADMIN may grant. It governs only the
-role being given.
-- Gap 1: ORG_ADMIN holds users:manage, so as written it can set an ORG_OWNER's or another
-  ORG_ADMIN's role to AUDITOR, or deactivate them, limited only by the last-owner rule (FR-ORG-05).
-- Gap 2: POST /users (users:manage; OD-14 draft "creates an invitation") takes { email, role } but is
-  not listed as a grant route.
-Authorization gaps are at least S1 under the audit rules.
+Users are global (OD-13, recommendation (a)) and can hold memberships in several organizations.
+Since CX-A.R01, an existing user accepting a second organization's invitation is an SDE-1 path.
+Each refresh token belongs to one organization's session (07 refresh_tokens.organization_id,
+"Tenant of the session"). But deactivation is specified as revoking every refresh token of the user:
+- 02 C30 business rule 5: "Deactivating a user revokes all their refresh tokens".
+- 06 identity: `revokeUserSessions(userId, tx)`, which takes no organization.
+- 07: `idx_refresh_tokens_user_id_active (user_id)` "logout-all and deactivation".
+- 08 and OpenAPI: "Revokes the user's refresh tokens" / "the member's refresh tokens are revoked".
+Built as written, an ORG_ADMIN of tenant A who deactivates a shared user ends that user's tenant-B
+sessions, writing tenant B's rows with no tenant-B audit event. The isolation suite only tests
+tenant B acting on tenant A's ids, so it would not catch this. Tenant-isolation gaps are at least S1
+under the audit rules.
 
 3. PREREQUISITES
-docs/evidence/phase-a/audit-report.md (round 2) exists with PA-F-22 open. CX-A.R01 has been applied
-(authorization.md has "Granting system roles (SDE-1)"; FR-IAM-12 exists). Run in a new Claude Code
-session.
+docs/evidence/phase-a/audit-report.md (round 3) exists with PA-F-27 open. CX-A.R05 has been applied
+(authorization.md rules 7 and 8 exist). Run in a new Claude Code session.
 
 4. REPOSITORY INSPECTION INSTRUCTIONS
 Read completely:
-- docs/evidence/phase-a/audit-report.md (PA-F-22, PA-F-24);
-- docs/architecture/authorization.md;
-- docs/product/04-requirements.md (FR-IAM-05, FR-IAM-07, FR-IAM-11, FR-IAM-12, FR-ORG-05);
-- docs/product/03-roles-and-workflows.md (permission matrix, J1, "SDE-1 screens and routes");
-- docs/architecture/08-api-architecture.md ("Endpoint catalogue");
-- docs/api/openapi.v1.json: POST /users, PATCH /users/{id}/role, POST /users/{id}/deactivate,
-  POST /auth/invitations, UserCreateRequest, RoleChangeRequest;
-- docs/architecture/07-database-architecture.md (memberships, invitations);
-- docs/security/threat-model.md (T-37);
-- docs/architecture/11-security-architecture.md (SC-09);
-- docs/architecture/13-testing-strategy.md ("Mandatory suites", row "Role negative tests");
-- docs/decisions/open-decisions.md (OD-10, OD-14).
+- docs/evidence/phase-a/audit-report.md (PA-F-27; also PA-F-26 and PA-F-29 for context);
+- docs/architecture/multi-tenancy.md;
+- docs/architecture/authentication.md ("Logout and logout-all", "Tokens", "Rules for every
+  authentication response");
+- docs/architecture/authorization.md ("Granting system roles (SDE-1)");
+- docs/architecture/06-domain-model.md (module catalogue rows identity and organizations);
+- docs/architecture/07-database-architecture.md (refresh_tokens, memberships, users, audit_events);
+- docs/product/02-feature-specification.md (C30);
+- docs/product/04-requirements.md (FR-IAM-06, FR-ORG-01, FR-ORG-05, NFR-SEC-01);
+- docs/architecture/08-api-architecture.md ("Endpoint catalogue": POST /users/{id}/deactivate,
+  POST /auth/logout-all);
+- docs/api/openapi.v1.json: POST /users/{id}/deactivate and POST /auth/logout-all;
+- docs/architecture/13-testing-strategy.md ("Mandatory suites": "Tenant isolation suite",
+  "Role negative tests");
+- docs/security/threat-model.md (T-21, T-26, T-37).
 Run `node scripts/docs/check-docs.js` first and record its output.
 
 5. EXISTING FUNCTIONALITY ASSESSMENT
-Quote the current text of:
-- authorization.md "Granting system roles (SDE-1)" ("Where grants happen" and rules 1 to 6);
-- the OpenAPI descriptions of POST /users, PATCH /users/{id}/role and POST /users/{id}/deactivate.
-State in one line each what is missing for (a) changing a member's current role, (b) deactivation,
-(c) POST /users, (d) re-invitation of an email with a pending invitation.
+Quote the current text of every place listed in section 2. Quote the isolation suite's
+"Side effects" step. State in one line each:
+(a) which refresh tokens a deactivation revokes as written;
+(b) which global user state (users row) any tenant action can change today, for example
+    failed_login_count and locked_until through invitation acceptance (FR-IAM-04);
+(c) whether logout-all is a user action that may cross organizations. It is the user acting on
+    themselves, which is a different case from deactivation.
 
 6. FILES AND MODULES EXPECTED TO CHANGE
 Change only these, and only under the headings named:
-- docs/architecture/authorization.md: "Granting system roles (SDE-1)" (routes list and rules).
-- docs/product/04-requirements.md: the FR-IAM-12 row (requirement text and acceptance criterion,
-  marked "(extended CX-A.R05)"), and a line under "IDs added by CX-A.R01" or a new
-  "Changes by CX-A.R05" list.
-- docs/product/03-roles-and-workflows.md: J1 "Failure and edge paths" (one bullet), and the
-  "Users and invitations" screen row only if its access text must change.
-- docs/architecture/08-api-architecture.md: "Endpoint catalogue" rows for POST /users,
-  PATCH /users/{id}/role and POST /users/{id}/deactivate (FR IDs and Notes columns only).
-- docs/api/openapi.v1.json: descriptions and x-credx-requirements of the three operations above
-  and of POST /auth/invitations. Add a 403 response only where it is missing and FORBIDDEN already
-  exists in ErrorCode.
-- docs/security/threat-model.md: T-37 (threat text, controls, verification, residual risk).
-- docs/architecture/11-security-architecture.md: SC-09 text, only if needed.
-- docs/architecture/13-testing-strategy.md: "Mandatory suites" row "Role negative tests".
-- docs/ENGINEERING_STATUS.md: one prompt-log row; set the PA-F-22 Decision to
-  "Fixed, pending re-audit (CX-A.R05)".
+- docs/architecture/multi-tenancy.md: a new short rule under "Model" or "Four isolation layers"
+  (cross-tenant side effects through global users), and one new step in "Isolation test suite".
+- docs/product/02-feature-specification.md: C30 business rule 5 and, if needed, one C30 acceptance
+  outline line.
+- docs/architecture/06-domain-model.md: the identity row (the session-revocation function) and the
+  organizations row (`deactivateMember`) of the module catalogue.
+- docs/architecture/07-database-architecture.md: refresh_tokens "Indexes" (the index used by
+  deactivation) and its description text.
+- docs/architecture/08-api-architecture.md: the Notes cell of POST /users/{id}/deactivate.
+- docs/api/openapi.v1.json: the description of POST /users/{id}/deactivate only.
+- docs/architecture/authorization.md: one sentence under rule 7 or rule 8, only if needed to say
+  where the revocation scope is defined.
+- docs/architecture/13-testing-strategy.md: the "Tenant isolation suite" row, and the
+  "Role negative tests" row only if needed.
+- docs/security/threat-model.md: T-26 or T-37 (one sentence on the cross-tenant session case),
+  or a new row T-38 if neither fits. Give the reason for your choice.
+- docs/ENGINEERING_STATUS.md: one prompt-log row; set the PA-F-27 Decision to
+  "Fixed, pending re-audit (CX-A.R07)".
 Do not edit the blueprint, the ADRs or any other document.
 
 7. DETAILED IMPLEMENTATION REQUIREMENTS
-7.1 Target's current role. Add a rule to "Granting system roles (SDE-1)". Use this rule unless the
-documents already contradict it; if they do, report the contradiction instead of choosing:
-- An actor may change the role of, or deactivate, a member only if the actor's row in the table
-  says Yes for that member's CURRENT role. For a role change, the new role must also be Yes.
-- Consequence to state explicitly: an ORG_ADMIN cannot demote, re-role or deactivate an ORG_OWNER,
-  an ORG_ADMIN or a RISK_MANAGER. An ORG_OWNER can change or deactivate anyone, subject to the
-  last-owner rule (FR-ORG-05) and the no-self-change rule.
-- Failure: 403 FORBIDDEN, nothing written, no role_version bump.
-- Self-deactivation: state whether a user may deactivate their own membership. Recommended: no,
-  422 BUSINESS_RULE_VIOLATION, consistent with rule 4. If you choose otherwise, give the reason.
-7.2 Every grant route. Extend "Where grants happen" to list POST /users (while OD-14 keeps option
-(b), it creates an invitation and follows the same table) and re-invitation (a new invitation for
-an email with a pending one revokes the old one; the actor must be allowed to grant both the old
-invitation's role and the new one, otherwise 403 and nothing changes).
-7.3 Keep the role list, the permission catalogue and the error codes unchanged. Add no permission.
-7.4 Do not decide PA-F-24 (whether ORG_ADMIN may keep granting UNDERWRITER and SENIOR_UNDERWRITER).
-Leave the table cells as they are and mention PA-F-24 as an open owner decision in T-37's residual
-risk.
+7.1 Scope of revocation on deactivation. Deactivating a membership in organization O revokes only
+the refresh tokens with organization_id = O and user_id = the member. Use revoked_reason
+USER_DEACTIVATED. The user's sessions in other organizations, and the users row, are unchanged.
+Access tokens already issued for O stop working at the next request, through tenantContext
+("Deactivated membership: 401"). Say so explicitly.
+7.2 Function contract. In 06, rename or extend the identity function so that the organization is a
+required argument. For example: `revokeMembershipSessions(organizationId, userId, reason, tx)`.
+State that the function revoking all of a user's sessions is used only by logout-all, which is the
+user acting on themselves. If you keep two functions, name both.
+7.3 Index. Replace or supplement `idx_refresh_tokens_user_id_active (user_id)` so that deactivation
+has an index on (organization_id, user_id) WHERE revoked_at IS NULL. Keep the user-only index for
+logout-all if it is still needed. Follow the 07 naming convention.
+7.4 General rule. Add to multi-tenancy.md: an action authorized in one organization never inserts,
+updates or deletes rows that belong to another organization, including rows reached through a global
+user. List the global user state that tenant-scoped actions may change by design, with the
+requirement that allows each. At minimum: users.failed_login_count, first_failed_login_at and
+locked_until, through invitation acceptance (FR-IAM-04). Do not add new exceptions; report any you
+find instead.
+7.5 Audit. Deactivation writes its `user.deactivated` audit event in organization O's chain only,
+which is now consistent because only O's rows change.
+7.6 Keep every permission, role, error code and endpoint unchanged.
 
 8. ARCHITECTURE CONSTRAINTS
 - Keep JavaScript-only, the modular monolith, the 16 error codes and the permission catalogue.
-- Do not change OD statuses.
-- The rule is checked in the service layer, after authorize('users:manage' or 'users:invite').
+- Do not change OD statuses. Do not decide OD-13; the rule must hold under its recommended option.
+- The identity module owns refresh_tokens; organizations calls it through the public function.
 
 9. DATABASE MODIFICATIONS
-None. If you find a table or column is needed, stop and report it.
+Documentation only: the index named in 7.3. No new table or column. If you find one is needed, stop
+and report it.
 
 10. API MODIFICATIONS
-OpenAPI descriptions, x-credx-requirements and response lists only. No new paths or schemas.
+The OpenAPI description of POST /users/{id}/deactivate only. No new paths, schemas or responses.
 
 11. FRONTEND MODIFICATIONS
-None, apart from the screen-row text named in section 6 if needed. UI gating stays display only.
+None.
 
 12. PYTHON/ML MODIFICATIONS
 None.
 
 13. SECURITY REQUIREMENTS
-- No route may give, change or remove a system role outside the table.
-- A failed check writes nothing (no membership change, no invitation, no role_version bump, no
-  revoked invitation).
-- Any rule that lets an ORG_ADMIN reduce an ORG_OWNER's or ORG_ADMIN's access is a finding to
-  report, not a choice to make.
+- No tenant-scoped action may change another tenant's rows.
+- Treat any further cross-tenant side effect you find (for example in suspension, invitation
+  acceptance or audit writing) as a finding to report, not a change to make silently.
 
 14. ERROR-HANDLING REQUIREMENTS
-Use only codes from 08 "Response envelope and error model": 403 FORBIDDEN for an actor outside the
-table, 422 BUSINESS_RULE_VIOLATION for self-change and the last-owner rule, 404 NOT_FOUND for a
-member of another tenant.
+No new error behaviour. Deactivation keeps its current outcomes: 403 (grant table), 404 (another
+tenant's member), 422 (self, last owner).
 
 15. TESTING REQUIREMENTS
-Extend the "Role negative tests" row to name, with FR-IAM-12 in the titles:
-- ORG_ADMIN changing the role of an ORG_OWNER, an ORG_ADMIN and a RISK_MANAGER: 403, nothing written;
-- ORG_ADMIN deactivating each of those: 403, nothing written;
-- ORG_ADMIN calling POST /users with ORG_OWNER, ORG_ADMIN or RISK_MANAGER: 403;
-- ORG_ADMIN re-inviting an email whose pending invitation is for RISK_MANAGER: 403, old invitation
-  unchanged;
-- ORG_OWNER performing each of these: allowed, subject to FR-ORG-05;
-- self-deactivation behaviour as decided in 7.1.
+Add to the "Tenant isolation suite" row, with NFR-SEC-01 and FR-ORG-01 in the titles, a case with
+this fixture: a user with active memberships and live sessions in tenants A and B.
+- An ORG_OWNER of A deactivates the user in A.
+- The user's A refresh token then returns 401, and the A access token returns 401 at the next
+  request.
+- The user's B refresh token still refreshes.
+- B's refresh_tokens rows and B's audit events are unchanged (checksum before and after).
 
 16. PERFORMANCE CONSIDERATIONS
-None. One extra membership read per role change or deactivation.
+None beyond the index in 7.3.
 
 17. DOCUMENTATION REQUIREMENTS
-- Plain English, rules in tables or numbered lists, no claims of implementation.
-- Mark changes "(added CX-A.R05)" or "(extended CX-A.R05)".
+- Plain English, rules as numbered lists or tables, no claims of implementation.
+- Mark changes "(added CX-A.R07)" or "(changed CX-A.R07)".
 - `node scripts/docs/check-docs.js` must exit 0.
 
 18. ACCEPTANCE CRITERIA
-- AC-1 authorization.md states the current-role rule for role changes and deactivation, with its
-  403 outcome, and the self-deactivation rule.
-- AC-2 "Where grants happen" lists POST /auth/invitations, POST /users, re-invitation and
-  PATCH /users/{id}/role.
-- AC-3 FR-IAM-12's acceptance criterion covers demotion and deactivation of ORG_OWNER, ORG_ADMIN and
-  RISK_MANAGER by an ORG_ADMIN (403), and POST /users.
-- AC-4 The OpenAPI descriptions of the four operations match AC-1 and AC-2; FR-IAM-12 is in their
-  x-credx-requirements and in the matching 08 rows; the file parses.
-- AC-5 13 "Role negative tests" names the tests in section 15.
-- AC-6 The CX-A.07 checks 7.2a (IDs), 7.2c (permissions, OpenAPI against 08 including FR IDs) and
-  7.2f (error codes) re-run clean, and the 7.4 probe P1 now finds the rule.
-- AC-7 The checker exits 0.
+- AC-1 02 C30, 06, 07, 08 and OpenAPI all say that deactivation revokes only the deactivating
+  organization's sessions of that user; none says "all their refresh tokens".
+- AC-2 06 names a session-revocation function with a required organization argument for
+  deactivation.
+- AC-3 07 lists an index serving the per-organization revocation.
+- AC-4 multi-tenancy.md states the no-cross-tenant-write rule and lists the allowed global user
+  state changes with their requirement IDs.
+- AC-5 13 "Tenant isolation suite" names the two-tenant deactivation case from section 15.
+- AC-6 The CX-A.07 checks 7.2a (IDs), 7.2c (permissions; OpenAPI against 08 including FR IDs),
+  7.2d (tables) and 7.2f (error codes) re-run clean. The probe
+  `grep -n "revokes all their refresh tokens" docs/product/02-feature-specification.md` finds
+  nothing.
+- AC-7 The checker exits 0 and openapi.v1.json parses.
 - AC-8 git status shows changes only in the files listed in section 6.
 
 19. VERIFICATION COMMANDS
 node scripts/docs/check-docs.js; echo "exit=$?"
-grep -nE "current role|deactivat" docs/architecture/authorization.md
-grep -n "POST /users" docs/architecture/authorization.md
-node -e 'const o=require("./docs/api/openapi.v1.json");for(const [p,m] of [["/users","post"],["/users/{id}/role","patch"],["/users/{id}/deactivate","post"],["/auth/invitations","post"]]){const op=o.paths[p][m];console.log(m,p,op["x-credx-requirements"],Object.keys(op.responses).join(","),op.description)}'
-grep -nE "^\| (POST|PATCH) \| /users" docs/architecture/08-api-architecture.md
-grep -oE "^\| (N?FR)-[A-Z]+-[0-9]{2} " docs/product/04-requirements.md | sort | uniq -d
+grep -n "revokes all their refresh tokens" docs/product/02-feature-specification.md || echo "none"
+grep -nE "revoke[A-Za-z]*Sessions\(" docs/architecture/06-domain-model.md
+grep -nE "idx_refresh_tokens_[a-z_]*" docs/architecture/07-database-architecture.md
+grep -niE "another (tenant|organization)'s rows|global user" docs/architecture/multi-tenancy.md
+node -e 'const o=require("./docs/api/openapi.v1.json");console.log(o.paths["/users/{id}/deactivate"].post.description)'
+grep -nE "^\| POST \| /users/\{id\}/deactivate" docs/architecture/08-api-architecture.md
+grep -n "Tenant isolation suite" docs/architecture/13-testing-strategy.md
 git status --short
 
 20. EXPECTED EVIDENCE
-Checker output, the new rule text, the FR-IAM-12 row, the four OpenAPI descriptions, the 13 row,
-the T-37 row and git status.
+Checker output; the before and after text of every changed line; the new multi-tenancy rule; the 13
+row; git status.
 
 21. OUT OF SCOPE
-PA-F-24 (owner decision), custom roles (SDE-2), MFA, OD-14's decision itself, implementation code
-and every other finding.
+Reactivation of memberships (PA-F-29, CX-A.R08), the self-action order (PA-F-26, CX-A.R08), OD-13's
+decision, logout-all semantics beyond naming its function, implementation code and every other
+finding.
 
 22. DEPENDENCIES ON OTHER PROMPTS
-Depends on CX-A.07 round 2. May run before or after CX-A.R06. Followed by a new CX-A.07 run in a new
-session.
+Depends on CX-A.07 round 3. Run before CX-A.R08. Followed by a new CX-A.07 run in a new session.
 
 23. EXECUTION PROTOCOL (mandatory)
 Before changing anything:
@@ -217,169 +237,188 @@ evidence), Open issues and limitations.
 ---
 
 ```text
-PROMPT ID: CX-A.R06
+PROMPT ID: CX-A.R08
 ENGINEERING LEVEL: Phase A remediation
-TITLE: DTI rounding boundary, invitation-acceptance edge cases and FR-IAM-12 traceability
+TITLE: Self-action check order, reactivation of deactivated members and MFA at invitation acceptance
 
 1. OBJECTIVE
-Close audit findings PA-F-10 (S2, DTI cap boundary), PA-F-23 (S2, invitation-acceptance edge cases)
-and PA-F-25 (S3, traceability tags), so that CX-1.06 and CX-1.12 can be implemented without
-guessing. These are recommended, not gate-blocking.
+Close audit findings PA-F-26 (S2), PA-F-29 (S2) and PA-F-28 (S2), so that CX-1.07 can write its role
+tests without choosing between two documented outcomes, an accidental deactivation is recoverable
+or explicitly final, and the SDE-2 MFA rules leave no session without MFA. These are recommended,
+not gate-blocking.
 
 2. BUSINESS CONTEXT
-- PA-F-10: the SDE-1 DTI calculator caps only an exact ratio of 1000 or more, but rounds half-even to
-  4 places afterwards. A ratio of 999.99996 is not capped and rounds to "1000.0000", which breaks the
-  DtiResult pattern and would overflow NUMERIC(7,4) at SDE-2. `capped` is described as always present
-  but is optional in OpenAPI.
-- PA-F-23: there is no email-ownership proof at SDE-1, and the inviting admin holds the acceptance
-  link. The "Not revealing whether an account exists" paragraph is untrue for the token holder (400 for
-  a new email without fullName versus 401 for an existing one). From SDE-2, acceptance by an existing
-  user returns a session without the MFA step.
-- PA-F-25: FR-IAM-12 is missing from two traceability places, and a rate-limit test is tagged with
-  NFR-SEC-09 (safe errors).
+- PA-F-26: an ORG_ADMIN changing its own role, or deactivating itself, gets 422 under rules 4 and 8,
+  FR-IAM-12 and the 13 "Self actions" test. Under rule 7 it gets 403, because ORG_ADMIN's row says
+  No for ORG_ADMIN. No order of checks is stated.
+- PA-F-29: authentication.md says "Reactivating a deactivated member is a separate admin action",
+  but nothing defines it. A re-invitation of that email is accepted (409 applies only to an active
+  member), then acceptance always returns 409 because the deactivated membership exists.
+- PA-F-28 (SDE-2): MFA at acceptance covers only existing users. A new user invited to an
+  MFA-mandatory role gets "201 with a session", against FR-IAM-09. It is not said whether the
+  invited role counts as "holds an MFA-mandatory role". mfa_challenges has no column for the pending
+  invitation. OpenAPI names a 200 response it does not declare.
 
 3. PREREQUISITES
-docs/evidence/phase-a/audit-report.md (round 2) exists with these findings open. Run in a new Claude
-Code session.
+CX-A.R07 has been run. docs/evidence/phase-a/audit-report.md (round 3) lists PA-F-26, PA-F-28 and
+PA-F-29 open. Run in a new Claude Code session.
 
 4. REPOSITORY INSPECTION INSTRUCTIONS
 Read completely:
-- docs/evidence/phase-a/audit-report.md (PA-F-10, PA-F-23, PA-F-25), and command-output.txt
-  sections 7.2k and 7.4;
-- docs/architecture/financial-data-architecture.md;
+- docs/evidence/phase-a/audit-report.md (PA-F-26, PA-F-28, PA-F-29);
+- docs/architecture/authorization.md;
 - docs/architecture/authentication.md;
-- docs/product/04-requirements.md (FR-FIN-02, FR-IAM-05, FR-IAM-09, NFR-SEC-09);
-- docs/security/threat-model.md (T-24, T-37);
-- docs/architecture/08-api-architecture.md ("Rate limits", "Endpoint catalogue");
-- docs/architecture/authorization.md (header);
-- docs/api/openapi.v1.json: DtiRequest, DtiResult, AcceptInvitationRequest,
-  POST /auth/invitations/accept.
+- docs/product/04-requirements.md (FR-IAM-05, FR-IAM-06, FR-IAM-09, FR-IAM-11, FR-IAM-12, FR-ORG-05);
+- docs/product/03-roles-and-workflows.md (permission matrix, J1, "SDE-1 screens and routes");
+- docs/architecture/06-domain-model.md (organizations row);
+- docs/architecture/07-database-architecture.md (memberships, invitations, "Later-level tables"
+  rows mfa_challenges and user_mfa_factors);
+- docs/architecture/08-api-architecture.md ("Endpoint catalogue");
+- docs/api/openapi.v1.json: POST /auth/invitations, POST /auth/invitations/accept, POST /users,
+  PATCH /users/{id}/role, POST /users/{id}/deactivate;
+- docs/product/02-feature-specification.md (C01, C30, "Audit event catalogue (proposed)");
+- docs/architecture/13-testing-strategy.md ("Role negative tests");
+- docs/security/threat-model.md (T-37);
+- docs/decisions/open-decisions.md (OD-11, OD-14, OD-15).
 Run `node scripts/docs/check-docs.js` first and record its output.
 
 5. EXISTING FUNCTIONALITY ASSESSMENT
-Quote:
-- the "SDE-1 calculator cap" bullet and the storage bullet in financial-data "Ratios";
-- DtiResult;
-- the acceptance-rules table;
-- the "Not revealing whether an account exists" paragraph.
-State in one line each what is wrong.
+Quote authorization.md rules 4, 7 and 8, the FR-IAM-12 acceptance criterion, the 13 "Self actions"
+sentence, the authentication.md "Membership already exists" row and "MFA at acceptance" block, and
+the 07 mfa_challenges row. State in one line each what is ambiguous or missing.
 
 6. FILES AND MODULES EXPECTED TO CHANGE
-- docs/architecture/financial-data-architecture.md: "Ratios" (storage bullet, calculator cap bullet,
-  the D-case table).
-- docs/api/openapi.v1.json: DtiResult (required list, description); AcceptInvitationRequest and
-  POST /auth/invitations/accept descriptions.
-- docs/architecture/authentication.md: "Rules for every authentication response" and
-  "Invitation acceptance (FR-IAM-05)".
-- docs/security/threat-model.md: one new threat row (next T-number) for missing email-ownership proof,
-  or an extension of T-24 or T-37 if that fits better (say which and why).
-- docs/product/04-requirements.md: FR-FIN-02 acceptance criterion (only if the cap must be named
-  there) and NFR-SEC-09 (only if its wording must name the accepted exceptions).
-- docs/architecture/08-api-architecture.md: "Endpoint catalogue" FR IDs for POST /auth/invitations and
-  PATCH /users/{id}/role (add FR-IAM-12, unless CX-A.R05 already did), and the "Tests implied" line
-  under "Rate limits" (requirement tag).
-- docs/architecture/authorization.md: the "Requirements:" header line (add FR-IAM-12).
-- docs/ENGINEERING_STATUS.md: one prompt-log row; set the Decision of PA-F-10, PA-F-23 and PA-F-25 to
-  "Fixed, pending re-audit (CX-A.R06)".
+Change only these, and only under the headings named:
+- docs/architecture/authorization.md: "Granting system roles (SDE-1)" (check order; reactivation
+  rule if specified).
+- docs/product/04-requirements.md: FR-IAM-12 acceptance criterion (check order); FR-IAM-05 or a new
+  FR ID only if reactivation is specified as a requirement (then add "IDs added by CX-A.R08");
+  a "Changes by CX-A.R08" list.
+- docs/architecture/authentication.md: "Acceptance rules" row "Membership already exists",
+  "MFA at acceptance (SDE-2...)", and the "New user" row if needed.
+- docs/architecture/06-domain-model.md: the organizations row (a reactivation function, if any).
+- docs/architecture/07-database-architecture.md: the mfa_challenges summary row only.
+- docs/architecture/08-api-architecture.md: "Endpoint catalogue" (a reactivation row if specified;
+  Notes of POST /auth/invitations if the 409 rule changes).
+- docs/api/openapi.v1.json: descriptions of POST /auth/invitations, POST /auth/invitations/accept,
+  PATCH /users/{id}/role and POST /users/{id}/deactivate. A new SDE-1 path only if reactivation is
+  specified at SDE-1.
+- docs/product/02-feature-specification.md: the audit event catalogue (a reactivation event, if
+  specified).
+- docs/product/03-roles-and-workflows.md: J1 failure paths and the users screen row, only if they
+  must change.
+- docs/architecture/13-testing-strategy.md: "Role negative tests".
+- docs/security/threat-model.md: T-37, only if the residual risk changes.
+- docs/ENGINEERING_STATUS.md: one prompt-log row; set the Decision of each finding to
+  "Fixed, pending re-audit (CX-A.R08)".
 Do not edit the blueprint, the ADRs or any other document.
 
 7. DETAILED IMPLEMENTATION REQUIREMENTS
-7.1 DTI (PA-F-10):
-- Apply the cap to the value after half-even rounding to 4 places. A rounded value of at least
-  1000.0000 returns "999.9999" with capped true. Use the same rule for storage (NUMERIC(7,4),
-  DTI_CAPPED).
-- Replace "the cap never fires below 1000" with the exact rule.
-- Add golden case D4: income 100000 paise, obligations 99999996 paise, no proposed EMI, exact ratio
-  999.99996, returned "999.9999", capped true.
-- Recompute D1 to D4 with Python's standard-library decimal module (throwaway script, not saved) and
-  quote the output.
-- Make `capped` required in DtiResult.
-7.2 Invitation acceptance (PA-F-23):
-- Missing fullName: make the response independent of whether the email has an account. Two options:
-  (a) validate the request shape so fullName is always accepted and checked only after the password
-  check; (b) correct the claim and record the residual signal under T-24. Recommend (a) unless the
-  documents contradict it, and say which you chose.
-- Email ownership: add the threat (no proof of email ownership before SDE-2; an inviter or a
-  registrant can create a global account for an email they do not own). State its SDE-1 residual risk
-  and what closes it at SDE-2 (password reset and email delivery under OD-15). Do not add an email
-  provider or a new dependency.
-- MFA: state that from SDE-2 an existing user who is MFA-enrolled, or who holds an MFA-mandatory role
-  (FR-IAM-09, OD-11), completes the MFA challenge before acceptance returns a session (the response
-  is then 200 { mfaRequired, mfaToken }), with the membership created only after the challenge
-  succeeds.
-7.3 Traceability (PA-F-25): add FR-IAM-12 where listed in section 6, and retag the rate-limit order
-test with the requirement it verifies. FR-IAM-04 covers the auth routes. For the per-user limit, cite
-SC-28 and T-29 rather than NFR-SEC-09.
+7.1 Check order (PA-F-26). State the order in which the service checks a role change or a
+deactivation. Recommended: (1) target in another tenant: 404; (2) target is the actor: 422;
+(3) grant table for the current and new role: 403; (4) last active ORG_OWNER: 422. With this order
+an ORG_ADMIN acting on itself gets 422, which matches FR-IAM-12 and 13. If you choose another
+order, give the reason, and update FR-IAM-12 and 13 to match.
+7.2 Reactivation (PA-F-29). Choose one option and write down why:
+(a) Specify reactivation: route (for example POST /users/{id}/reactivate), permission users:manage,
+    the grant-table rule for the member's current role, If-Match, role_version bump, an audit event
+    name, and its level.
+(b) State that deactivation is final at SDE-1. POST /auth/invitations and POST /users return
+    409 CONFLICT at invitation time for an email whose membership in this organization is
+    deactivated, and nothing is created. Reactivation is then planned for a named later level.
+Recommended: (b) at SDE-1, because it adds no route. Either way, remove the dangling
+"separate admin action" sentence or point it to the new rule.
+7.3 MFA at acceptance (PA-F-28, SDE-2). Say that the role being accepted counts as "holds an
+MFA-mandatory role". State that a new user accepting an invitation to an MFA-mandatory role gets no
+session until enrolment and a verified TOTP code. Choose and state the flow: for example,
+201 { mfaEnrollmentRequired, mfaToken }, then POST /auth/mfa/enroll and /verify with that token.
+Add an invitation reference column to the mfa_challenges summary row in 07 (SDE-2). In OpenAPI,
+either remove the SDE-2 response sentence from the SDE-1 description and keep it in authentication.md,
+or note that the 200 response is added at SDE-2. Do not add an SDE-2 response schema now.
+7.4 Keep the role list, the permission catalogue and the error codes unchanged.
 
 8. ARCHITECTURE CONSTRAINTS
-Keep money and ratios as strings, half-even rounding, the 16 error codes, the existing endpoints and
-the dependency register unchanged. Do not change OD statuses.
+- Keep JavaScript-only, the modular monolith, the 16 error codes and the permission catalogue.
+- Do not change OD statuses. OD-11 stays open; describe the rule for whichever role set it decides.
+- Checks run in the service layer, after authorize().
 
 9. DATABASE MODIFICATIONS
-None (NUMERIC(7,4) stays).
+At most one column in the SDE-2 mfa_challenges summary row (7.3). Under option 7.2(a), no new table
+(memberships.status already has ACTIVE and DEACTIVATED). Anything more: stop and report.
 
 10. API MODIFICATIONS
-Schema `required` list and descriptions only, as in section 6. No new paths.
+Descriptions as listed in section 6. A new path only under option 7.2(a), with its 08 row and its
+x-credx-permission, x-credx-requirements and x-credx-level.
 
 11. FRONTEND MODIFICATIONS
-None.
+The users screen row in 03, only if a reactivate action is added.
 
 12. PYTHON/ML MODIFICATIONS
-None, apart from the throwaway decimal check (not saved).
+None.
 
 13. SECURITY REQUIREMENTS
-- No change may let the acceptance path write an existing user's password.
-- No change may reveal account existence to a caller without the token.
-- No change may let a session be issued without MFA where login would require it.
+- No path may issue a session to a user who must use MFA without a verified TOTP code (from SDE-2).
+- Reactivation, if specified, follows the grant table for the member's current role. An ORG_ADMIN
+  can never reactivate an ORG_OWNER, ORG_ADMIN or RISK_MANAGER.
+- A failed check writes nothing.
 
 14. ERROR-HANDLING REQUIREMENTS
-Use only codes from 08. The DTI cap is never an error.
+Use only the 16 codes in 08: 404 NOT_FOUND (other tenant), 422 BUSINESS_RULE_VIOLATION (self, last
+owner), 403 FORBIDDEN (grant table), 409 CONFLICT (deactivated membership under 7.2(b)), 412 and
+409 VERSION_MISMATCH (If-Match).
 
 15. TESTING REQUIREMENTS
-Name the tests:
-- FR-FIN-02 golden cases D1 to D4;
-- FR-IAM-05 acceptance without fullName for a new and for an existing email (same status for both,
-  if option (a) is chosen);
-- FR-IAM-09 (SDE-2) acceptance by an MFA-enrolled existing user.
+Extend "Role negative tests", with FR-IAM-12 in the titles:
+- ORG_ADMIN changing its own role: 422 (or the outcome chosen in 7.1);
+- ORG_ADMIN deactivating itself: 422 (or the outcome chosen in 7.1);
+- under 7.2(b): inviting the email of a deactivated member returns 409 and creates nothing;
+- under 7.2(a): reactivation by ORG_OWNER succeeds, and by ORG_ADMIN of an ORG_OWNER returns 403.
+For PA-F-28, add an SDE-2 row or line: a new user accepting an ORG_ADMIN invitation receives no
+access token before enrolment and a verified code (FR-IAM-09).
 
 16. PERFORMANCE CONSIDERATIONS
 None.
 
 17. DOCUMENTATION REQUIREMENTS
-Mark changes "(CX-A.R06)". `node scripts/docs/check-docs.js` must exit 0.
+- Plain English, rules as numbered lists or tables, no claims of implementation.
+- Mark changes "(added CX-A.R08)" or "(changed CX-A.R08)".
+- `node scripts/docs/check-docs.js` must exit 0.
 
 18. ACCEPTANCE CRITERIA
-- AC-1 financial-data "Ratios" caps on the rounded value and has D4, and the decimal output is quoted
-  in the final report.
-- AC-2 DtiResult requires `capped`, and the file parses.
-- AC-3 authentication.md handles a missing fullName as chosen in 7.2, and its "Not revealing" text is
-  true.
-- AC-4 The threat model covers the missing email-ownership proof, with its residual risk.
-- AC-5 authentication.md states the SDE-2 MFA rule for acceptance.
-- AC-6 FR-IAM-12 is in the 08 rows and the authorization.md header; the rate-limit test tag is
-  corrected.
-- AC-7 The CX-A.07 checks 7.2a, 7.2c (including FR IDs) and 7.2k re-run clean.
-- AC-8 The checker exits 0, and git status shows changes only in the files listed in section 6.
+- AC-1 authorization.md states the check order, and FR-IAM-12 and 13 give the same outcome for an
+  ORG_ADMIN acting on itself.
+- AC-2 Reactivation is either fully specified (7.2(a)) or explicitly final at SDE-1 with a 409 at
+  invitation time (7.2(b)). The "separate admin action" sentence no longer dangles.
+- AC-3 authentication.md covers new users invited to MFA-mandatory roles, and says that the invited
+  role counts. 07 mfa_challenges names the pending invitation.
+- AC-4 No OpenAPI operation description names a status code that its responses do not declare.
+  This is the CX-A.07 7.2f description check.
+- AC-5 The CX-A.07 checks 7.2a, 7.2c (including OpenAPI against 08) and 7.2f re-run clean.
+- AC-6 The checker exits 0 and openapi.v1.json parses.
+- AC-7 git status shows changes only in the files listed in section 6.
 
 19. VERIFICATION COMMANDS
 node scripts/docs/check-docs.js; echo "exit=$?"
-grep -nE "D4|rounded" docs/architecture/financial-data-architecture.md
-node -e 'const o=require("./docs/api/openapi.v1.json");console.log(JSON.stringify(o.components.schemas.DtiResult.required));console.log(o.paths["/auth/invitations/accept"].post.description)'
-grep -nE "fullName|MFA|mfa" docs/architecture/authentication.md
-grep -nE "FR-IAM-12" docs/architecture/08-api-architecture.md docs/architecture/authorization.md
-grep -n "Tests implied" docs/architecture/08-api-architecture.md
+grep -nE "order|first|before" docs/architecture/authorization.md
+grep -n "FR-IAM-12 |" docs/product/04-requirements.md
+grep -niE "reactivat" docs/architecture docs/product docs/api
+grep -nE "MFA at acceptance|New user" docs/architecture/authentication.md
+grep -nE "^\| mfa_challenges" docs/architecture/07-database-architecture.md
+node -e 'const o=require("./docs/api/openapi.v1.json");let n=0;for(const [p,v] of Object.entries(o.paths))for(const [m,op] of Object.entries(v)){if(!op.responses)continue;for(const c of new Set(((op.description||"").match(/\b[1-5][0-9][0-9]\b/g)||[])))if(!op.responses[c]){n++;console.log(m,p,"names",c)}}console.log("mismatches",n)'
+grep -oE "^\| (N?FR)-[A-Z]+-[0-9]{2} " docs/product/04-requirements.md | sort | uniq -d
 git status --short
 
 20. EXPECTED EVIDENCE
-Checker output, the decimal output for D1 to D4, the changed text, the threat row and git status.
+Checker output; the before and after text of the changed rules, rows and descriptions; the option
+chosen in 7.2 with its reason; git status.
 
 21. OUT OF SCOPE
-PA-F-22 (CX-A.R05), PA-F-24 (owner decision), the email provider choice (OD-15), implementation code
-and every other finding.
+PA-F-27 (CX-A.R07), PA-F-24 (owner decision), OD-11 and OD-14 decisions, custom roles, the S3
+findings and AP-01, and implementation code.
 
 22. DEPENDENCIES ON OTHER PROMPTS
-Depends on CX-A.07 round 2. Independent of CX-A.R05, except that both may add FR-IAM-12 to 08: do not
-add it twice. Followed by a new CX-A.07 run in a new session.
+Depends on CX-A.07 round 3 and on CX-A.R07 having run. Followed by a new CX-A.07 run in a new
+session.
 
 23. EXECUTION PROTOCOL (mandatory)
 Before changing anything:

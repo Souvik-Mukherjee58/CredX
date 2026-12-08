@@ -1,6 +1,6 @@
 # CredX Engineering Status
 
-- **Current level:** Phase A (in progress; Phase A gate failed again in the round-2 audit on 2026-12-09: PA-F-22 (S1) open, remediation CX-A.R05 pending)
+- **Current level:** Phase A (in progress; Phase A gate failed again in the round-3 audit on 2026-12-09: PA-F-27 (S1) open, remediation CX-A.R07 pending)
 - **Last gate passed:** none
 - **Gate commit:** n/a
 
@@ -35,12 +35,13 @@ These definitions come from the blueprint.
 | CX-A.07 (round 2) | 2026-12-09 | autopilot | Done (gate verdict FAIL) | [audit-report.md](evidence/phase-a/audit-report.md), [command-output.txt](evidence/phase-a/command-output.txt), [traceability-matrix.md](evidence/phase-a/traceability-matrix.md) (119 rows), [remediation-prompts.md](evidence/phase-a/remediation-prompts.md); checker exits 0 | Re-audit of HEAD 630dccf by a subagent of the building session (weaker independence than a new session). Round-1 findings: 11 closed, 10 open. New: PA-F-22 to PA-F-25. Open: 0 S0, 1 S1, 4 S2, 9 S3. Remediation prompts CX-A.R05 (required) and CX-A.R06 (recommended) written. Round-1 files kept as `*-round-1.*`. No product, architecture, security, roadmap or ADR document changed. |
 | CX-A.R05 | 2026-12-09 | autopilot | Done | Checker exits 0; IDs, permissions, error codes and OpenAPI-versus-08 checks clean. | Current-role rule for role changes and deactivation, every grant route listed (POST /users, re-invitation), no self-deactivation (PA-F-22). PA-F-24 left to the owner. |
 | CX-A.R06 | 2026-12-09 | autopilot | Done | Checker exits 0; D1 to D4 recomputed with decimal; DtiResult requires capped; OpenAPI parses. | DTI cap on the rounded value with D4; invitation acceptance signal stated and accepted under T-24 (option b); email ownership under T-37; MFA at acceptance from SDE-2; FR-IAM-12 traceability and rate-limit test tag (PA-F-10, PA-F-23, PA-F-25). |
+| CX-A.07 (round 3) | 2026-12-09 | autopilot | Done (gate verdict FAIL) | [audit-report.md](evidence/phase-a/audit-report.md), [command-output.txt](evidence/phase-a/command-output.txt), [traceability-matrix.md](evidence/phase-a/traceability-matrix.md) (119 rows), [remediation-prompts.md](evidence/phase-a/remediation-prompts.md); checker exits 0 | Re-audit of HEAD 21d928b by a subagent of the building session (weaker independence than a new session). Of the 15 open after round 2, 4 closed (PA-F-10, PA-F-22, PA-F-23, PA-F-25) and 11 remain open, including AP-01. New: PA-F-26 to PA-F-31. Open: 0 S0, 1 S1, 5 S2, 11 S3. Remediation prompts CX-A.R07 (required) and CX-A.R08 (recommended) written. Round-2 files kept as `*-round-2.*`. No product, architecture, security, roadmap or ADR document changed. |
 
 ## Gate results
 
 | Gate | Date | Commit audited | Verdict | Blocking findings | Evidence |
 |---|---|---|---|---|---|
-| Phase A | 2026-12-09 (round 2; round 1 at 58a6098 also FAIL, blocked by PA-F-01 to PA-F-03) | 630dccf | FAIL | PA-F-22 (S1); Authorization architecture Partial | [audit-report.md](evidence/phase-a/audit-report.md) (round 1: [audit-report-round-1.md](evidence/phase-a/audit-report-round-1.md)) |
+| Phase A | 2026-12-09 (round 3; round 2 at 630dccf FAIL, blocked by PA-F-22; round 1 at 58a6098 FAIL, blocked by PA-F-01 to PA-F-03) | 21d928b | FAIL | PA-F-27 (S1); Multi-tenancy architecture Partial | [audit-report.md](evidence/phase-a/audit-report.md) (round 2: [audit-report-round-2.md](evidence/phase-a/audit-report-round-2.md); round 1: [audit-report-round-1.md](evidence/phase-a/audit-report-round-1.md)) |
 
 ## Requirement coverage
 
@@ -182,7 +183,7 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | PA-F-07 | S2 | No configuration variable catalogue for .env.example and the Zod config | User | Closed (round-2 audit 2026-12-09) |
 | PA-F-08 | S2 | No SDE-1 web screen and route inventory | User | Closed (round-2 audit 2026-12-09) |
 | PA-F-09 | S2 | PDF active-content byte scan limits not stated (object streams, escaped names) | User | Closed (round-2 audit 2026-12-09) |
-| PA-F-10 | S2 | SDE-1 DTI cap is tested on the exact ratio before rounding: ratios in [999.99995, 1000) round to "1000.0000", outside the DtiResult pattern and NUMERIC(7,4); `capped` not required in OpenAPI (financial-data-architecture.md "Ratios") | User | Fixed, pending re-audit (CX-A.R06) |
+| PA-F-10 | S2 | SDE-1 DTI cap is tested on the exact ratio before rounding: ratios in [999.99995, 1000) round to "1000.0000", outside the DtiResult pattern and NUMERIC(7,4); `capped` not required in OpenAPI (financial-data-architecture.md "Ratios") | User | Closed (round-3 audit 2026-12-09) |
 | PA-F-11 | S2 | Log redaction does not cover borrower name or date of birth; body logging not ruled out | User | Closed (round-2 audit 2026-12-09) |
 | PA-F-12 | S2 | Later-level stores without tables in 07 (DPD snapshots, batch progress, segments, review tasks) | User | Open: fix or accept before SDE-3 |
 | PA-F-13 | S2 | Unrecorded level refinements: PII masking at SDE-1 versus NFR-SEC-04 SDE-2; reporting module SDE-1 | User | Closed (round-2 audit 2026-12-09) |
@@ -190,15 +191,21 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | PA-F-15 | S3 | outbox_events columns and index differ between 07 and 10 | User | Open |
 | PA-F-16 | S3 | user.password_reset missing from the audit event catalogue | User | Open |
 | PA-F-17 | S3 | loan.booked mapped to two topics without stating dual publication | User | Open |
-| PA-F-18 | S3 | No queue-specific failure modes or alerts: 9 of 12 queues (including consent.purge, portfolio.dpd, model.drift) are not named in observability or failure-mode documents | User | Open |
+| PA-F-18 | S3 | No queue-specific failure modes or alerts: 10 of 12 queues (including consent.purge, portfolio.dpd, model.drift) are not named in observability or failure-mode documents | User | Open |
 | PA-F-19 | S3 | Priya's role differs between 01 and J1; the CX-A.R01 failure path now calls her ORG_ADMIN in the journey where she is ORG_OWNER | User | Open |
 | PA-F-20 | S3 | Blueprint plain-text export (same as F-A.01) | User | Open: see F-A.01 |
 | PA-F-21 | S3 | Master prompt deliverable list A1–A14 not in the repository; completeness judged by labels | User | Open |
-| PA-F-22 | S1 | Grant table covers only the role given: nothing stops an ORG_ADMIN demoting or deactivating an ORG_OWNER or ORG_ADMIN, and POST /users (creates an invitation with a role) is outside the grant rule (authorization.md "Granting system roles (SDE-1)"). Blocks CX-1.07 | User | Fixed, pending re-audit (CX-A.R05) |
-| PA-F-23 | S2 | Invitation acceptance: no email-ownership proof at SDE-1 (inviter can create a global account for an email it does not own); 400-versus-401 reveals account existence to the token holder; from SDE-2 acceptance skips MFA (authentication.md) | User | Fixed, pending re-audit (CX-A.R06) |
+| PA-F-22 | S1 | Grant table covers only the role given: nothing stops an ORG_ADMIN demoting or deactivating an ORG_OWNER or ORG_ADMIN, and POST /users (creates an invitation with a role) is outside the grant rule (authorization.md "Granting system roles (SDE-1)"). Blocks CX-1.07 | User | Closed (round-3 audit 2026-12-09; check-order ambiguity raised as PA-F-26) |
+| PA-F-23 | S2 | Invitation acceptance: no email-ownership proof at SDE-1 (inviter can create a global account for an email it does not own); 400-versus-401 reveals account existence to the token holder; from SDE-2 acceptance skips MFA (authentication.md) | User | Closed (round-3 audit 2026-12-09; new-user MFA gap raised as PA-F-28) |
 | PA-F-24 | S2 | ORG_ADMIN may grant UNDERWRITER and SENIOR_UNDERWRITER to accounts it controls, so one person can hold maker and checker from SDE-2 (FR-UW-04); T-37 residual risk not accepted by an owner | User | Open: owner decision before SDE-2 (accept with dated note, or restrict the grant) |
-| PA-F-25 | S3 | FR-IAM-12 missing from the 08 rows and the authorization.md Requirements line; rate-limit order test tagged NFR-SEC-09 (safe errors) | User | Fixed, pending re-audit (CX-A.R06) |
-| AP-01 | S3 | Noted by the autopilot during CX-A.R05 (outside R05 and R06 scope): 08 labels POST /auth/logout-all "bearer" while OpenAPI says "session"; GET /borrowers/{id} lists NFR-SEC-04 in 08 but not in OpenAPI x-credx-requirements | Autopilot | Open |
+| PA-F-25 | S3 | FR-IAM-12 missing from the 08 rows and the authorization.md Requirements line; rate-limit order test tagged NFR-SEC-09 (safe errors) | User | Closed (round-3 audit 2026-12-09) |
+| AP-01 | S3 | Noted by the autopilot during CX-A.R05 (outside R05 and R06 scope): 08 labels POST /auth/logout-all "bearer" while OpenAPI says "session"; GET /borrowers/{id} lists NFR-SEC-04 in 08 but not in OpenAPI x-credx-requirements | Autopilot | Open (confirmed by the round-3 audit 2026-12-09) |
+| PA-F-26 | S2 | Self role change or self-deactivation by an ORG_ADMIN: rules 4 and 8, FR-IAM-12 and 13 say 422, rule 7 gives 403; no check order stated (authorization.md "Granting system roles (SDE-1)") | User | Open: CX-A.R08 recommended before CX-1.07 |
+| PA-F-27 | S1 | Deactivation revokes all of a global user's refresh tokens, so tenant A's deactivation ends the user's tenant-B sessions (02 C30 rule 5, 06 `revokeUserSessions(userId, tx)`, 07 refresh_tokens index, 08 and OpenAPI deactivate). Tenant-isolation gap; blocks CX-1.07 | User | Open: CX-A.R07 required |
+| PA-F-28 | S2 | MFA at invitation acceptance (SDE-2) covers only existing users: a new user invited to an MFA-mandatory role gets a session; invited role not said to count; mfa_challenges has no invitation reference; OpenAPI names an undeclared 200 (authentication.md) | User | Open: CX-A.R08 recommended before SDE-2 |
+| PA-F-29 | S2 | A deactivated membership can never be restored: "separate admin action" is undefined; re-inviting the email is accepted but acceptance always returns 409 (authentication.md, 08, OpenAPI) | User | Open: CX-A.R08 recommended before CX-1.07 |
+| PA-F-30 | S3 | 02 C09 and 03 J3 still say the document.process job id equals the document id; the design uses `doc_{documentId}_v{version}` | User | Open |
+| PA-F-31 | S3 | Text defects: T-37 residual risk missing a sentence break; 06 `deactivateMember(userId)` has no expected version though deactivate requires If-Match; 04 records no CX-A.R06 changes | User | Open |
 
 ## Accepted risks and known limitations
 
