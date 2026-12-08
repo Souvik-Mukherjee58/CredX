@@ -1,0 +1,605 @@
+CX-A.07 Phase A audit: raw command output
+Repository: https://github.com/Souvik-Mukherjee58/CredX (fresh clone), branch main, HEAD 58a6098d77a197374d990113f7b7aaa3ae3160a9
+Run date: 2026-12-09 (Asia/Kolkata). Node v22.23.5, Python 3.13.18. Audit scripts are kept outside the repository; only their output is recorded here. docs/evidence/ is excluded from every scan.
+
+=================== 0. Before reading: checker, branch, inventory (run before any document was read)
+$ node scripts/docs/check-docs.js; echo "exit=$?"
+files=47 errors=0 warnings=0 notices=0
+exit=0
+
+$ git rev-parse --abbrev-ref HEAD; git status --short
+main
+58a6098d77a197374d990113f7b7aaa3ae3160a9 2026-12-09 00:31:15 +0530
+
+$ file inventory (bytes, last commit time)
+     212  2026-12-09 00:31:04 +0530  .editorconfig
+      82  2026-12-09 00:31:04 +0530  .gitignore
+   11988  2026-12-09 00:31:14 +0530  docs/ENGINEERING_STATUS.md
+    6467  2026-12-09 00:31:15 +0530  docs/README.md
+    1069  2026-12-09 00:31:06 +0530  docs/adr/0000-template.md
+    1965  2026-12-09 00:31:12 +0530  docs/adr/0001-modular-monolith-plus-python-service.md
+    1760  2026-12-09 00:31:12 +0530  docs/adr/0002-shared-schema-multi-tenancy.md
+    1718  2026-12-09 00:31:12 +0530  docs/adr/0003-money-as-integer-minor-units.md
+    1446  2026-12-09 00:31:12 +0530  docs/adr/0004-postgres-system-of-record-mongo-payloads.md
+    1321  2026-12-09 00:31:13 +0530  docs/adr/0005-gridfs-document-storage.md
+    1824  2026-12-09 00:31:13 +0530  docs/adr/0006-python-intelligence-service-over-http.md
+    1487  2026-12-09 00:31:13 +0530  docs/adr/0007-text-layer-pdf-and-csv-only.md
+    1592  2026-12-09 00:31:13 +0530  docs/adr/0008-bullmq-first-kafka-at-sde3-via-outbox.md
+    1431  2026-12-09 00:31:14 +0530  docs/adr/0009-humans-decide-models-recommend.md
+    2289  2026-12-09 00:31:14 +0530  docs/adr/0010-kafka-roles-node-publishes-python-computes.md
+    2165  2026-12-09 00:31:14 +0530  docs/adr/0011-jwt-access-and-rotating-refresh-tokens.md
+    1793  2026-12-09 00:31:14 +0530  docs/adr/0012-knex-query-builder-no-orm.md
+  124959  2026-12-09 00:31:08 +0530  docs/api/openapi.v1.json
+   11653  2026-12-09 00:31:07 +0530  docs/architecture/05-system-architecture.md
+   37465  2026-12-09 00:31:07 +0530  docs/architecture/06-domain-model.md
+   53568  2026-12-09 00:31:07 +0530  docs/architecture/07-database-architecture.md
+   21454  2026-12-09 00:31:08 +0530  docs/architecture/08-api-architecture.md
+   23665  2026-12-09 00:31:08 +0530  docs/architecture/09-ml-architecture.md
+   23824  2026-12-09 00:31:08 +0530  docs/architecture/10-event-architecture.md
+   14145  2026-12-09 00:31:10 +0530  docs/architecture/11-security-architecture.md
+   10983  2026-12-09 00:31:10 +0530  docs/architecture/12-deployment-architecture.md
+   12157  2026-12-09 00:31:10 +0530  docs/architecture/13-testing-strategy.md
+    3831  2026-12-09 00:31:11 +0530  docs/architecture/README.md
+   13937  2026-12-09 00:31:09 +0530  docs/architecture/authentication.md
+   11894  2026-12-09 00:31:09 +0530  docs/architecture/authorization.md
+   22265  2026-12-09 00:31:08 +0530  docs/architecture/data-processing-architecture.md
+    9849  2026-12-09 00:31:11 +0530  docs/architecture/dependency-register.md
+    8821  2026-12-09 00:31:11 +0530  docs/architecture/failure-mode-analysis.md
+   13146  2026-12-09 00:31:07 +0530  docs/architecture/financial-data-architecture.md
+    7730  2026-12-09 00:31:09 +0530  docs/architecture/multi-tenancy.md
+    6865  2026-12-09 00:31:10 +0530  docs/architecture/observability-strategy.md
+   79615  2026-12-09 00:31:05 +0530  docs/blueprint/CredX-Phase-A-Blueprint.md
+    8990  2026-12-09 00:31:05 +0530  docs/decisions/open-decisions.md
+   15373  2026-12-09 00:31:05 +0530  docs/glossary.md
+    3307  2026-12-09 00:31:09 +0530  docs/model-cards/0000-template.md
+   13810  2026-12-09 00:31:06 +0530  docs/product/01-prd.md
+   61650  2026-12-09 00:31:06 +0530  docs/product/02-feature-specification.md
+   32036  2026-12-09 00:31:06 +0530  docs/product/03-roles-and-workflows.md
+   51687  2026-12-09 00:31:06 +0530  docs/product/04-requirements.md
+    1261  2026-12-09 00:31:07 +0530  docs/product/README.md
+   10679  2026-12-09 00:31:11 +0530  docs/roadmap/14-engineering-roadmap.md
+     678  2026-12-09 00:31:12 +0530  docs/roadmap/README.md
+    6866  2026-12-09 00:31:11 +0530  docs/roadmap/engineering-gates.md
+   17205  2026-12-09 00:31:10 +0530  docs/security/privacy-and-consent.md
+   14971  2026-12-09 00:31:09 +0530  docs/security/threat-model.md
+    3181  2026-12-09 00:31:05 +0530  scripts/docs/README.md
+    8239  2026-12-09 00:31:05 +0530  scripts/docs/check-docs.js
+
+=================== 7.1 ADR sections and A1-A14 document labels
+0001-modular-monolith-plus-python-service.md: all 7 headings present
+0002-shared-schema-multi-tenancy.md: all 7 headings present
+0003-money-as-integer-minor-units.md: all 7 headings present
+0004-postgres-system-of-record-mongo-payloads.md: all 7 headings present
+0005-gridfs-document-storage.md: all 7 headings present
+0006-python-intelligence-service-over-http.md: all 7 headings present
+0007-text-layer-pdf-and-csv-only.md: all 7 headings present
+0008-bullmq-first-kafka-at-sde3-via-outbox.md: all 7 headings present
+0009-humans-decide-models-recommend.md: all 7 headings present
+0010-kafka-roles-node-publishes-python-computes.md: all 7 headings present
+0011-jwt-access-and-rotating-refresh-tokens.md: all 7 headings present
+0012-knex-query-builder-no-orm.md: all 7 headings present
+A1: ./product/01-prd.md 
+A2: ./product/02-feature-specification.md 
+A3: ./product/03-roles-and-workflows.md 
+A4: ./product/04-requirements.md 
+A5: ./architecture/05-system-architecture.md 
+A6: ./architecture/06-domain-model.md 
+A7: ./architecture/07-database-architecture.md 
+A8: ./architecture/08-api-architecture.md 
+A9: ./architecture/09-ml-architecture.md 
+A10: ./architecture/10-event-architecture.md 
+A11: ./architecture/11-security-architecture.md 
+A12: ./architecture/12-deployment-architecture.md 
+A13: ./architecture/13-testing-strategy.md 
+A14: ./roadmap/14-engineering-roadmap.md 
+
+=================== 7.2a requirement IDs
+--- 7.2a defined IDs (first column of table rows in 04)
+defined rows: 118  unique: 118  FR: 73  NFR: 45
+duplicates:
+(end)
+--- referenced IDs anywhere in docs/ (excluding blueprint) not defined in 04
+(end)
+--- IDs in blueprint not in 04
+(end)
+--- IDs referenced with other suffix patterns (e.g. FR-XXX-1, NFR-PERF-1)
+none
+--- FR rows missing a module or capability C01-C30
+(end)
+--- capability values out of range
+(end)
+--- NFR rows whose Capability column is not C01-C30 (informational)
+ NFR-SEC-05 | Cross-cutting 
+ NFR-SEC-06 | Cross-cutting 
+ NFR-SEC-09 | Cross-cutting 
+ NFR-SEC-10 | Cross-cutting 
+ NFR-SEC-11 | Cross-cutting 
+ NFR-PERF-01 | Cross-cutting 
+ NFR-REL-01 | Cross-cutting 
+ NFR-DR-01 | Cross-cutting 
+ NFR-OBS-01 | Cross-cutting 
+ NFR-MNT-01 | Cross-cutting 
+ NFR-ACC-01 | Cross-cutting 
+ NFR-PORT-01 | Cross-cutting 
+(end)
+
+=================== 7.2a/b FR-to-capability mapping, 04 versus 02 coverage table
+04 maps FR-IAM-10 -> C03, but 02 coverage row C03 does not list FR-IAM-10
+04 maps FR-IAM-11 -> C04, but 02 coverage row C04 does not list FR-IAM-11
+04 maps FR-ORG-06 -> C30, but 02 coverage row C30 does not list FR-ORG-06
+04 maps FR-BOR-05 -> C06, but 02 coverage row C06 does not list FR-BOR-05
+04 maps FR-BOR-05 -> C29, but 02 coverage row C29 does not list FR-BOR-05
+04 maps FR-DOC-05 -> C10, but 02 coverage row C10 does not list FR-DOC-05
+04 maps FR-TXN-02 -> C11, but 02 coverage row C11 does not list FR-TXN-02
+04 maps FR-APP-03 -> C29, but 02 coverage row C29 does not list FR-APP-03
+04 maps FR-UW-07 -> C27, but 02 coverage row C27 does not list FR-UW-07
+04 maps FR-UW-08 -> C21, but 02 coverage row C21 does not list FR-UW-08
+04 maps FR-ML-02 -> C27, but 02 coverage row C27 does not list FR-ML-02
+04 maps FR-NOT-01 -> C24, but 02 coverage row C24 does not list FR-NOT-01
+04 maps FR-RPT-03 -> C26, but 02 coverage row C26 does not list FR-RPT-03
+04 maps FR-RPT-03 -> C29, but 02 coverage row C29 does not list FR-RPT-03
+02 coverage C27 lists FR-ASM-01, but 04 row for FR-ASM-01 has capability C14,C15,C17
+C21 first level SDE-2 but earliest listed FR level rank 1
+issues=16
+
+=================== 7.2b capabilities in 02 and in the roadmap
+--- 7.2b capabilities with a ### heading in 02
+30
+missing from 02:
+(end)
+--- capabilities mentioned in roadmap 14
+3
+missing from roadmap:
+C01
+C02
+C03
+C04
+C05
+C06
+C07
+C08
+C09
+C13
+C14
+C15
+C16
+C17
+C18
+C19
+C20
+C21
+C22
+C23
+C24
+C25
+C26
+C27
+C28
+C29
+C30
+(end)
+
+=================== 7.2c permissions (authorization.md, 03 matrix, 08 catalogue, OpenAPI x-credx-permission)
+sizes: authorization(tenant)=39 platform=4 matrix03=39 api08=37 openapi=16
+authorization - matrix03: (none)
+matrix03 - authorization: (none)
+api08 - authorization: (none)
+authorization - api08 (no route in 08): applications:create, pii:read
+openapi - authorization: (none)
+SDE-1 authorization permissions not used in openapi: applications:create, pii:read
+openapi operations without x-credx-permission: (none)
+openapi permission values:
+  POST /auth/register-organization -> "public"
+  POST /auth/login -> "public"
+  POST /auth/refresh -> "public (refresh cookie)"
+  POST /auth/logout -> "session"
+  POST /auth/logout-all -> "session"
+  POST /auth/invitations -> "users:invite"
+  POST /auth/invitations/accept -> "public"
+  GET /organizations/current -> "org:read"
+  PATCH /organizations/current -> "org:update"
+  GET /users -> "users:read"
+  POST /users -> "users:manage"
+  PATCH /users/{id}/role -> "users:manage"
+  POST /users/{id}/deactivate -> "users:manage"
+  GET /borrowers -> "borrowers:read"
+  POST /borrowers -> "borrowers:write"
+  POST /borrowers/search -> "borrowers:read"
+  GET /borrowers/{id} -> "borrowers:read"
+  PATCH /borrowers/{id} -> "borrowers:write"
+  DELETE /borrowers/{id} -> "borrowers:write"
+  POST /borrowers/{id}/documents -> "documents:write"
+  GET /borrowers/{id}/documents -> "documents:read"
+  GET /documents/{id} -> "documents:read"
+  GET /documents/{id}/content -> "documents:read"
+  GET /loan-products -> "products:read"
+  POST /loan-products -> "products:manage"
+  PATCH /loan-products/{id} -> "products:manage"
+  GET /loan-applications -> "applications:read"
+  POST /loan-applications -> "applications:write"
+  GET /loan-applications/{id} -> "applications:read"
+  PATCH /loan-applications/{id} -> "applications:write"
+  POST /loan-applications/{id}/actions/submit -> "applications:submit"
+  POST /loan-applications/{id}/actions/withdraw -> "applications:submit"
+  GET /loan-applications/{id}/history -> "applications:read"
+  POST /calculations/emi -> "calculations:use"
+  POST /calculations/dti -> "calculations:use"
+  GET /dashboard/summary -> "dashboard:read"
+
+=================== 7.2c OpenAPI against the 08 SDE-1 catalogue, refs, If-Match
+openapi 3.1.0 paths 27 operations 36
+08 SDE-1 rows 36
+08 not in openapi: []
+openapi not in 08: []
+$ref count 433 unresolved []
+versioned writes without If-Match: []
+
+=================== 7.2d tables and collections
+tables/collections in 07 (53): application_state_history, assessment_reasons, audit_chain_heads, audit_events, bank_accounts, borrower_identifiers, borrowers, break_glass_grants, consent_events, consents, credit_assessments, decision_conditions, document_extractions, documents, documents.chunks, documents.files, financial_analyses, financial_profiles, idempotency_keys, inference_records, integration_keys, invitations, loan_applications, loan_products, loans, memberships, mfa_challenges, model_metrics, model_versions, notifications, organizations, outbox_events, password_reset_tokens, platform_admins, policies, policy_versions, processed_events, refresh_tokens, repayment_events, repayment_schedules, report_jobs, risk_signals, role_authority_limits, role_permissions, roles, sanction_offers, statement_periods, transactions, underwriting_cases, underwriting_decisions, user_mfa_factors, user_mfa_recovery_codes, users
+
+names used as a table/collection elsewhere but not a 07 table:
+--- snake_case plural names outside 07 that do not appear in 07 at all
+break_glass
+publish_attempts
+repayment_miss
+--- outbox_events in 10 versus 07
+141:| publish_attempts | INT | Relay attempts |
+142:| last_error | TEXT | Last relay error (no PII) |
+144:- **Index:** `idx_outbox_events_unpublished (created_at, id) WHERE published_at IS NULL`.
+154:5. **On a publish error:** increment `publish_attempts`, store `last_error`, and stop the batch at the failing row, so later events of t
+554:| outbox_events | id, organization_id, aggregate_type, aggregate_id, event_type, schema_version, payload, created_at, published_at | Index (created_at) WHERE published_at IS NULL | SDE-3 |
+815:| Unpublished outbox rows | `(created_at) WHERE published_at IS NULL` on outbox_events | SDE-3 |
+--- storage named by later-level designs with no table in 07
+175:| portfolio.dpd | `dpd_{organizationId}_{businessDate}` 
+177:| batch.rescore | `rescore_{batchId}` | API (risk manage
+89:review task
+85:belongs to exactly one segment
+0
+
+=================== 7.2e state machines
+ApplicationStatus DRAFT,SUBMITTED,IN_ASSESSMENT,ASSESSED,IN_UNDERWRITING,PENDING_APPROVAL,APPROVED,CONDITIONALLY_APPROVED,REJECTED,WITHDRAWN,EXPIRED,BOOKED
+ApplicationAction submit,withdraw
+DocumentStatus UPLOADED,QUEUED,PROCESSING,PROCESSED,FAILED,REJECTED
+architecture/06-domain-model.md: 12 of 12 states named
+product/02-feature-specification.md: 12 of 12 states named
+product/03-roles-and-workflows.md: 11 of 12 states named
+--- SDE-1 transitions in 06
+ (new) | create | DRAFT | applications:write 
+ DRAFT | submit | SUBMITTED | applications:submit 
+ DRAFT | withdraw | WITHDRAWN | applications:submit 
+ SUBMITTED | withdraw | WITHDRAWN | applications:submit 
+ (new) | upload | UPLOADED | documents:write 
+--- application action endpoints in docs
+/loan-applications/{id}/actions/submit
+/loan-applications/{id}/actions/withdraw
+64:| applications:submit | Y | | Y | | | | | | Submit and withdraw actions |
+351:- **Application withdrawn while the case is open:** the case closes and any decision returns 409 INVALID_STATE_TRANS
+456:- **Trigger:** the borrower withdraws consent and the analyst records the revocation.
+
+=================== 7.2f error codes
+openapi=16 08=16 06-guards=10
+08 - openapi:
+openapi - 08:
+06 guards - openapi:
+any doc "<status> CODE" - openapi:
+SUBMITTED
+--- status/code pairs used anywhere (to spot one code under two statuses)
+BUSINESS_RULE_VIOLATION: 422
+CONFLICT: 409
+DUPLICATE: 409
+FORBIDDEN: 403
+IDEMPOTENCY_KEY_REUSED: 409
+INTERNAL_ERROR: 500
+INVALID_STATE_TRANSITION: 409
+NOT_FOUND: 404
+PAYLOAD_TOO_LARGE: 413
+PRECONDITION_FAILED: 412
+RATE_LIMITED: 429
+SERVICE_UNAVAILABLE: 503
+SUBMITTED: 200
+TOKEN_EXPIRED: 401
+UNAUTHENTICATED: 401
+VALIDATION_FAILED: 400
+VERSION_MISMATCH: 409
+
+=================== 7.2g events, topics, consumer groups, queues, Python writes
+--- topic names used per document (credx.*.v1)
+architecture/05-system-architecture.md: 
+architecture/09-ml-architecture.md: credx.scoring-requests.v1 credx.scoring-results.v1 
+architecture/10-event-architecture.md: credx.lms-loan-events.v1 credx.loan-applications.v1 credx.loan-applications.v2 credx.risk-signals.v1 credx.scoring-requests.v1 credx.scoring-results.v1 credx.transactions-ingested.v1 credx.underwriting-decisions.v1 
+adr/0008-bullmq-first-kafka-at-sde3-via-outbox.md: 
+adr/0010-kafka-roles-node-publishes-python-computes.md: 
+architecture/observability-strategy.md: 
+architecture/failure-mode-analysis.md: 
+architecture/data-processing-architecture.md: 
+product/02-feature-specification.md: 
+topics used anywhere but not catalogued in 10:
+(end)
+--- consumer group ids used anywhere vs 10
+node-model-results node-notifications node-portfolio node-portfolio-dpd node-publishes-python-computes node-reporting py-anomaly-detector py-batch-scorer py-behaviour-features 
+groups used elsewhere but not in 10:
+(end)
+--- BullMQ queues from the catalogue, and where else each appears
+document.process   obs=1 fma=0 05=0 12=0 13=0
+profile.build      obs=0 fma=0 05=1 12=0 13=0
+assessment.run     obs=0 fma=0 05=0 12=0 13=0
+report.generate    obs=0 fma=0 05=0 12=0 13=0
+notification.send  obs=0 fma=0 05=0 12=0 13=0
+consent.purge      obs=0 fma=0 05=0 12=0 13=0
+outbox.relay       obs=0 fma=0 05=2 12=0 13=1
+portfolio.dpd      obs=0 fma=0 05=0 12=0 13=0
+model.drift        obs=0 fma=0 05=0 12=0 13=0
+batch.rescore      obs=1 fma=0 05=0 12=0 13=1
+maintenance        obs=0 fma=0 05=0 12=0 13=0
+failed-jobs        obs=3 fma=1 05=0 12=0 13=1
+--- queue-like names used in other docs but not in the catalogue
+(end)
+--- 7.2g: statements that Python writes to a database
+./adr/0010-kafka-roles-node-publishes-python-computes.md:26:- **Python writes results to Postgres directly:** a second writer, outside tenant context and audit.
+./architecture/08-api-architecture.md:232:- **Tenant data:** every request carries `organizationId` and `requestId` in the body for logging and tracing. Python never writes to CredX databases.
+./architecture/09-ml-architecture.md:189:2. **Register (CANDIDATE).** A Node worker command reads the manifest and inserts a `model_versions` row with `artifact_sha256`, `training_data_sha256`, `git_commit`, feature list and metrics (FR-ML-01). Python does not write to the database.
+--- loan.booked topic mapping
+98:| credx.loan-applications.v1 | loan_application.submitted, loan_application.withdrawn, credit_assessment.completed, loan_application.approved, loan_applicati
+100:| credx.lms-loan-events.v1 | loan.booked, repayment.received, loan.status_changed |
+
+=================== 7.2h introduction levels
+--- permission level (authorization.md) vs endpoint level (08)
+  POST /documents/{id}/actions/reprocess: endpoint SDE-2 uses documents:write declared SDE-1
+  GET /documents/{id}/transactions: endpoint SDE-2 uses documents:read declared SDE-1
+--- FR level (04) vs endpoint level (08) for the FR IDs listed on each endpoint
+--- 06 module catalogue levels vs blueprint module table
+  module reporting: 06 says "SDE-1 basic, SDE-2 full", blueprint first level SDE-2
+--- tables: level in 07 summary vs blueprint core-table level (later-level tables only)
+level issues=3
+--- PII masking level
+ NFR-SEC-04 | level= SDE-2 
+28:| pii:read | See unmasked PAN, phone and account numbers | SDE-1 | `unmask=true` on GET /borrowers/{id} (and, from SDE-2, on transaction 
+masking
+
+=================== 7.2i money and dates
+--- JSON money fields given as numbers ("...Minor": 123 or "amount": 1.5)
+none
+--- OpenAPI: money-like properties whose type is number or integer
+none
+Money: {"type":"object","additionalProperties":false,"required":["amountMinor","currency"],"properties":{"amountMinor":{"type":"string","pattern":"^[0-9]{1,18}$","description":"Whole minor units (paise for INR) as a string; never a JSON number.","examples":["50000000"]},"currency":{"type":"string","pattern":"^[A-Z]{3}$","examples":["INR"]}},"description":"Money value object (NFR-FIN-01, NFR-FIN-05)."}
+Rate: {"type":"string","pattern":"^[0-9]\\.[0-9]{6}$","description":"Annual rate as a decimal string with 6 places, for example 0.145000.","examples":["0.145000"]}
+BusinessDate: {"type":"string","format":"date","description":"Calendar date in the organization business time zone."}
+number types anywhere:
+--- prose giving money as decimal rupees with a float type (float, double, Number())
+./adr/0003-money-as-integer-minor-units.md:13:JavaScript numbers are binary floats, and an EMI mismatch of one paisa breaks reconciliation (blueprint ADR-003).
+./adr/0003-money-as-integer-minor-units.md:38:A developer uses `Number()`, `parseFloat()` or `toFixed()` on money.
+./product/02-feature-specification.md:305:  1. Amounts are converted to integer minor units without floating point; for example "1,23,456.78" becomes 12345678 (FR-TXN-01).
+--- date fields in OpenAPI: format date vs date-time
+Borrower/properties.createdAt -> "date-time"
+Borrower/properties.updatedAt -> "date-time"
+DashboardSummary/properties.generatedAt -> "date-time"
+Document/properties.createdAt -> "date-time"
+Document/properties.updatedAt -> "date-time"
+Invitation/properties.createdAt -> "date-time"
+Invitation/properties.expiresAt -> "date-time"
+LoanApplication/properties.createdAt -> "date-time"
+LoanApplication/properties.submittedAt -> "date-time"
+LoanApplication/properties.updatedAt -> "date-time"
+LoanProduct/properties.createdAt -> "date-time"
+LoanProduct/properties.updatedAt -> "date-time"
+Member/properties.createdAt -> "date-time"
+Organization/properties.createdAt -> "date-time"
+Organization/properties.updatedAt -> "date-time"
+DtiResult {"type":"object","additionalProperties":false,"required":["dti"],"properties":{"dti":{"type":"string","pattern":"^[0-9]{1,3}\\.[0-9]{4}$","examples":["0.4210"]}}}
+96:- **Storage:** `NUMERIC(7,4)`, rounded half-even to 4 decimal places. Values at or above 1000 are stored as 999.9999 with the reason code `DTI_CAPPED`.
+99:- **SDE-1 calculator (FR-FIN-02):** the stateless `POST /calculations/dti` uses declared income and declared obligations supplied by the caller, plus an optional proposed EMI. Income of zero or les
+
+=================== 7.2j open decisions
+--- 7.2j OD rows: options column empty, or ADR link missing
+OD-06: no ADR link (says none yet)
+OD-06a: no ADR link (says none yet)
+OD-06b: no ADR link (says none yet)
+OD-06c: no ADR link (says none yet)
+OD-06d: no ADR link (says none yet)
+OD-06e: no ADR link (says none yet)
+OD-06f: no ADR link (says none yet)
+OD-07: no ADR link (says none yet)
+OD-08: no ADR link (says none yet)
+OD-09: no ADR link (says none yet)
+OD-10: no ADR link (says none yet)
+OD-12: no ADR link (says none yet)
+OD-14: no ADR link (says none yet)
+OD-16: no ADR link (says none yet)
+OD-17: no ADR link (says none yet)
+--- dependency register: Proposed rows without an OD id
+none
+--- proposed tool names mentioned on a line with no OD id and no "Proposed" (possible "in use" wording)
+[k6] ./roadmap/engineering-gates.md:56:| SDE-3 | Outbox to Kafka delivery with consumer idempotency proven by replay. DLQ handling. PD model trained and evaluated reproducibly (two runs, same metrics). SHAP reasons stored. Drift j
+[k6] ./product/04-requirements.md:126:| NFR-PERF-01 | API latency. Read endpoints p95 under 200 ms and writes p95 under 400 ms, at 50 requests per second per API pod (2 vCPU, 4 GB), with 100k applications in the database | api | C
+[k6] ./architecture/13-testing-strategy.md:108:| NFR-PERF-01 | k6 load report (scenarios 1 and 2) | SDE-3 |
+[k6] ./architecture/09-ml-architecture.md:266:| NFR-PERF-03 | Target: single PD inference including SHAP, p95 under 300 ms | `latency_ms` in inference_records over a k6-driven SDE-3 benchmark of assessments, with hardware stated |
+[gitleaks] ./roadmap/engineering-gates.md:41:| Security | Isolation suite, role negative tests, npm audit and gitleaks output |
+[gitleaks] ./product/04-requirements.md:106:| NFR-SEC-02 | Secrets. No secret in the repository or images. Secrets come only from environment variables or Kubernetes Secrets, and gitleaks runs in CI. | platform, CI | C02 | Must | 
+[gitleaks] ./architecture/failure-mode-analysis.md:43:| Platform | Secret leaked (JWT key, service token, LMS key) | Forged tokens or requests possible | gitleaks; anomaly in auth patterns | Short token lifetimes; overlapping rota
+[gitleaks] ./architecture/11-security-architecture.md:46:| SC-25 | Secrets only from environment variables or Kubernetes Secrets; gitleaks in CI | T-35 | NFR-SEC-02 | SDE-1 | gitleaks output |
+[gitleaks] ./architecture/11-security-architecture.md:129:| SDE-1 | Tenant isolation suite (every endpoint, 404, no side effects); role negative tests for every role and route; refresh-token reuse; lockout and auth rate limits; lo
+[gitleaks] ./architecture/13-testing-strategy.md:88:| NFR-SEC-02 | gitleaks output in CI; config-loader test refusing to start without secrets | SDE-1 |
+[gitleaks] ./security/threat-model.md:111:| T-35 | Repository | Information disclosure | Secrets committed to the repository or baked into images | M | H | SC-25 | NFR-SEC-02 | gitleaks output on every CI run; image scan for env f
+[pip-audit] ./product/04-requirements.md:109:| NFR-SEC-05 | Dependencies. npm audit and pip-audit show no high or critical findings without a documented exception | CI | Cross-cutting | Must | SDE-2 | Target: 0 high or critical fi
+[pip-audit] ./architecture/11-security-architecture.md:47:| SC-26 | Dependency governance: dependency register, lockfiles, `npm ci`, npm audit and pip-audit | T-34 | NFR-SEC-05 | SDE-1, SDE-2 | Audit output in CI |
+[pip-audit] ./architecture/11-security-architecture.md:130:| SDE-2 | RLS bypass attempt with a deliberately unscoped query; single-connection pool leak test; IDOR on documents and on content download; malicious PDF set (JavaScript
+[pip-audit] ./architecture/13-testing-strategy.md:91:| NFR-SEC-05 | npm audit and pip-audit output in CI, with dated exceptions | SDE-2 |
+[pip-audit] ./security/threat-model.md:110:| T-34 | Supply chain | Elevation of privilege | Compromised npm or pip dependency executes in the API, worker or Python service | M | H | SC-26 | NFR-SEC-05 | npm audit and pip-audit out
+
+=================== 7.2k golden EMI examples, recomputed with Python decimal (throwaway script, deleted after the run)
+G1 EMI 1721049 totalInterest 11957758 totalPaid 61957758 final 1721043 finalPrincipal 1700495 finalInterest 20548 adjustment -6 | sumPrincipal==P True | sumInstalments==P+interest True
+G2 EMI 833333 totalInterest 0 totalPaid 10000000 final 833337 finalPrincipal 833337 finalInterest 0 adjustment 4 | sumPrincipal==P True | sumInstalments==P+interest True
+G3 EMI 4463145 totalInterest 1778872 totalPaid 26778872 final 4463147 finalPrincipal 4375634 finalInterest 87513 adjustment 2 | sumPrincipal==P True | sumInstalments==P+interest True
+   G3 row 1 4463145 3963145 500000
+   G3 row 2 4463145 4042408 420737
+   G3 row 3 4463145 4123256 339889
+   G3 row 4 4463145 4205721 257424
+   G3 row 5 4463145 4289836 173309
+   G3 row 6 4463147 4375634 87513
+(script deleted)
+--- documented values (financial-data-architecture.md, Golden examples)
+| G1 | ₹5,00,000.00 (50000000 paise) | 14.5% | 36 months | ₹17,210.49 | ₹1,19,577.58 | ₹6,19,577.58 | ₹17,210.43 (principal ₹17,004.95, interest ₹205.48) | −6 paise |
+| G2 | ₹1,00,000.00 (10000000 paise) | 0% | 12 months | ₹8,333.33 | ₹0.00 | ₹1,00,000.00 | ₹8,333.37 (principal ₹8,333.37) | +4 paise |
+| G3 | ₹2,50,000.00 (25000000 paise) | 24% | 6 months | ₹44,631.45 | ₹17,788.72 | ₹2,67,788.72 | ₹44,631.47 (principal ₹43,756.34, interest ₹875.13) | +2 paise |
+| 1 | ₹44,631.45 | ₹39,631.45 | ₹5,000.00 |
+| 2 | ₹44,631.45 | ₹40,424.08 | ₹4,207.37 |
+| 3 | ₹44,631.45 | ₹41,232.56 | ₹3,398.89 |
+| 4 | ₹44,631.45 | ₹42,057.21 | ₹2,574.24 |
+| 5 | ₹44,631.45 | ₹42,898.36 | ₹1,733.09 |
+| 6 | ₹44,631.47 | ₹43,756.34 | ₹875.13 |
+
+=================== 7.3 restriction scan
+lines with a restricted term: 18
+--- hit lines that do NOT carry an exclusion word (not, no, never, excluded, out of scope, without, reject, instead, rejected alternative, ban)
+--- every hit line in full
+./adr/0001-modular-monolith-plus-python-service.md:17: One Express codebase in JavaScript, run as two processes from one image: the API (`src/server.js`) and the BullMQ worker (`src/worker.js`). Strict module boundaries are enforced by lint. Python is a s
+./adr/0001-modular-monolith-plus-python-service.md:21: - **Microservices per domain:** distributed transactions and operational cost for one team; rejected.
+./adr/0007-text-layer-pdf-and-csv-only.md:13: Computer vision and OCR are excluded, yet bank statements arrive as PDFs (blueprint ADR-007).
+./adr/0007-text-layer-pdf-and-csv-only.md:17: - **PDFs:** extract the text layer with pdfplumber (Proposed, OD-02), and reject image-only PDFs with `NO_TEXT_LAYER`. No OCR is ever attempted.
+./architecture/05-system-architecture.md:12: - Not used: no microservices, no CQRS and no event sourcing.
+./architecture/09-ml-architecture.md:11: - **Excluded:** no generative model, no LLM, no OCR or image model, no feature-store product.
+./architecture/data-processing-architecture.md:18: - **Generative models:** none are used anywhere in this pipeline. OCR and image analysis are excluded, and image-only PDFs are rejected.
+./architecture/data-processing-architecture.md:73: | Image-only PDFs | If no page yields extractable text, the document is REJECTED with failure_reason `NO_TEXT_LAYER`. No OCR is attempted, because OCR is excluded. | FR-DOC-03 |
+./architecture/data-processing-architecture.md:85: All NLP here is conventional: rules, spaCy, NLTK and scikit-learn. A discriminative Transformers classifier is only a candidate (see [09 ML architecture](09-ml-architecture.md)). No generative model a
+./glossary.md:90: | Text layer | The machine-readable text inside a PDF. Scanned statements have none and are rejected with NO_TEXT_LAYER, because CredX does not use OCR. |
+./product/01-prd.md:105: - No TypeScript: JavaScript only (.js and .jsx files), never .ts or .tsx files.
+./product/01-prd.md:106: - No Next.js, no NestJS and no Redux.
+./product/01-prd.md:107: - No generative AI, no LLMs, no RAG, no AI agents, no LangChain and no OpenAI or Anthropic APIs.
+./product/01-prd.md:108: - No computer vision and no OCR; image-only PDFs are rejected.
+./product/01-prd.md:144: | 2 | Borrowers with only scanned statements cannot be assessed, because OCR is excluded. | NO_TEXT_LAYER rejection with a clear message, a CSV export path, and the rejection rate tracked as a product
+./product/01-prd.md:63: - **Statements:** PDF bank statements with a text layer, plus CSV statement exports. Scanned image PDFs are detected and rejected with a clear message, because computer vision and OCR are excluded.
+./product/01-prd.md:74: | OCR, image analysis, generative AI, LLMs and chat assistants. | Excluded |
+./product/02-feature-specification.md:271: - **Description:** A worker extracts text from text-layer PDFs (or reads CSV), classifies the document, parses transactions using templates plus a generic parser, and reconciles balances. Conventional
+
+=================== 7.3 honesty scan, NFR-PERF labels, personal data
+--- metric names followed by a numeric value within 25 characters
+./architecture/09-ml-architecture.md:137:Macro-F1 at least 3
+./architecture/09-ml-architecture.md:137:Macro-F1, p95
+./architecture/09-ml-architecture.md:147:ROC-AUC − 1
+./architecture/09-ml-architecture.md:197:PSI 0.1
+./architecture/09-ml-architecture.md:197:PSI per top-10
+./architecture/09-ml-architecture.md:260:PSI above 0.25
+./architecture/failure-mode-analysis.md:36:PSI; PSI above 0.25
+./architecture/financial-data-architecture.md:16:precision above 2^53
+./architecture/financial-data-architecture.md:63:precision 50
+./architecture/observability-strategy.md:68:PSI above 0.25
+./architecture/observability-strategy.md:68:PSI below 0.1
+./glossary.md:41:ROC-AUC − 1, so 0
+./model-cards/0000-template.md:91:PSI alert: 0.25
+./product/02-feature-specification.md:759:PSI of 0.3
+./product/04-requirements.md:89:PSI above 0.25
+./product/04-requirements.md:89:PSI for the top 10
+./roadmap/14-engineering-roadmap.md:155:F1–F14, about 14
+--- "measured" / "achieved" / "we observed" / "benchmark shows" claims
+./architecture/07-database-architecture.md:522:- **Allocation:** `audit.record` runs `UPDATE audit_chain_heads SET last_seq = last_seq + 1 ... RETURNING last_seq, last_hash` in the caller's transaction. The row lock seri
+./architecture/authentication.md:161:- **Cost target:** under 100 ms per hash on an API pod (2 vCPU). This is a **target**, measured at SDE-3, and it is the reason for the auth rate limits.
+./architecture/authentication.md:226:## Performance notes (to be measured at SDE-3)
+./architecture/11-security-architecture.md:22:| SC-01 | argon2id password hashing (19 MiB, t=2, p=1) with rehash-on-login; password policy of at least 12 characters plus the breached-password list | T-01, T-30 | NFR-SEC-
+./architecture/09-ml-architecture.md:160:Fairness is evaluated before any model is approved, and the results are published whatever they show (NFR-ML-03). CredX never claims a model is fair; it reports what was measured.
+./security/threat-model.md:106:| T-30 | Login | Denial of service | CPU exhaustion through argon2id hashing in a login flood, or deliberate lockout of a victim | M | M | SC-02, SC-01 | FR-IAM-04 | Rate-limit test; hashin
+--- latency or throughput values not on a line that says target / goal / placeholder
+--- compliance claims
+--- live integrations described as existing
+--- NFR-PERF rows: target label, measurement method, level
+ NFR-PERF-01 | level= SDE-3 | target= Target: reads p95 under 200 ms and writes p95 under 400 ms, at 50 requests per second per API pod (2 vCPU, 4 GB), with 100k applications in the database | method= k6 report stating hardware, data volume, workload and limit
+ NFR-PERF-02 | level= SDE-3 | target= Target: p95 under 2 minutes for a 12-month, 50-page statement with 4 workers | method= Job timestamps over a benchmark run 
+ NFR-PERF-03 | level= SDE-3 | target= Target: p95 under 300 ms for one PD inference including SHAP | method= inference_records latency over a benchmark run 
+ NFR-PERF-04 | level= Staff | target= Target: 100k loans rescored in under 30 minutes | method= Batch job start and end timestamps 
+--- real-looking personal data: PAN, phone, email, Aadhaar-like patterns
+     12 ABCDE1234F
+      5 +91 90000 00000
+      1 +919000000000
+      1 000000000001
+      1 919000000000
+      1 names@example.com
+
+=================== 7.4 SDE-1 readiness probes
+--- invitation acceptance for an existing user
+118:        A->>DB: One transaction - user (if new), membership, accepted_at, audit invitation.accepted
+AcceptInvitationRequest {"type":"object","additionalProperties":false,"required":["token","password"],"properties":{"token":{"type":"string","minLength":32,"writeOnly":true,"description":"Invitation token, sent in the body so it never reaches access logs."},"fullName":{"type":"string","minLength":1},"password":{"type":"string","minLength":12,"writeOnly":true}},"description":"fullName is required when the invitee has no CredX account yet."}
+Invitation.acceptUrl {"type":"string","description":"Returned once, only in the creation response at SDE-1 (OD-15); the token is in the URL fragment. Never logged or stored in plain text."}
+157:| POST | /auth/register-organization | public, rate-limited | SDE-1 | FR-IAM
+--- role assignment and escalation rules
+./architecture/authorization.md:82:  1. **No escalation:** a user can create, edit or assign only roles whose permissions are a subset of their own. ORG_ADMIN therefore cannot create a role holding `policies:publish`.
+./architecture/authorization.md:110:| Service layer | Case-dependent rules: authority limits, maker-checker, claim ownership, state-machine guards, no role escalation | 403 FORBIDDEN, 409, 422 (per the state tables in [0
+./architecture/11-security-architecture.md:30:| SC-09 | Service-level authority limits, maker-checker, no-escalation rule for roles, immutable published policies | T-11, T-17, T-32, T-33 | FR-UW-03, FR-UW-04, FR-UW-07, F
+product/01-prd.md:42:| Priya | ORG_ADMIN |
+product/03-roles-and-workflows.md:15:| Priya, Org Admin | ORG_ADMIN | Set up the organization, users, products and polic
+93:- **Actors:** Priya (becomes ORG_OWNER), invited users, Neha (RISK_MANAGER, publishes the first policy).
+141:- **Priya (ORG_ADMIN, not ORG_OWNER) publishes a policy:** 403 FORBIDDEN.
+--- contract-test validator level
+18:| Contract | Node, Python | Jest and Pytest validating against OpenAPI and JSON Schemas (validators under OD-17) | `apps/api/tests/contract`, `intelligence/tests/contract`, `contracts/` | Every response matches `openapi.v1.json`; Node and Python agree on in
+53:| ajv (JSON Schema validator for Node contract tests) | Node | Validate Python and Kafka contracts | Proposed OD-17 | SDE-2 | To be checked when first installed | Zod cannot validate JSON Schema fi
+43:| API contracts | Schema tests on every endpoint's response envelope and error codes |
+--- rate limiting before authentication
+34:| 4 | `rateLimit` | Redis-backed limits per route group (see Rate limits) | 429 RATE_LIMITED with `Retry-After` |
+35:| 5 | `authenticate` | Verify the access JWT (HS256 at SDE-1); attach `req.auth = { userId, orgId, roleVersion, jti }` | 401 UNAUTHENTICA
+143:| All other authenticated routes | 300 requests per minute | User id | Blueprint section 8 |
+--- environment variable catalogue
+no variable names defined
+49:- **Configuration:** `.env.example` lists every variable with obviously fake placeholder values. The real `.env` is git-ignored.
+--- web screen inventory
+./architecture/08-api-architecture.md:51:| Route | Path, method, middleware chain (`authorize`, `validate`) | Contain logic |
+--- PDF active-content scan
+99:3. **Active content:** PDFs containing JavaScript (`/JS`, `/JavaScript`), embedded files (`/EmbeddedFile`) or launch actions are rejected at upload (400 VALIDATION_FAILED) by a byte-level scan.
+no mention of compressed object streams or escaped names
+--- log redaction of names and dates of birth
+32:| PG | borrowers | full_name, full_name_normalized | Restricted-PII | No (needed for search) | Not logged | R-DERIVED | Credit assessment of the applicant |
+redaction paths mentioning fullName or dateOfBirth: 0
+44:| Logs | Every log line carries `orgId` from the context, never borrower PII. Log access is restricted to operators. | SDE-1 |
+--- audit catalogue
+catalogue actions: 73
+audit actions used in other documents but missing from the 02 catalogue:
+architecture.md
+document.process
+organizations.lock
+profile.build
+user.password_reset
+--- prompt-log claim versus OpenAPI size
+26 paths, 35 operations
+
+
+=================== Section 19 verification commands (run after writing the evidence)
+$ node scripts/docs/check-docs.js; echo "exit=$?"
+files=50 errors=0 warnings=0 notices=0
+exit=0
+$ git status --short
+ M docs/ENGINEERING_STATUS.md
+ M docs/README.md
+?? docs/evidence/
+$ git status --short | grep -vE "docs/evidence/|docs/ENGINEERING_STATUS.md|docs/README.md" || echo "no out-of-scope changes"
+no out-of-scope changes
+$ grep -cE "^\| PA-F-[0-9]{2}" docs/evidence/phase-a/audit-report.md
+21
+$ grep -oE "(N?FR)-[A-Z]+-[0-9]{2}" docs/product/04-requirements.md | sort -u | wc -l
+118
+$ grep -cE "^\| N?FR-[A-Z]+-[0-9]{2}" docs/evidence/phase-a/traceability-matrix.md
+118
+$ findings by severity
+S0: 0
+S1: 3
+S2: 10
+S3: 8
+$ audit-report.md sections (section 17)
+## Summary and verdict
+## Scope and method
+## Completeness table
+## Consistency results
+## Restriction and honesty scans
+## SDE-1 readiness
+## Findings by severity
+## Open decisions
+## Next steps
+$ remediation prompts
+PROMPT ID: CX-A.R01
+PROMPT ID: CX-A.R02
+PROMPT ID: CX-A.R03
+PROMPT ID: CX-A.R04
+CX-A.R01 numbered section headings (1 to 24): 24
+CX-A.R02 numbered section headings (1 to 24): 24
+CX-A.R03 numbered section headings (1 to 24): 24
+CX-A.R04 numbered section headings (1 to 24): 24
+$ git diff --stat
+ docs/ENGINEERING_STATUS.md | 30 +++++++++++++++++++++++++++++-
+ docs/README.md             |  4 ++++
+ 2 files changed, 33 insertions(+), 1 deletion(-)

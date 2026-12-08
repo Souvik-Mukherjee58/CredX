@@ -10,3 +10,4 @@ Format: prompt id | start | end | result | commit | note
 | CX-A.R01 | 2026-12-09 | 2026-12-09 | Done | 469cbce | PA-F-01, PA-F-02 fixed pending re-audit |
 | CX-A.R02 | 2026-12-09 | 2026-12-09 | Done | 2e38701 | PA-F-03 fixed pending re-audit |
 | CX-A.R03 | 2026-12-09 | 2026-12-09 | Done | 83bc69a | PA-F-06..11 fixed pending re-audit |
+| CX-A.R04 | 2026-12-09 | 2026-12-09 | Done | eaf6f8b | PA-F-04, 05, 13 fixed pending re-audit |
