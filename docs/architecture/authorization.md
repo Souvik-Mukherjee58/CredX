@@ -1,0 +1,140 @@
+# Authorization
+
+This document specifies what each user may do: the single permission catalogue, roles, authority limits, maker-checker, overrides, PII unmasking and platform administration.
+
+- **Part of:** the [security architecture](11-security-architecture.md). Derived from blueprint section 10 of the [Phase A blueprint](../blueprint/CredX-Phase-A-Blueprint.md).
+- **Consistency:** consistent with the [permission matrix](../product/03-roles-and-workflows.md) and the [endpoint catalogue](08-api-architecture.md).
+- **Requirements:** FR-IAM-07, FR-IAM-08, FR-IAM-11, FR-UW-03 to FR-UW-05, FR-UW-07, FR-ORG-04, FR-ORG-06, NFR-SEC-04.
+
+## Permission catalogue
+
+This is the single list of permission strings. In code it lives in `packages/contracts` (one catalogue file), shared by the API and the web app.
+
+**Format and rules:**
+- **Format:** `resource:action`, lower-case kebab.
+- **Consistency:** every route in the endpoint catalogue names one of these permissions, or is public, session-only or integration-key.
+- **Matrix:** every row of the permission matrix appears here.
+- **Unknown strings:** any other string is rejected when a custom role is saved (FR-IAM-08).
+
+| Permission | Description | Level | Used by (endpoints) |
+|---|---|---|---|
+| org:read | Read the current organization's settings | SDE-1 | GET /organizations/current |
+| org:update | Change organization settings | SDE-1 | PATCH /organizations/current |
+| users:read | List members | SDE-1 | GET /users |
+| users:invite | Invite users | SDE-1 | POST /auth/invitations |
+| users:manage | Change roles, deactivate members (and POST /users, pending OD-14) | SDE-1 | POST /users, PATCH /users/{id}/role, POST /users/{id}/deactivate |
+| borrowers:read | Read and search borrowers (PII masked) | SDE-1 | GET /borrowers, GET /borrowers/{id}, POST /borrowers/search |
+| borrowers:write | Create, update, soft-delete borrowers | SDE-1 | POST /borrowers, PATCH /borrowers/{id}, DELETE /borrowers/{id} |
+| pii:read | See unmasked PAN, phone and account numbers | SDE-1 | `unmask=true` on GET /borrowers/{id} (and, from SDE-2, on transaction and bank account reads) |
+| consents:manage | Record and revoke consent | SDE-2 | POST /borrowers/{id}/consents, POST /consents/{id}/revoke |
+| documents:read | Read document metadata, content and extracted transactions | SDE-1 | GET /borrowers/{id}/documents, GET /documents/{id}, GET /documents/{id}/content, GET /documents/{id}/transactions (SDE-2) |
+| documents:write | Upload and reprocess documents | SDE-1 | POST /borrowers/{id}/documents, POST /documents/{id}/actions/reprocess (SDE-2) |
+| transactions:recategorize | Change a transaction's category | SDE-2 | PATCH /transactions/{id}/category |
+| profiles:read | Read financial profiles | SDE-2 | GET /financial-profiles/{id} |
+| profiles:create | Build a financial profile | SDE-2 | POST /borrowers/{id}/financial-profiles |
+| products:read | Read loan products | SDE-1 | GET /loan-products |
+| products:manage | Create and change loan products | SDE-1 | POST /loan-products, PATCH /loan-products/{id} |
+| applications:read | Read applications and their history | SDE-1 | GET /loan-applications, GET /loan-applications/{id}, GET /loan-applications/{id}/history |
+| applications:write | Create and edit DRAFT applications | SDE-1 | POST /loan-applications, PATCH /loan-applications/{id} |
+| applications:create | Alias of applications:write, pending OD-10; assigned to no route | SDE-1 | none (the blueprint's middleware example only) |
+| applications:submit | Submit and withdraw applications | SDE-1 | POST /loan-applications/{id}/actions/submit, POST /loan-applications/{id}/actions/withdraw |
+| calculations:use | Use the EMI and DTI calculators | SDE-1 | POST /calculations/emi, POST /calculations/dti |
+| dashboard:read | Read the dashboard | SDE-1 | GET /dashboard/summary |
+| policies:read | Read policies and versions (proposed, OD-10) | SDE-2 | GET /policies, GET /policies/{id}/versions |
+| policies:manage | Create and edit policy drafts | SDE-2 | POST and PATCH /policies and /policies/{id}/versions |
+| policies:publish | Publish or retire a policy version | SDE-2 | POST /policies/{id}/versions/{v}/actions/publish |
+| assessments:run | Run or re-run an assessment; batch reassessment | SDE-2 | POST /loan-applications/{id}/assessments |
+| assessments:read | Read assessments | SDE-2 | GET /assessments/{id} |
+| underwriting:read | See the case queue and case evidence (proposed, OD-10) | SDE-2 | GET /underwriting/cases |
+| underwriting:claim | Claim an open case | SDE-2 | POST /underwriting/cases/{id}/actions/claim |
+| underwriting:assign | Assign or reassign a case | SDE-2 | POST /underwriting/cases/{id}/actions/assign |
+| underwriting:decide | Decide a case within the authority limit | SDE-2 | POST /underwriting/cases/{id}/actions/decide |
+| underwriting:approve-as-checker | Approve a maker's above-threshold decision | SDE-2 | POST /underwriting/cases/{id}/actions/approve-as-checker |
+| underwriting:return | Return a case to its maker | SDE-2 | POST /underwriting/cases/{id}/actions/return |
+| audit:read | Read audit events, verify the chain, read dossiers | SDE-2 | GET /audit-events, GET /audit-events/verify, GET /loan-applications/{id}/dossier |
+| reports:create | Request CSV reports | SDE-2 | POST /reports |
+| reports:read | Read and download reports | SDE-2 | GET /reports/{id} |
+| portfolio:read | Read portfolio loans, signals and segments | SDE-3 | GET /portfolio/loans, GET /portfolio/signals, GET /portfolio/segments |
+| models:read | Read model versions and metrics | SDE-3 | GET /models, GET /models/{id}/metrics |
+| models:approve | Approve, reject or retire model versions | SDE-3 (enforced Staff) | POST /models/{id}/actions/approve |
+
+**Routes that use no catalogue permission:**
+- **Public:** register-organization, login, refresh (cookie), invitations/accept, password-reset, password-reset/confirm, mfa/challenge (with an mfaToken).
+- **Session-only** (any authenticated member, acting on themselves): logout, logout-all, mfa/enroll, mfa/verify.
+- **Integration key:** POST /integrations/lms/events.
+
+**Platform catalogue (Staff)** is separate. It is never assignable to a tenant role, and tenant roles can never hold it:
+
+| Permission | Description |
+|---|---|
+| platform-tenants:read | List organizations and their status (no tenant data) |
+| platform-tenants:manage | Suspend, reactivate, start offboarding |
+| platform-break-glass:request | Request time-boxed tenant-data access |
+| platform-break-glass:approve | Approve another platform admin's request |
+
+## Roles
+
+- **System roles:** ORG_OWNER, ORG_ADMIN, CREDIT_ANALYST, UNDERWRITER, SENIOR_UNDERWRITER, RISK_MANAGER and AUDITOR.
+  - They are shared reference data, inserted by migration.
+  - Their exact permission sets are the [permission matrix](../product/03-roles-and-workflows.md).
+  - PLATFORM_ADMIN is not a tenant role; it uses the platform catalogue.
+- **Custom roles (SDE-2, FR-IAM-08):** an organization can build roles from catalogue permissions. Rules:
+  1. **No escalation:** a user can create, edit or assign only roles whose permissions are a subset of their own. ORG_ADMIN therefore cannot create a role holding `policies:publish`.
+  2. **ORG_OWNER:** can be granted only by an ORG_OWNER, and the last active owner cannot be removed (FR-ORG-05).
+  3. **Role version:** a role change bumps role_version for every membership holding that role (FR-IAM-11).
+
+## Authority limits, maker-checker and overrides
+
+These rules depend on the case, so they are checked **in the underwriting service**, not in middleware.
+
+- **Authority limit:**
+  - **What it is:** the maximum amount a role may approve, per tenant, in `role_authority_limits` (SDE-2).
+  - **No limit:** a role without a row has a limit of zero, so it cannot approve anything.
+  - **Above the limit:** a decision returns `422 BUSINESS_RULE_VIOLATION` (FR-UW-03).
+- **Maker-checker (FR-UW-04):** an approval above the published policy's maker-checker threshold moves to PENDING_APPROVAL. The checker must:
+  1. be a different user from the maker. A violation returns `422 BUSINESS_RULE_VIOLATION`; the database also enforces `CHECK (checker_id <> decided_by)`;
+  2. hold `underwriting:approve-as-checker` through SENIOR_UNDERWRITER (or a custom role with it), otherwise `403 FORBIDDEN`;
+  3. have an authority limit covering the amount, otherwise `422 BUSINESS_RULE_VIOLATION`.
+- **Overrides (FR-UW-05):**
+  - **Definition:** a decision that differs from the recommendation.
+  - **Justification:** mandatory, and it is stored only in Postgres, never in Kafka.
+  - **Flagging:** the decision is flagged `is_override` and listed for review. Override and agreement rates are monitored (ADR-009).
+- **Human decisions only:** no code path except the underwriting decision and checker actions sets a final status (FR-UW-07).
+
+## Enforcement points
+
+| Layer | What it enforces | Failure |
+|---|---|---|
+| Route middleware `authorize('<permission>')` | The route's catalogue permission, from the permission set cached under the current role_version | 403 FORBIDDEN |
+| `tenantContext` | Active membership, organization not suspended, token rv current | 401 UNAUTHENTICATED, 403 FORBIDDEN, 401 TOKEN_EXPIRED |
+| Service layer | Case-dependent rules: authority limits, maker-checker, claim ownership, state-machine guards, no role escalation | 403 FORBIDDEN, 409, 422 (per the state tables in [06 Domain model](06-domain-model.md)) |
+| Repository and database | Tenant scoping and RLS: another tenant's id is simply not found | 404 NOT_FOUND |
+| Web app | Hides buttons and menus the user cannot use (`allowedActions`, the permission list in the session) | **Display only, never enforcement.** Every action is re-checked by the API. |
+
+**Required tests:**
+- **Route-table test:** fails on any non-public route without `authorize()`.
+- **Role negative tests:** for every role and every route, a role without the permission gets 403 (FR-IAM-07).
+
+## PII unmasking
+
+- **Masked by default:** API responses mask PAN (`XXXXXX234F`), phone (last 4 digits) and account numbers (last 4 digits).
+- **Unmasked values:** returned only when the caller holds `pii:read` **and** sends `unmask=true` (NFR-SEC-04).
+- **Audit:** every unmasked read writes a `pii.unmasked` audit event with user, entity and fields.
+- **Default holder:** only ORG_OWNER holds `pii:read` by default. Others get it through a custom role.
+- **Exports:** reports mask PII unless the requester holds `pii:read`, and every export is audited (FR-RPT-03).
+
+## Platform administration
+
+- **PLATFORM_ADMIN** (CredX staff) has **no tenant-data access** (FR-ORG-04). It manages tenant lifecycle through the platform catalogue only. Platform admins authenticate separately from tenant users, with mandatory MFA, and hold no memberships.
+- **Break-glass access (Staff level, FR-ORG-06):**
+  1. **Request:** a platform admin requests access to one organization, with a written reason and a duration of **at most 4 hours**.
+  2. **Approval:** a **second, different** platform admin approves (`platform-break-glass:approve`). The requester cannot approve their own request.
+  3. **Grant:** the grant is time-boxed (`break_glass_grants.starts_at`, `ends_at`). Access is read-only unless the request states otherwise and the approver accepts it.
+  4. **Audit:** every request made under the grant is audited **in the tenant's own audit chain**.
+  5. **Notification:** the tenant's ORG_OWNERs are notified when the grant starts, and they can see the grant and its audit trail.
+  6. **Expiry:** access stops automatically at `ends_at`. There is no extension without a new request and approval.
+
+## Related ADRs
+
+- [ADR-0009](../adr/0009-humans-decide-models-recommend.md): Humans decide, models recommend
+- [ADR-0011](../adr/0011-jwt-access-and-rotating-refresh-tokens.md): JWT access and rotating refresh tokens
