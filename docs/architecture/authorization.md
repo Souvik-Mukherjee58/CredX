@@ -83,6 +83,33 @@ This is the single list of permission strings. In code it lives in `packages/con
   2. **ORG_OWNER:** can be granted only by an ORG_OWNER, and the last active owner cannot be removed (FR-ORG-05).
   3. **Role version:** a role change bumps role_version for every membership holding that role (FR-IAM-11).
 
+### Granting system roles (SDE-1)
+
+Added CX-A.R01, closing PA-F-02 (FR-IAM-12). The blueprint (section 10) lists key permissions per role but not who may grant which role. This table refines it, and relates to the permission-naming decision OD-10.
+
+**Where grants happen:** a grant is any request that gives a user a system role:
+- `POST /auth/invitations` (the `role` in the body);
+- `PATCH /users/{id}/role`.
+
+Both routes require their own permission first (`users:invite` or `users:manage`); this table is then checked in the service.
+
+| Granting role | ORG_OWNER | ORG_ADMIN | CREDIT_ANALYST | UNDERWRITER | SENIOR_UNDERWRITER | RISK_MANAGER | AUDITOR |
+|---|---|---|---|---|---|---|---|
+| ORG_OWNER | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| ORG_ADMIN | No | No | Yes | Yes | Yes | No | Yes |
+
+No other system role may grant any role (they do not hold `users:invite` or `users:manage`).
+
+**Rules:**
+1. **Outside the table:** a grant of a role not marked Yes for the granter's role returns **403 FORBIDDEN** and writes nothing (no invitation, no role change).
+2. **Why ORG_ADMIN cannot grant RISK_MANAGER:** RISK_MANAGER holds `policies:publish` and `models:approve`. Keeping it out of the administrator's reach separates policy and model authority from user administration, so an administrator cannot grant those powers to a second account they control.
+3. **ORG_OWNER and ORG_ADMIN:** only an ORG_OWNER may grant either. This also means an ORG_ADMIN cannot create further administrators.
+4. **No self role change:** a user may not change their own role, whatever their role. The attempt returns **422 BUSINESS_RULE_VIOLATION** and changes nothing.
+5. **Last owner:** demoting or deactivating the last active ORG_OWNER still returns 422 BUSINESS_RULE_VIOLATION (FR-ORG-05).
+6. **Role version:** every accepted grant or role change bumps the membership's role_version (FR-IAM-11).
+
+**Custom roles are a separate rule.** The subset rule under "Custom roles" (SDE-2) applies only to custom roles. System-role grants follow this table only.
+
 ## Authority limits, maker-checker and overrides
 
 These rules depend on the case, so they are checked **in the underwriting service**, not in middleware.

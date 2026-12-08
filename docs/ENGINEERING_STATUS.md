@@ -1,6 +1,6 @@
 # CredX Engineering Status
 
-- **Current level:** Phase A (in progress)
+- **Current level:** Phase A (in progress; Phase A gate failed 2026-12-09, remediation pending)
 - **Last gate passed:** none
 - **Gate commit:** n/a
 
@@ -27,6 +27,14 @@ These definitions come from the blueprint.
 | CX-A.04 | 2026-12-08 | main | Done | Checker exits 0; 10 BullMQ queues and 7 topics catalogued; metric grep finds no metric values in 09. Outputs are in the CX-A.04 final report. | Added architecture/data-processing-architecture.md, 09-ml-architecture.md, 10-event-architecture.md and model-cards/0000-template.md. Versioned the document.process job id (06 and financial-data updated). Clarified profile DTI versus assessment DTI. Added processed_events to 07. Linked OD-03 and OD-04 to the event document (status unchanged). Extended the glossary. |
 | CX-A.05 | 2026-12-08 | main | Done | Checker exits 0; 36 threats covering all six STRIDE categories; permission catalogue consistent with 03, 08 and OpenAPI; data inventory covers every PII column in 07; compliance grep clean. Outputs are in the CX-A.05 final report. | Added architecture/11-security-architecture.md, authentication.md, authorization.md, multi-tenancy.md, security/threat-model.md and security/privacy-and-consent.md. Added 11 requirement IDs and OD-15. Moved the invitation token and PAN or phone lookups out of URLs (08, 03, OpenAPI). Added dek columns and auth tables to 07; added password-reset and MFA endpoints to 08. |
 | CX-A.06 | 2026-12-08 | main | Done | Checker exits 0; 12 ADRs pass the heading check; failure-mode table covers every component; every NFR has a verification method. Outputs are in the CX-A.06 final report. | Added architecture/12-deployment-architecture.md, 13-testing-strategy.md, observability-strategy.md, failure-mode-analysis.md, dependency-register.md, roadmap/14-engineering-roadmap.md, roadmap/engineering-gates.md and ADR-0001 to ADR-0012. Added OD-16 and OD-17; linked every OD to its ADR; added Related ADRs sections to earlier documents. |
+| CX-A.07 | 2026-12-09 | main | Done (gate verdict FAIL) | [audit-report.md](evidence/phase-a/audit-report.md), [command-output.txt](evidence/phase-a/command-output.txt), [traceability-matrix.md](evidence/phase-a/traceability-matrix.md), [remediation-prompts.md](evidence/phase-a/remediation-prompts.md); checker exits 0 | Independent audit in a new session on a fresh clone of commit 58a6098. Findings: 0 S0, 3 S1, 10 S2, 8 S3. Remediation prompts CX-A.R01 to CX-A.R04 written. No product, architecture, security, roadmap or ADR document changed. |
+| CX-A.R01 | 2026-12-09 | autopilot | Done | Checker exits 0; ID duplicate check empty; permission sets unchanged; OpenAPI parses. | Invitation acceptance by existing users and the SDE-1 system-role grant table (FR-IAM-12 added, FR-IAM-05 extended, T-37 added). Run by CX-AUTO against the CX-A.07 report in evidence/phase-a/. |
+
+## Gate results
+
+| Gate | Date | Commit audited | Verdict | Blocking findings | Evidence |
+|---|---|---|---|---|---|
+| Phase A | 2026-12-09 | 58a6098 | FAIL | PA-F-01, PA-F-02, PA-F-03 (S1) | [audit-report.md](evidence/phase-a/audit-report.md) |
 
 ## Requirement coverage
 
@@ -45,6 +53,7 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | FR-IAM-09 | Designed | docs/product/04-requirements.md |
 | FR-IAM-10 | Designed | docs/product/04-requirements.md |
 | FR-IAM-11 | Designed | docs/product/04-requirements.md |
+| FR-IAM-12 | Designed | docs/product/04-requirements.md |
 | FR-ORG-01 | Designed | docs/product/04-requirements.md |
 | FR-ORG-02 | Designed | docs/product/04-requirements.md |
 | FR-ORG-03 | Designed | docs/product/04-requirements.md |
@@ -158,6 +167,27 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | ID | Severity (S0-S3) | Summary | Owner | Decision |
 |---|---|---|---|---|
 | F-A.01 | S3 | `docs/blueprint/CredX-Phase-A-Blueprint.md` is a plain-text export. It has no Markdown headings, its tables are flattened to one cell per line, and its Mermaid diagrams are not in code fences. Later prompts that extract IDs or diagrams from it must read the text, not the table structure. | User | Open: re-export as Markdown, or accept as is |
+| PA-F-01 | S1 | Invitation acceptance by an existing CredX user is unspecified; possible cross-tenant takeover (authentication.md) | User | Fixed, pending re-audit (CX-A.R01) |
+| PA-F-02 | S1 | No SDE-1 rule for which system roles ORG_OWNER and ORG_ADMIN may grant, or for self role changes (authorization.md) | User | Fixed, pending re-audit (CX-A.R01) |
+| PA-F-03 | S1 | OpenAPI contract tests start at SDE-1 but the only validator (ajv, OD-17) is planned for SDE-2 | User | Open: CX-A.R02 |
+| PA-F-04 | S2 | Roadmap does not map capabilities C01–C30 to levels | User | Open: CX-A.R04 recommended |
+| PA-F-05 | S2 | 02 capability coverage table differs from the 04 Capability column (16 differences) | User | Open: CX-A.R04 recommended |
+| PA-F-06 | S2 | User-keyed rate limiter runs before authentication (08 middleware pipeline) | User | Open: CX-A.R03 recommended |
+| PA-F-07 | S2 | No configuration variable catalogue for .env.example and the Zod config | User | Open: CX-A.R03 recommended |
+| PA-F-08 | S2 | No SDE-1 web screen and route inventory | User | Open: CX-A.R03 recommended |
+| PA-F-09 | S2 | PDF active-content byte scan limits not stated (object streams, escaped names) | User | Open: CX-A.R03 recommended |
+| PA-F-10 | S2 | SDE-1 DTI calculator behaviour at or above 1000 unspecified | User | Open: CX-A.R03 recommended |
+| PA-F-11 | S2 | Log redaction does not cover borrower name or date of birth; body logging not ruled out | User | Open: CX-A.R03 recommended |
+| PA-F-12 | S2 | Later-level stores without tables in 07 (DPD snapshots, batch progress, segments, review tasks) | User | Open: fix or accept before SDE-3 |
+| PA-F-13 | S2 | Unrecorded level refinements: PII masking at SDE-1 versus NFR-SEC-04 SDE-2; reporting module SDE-1 | User | Open: CX-A.R04 recommended |
+| PA-F-14 | S3 | 15 open decisions link to no ADR | User | Open |
+| PA-F-15 | S3 | outbox_events columns and index differ between 07 and 10 | User | Open |
+| PA-F-16 | S3 | user.password_reset missing from the audit event catalogue | User | Open |
+| PA-F-17 | S3 | loan.booked mapped to two topics without stating dual publication | User | Open |
+| PA-F-18 | S3 | No queue-specific failure modes or alerts for consent.purge, portfolio.dpd, model.drift | User | Open |
+| PA-F-19 | S3 | Priya's role differs between 01 and J1 | User | Open |
+| PA-F-20 | S3 | Blueprint plain-text export (same as F-A.01) | User | Open: see F-A.01 |
+| PA-F-21 | S3 | Master prompt deliverable list A1–A14 not in the repository; completeness judged by labels | User | Open |
 
 ## Accepted risks and known limitations
 

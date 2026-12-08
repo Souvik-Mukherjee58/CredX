@@ -346,10 +346,11 @@
           "Auth"
         ],
         "summary": "Invite a user by email",
-        "description": "409 DUPLICATE when the email already belongs to an active member. Permission: users:invite. Level: SDE-1.",
+        "description": "An ORG_ADMIN may invite only CREDIT_ANALYST, UNDERWRITER, SENIOR_UNDERWRITER or AUDITOR; inviting ORG_OWNER, ORG_ADMIN or RISK_MANAGER returns 403 FORBIDDEN and creates nothing. An ORG_OWNER may invite any system role (authorization.md \"Granting system roles (SDE-1)\"). 409 DUPLICATE when the email already belongs to an active member. Permission: users:invite. Level: SDE-1.",
         "x-credx-permission": "users:invite",
         "x-credx-requirements": [
-          "FR-IAM-05"
+          "FR-IAM-05",
+          "FR-IAM-12"
         ],
         "x-credx-level": "SDE-1",
         "security": [
@@ -426,7 +427,7 @@
           "Auth"
         ],
         "summary": "Accept an invitation (token in the body)",
-        "description": "An unknown, reused or expired token returns 404 NOT_FOUND and creates nothing. Permission: public. Level: SDE-1.",
+        "description": "Unknown, reused, revoked or expired token: 404 NOT_FOUND, nothing created. New user: creates the user and membership. Existing user: requires the account's current password, never changes it; a wrong password or a locked account returns the same 401 UNAUTHENTICATED as login and counts toward lockout, and the invitation stays unused. Membership already in this organization: 409 CONFLICT, nothing changes. Permission: public. Level: SDE-1.",
         "x-credx-permission": "public",
         "x-credx-requirements": [
           "FR-IAM-05"
@@ -466,6 +467,9 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -804,10 +808,11 @@
           "Users"
         ],
         "summary": "Change a member's role",
-        "description": "Demoting the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. Permission: users:manage. Level: SDE-1.",
+        "description": "Grants follow authorization.md \"Granting system roles (SDE-1)\": a role outside the granter's row returns 403 FORBIDDEN and changes nothing; changing your own role returns 422 BUSINESS_RULE_VIOLATION; demoting the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. Permission: users:manage. Level: SDE-1.",
         "x-credx-permission": "users:manage",
         "x-credx-requirements": [
           "FR-IAM-07",
+          "FR-IAM-12",
           "FR-ORG-05"
         ],
         "x-credx-level": "SDE-1",
@@ -3530,7 +3535,7 @@
             "writeOnly": true
           }
         },
-        "description": "fullName is required when the invitee has no CredX account yet."
+        "description": "token and password are always required. If the invitation email has no CredX account, fullName is also required and the password policy applies. If the email already has an account, the password must be that account's current password; it is verified and never written, and fullName is ignored."
       },
       "RoleChangeRequest": {
         "type": "object",

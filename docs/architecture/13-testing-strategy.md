@@ -44,7 +44,7 @@ This document specifies how CredX is tested: test types, conventions, mandatory 
 | Money golden tests | G1 to G3 and further golden files match to the paisa; both identities hold | FR-FIN-01, NFR-FIN-01, NFR-FIN-02 | SDE-1 |
 | State-machine transitions | Every allowed transition succeeds and every forbidden transition returns 409 INVALID_STATE_TRANSITION, for each machine in [06 Domain model](06-domain-model.md) | FR-APP-02, FR-APP-03 | SDE-1 (more machines at SDE-2) |
 | Tenant isolation suite | Every tenant-scoped endpoint returns 404 for another tenant, with no side effects ([Multi-tenancy](multi-tenancy.md)) | NFR-SEC-01, FR-ORG-01 | SDE-1 |
-| Role negative tests | Every role without a route's permission gets 403 | FR-IAM-07 | SDE-1 |
+| Role negative tests | Every role without a route's permission gets 403. Every grant outside the system-role table gets 403 and writes nothing (for ORG_ADMIN: ORG_OWNER, ORG_ADMIN and RISK_MANAGER, through both invitations and role changes). A self role change gets 422. Invitation acceptance by a new user, by an existing user with the right password, with a wrong password (counted toward lockout, invitation unused), and when a membership already exists (409). Test titles name FR-IAM-05, FR-IAM-07 and FR-IAM-12. | FR-IAM-05, FR-IAM-07, FR-IAM-12 | SDE-1 |
 | Log redaction | The borrower journey's PAN, phone, password and tokens never appear in logs | NFR-SEC-11 | SDE-1 |
 | Idempotency replay | Same key, same body replays; different body returns 409 IDEMPOTENCY_KEY_REUSED | NFR-FIN-03 | SDE-2 |
 | Outbox crash | Crash between commit and publish, and between publish and marking, gives exactly one side effect | NFR-REL-03 | SDE-3 |

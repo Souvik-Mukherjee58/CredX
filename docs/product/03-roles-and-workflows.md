@@ -137,6 +137,8 @@ The diagram shows registration in one transaction, an invitation and its accepta
 - **Weak or breached password:** 400 VALIDATION_FAILED.
 - **More than 10 registration requests per minute from one IP:** 429 RATE_LIMITED.
 - **Invite reused or older than 72 hours:** 404 NOT_FOUND.
+- **Invitee already has a CredX account:** they must enter that account's current password. Their password is never changed through an invitation. A wrong password returns the same 401 as login and counts toward lockout. If they are already a member of this organization, 409 CONFLICT (added CX-A.R01).
+- **Priya (ORG_ADMIN) invites someone as RISK_MANAGER, ORG_ADMIN or ORG_OWNER:** 403 FORBIDDEN; only an ORG_OWNER may grant those roles. Nobody may change their own role (422 BUSINESS_RULE_VIOLATION) (added CX-A.R01).
 - **Product with min amount above max:** 400 VALIDATION_FAILED.
 - **Priya (ORG_ADMIN, not ORG_OWNER) publishes a policy:** 403 FORBIDDEN.
 - **Priya tries to demote herself while she is the only ORG_OWNER:** 422 BUSINESS_RULE_VIOLATION (FR-ORG-05).

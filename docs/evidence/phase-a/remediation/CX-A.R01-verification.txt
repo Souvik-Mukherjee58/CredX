@@ -1,0 +1,20 @@
+files=57 errors=0 warnings=20 notices=0
+exit=0
+86:### Granting system roles (SDE-1)
+150:- **Rule:** the existing user must prove they own the account with its curre
+dup IDs:
+Unknown, reused, revoked or expired token: 404 NOT_FOUND, nothing created. New user: creates the user and membership. Existing user: requires the account's current password, never changes it; a wrong password or a locked account returns the same 401 UNAUTHENTICATED as login and counts toward lockout, and the invitation stays unused. Membership already in this organization: 409 CONFLICT, nothing changes. Permission: public. Level: SDE-1.
+permissions matrix 39 catalogue 39 diff none openapi undefined none
+ M docs/ENGINEERING_STATUS.md
+ M docs/README.md
+ M docs/api/openapi.v1.json
+ M docs/architecture/11-security-architecture.md
+ M docs/architecture/13-testing-strategy.md
+ M docs/architecture/authentication.md
+ M docs/architecture/authorization.md
+ M docs/product/03-roles-and-workflows.md
+ M docs/product/04-requirements.md
+ M docs/security/threat-model.md
+?? docs/autopilot/
+?? docs/evidence/
+?? docs/prompts/

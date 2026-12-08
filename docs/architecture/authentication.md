@@ -110,17 +110,51 @@ sequenceDiagram
     participant A as API
     participant DB as PostgreSQL
     N->>W: Open invitation link (token in URL fragment, never sent to servers)
-    W->>A: POST /auth/invitations/accept with token, full name, password in body
+    W->>A: POST /auth/invitations/accept with token, password (and full name if new) in body
     A->>DB: Find invitation by SHA-256 of token
     alt Unknown, accepted, revoked or older than 72 hours
         A-->>W: 404 NOT_FOUND
-    else Valid
-        A->>DB: One transaction - user (if new), membership, accepted_at, audit invitation.accepted
-        A-->>W: 201 session
+    else Valid token
+        A->>DB: Look up the invitation email in users
+        alt No user with that email (new user)
+            A->>A: Require fullName and password, apply password policy, argon2id hash
+            A->>DB: One transaction - new user, membership, accepted_at, audit invitation.accepted (userType NEW)
+            A-->>W: 201 session
+        else Existing user, locked or wrong password
+            A->>DB: Count the failure toward lockout, audit user.login_failed; invitation stays unused
+            A-->>W: 401 UNAUTHENTICATED (same as login)
+        else Existing user, membership already exists in this organization
+            A-->>W: 409 CONFLICT, nothing changes
+        else Existing user, correct password
+            A->>DB: One transaction - membership, accepted_at, audit invitation.accepted (userType EXISTING); password hash untouched
+            A-->>W: 201 session
+        end
     end
 ```
 
-The diagram shows a single-use invitation being redeemed. The token travels in the URL fragment and the request body only, so it never appears in server logs.
+The diagram shows a single-use invitation being redeemed by a new user or by an existing CredX user. The token travels in the URL fragment and the request body only, so it never appears in server logs.
+
+**Acceptance rules (added CX-A.R01, closes PA-F-01):**
+
+| Case | Condition | Behaviour | Response |
+|---|---|---|---|
+| Invalid token | Unknown, already accepted, revoked, or older than 72 hours | Nothing changes | 404 NOT_FOUND |
+| New user | No user exists with the invitation email | `fullName` and `password` are required; the password policy applies (400 VALIDATION_FAILED otherwise); a user and a membership with the invited role are created in one transaction | 201 with a session |
+| Existing user, correct password | A user exists with the invitation email, is not locked, and the submitted password verifies against the stored argon2id hash | The membership is created in one transaction. **The password hash is never written or changed on this path**, and `fullName` is ignored. | 201 with a session |
+| Existing user, wrong password | Verification fails | The failure counts toward the FR-IAM-04 lockout and writes `user.login_failed`; the invitation stays unused and can be retried | 401 UNAUTHENTICATED, identical to a failed login |
+| Existing user, locked | `locked_until` is in the future | No verification result is revealed; the invitation stays unused | 401 UNAUTHENTICATED, identical to a failed login |
+| Membership already exists | The user already has a membership (active or deactivated) in this organization | Nothing changes; the invitation stays unused. Reactivating a deactivated member is a separate admin action. | 409 CONFLICT |
+
+**Why the existing-user path never writes a password:**
+- **Threat:** organization registration is public, and at SDE-1 the inviting admin receives the acceptance link (OD-15). If acceptance could set a password, any self-registered tenant admin could invite another tenant's user and take over that account.
+- **Rule:** the existing user must prove they own the account with its current password. A user who forgot it uses password reset (FR-IAM-10, SDE-2) first.
+
+**Not revealing whether an account exists:**
+- A wrong password for an existing account returns the same 401 as any failed login.
+- An unknown token is still 404.
+- The 409 CONFLICT for an existing membership is returned only after the password has been verified, so it reveals nothing to someone who holds only the token.
+
+**Audit:** `invitation.accepted` records `userType` (NEW or EXISTING), the user id and the membership id. It contains no other PII.
 
 **Invitation delivery before SDE-2:**
 - **No email provider yet:** there is no approved email provider before SDE-2 (see OD-15).
