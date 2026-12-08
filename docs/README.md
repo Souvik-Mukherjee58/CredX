@@ -53,6 +53,10 @@ Run `node scripts/docs/check-docs.js` from the repository root after changing an
 | [roadmap/README.md](roadmap/README.md) | Roadmap documents folder index | Draft |
 | [roadmap/14-engineering-roadmap.md](roadmap/14-engineering-roadmap.md) | A14 Engineering roadmap | Draft |
 | [roadmap/engineering-gates.md](roadmap/engineering-gates.md) | Engineering gates and evidence format | Draft |
+| [evidence/phase-a/audit-report.md](evidence/phase-a/audit-report.md) | CX-A.07 Phase A audit report and gate verdict (FAIL) | Draft |
+| [evidence/phase-a/traceability-matrix.md](evidence/phase-a/traceability-matrix.md) | Phase A traceability matrix, one row per FR and NFR ID | Draft |
+| [evidence/phase-a/remediation-prompts.md](evidence/phase-a/remediation-prompts.md) | Remediation prompts CX-A.R01 to CX-A.R04 | Draft |
+| [evidence/phase-a/command-output.txt](evidence/phase-a/command-output.txt) | Raw output of every CX-A.07 verification command | Draft |
 | [../scripts/docs/README.md](../scripts/docs/README.md) | How to run the docs checker and what each check means | Draft |
 
 **Status values:** "Draft" means written but not yet reviewed by the product owner. "Reviewed" means approved by the product owner.
