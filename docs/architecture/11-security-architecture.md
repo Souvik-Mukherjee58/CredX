@@ -96,7 +96,10 @@ Cross-Origin-Opener-Policy: same-origin
 
 1. **Type:** only PDF and CSV, checked by extension and by magic bytes (`%PDF-` for PDF; UTF-8 text without NUL bytes for CSV).
 2. **Size:** at most 20 MB, enforced while streaming; the stream is aborted at the limit.
-3. **Active content:** PDFs containing JavaScript (`/JS`, `/JavaScript`), embedded files (`/EmbeddedFile`) or launch actions are rejected at upload (400 VALIDATION_FAILED) by a byte-level scan.
+3. **Active content:** PDFs containing JavaScript (`/JS`, `/JavaScript`), embedded files (`/EmbeddedFile`) or launch actions (`/Launch`) are rejected at upload (400 VALIDATION_FAILED) by a byte-level scan. **Limits of this scan (CX-A.R03, PA-F-09):**
+   - **Escaped names:** PDF names may use `#xx` hex escapes (for example `/J#61vaScript`). The scan first normalises every `#xx` escape in names to its character, then matches.
+   - **Object streams:** names inside compressed object streams (`/ObjStm`) are not visible to a byte scan. The upload scan is therefore a first filter only. The full check happens at SDE-2 parsing in the intelligence service, which inspects decompressed objects and ends the document REJECTED if active content is found (NFR-SEC-07).
+   - **SDE-1:** no parsing happens at SDE-1, and files are only stored and served back as attachments, so the residual risk is limited to download.
 4. **Parsing limits (SDE-2):**
    - at most 200 pages (target);
    - a per-job timeout;

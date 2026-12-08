@@ -114,7 +114,8 @@ The full workflow, including deadlines and verification of the requester, is FR-
 ## Logging redaction
 
 **Mechanism:**
-- **pino `redact`:** removes these exact paths, with censor `"[REDACTED]"`.
+- **No bodies:** pino-http **never logs request or response bodies**. Its serializers keep only method, sanitized URL, status, duration and ids (CX-A.R03, PA-F-11).
+- **pino `redact`:** removes these exact paths, with censor `"[REDACTED]"`. They protect headers and any object a module logs explicitly.
 - **URL serializer:** the request URL is passed through a serializer that removes query strings on `/borrowers` and `/auth` routes.
 - **Why both:** tokens and PII never travel in URLs by design ([Authentication](../architecture/authentication.md)), so this is a second line of defence.
 
@@ -133,11 +134,16 @@ req.body.recoveryCode
 req.body.pan
 req.body.phone
 req.body.accountNumber
+req.body.fullName
+req.body.dateOfBirth
+req.body.owner.fullName
 *.password
 *.passwordHash
 *.pan
 *.phone
 *.accountNumber
+*.fullName
+*.dateOfBirth
 *.accessToken
 *.refreshToken
 *.token
@@ -148,8 +154,8 @@ err.response.data
 ```
 
 **Test (NFR-SEC-11, SDE-1):**
-1. Run the borrower journey (register, log in, create a borrower with the fake PAN ABCDE1234F and phone +91 90000 00000, search, refresh, log out) with logs captured in memory.
-2. Assert that the captured output contains none of the PAN, the phone digits, the password, any refresh token or the access token.
+1. Run the borrower journey (register, log in, create a borrower named "Asha Example" born 1990-01-01 with the fake PAN ABCDE1234F and phone +91 90000 00000, search, refresh, log out) with logs captured in memory.
+2. Assert that the captured output contains none of the PAN, the phone digits, the borrower name "Asha Example", the date of birth 1990-01-01, the password, any refresh token or the access token.
 3. Assert that every log line is valid JSON with requestId.
 
 The test fails if a new field leaks one of these values.

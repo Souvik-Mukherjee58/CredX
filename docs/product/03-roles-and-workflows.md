@@ -536,3 +536,44 @@ The diagram shows the five-attempt lockout, the identical response while locked,
 **Data written:** users (failed_login_count, locked_until), refresh_tokens (revoked_at), audit_events.
 
 **Audit events:** user.login_failed, user.locked, user.login_succeeded, refresh_token.reuse_detected.
+
+## SDE-1 screens and routes
+
+Added CX-A.R03, closing PA-F-08. This is the screen inventory for CX-1.04 and CX-1.08 to CX-1.12.
+- **Implementation:** React Router routes in `apps/web`.
+- **Gating:** screens are gated for display only. The API enforces every permission ([Authorization](../architecture/authorization.md)).
+
+**SDE-1 gate journey steps:**
+- **G1-1:** register an organization.
+- **G1-2:** log in.
+- **G1-3:** create a borrower.
+- **G1-4:** create an application.
+- **G1-5:** retrieve it.
+- **G1-6:** update it.
+- **G1-7:** withdraw it.
+
+| Screen | Route | Access | API endpoints | Gate step |
+|---|---|---|---|---|
+| Register organization | `/register` | Public (AuthLayout) | POST /auth/register-organization | G1-1 |
+| Log in, with organization choice | `/login` | Public (AuthLayout). The organization slug field is shown when the API answers 422 asking for `organizationSlug` (OD-13). | POST /auth/login, POST /auth/refresh (silent refresh on load) | G1-2 |
+| Accept invitation | `/invitations/accept#token=...` | Public (AuthLayout). The token is read from the URL fragment and sent in the body. | POST /auth/invitations/accept | — |
+| Dashboard | `/` | dashboard:read | GET /dashboard/summary | G1-5 |
+| Organization settings | `/settings/organization` | org:read (edit needs org:update) | GET and PATCH /organizations/current | — |
+| Users and invitations | `/settings/users` | users:read (invite needs users:invite; role change and deactivate need users:manage) | GET /users, POST /auth/invitations, PATCH /users/{id}/role, POST /users/{id}/deactivate | — |
+| Borrower list and search | `/borrowers` | borrowers:read | GET /borrowers (name prefix), POST /borrowers/search (exact PAN or phone) | G1-3 |
+| Borrower create | `/borrowers/new` | borrowers:write | POST /borrowers | G1-3 |
+| Borrower detail | `/borrowers/:id` | borrowers:read (unmask needs pii:read) | GET /borrowers/{id}, GET /borrowers/{id}/documents, GET /loan-applications?borrowerId= | G1-3 |
+| Borrower edit | `/borrowers/:id/edit` | borrowers:write | PATCH /borrowers/{id}, DELETE /borrowers/{id} | — |
+| Documents (upload, list, download) | Panel on `/borrowers/:id` | documents:write to upload, documents:read to list and download | POST /borrowers/{id}/documents, GET /documents/{id}, GET /documents/{id}/content | — |
+| Loan products | `/products` | products:read (create and edit need products:manage) | GET /loan-products, POST /loan-products, PATCH /loan-products/{id} | G1-4 (a product must exist) |
+| Application list | `/applications` | applications:read | GET /loan-applications | G1-5 |
+| Application create | `/applications/new` | applications:write | POST /loan-applications, GET /loan-products, POST /borrowers/search | G1-4 |
+| Application detail, with history and allowed actions | `/applications/:id` | applications:read (submit and withdraw need applications:submit) | GET /loan-applications/{id}, GET /loan-applications/{id}/history, POST .../actions/submit, POST .../actions/withdraw | G1-5, G1-7 |
+| Application edit (DRAFT only) | `/applications/:id/edit` | applications:write | PATCH /loan-applications/{id} | G1-6 |
+| EMI and DTI calculators | `/tools/calculators` | calculations:use | POST /calculations/emi, POST /calculations/dti | — |
+
+**Layouts:** `AuthLayout` for public screens; `AppLayout` (navigation, user menu, organization name, logout) for every other screen.
+
+**UI-kit components** (blueprint section 11, `apps/web/src/components/ui/`):
+- `Button`, `Input`, `Table`, `Modal`, `Badge` and `MoneyText`. `MoneyText` formats `{ amountMinor, currency }` with Indian digit grouping and never uses a JavaScript number.
+- The blueprint's "..." leaves room for form helpers (select, date input, form field with error text) and an error boundary page. Each needs keyboard access and labels (NFR-ACC-01).

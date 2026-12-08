@@ -96,6 +96,17 @@ DTI = (existing monthly obligations + proposed EMI) / verified monthly income
 - **Storage:** `NUMERIC(7,4)`, rounded half-even to 4 decimal places. Values at or above 1000 are stored as 999.9999 with the reason code `DTI_CAPPED`.
 - **Division by zero:** if verified monthly income is zero, DTI is not computed. The profile records reason code `DTI_UNDEFINED`, and the assessment is forced to REFER (FR-UW-07: never an automatic decline).
 - **Profile versus assessment:** a financial profile belongs to a borrower, not an application. Its stored `dti` is therefore the existing-obligations ratio, with proposed EMI = 0. The assessment computes and stores the full DTI above for the specific application ([Data processing architecture](data-processing-architecture.md)).
+- **SDE-1 calculator cap (CX-A.R03, PA-F-10):** when the ratio is 1000 or more, `POST /calculations/dti` returns `"dti": "999.9999"` with `"capped": true`. Otherwise `capped` is false.
+  - **Why a cap, not 422:** it matches the storage rule above, and the request itself is valid.
+  - **Guard:** the cap never fires below 1000.
+
+  | Case | Monthly income | Obligations | Proposed EMI | Exact ratio | Returned dti | capped |
+  |---|---|---|---|---|---|---|
+  | D1 | 5000000 paise (₹50,000) | 1500000 paise | 1721049 paise (G1 EMI) | 0.6442098 | "0.6442" | false |
+  | D2 | 100 paise (₹1.00) | 10000000 paise | none | 100000 | "999.9999" | true |
+  | D3 | 3000000 paise | 0 | none | 0 | "0.0000" | false |
+
+  These values were computed with Python's standard-library `decimal` module, using half-even rounding to 4 places.
 - **SDE-1 calculator (FR-FIN-02):** the stateless `POST /calculations/dti` uses declared income and declared obligations supplied by the caller, plus an optional proposed EMI. Income of zero or less returns 400 VALIDATION_FAILED, because the calculator has no profile to flag.
 
 ## Dates and time zones

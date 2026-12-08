@@ -30,18 +30,20 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 |---|---|---|---|
 | 1 | `requestId` | Accept a valid inbound `X-Request-Id` (UUID) or generate a UUIDv7; echo it in the response header and in `meta.requestId` | Invalid inbound value is replaced, never rejected |
 | 2 | `helmet`, CORS, body limits | Security headers; CORS allow-list from config; JSON body at most 1 MB (uploads: own route, at most 20 MB) | Oversized JSON: 413 PAYLOAD_TOO_LARGE. Oversized upload: 400 VALIDATION_FAILED (FR-DOC-01). Disallowed origin: no CORS headers. |
-| 3 | `httpLogger` | pino-http structured log with requestId; PII redaction paths for PAN, phone, account numbers, tokens, passwords | None |
-| 4 | `rateLimit` | Redis-backed limits per route group (see Rate limits) | 429 RATE_LIMITED with `Retry-After` |
+| 3 | `httpLogger` | pino-http structured log with requestId, method, sanitized URL, status and duration. **Request and response bodies are never logged.** Redaction paths in [Privacy and consent](../security/privacy-and-consent.md) cover headers and any object logged by code | None |
+| 4 | `rateLimitIp` | Redis-backed, IP-keyed limit, applied only to the public auth routes (register-organization, login, refresh, invitations/accept, password reset, MFA challenge), before any authentication work (see Rate limits) | 429 RATE_LIMITED with `Retry-After` |
 | 5 | `authenticate` | Verify the access JWT (HS256 at SDE-1); attach `req.auth = { userId, orgId, roleVersion, jti }` | 401 UNAUTHENTICATED (missing or invalid), 401 TOKEN_EXPIRED |
-| 6 | `tenantContext` | Load the membership and organization (cached); reject deactivated memberships and suspended tenants; compare the token `rv` with the membership role_version; open the AsyncLocalStorage context `{ orgId, userId, requestId }` read by repositories and the logger | Deactivated membership: 401 UNAUTHENTICATED. Suspended organization: 403 FORBIDDEN (FR-ORG-03). Token rv older than role_version: 401 TOKEN_EXPIRED, and the client refreshes (FR-IAM-11). |
-| 7 | `authorize('<permission>')` | Check the route's permission against the permission set cached under `perm:{orgId}:{userId}:{roleVersion}` | 403 FORBIDDEN (FR-IAM-07) |
-| 8 | `validate({ params, query, body })` | Zod parse with `.strict()`; unknown keys rejected; schemas from `packages/contracts` | 400 VALIDATION_FAILED with details per field |
-| 9 | `idempotency` (SDE-2) | On financial and state-changing POSTs: lock `lock:idem:{orgId}:{key}`; replay a stored response | 409 IDEMPOTENCY_KEY_REUSED (different request hash); 409 CONFLICT (same key still in flight) |
-| 10 | Controller, service, repository, model | Business work in one transaction with its audit event | Domain errors mapped by step 11 |
-| 11 | `errorHandler` | Map domain errors to HTTP codes and the error envelope; log 5xx with requestId; never leak stack traces, SQL or PII | 500 INTERNAL_ERROR (generic message) |
+| 6 | `rateLimitUser` | Redis-backed, user-keyed limits for authenticated routes, keyed by `req.auth.userId`, so it must run after `authenticate`. Upload routes use their own lower limit. The LMS route is keyed by integration key after signature verification (SDE-2) | 429 RATE_LIMITED with `Retry-After` |
+| 7 | `tenantContext` | Load the membership and organization (cached); reject deactivated memberships and suspended tenants; compare the token `rv` with the membership role_version; open the AsyncLocalStorage context `{ orgId, userId, requestId }` read by repositories and the logger | Deactivated membership: 401 UNAUTHENTICATED. Suspended organization: 403 FORBIDDEN (FR-ORG-03). Token rv older than role_version: 401 TOKEN_EXPIRED, and the client refreshes (FR-IAM-11). |
+| 8 | `authorize('<permission>')` | Check the route's permission against the permission set cached under `perm:{orgId}:{userId}:{roleVersion}` | 403 FORBIDDEN (FR-IAM-07) |
+| 9 | `validate({ params, query, body })` | Zod parse with `.strict()`; unknown keys rejected; schemas from `packages/contracts` | 400 VALIDATION_FAILED with details per field |
+| 10 | `idempotency` (SDE-2) | On financial and state-changing POSTs: lock `lock:idem:{orgId}:{key}`; replay a stored response | 409 IDEMPOTENCY_KEY_REUSED (different request hash); 409 CONFLICT (same key still in flight) |
+| 11 | Controller, service, repository, model | Business work in one transaction with its audit event | Domain errors mapped by step 12 |
+| 12 | `errorHandler` | Map domain errors to HTTP codes and the error envelope; log 5xx with requestId; never leak stack traces, SQL or PII | 500 INTERNAL_ERROR (generic message) |
 
 **Public routes and cookie routes:**
-- **Public routes** (register-organization, login, refresh, accept invitation) skip steps 5 to 7.
+- **Public routes** (register-organization, login, refresh, accept invitation, and from SDE-2 password reset and MFA challenge) skip steps 5 to 8 and are limited by step 4 instead.
+- **Rate-limit order (CX-A.R03, refines blueprint section 8):** the blueprint lists one rate-limit step before `authenticate`, but its per-user limit needs the authenticated user id. The limit is therefore split into an IP-keyed step before authentication (step 4) and a user-keyed step after it (step 6).
 - **Refresh and logout** also require the refresh cookie and an `X-CSRF` header. Without it they return 403 FORBIDDEN.
 
 ## Layer responsibilities
@@ -137,12 +139,16 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 
 ## Rate limits
 
-| Route group | Limit | Key | Source |
-|---|---|---|---|
-| Auth (register-organization, login, refresh, accept invitation, password reset, MFA challenge) | 10 requests per minute | Client IP | Blueprint section 8 (password reset and MFA added CX-A.05) |
-| All other authenticated routes | 300 requests per minute | User id | Blueprint section 8 |
-| Document upload | 20 requests per minute (proposed; tune at SDE-3) | User id | Added CX-A.03 |
-| LMS integration events (SDE-2) | 600 requests per minute (proposed; tune at SDE-3) | Integration key | Added CX-A.03 |
+| Route group | Limit | Key | Pipeline step | Source |
+|---|---|---|---|---|
+| Auth (register-organization, login, refresh, accept invitation, password reset, MFA challenge) | 10 requests per minute | Client IP | 4 (`rateLimitIp`, before authentication) | Blueprint section 8 (password reset and MFA added CX-A.05) |
+| All other authenticated routes | 300 requests per minute | User id | 6 (`rateLimitUser`, after authentication) | Blueprint section 8 |
+| Document upload | 20 requests per minute (proposed; tune at SDE-3) | User id | 6 | Added CX-A.03 |
+| LMS integration events (SDE-2) | 600 requests per minute (proposed; tune at SDE-3) | Integration key | 6 (after signature verification) | Added CX-A.03 |
+
+**Client IP:** the API reads the client IP through Express `trust proxy`, set to the number of proxy hops in front of it (`TRUST_PROXY_HOPS`, see the [configuration catalogue](12-deployment-architecture.md)), so the ingress address is never used as the key.
+
+**Tests implied (SDE-1):** `NFR-SEC-09` / `FR-IAM-04` rate-limit order test: after authentication, the 301st request in a minute from one user returns 429, keyed by user id even when the IP changes; the 11th login per minute from one IP returns 429 before any password is verified.
 
 The proposed values are targets, not measurements. They are confirmed with SDE-3 load tests.
 

@@ -4371,8 +4371,13 @@
             "examples": [
               "0.4210"
             ]
+          },
+          "capped": {
+            "type": "boolean",
+            "description": "True when the ratio is 1000 or more and dti is capped at 999.9999 (financial-data-architecture.md, Ratios)."
           }
-        }
+        },
+        "description": "DTI as a decimal string with 4 places, rounded half-even. Ratios of 1000 or more return 999.9999 with capped true."
       },
       "DashboardSummary": {
         "type": "object",

@@ -30,6 +30,7 @@ These definitions come from the blueprint.
 | CX-A.07 | 2026-12-09 | main | Done (gate verdict FAIL) | [audit-report.md](evidence/phase-a/audit-report.md), [command-output.txt](evidence/phase-a/command-output.txt), [traceability-matrix.md](evidence/phase-a/traceability-matrix.md), [remediation-prompts.md](evidence/phase-a/remediation-prompts.md); checker exits 0 | Independent audit in a new session on a fresh clone of commit 58a6098. Findings: 0 S0, 3 S1, 10 S2, 8 S3. Remediation prompts CX-A.R01 to CX-A.R04 written. No product, architecture, security, roadmap or ADR document changed. |
 | CX-A.R01 | 2026-12-09 | autopilot | Done | Checker exits 0; ID duplicate check empty; permission sets unchanged; OpenAPI parses. | Invitation acceptance by existing users and the SDE-1 system-role grant table (FR-IAM-12 added, FR-IAM-05 extended, T-37 added). Run by CX-AUTO against the CX-A.07 report in evidence/phase-a/. |
 | CX-A.R02 | 2026-12-09 | autopilot | Done | Checker exits 0; ajv level SDE-1 in register, OD-17 and 13; roadmap has the OD-17 decision point. | Contract-test validator level and fallback (PA-F-03). No package approved; OD-17 stays Open. |
+| CX-A.R03 | 2026-12-09 | autopilot | Done | Checker exits 0; OpenAPI parses; 08 SDE-1 paths still match OpenAPI. | Rate-limit split (IP before, user after authentication), configuration catalogue, SDE-1 screens and routes, PDF scan limits, DTI cap with golden cases D1-D3, no body logging and name and date-of-birth redaction (PA-F-06 to PA-F-11). |
 
 ## Gate results
 
@@ -173,12 +174,12 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | PA-F-03 | S1 | OpenAPI contract tests start at SDE-1 but the only validator (ajv, OD-17) is planned for SDE-2 | User | Fixed, pending re-audit (CX-A.R02) |
 | PA-F-04 | S2 | Roadmap does not map capabilities C01–C30 to levels | User | Open: CX-A.R04 recommended |
 | PA-F-05 | S2 | 02 capability coverage table differs from the 04 Capability column (16 differences) | User | Open: CX-A.R04 recommended |
-| PA-F-06 | S2 | User-keyed rate limiter runs before authentication (08 middleware pipeline) | User | Open: CX-A.R03 recommended |
-| PA-F-07 | S2 | No configuration variable catalogue for .env.example and the Zod config | User | Open: CX-A.R03 recommended |
-| PA-F-08 | S2 | No SDE-1 web screen and route inventory | User | Open: CX-A.R03 recommended |
-| PA-F-09 | S2 | PDF active-content byte scan limits not stated (object streams, escaped names) | User | Open: CX-A.R03 recommended |
-| PA-F-10 | S2 | SDE-1 DTI calculator behaviour at or above 1000 unspecified | User | Open: CX-A.R03 recommended |
-| PA-F-11 | S2 | Log redaction does not cover borrower name or date of birth; body logging not ruled out | User | Open: CX-A.R03 recommended |
+| PA-F-06 | S2 | User-keyed rate limiter runs before authentication (08 middleware pipeline) | User | Fixed, pending re-audit (CX-A.R03) |
+| PA-F-07 | S2 | No configuration variable catalogue for .env.example and the Zod config | User | Fixed, pending re-audit (CX-A.R03) |
+| PA-F-08 | S2 | No SDE-1 web screen and route inventory | User | Fixed, pending re-audit (CX-A.R03) |
+| PA-F-09 | S2 | PDF active-content byte scan limits not stated (object streams, escaped names) | User | Fixed, pending re-audit (CX-A.R03) |
+| PA-F-10 | S2 | SDE-1 DTI calculator behaviour at or above 1000 unspecified | User | Fixed, pending re-audit (CX-A.R03) |
+| PA-F-11 | S2 | Log redaction does not cover borrower name or date of birth; body logging not ruled out | User | Fixed, pending re-audit (CX-A.R03) |
 | PA-F-12 | S2 | Later-level stores without tables in 07 (DPD snapshots, batch progress, segments, review tasks) | User | Open: fix or accept before SDE-3 |
 | PA-F-13 | S2 | Unrecorded level refinements: PII masking at SDE-1 versus NFR-SEC-04 SDE-2; reporting module SDE-1 | User | Open: CX-A.R04 recommended |
 | PA-F-14 | S3 | 15 open decisions link to no ADR | User | Open |
