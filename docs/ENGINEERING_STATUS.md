@@ -34,6 +34,7 @@ These definitions come from the blueprint.
 | CX-A.R04 | 2026-12-09 | autopilot | Done | Checker exits 0; FR-to-capability comparison reports 0 differences; roadmap lists all 30 capabilities. | 02 coverage regenerated from 04, roadmap Capabilities by level, NFR-SEC-04 SDE-1 masking note, reporting module SDE-1 note (PA-F-04, PA-F-05, PA-F-13). |
 | CX-A.07 (round 2) | 2026-12-09 | autopilot | Done (gate verdict FAIL) | [audit-report.md](evidence/phase-a/audit-report.md), [command-output.txt](evidence/phase-a/command-output.txt), [traceability-matrix.md](evidence/phase-a/traceability-matrix.md) (119 rows), [remediation-prompts.md](evidence/phase-a/remediation-prompts.md); checker exits 0 | Re-audit of HEAD 630dccf by a subagent of the building session (weaker independence than a new session). Round-1 findings: 11 closed, 10 open. New: PA-F-22 to PA-F-25. Open: 0 S0, 1 S1, 4 S2, 9 S3. Remediation prompts CX-A.R05 (required) and CX-A.R06 (recommended) written. Round-1 files kept as `*-round-1.*`. No product, architecture, security, roadmap or ADR document changed. |
 | CX-A.R05 | 2026-12-09 | autopilot | Done | Checker exits 0; IDs, permissions, error codes and OpenAPI-versus-08 checks clean. | Current-role rule for role changes and deactivation, every grant route listed (POST /users, re-invitation), no self-deactivation (PA-F-22). PA-F-24 left to the owner. |
+| CX-A.R06 | 2026-12-09 | autopilot | Done | Checker exits 0; D1 to D4 recomputed with decimal; DtiResult requires capped; OpenAPI parses. | DTI cap on the rounded value with D4; invitation acceptance signal stated and accepted under T-24 (option b); email ownership under T-37; MFA at acceptance from SDE-2; FR-IAM-12 traceability and rate-limit test tag (PA-F-10, PA-F-23, PA-F-25). |
 
 ## Gate results
 
@@ -181,7 +182,7 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | PA-F-07 | S2 | No configuration variable catalogue for .env.example and the Zod config | User | Closed (round-2 audit 2026-12-09) |
 | PA-F-08 | S2 | No SDE-1 web screen and route inventory | User | Closed (round-2 audit 2026-12-09) |
 | PA-F-09 | S2 | PDF active-content byte scan limits not stated (object streams, escaped names) | User | Closed (round-2 audit 2026-12-09) |
-| PA-F-10 | S2 | SDE-1 DTI cap is tested on the exact ratio before rounding: ratios in [999.99995, 1000) round to "1000.0000", outside the DtiResult pattern and NUMERIC(7,4); `capped` not required in OpenAPI (financial-data-architecture.md "Ratios") | User | Open: CX-A.R03 fix incomplete; recommended fix CX-A.R06 |
+| PA-F-10 | S2 | SDE-1 DTI cap is tested on the exact ratio before rounding: ratios in [999.99995, 1000) round to "1000.0000", outside the DtiResult pattern and NUMERIC(7,4); `capped` not required in OpenAPI (financial-data-architecture.md "Ratios") | User | Fixed, pending re-audit (CX-A.R06) |
 | PA-F-11 | S2 | Log redaction does not cover borrower name or date of birth; body logging not ruled out | User | Closed (round-2 audit 2026-12-09) |
 | PA-F-12 | S2 | Later-level stores without tables in 07 (DPD snapshots, batch progress, segments, review tasks) | User | Open: fix or accept before SDE-3 |
 | PA-F-13 | S2 | Unrecorded level refinements: PII masking at SDE-1 versus NFR-SEC-04 SDE-2; reporting module SDE-1 | User | Closed (round-2 audit 2026-12-09) |
@@ -194,9 +195,9 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | PA-F-20 | S3 | Blueprint plain-text export (same as F-A.01) | User | Open: see F-A.01 |
 | PA-F-21 | S3 | Master prompt deliverable list A1–A14 not in the repository; completeness judged by labels | User | Open |
 | PA-F-22 | S1 | Grant table covers only the role given: nothing stops an ORG_ADMIN demoting or deactivating an ORG_OWNER or ORG_ADMIN, and POST /users (creates an invitation with a role) is outside the grant rule (authorization.md "Granting system roles (SDE-1)"). Blocks CX-1.07 | User | Fixed, pending re-audit (CX-A.R05) |
-| PA-F-23 | S2 | Invitation acceptance: no email-ownership proof at SDE-1 (inviter can create a global account for an email it does not own); 400-versus-401 reveals account existence to the token holder; from SDE-2 acceptance skips MFA (authentication.md) | User | Open: recommended fix CX-A.R06 |
+| PA-F-23 | S2 | Invitation acceptance: no email-ownership proof at SDE-1 (inviter can create a global account for an email it does not own); 400-versus-401 reveals account existence to the token holder; from SDE-2 acceptance skips MFA (authentication.md) | User | Fixed, pending re-audit (CX-A.R06) |
 | PA-F-24 | S2 | ORG_ADMIN may grant UNDERWRITER and SENIOR_UNDERWRITER to accounts it controls, so one person can hold maker and checker from SDE-2 (FR-UW-04); T-37 residual risk not accepted by an owner | User | Open: owner decision before SDE-2 (accept with dated note, or restrict the grant) |
-| PA-F-25 | S3 | FR-IAM-12 missing from the 08 rows and the authorization.md Requirements line; rate-limit order test tagged NFR-SEC-09 (safe errors) | User | Open: recommended fix CX-A.R06 |
+| PA-F-25 | S3 | FR-IAM-12 missing from the 08 rows and the authorization.md Requirements line; rate-limit order test tagged NFR-SEC-09 (safe errors) | User | Fixed, pending re-audit (CX-A.R06) |
 | AP-01 | S3 | Noted by the autopilot during CX-A.R05 (outside R05 and R06 scope): 08 labels POST /auth/logout-all "bearer" while OpenAPI says "session"; GET /borrowers/{id} lists NFR-SEC-04 in 08 but not in OpenAPI x-credx-requirements | Autopilot | Open |
 
 ## Accepted risks and known limitations

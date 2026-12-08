@@ -11,6 +11,7 @@ This document specifies how users prove who they are: registration, login, token
 
 1. **No account enumeration.** Unknown email, wrong password, locked account and deactivated membership all return the same `401 UNAUTHENTICATED` with the same message and similar timing. To keep timing similar, an argon2id verification also runs against a fixed dummy hash when the email is unknown. Password reset always returns `202`.
    - **Registration exception:** registration returns `409 DUPLICATE` for a taken email. This residual enumeration risk is accepted, rate-limited and recorded as T-24 in the threat model.
+   - **Invitation exception at SDE-1 (CX-A.R06):** the inviting admin holds the acceptance link at SDE-1 (OD-15), so they can tell from acceptance outcomes whether the invited email already has a CredX account. This is also accepted and recorded under T-24. It closes at SDE-2, when the link is emailed only to the invitee.
 2. **No secrets in URLs.** Invitation and reset tokens travel in request bodies, never in paths or query strings, so they never reach ingress or access logs.
 3. **Generic errors.** Error bodies never contain stack traces, SQL or PII (NFR-SEC-09).
 
@@ -149,10 +150,22 @@ The diagram shows a single-use invitation being redeemed by a new user or by an 
 - **Threat:** organization registration is public, and at SDE-1 the inviting admin receives the acceptance link (OD-15). If acceptance could set a password, any self-registered tenant admin could invite another tenant's user and take over that account.
 - **Rule:** the existing user must prove they own the account with its current password. A user who forgot it uses password reset (FR-IAM-10, SDE-2) first.
 
-**Not revealing whether an account exists:**
-- A wrong password for an existing account returns the same 401 as any failed login.
-- An unknown token is still 404.
-- The 409 CONFLICT for an existing membership is returned only after the password has been verified, so it reveals nothing to someone who holds only the token.
+**What the outcome reveals (corrected CX-A.R06, PA-F-23):**
+- **To someone without a token:** nothing. An unknown token is always 404.
+- **To the token holder, including a wrong password:** a wrong password for an existing account returns the same 401 as any failed login. The 409 CONFLICT for an existing membership is returned only after the password has been verified.
+- **To the token holder at SDE-1:** the holder **can** tell whether the invited email has an account. A new email succeeds with any valid fullName and password, or gets 400 if fullName is missing, while an existing account gets 401 without its current password. Validating the request shape differently (option (a) in CX-A.R06) cannot remove this signal, because the success path itself differs. CX-A.R06 therefore chose option (b): state the signal and accept it under T-24.
+- **Who holds the token at SDE-1:** only the inviting admin, who already knows the email. The signal closes at SDE-2, when the link is emailed only to the invitee (OD-15).
+
+**Email ownership (CX-A.R06, recorded under T-37):**
+- **SDE-1 gap:** nothing proves that the invitee owns the invited email. Likewise, registration does not prove the registrant owns theirs. An inviter or a registrant can therefore create a global CredX account for an email they do not own.
+- **Residual risk:** the real owner later finds an account they did not create, and must use password reset to take it over.
+- **What closes it at SDE-2:** email delivery of invitation links and password reset (FR-IAM-10, OD-15). No email provider or dependency is added at SDE-1.
+
+**MFA at acceptance (SDE-2, FR-IAM-09, OD-11):**
+- **Who:** an existing user who is MFA-enrolled, or who holds an MFA-mandatory role.
+- **Response:** after the correct password, acceptance returns `200 { mfaRequired: true, mfaToken }` instead of a session.
+- **When the membership is created:** only after `POST /auth/mfa/challenge` succeeds, together with `accepted_at`.
+- **If the challenge fails:** the invitation stays unused.
 
 **Audit:** `invitation.accepted` records `userType` (NEW or EXISTING), the user id and the membership id. It contains no other PII.
 

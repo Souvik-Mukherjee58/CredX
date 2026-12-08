@@ -1,0 +1,31 @@
+D1-D4 recomputation (Python decimal):
+D1 (5000000, 1500000, 1721049) ('0.6442', False, Decimal('0.6442098'), Decimal('0.6442'))
+D2 (100, 10000000, 0) ('999.9999', True, Decimal('100000'), Decimal('100000.0000'))
+D3 (3000000, 0, 0) ('0.0000', False, Decimal('0'), Decimal('0.0000'))
+D4 (100000, 99999996, 0) ('999.9999', True, Decimal('999.99996'), Decimal('1000.0000'))
+files=62 errors=0 warnings=20 notices=0
+exit=0
+96:- **Storage:** `NUMERIC(7,4)`. The exact ratio is first rounded half-even to 4 decimal places. If
+99:- **SDE-1 calculator cap (CX-A.R03, corrected CX-A.R06, PA-F-10):** `POST /calculations/dti` roun
+101:  - **Exact rule:** the cap is decided on the rounded value, not the exact ratio. An exact ratio
+108:  | D4 | 100000 paise (₹1,000) | 99999996 paise | none | 999.99996 (rounds to 1000.0000) | "99
+110:  These values were computed with Python's standard-library `decimal` module, using half-even ro
+["dti","capped"]
+docs/architecture/08-api-architecture.md:168:| POST | /auth/invitation
+docs/architecture/08-api-architecture.md:173:| POST | /users | users:m
+docs/architecture/08-api-architecture.md:174:| PATCH | /users/{id}/rol
+docs/architecture/08-api-architecture.md:175:| POST | /users/{id}/deac
+docs/architecture/authorization.md:7:- **Requirements:** FR-IAM-07, FR
+docs/architecture/authorization.md:88:Added CX-A.R01, closing PA-F-02 
+151:**Tests implied (SDE-1):** rate-limit order tests, tagged `FR-IAM-04` for the auth routes and citing SC-28 and T-29 
+dup IDs:
+Note: a first run duplicated part of financial-data-architecture.md (JavaScript replace() treated a literal $` in the replacement text as a pattern); the file was restored from HEAD and the edit reapplied with a function replacement; a duplicate-heading scan of all docs is clean.
+ M docs/ENGINEERING_STATUS.md
+ M docs/api/openapi.v1.json
+ M docs/architecture/08-api-architecture.md
+ M docs/architecture/authentication.md
+ M docs/architecture/financial-data-architecture.md
+ M docs/autopilot/RUN_LOG.md
+ M docs/product/04-requirements.md
+ M docs/security/threat-model.md
+?? docs/evidence/phase-a/remediation/CX-A.R06-verification.txt

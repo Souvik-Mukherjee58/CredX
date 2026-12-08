@@ -93,20 +93,21 @@ DTI = (existing monthly obligations + proposed EMI) / verified monthly income
 | Existing monthly obligations | Sum of recurring EMI debits detected in the same 6 months (recurring obligations in `financial_analyses`), plus declared obligations on the application that were not detected. Each obligation counts once, at its latest monthly amount. |
 | Proposed EMI | EMI of the requested amount, rate and tenure, using the rounding policy above. Where the rate is not yet fixed, the product's maximum annual rate is used (conservative). |
 
-- **Storage:** `NUMERIC(7,4)`, rounded half-even to 4 decimal places. Values at or above 1000 are stored as 999.9999 with the reason code `DTI_CAPPED`.
+- **Storage:** `NUMERIC(7,4)`. The exact ratio is first rounded half-even to 4 decimal places. If the **rounded** value is 1000.0000 or more, 999.9999 is stored with the reason code `DTI_CAPPED`; otherwise the rounded value is stored (rule corrected CX-A.R06, PA-F-10).
 - **Division by zero:** if verified monthly income is zero, DTI is not computed. The profile records reason code `DTI_UNDEFINED`, and the assessment is forced to REFER (FR-UW-07: never an automatic decline).
 - **Profile versus assessment:** a financial profile belongs to a borrower, not an application. Its stored `dti` is therefore the existing-obligations ratio, with proposed EMI = 0. The assessment computes and stores the full DTI above for the specific application ([Data processing architecture](data-processing-architecture.md)).
-- **SDE-1 calculator cap (CX-A.R03, PA-F-10):** when the ratio is 1000 or more, `POST /calculations/dti` returns `"dti": "999.9999"` with `"capped": true`. Otherwise `capped` is false.
+- **SDE-1 calculator cap (CX-A.R03, corrected CX-A.R06, PA-F-10):** `POST /calculations/dti` rounds the exact ratio half-even to 4 places first. If the rounded value is 1000.0000 or more, it returns `"dti": "999.9999"` with `"capped": true`; otherwise it returns the rounded value with `"capped": false`. `capped` is always present.
   - **Why a cap, not 422:** it matches the storage rule above, and the request itself is valid.
-  - **Guard:** the cap never fires below 1000.
+  - **Exact rule:** the cap is decided on the rounded value, not the exact ratio. An exact ratio of 999.99995 or more rounds to 1000.0000, so it is capped (D4). Without this rule the response would break the `^[0-9]{1,3}\.[0-9]{4}$` pattern and overflow `NUMERIC(7,4)`.
 
   | Case | Monthly income | Obligations | Proposed EMI | Exact ratio | Returned dti | capped |
   |---|---|---|---|---|---|---|
   | D1 | 5000000 paise (₹50,000) | 1500000 paise | 1721049 paise (G1 EMI) | 0.6442098 | "0.6442" | false |
   | D2 | 100 paise (₹1.00) | 10000000 paise | none | 100000 | "999.9999" | true |
   | D3 | 3000000 paise | 0 | none | 0 | "0.0000" | false |
+  | D4 | 100000 paise (₹1,000) | 99999996 paise | none | 999.99996 (rounds to 1000.0000) | "999.9999" | true |
 
-  These values were computed with Python's standard-library `decimal` module, using half-even rounding to 4 places.
+  These values were computed with Python's standard-library `decimal` module, using half-even rounding to 4 places and capping on the rounded value. D1 to D4 were recomputed in CX-A.R06; the output is in `docs/evidence/phase-a/remediation/CX-A.R06-verification.txt`.
 - **SDE-1 calculator (FR-FIN-02):** the stateless `POST /calculations/dti` uses declared income and declared obligations supplied by the caller, plus an optional proposed EMI. Income of zero or less returns 400 VALIDATION_FAILED, because the calculator has no profile to flag.
 
 ## Dates and time zones

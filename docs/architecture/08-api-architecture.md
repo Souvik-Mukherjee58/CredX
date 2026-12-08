@@ -148,7 +148,7 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 
 **Client IP:** the API reads the client IP through Express `trust proxy`, set to the number of proxy hops in front of it (`TRUST_PROXY_HOPS`, see the [configuration catalogue](12-deployment-architecture.md)), so the ingress address is never used as the key.
 
-**Tests implied (SDE-1):** `NFR-SEC-09` / `FR-IAM-04` rate-limit order test: after authentication, the 301st request in a minute from one user returns 429, keyed by user id even when the IP changes; the 11th login per minute from one IP returns 429 before any password is verified.
+**Tests implied (SDE-1):** rate-limit order tests, tagged `FR-IAM-04` for the auth routes and citing SC-28 and T-29 for the per-user limit (retagged CX-A.R06): after authentication, the 301st request in a minute from one user returns 429, keyed by user id even when the IP changes; the 11th login per minute from one IP returns 429 before any password is verified.
 
 The proposed values are targets, not measurements. They are confirmed with SDE-3 load tests.
 

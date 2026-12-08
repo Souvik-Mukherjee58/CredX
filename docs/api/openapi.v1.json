@@ -427,7 +427,7 @@
           "Auth"
         ],
         "summary": "Accept an invitation (token in the body)",
-        "description": "Unknown, reused, revoked or expired token: 404 NOT_FOUND, nothing created. New user: creates the user and membership. Existing user: requires the account's current password, never changes it; a wrong password or a locked account returns the same 401 UNAUTHENTICATED as login and counts toward lockout, and the invitation stays unused. Membership already in this organization: 409 CONFLICT, nothing changes. Permission: public. Level: SDE-1.",
+        "description": "Unknown, reused, revoked or expired token: 404 NOT_FOUND, nothing created. New user: fullName and password required, creates the user and membership. Existing user: requires the account's current password, never changes it; a wrong password or a locked account returns the same 401 UNAUTHENTICATED as login and counts toward lockout, and the invitation stays unused. Membership already in this organization: 409 CONFLICT, nothing changes. From SDE-2, an existing user who is MFA-enrolled or holds an MFA-mandatory role gets 200 { mfaRequired, mfaToken } instead of a session, and the membership is created only after the MFA challenge succeeds. Permission: public. Level: SDE-1.",
         "x-credx-permission": "public",
         "x-credx-requirements": [
           "FR-IAM-05"
@@ -3537,7 +3537,7 @@
             "writeOnly": true
           }
         },
-        "description": "token and password are always required. If the invitation email has no CredX account, fullName is also required and the password policy applies. If the email already has an account, the password must be that account's current password; it is verified and never written, and fullName is ignored."
+        "description": "token and password are always required; fullName is optional in the schema. If the invitation email has no CredX account, fullName is required (400 VALIDATION_FAILED if missing) and the password policy applies. If the email already has an account, the password must be that account's current password; it is verified and never written, and fullName is ignored. At SDE-1 the token holder (the inviting admin) can tell from the outcome whether the email has an account; this accepted residual is recorded under T-24."
       },
       "RoleChangeRequest": {
         "type": "object",
@@ -4364,7 +4364,8 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "dti"
+          "dti",
+          "capped"
         ],
         "properties": {
           "dti": {
@@ -4376,10 +4377,10 @@
           },
           "capped": {
             "type": "boolean",
-            "description": "True when the ratio is 1000 or more and dti is capped at 999.9999 (financial-data-architecture.md, Ratios)."
+            "description": "True when the ratio, rounded half-even to 4 places, is 1000.0000 or more and dti is capped at \"999.9999\"; false otherwise."
           }
         },
-        "description": "DTI as a decimal string with 4 places, rounded half-even. Ratios of 1000 or more return 999.9999 with capped true."
+        "description": "DTI as a decimal string with 4 places. The exact ratio is rounded half-even to 4 places first; a rounded value of 1000.0000 or more returns \"999.9999\" with capped true. capped is always present."
       },
       "DashboardSummary": {
         "type": "object",
