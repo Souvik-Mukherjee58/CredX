@@ -1,5 +1,7 @@
 # CX-AUTO run log
 
+**STOPPED 2026-12-09: section 9 stop condition "3 failed audit rounds at one gate". Phase A gate FAIL in rounds 1 (58a6098), 2 (630dccf) and 3 (21d928b); open S1 after round 3: PA-F-27. CX-A.R07 and CX-A.R08 written by the auditor, not run. STEP B to D not started. See FINAL_REPORT.md.**
+
 Format: prompt id | start | end | result | commit | note
 
 - Environment 2026-12-09: Docker 29.6.1 running; 134 GB free on A:. Branch `autopilot` created from main (58a6098).
@@ -14,3 +16,4 @@ Format: prompt id | start | end | result | commit | note
 | CX-A.07 round 2 | 2026-12-09 | 2026-12-09 | FAIL (S1: PA-F-22) | 1bb851a | remediation CX-A.R05, R06 written by auditor |
 | CX-A.R05 | 2026-12-09 | 2026-12-09 | Done | 108d7ba | PA-F-22 fixed pending re-audit; AP-01 S3 noted |
 | CX-A.R06 | 2026-12-09 | 2026-12-09 | Done | b0000e4 | PA-F-10, 23, 25 fixed pending re-audit; note: replace() $-pattern bug caught and fixed before commit |
+| CX-A.07 round 3 | 2026-12-09 | 2026-12-09 | FAIL (S1: PA-F-27) | 88d5c5b | third failed round: run stopped |
