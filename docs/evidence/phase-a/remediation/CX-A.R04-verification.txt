@@ -1,0 +1,13 @@
+files=57 errors=0 warnings=20 notices=0
+exit=0
+capability IDs in roadmap: 30
+FR-to-capability differences after edit: 0
+3
+ M docs/ENGINEERING_STATUS.md
+ M docs/architecture/06-domain-model.md
+ M docs/autopilot/RUN_LOG.md
+ M docs/product/02-feature-specification.md
+ M docs/product/04-requirements.md
+ M docs/roadmap/14-engineering-roadmap.md
+?? docs/evidence/phase-a/remediation/CX-A.R04-before.txt
+?? docs/evidence/phase-a/remediation/CX-A.R04-verification.txt

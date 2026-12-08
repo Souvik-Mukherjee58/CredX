@@ -1,0 +1,12 @@
+differences: 11
+  C03: in04only=FR-IAM-10 in02only=
+  C04: in04only=FR-IAM-11,FR-IAM-12 in02only=
+  C06: in04only=FR-BOR-05 in02only=
+  C10: in04only=FR-DOC-05 in02only=
+  C11: in04only=FR-TXN-02 in02only=
+  C21: in04only=FR-UW-08 in02only=
+  C24: in04only=FR-NOT-01 in02only=
+  C26: in04only=FR-RPT-03 in02only=
+  C27: in04only=FR-UW-07,FR-ML-02 in02only=FR-ASM-01
+  C29: in04only=FR-BOR-05,FR-APP-03,FR-RPT-03 in02only=
+  C30: in04only=FR-IAM-12,FR-ORG-06 in02only=

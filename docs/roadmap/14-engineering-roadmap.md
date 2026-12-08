@@ -42,6 +42,46 @@ The diagram shows the strict sequence: each level starts only after the previous
 | Gate 4 | Independent architecture review; restore drill meets RPO and RTO; every critical finding remediated |
 | Gate 5 | Failure injection, fairness and SLO evidence; verified and designed-only capabilities kept apart |
 
+## Capabilities by level
+
+Added CX-A.R04, closing PA-F-04.
+- **Levels:** taken from the [02 Feature specification](../product/02-feature-specification.md) coverage table.
+- **SDE-1 prompts:** named exactly (CX-1.nn).
+- **Later groups (C, D, E, F):** **tentative**, like the planned groups below, and refined when each level's prompts are written.
+
+| Capability | Name | First level | Full level | Planned prompt groups |
+|---|---|---|---|---|
+| C01 | Organization onboarding and management | SDE-1 | SDE-2 | CX-1.06, CX-1.07, CX-1.08; C11 |
+| C02 | Multi-tenant architecture | SDE-1 | SDE-2 | CX-1.05, CX-1.07, CX-1.13; C2 |
+| C03 | Authentication and authorization | SDE-1 | Staff | CX-1.06, CX-1.08; C11; E4 |
+| C04 | Role-based access control | SDE-1 | SDE-2 | CX-1.07; C11 (custom roles) |
+| C05 | Borrower onboarding | SDE-1 | SDE-2 | CX-1.09; C3 |
+| C06 | Borrower profile management | SDE-1 | Staff | CX-1.09; C3; E9 (data-subject requests) |
+| C07 | Consent-based financial data collection | SDE-2 | Staff | C3; E9 (retention) |
+| C08 | Financial document ingestion | SDE-1 | SDE-2 | CX-1.11; C1, C4 |
+| C09 | Bank statement text extraction and processing | SDE-2 | SDE-3 | C4; D12 |
+| C10 | Financial data normalization | SDE-2 | SDE-2 | C5 |
+| C11 | Income and expense analysis | SDE-2 | SDE-2 | C6 |
+| C12 | Cash flow analysis | SDE-2 | SDE-3 | C6; D8 (forecast) |
+| C13 | Debt-to-income calculations | SDE-1 | SDE-2 | CX-1.12; C6 |
+| C14 | Creditworthiness assessment | SDE-2 | SDE-3 | C8; D5, D6 |
+| C15 | Credit risk scoring | SDE-2 | SDE-3 | C8; D5 |
+| C16 | Probability of default estimation | SDE-3 | Principal | D4, D5, D6; F8, F9 |
+| C17 | Loan eligibility assessment | SDE-1 | SDE-2 | CX-1.10; C8 |
+| C18 | Loan application management | SDE-1 | SDE-2 | CX-1.10; C1 |
+| C19 | Underwriting workflows | SDE-2 | SDE-2 | C9, C11 |
+| C20 | Configurable lending policies | SDE-2 | Staff | C7; D (policy simulation); E (straight-through flag) |
+| C21 | Approval and rejection workflows | SDE-2 | Staff | C9; E (straight-through flag) |
+| C22 | Repayment behavior prediction | SDE-3 | SDE-3 | D8 |
+| C23 | Loan portfolio monitoring | SDE-2 | SDE-3 | C10; D7, D9 |
+| C24 | Early warning systems | SDE-3 | SDE-3 | D8, D9 |
+| C25 | Customer risk segmentation | SDE-3 | SDE-3 | D8 |
+| C26 | Financial analytics and reporting | SDE-1 | SDE-2 | CX-1.12; C11, C12 |
+| C27 | Explainable credit decisions | SDE-2 | SDE-3 | C8, C12; D6 |
+| C28 | Model performance monitoring | SDE-3 | Staff | D5, D10; E8 |
+| C29 | Audit and compliance management | SDE-1 | Staff | CX-1.05; C2, C12; E9 |
+| C30 | Enterprise administration | SDE-1 | Staff | CX-1.07; C11; E9 |
+
 ## SDE-1 prompt list (Phase B)
 
 The scope and dependencies below are exactly as in the blueprint.

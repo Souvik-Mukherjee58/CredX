@@ -149,6 +149,11 @@ All numbers in the Target column are engineering targets, not measured results. 
 | NFR-PRIV-01 | Retention. Raw documents deleted 180 days after a final decision, unless the tenant's retention policy overrides it; derived data kept for 8 years for audit (configurable) | documents, consents | C07, C29 | Should | Staff | Target (placeholder, to confirm against each tenant's legal advice): raw documents deleted 180 days after a final decision; derived data kept 8 years | Retention job test with clock fixtures | With the clock advanced past 180 days after a final decision, the raw file is deleted and the decision record remains. | Integration |
 | NFR-PORT-01 | Reproducible environments. docker compose up gives a working stack from a clean clone in under 10 minutes | infra | Cross-cutting | Must | SDE-1 | Target: working stack in under 10 minutes from a clean clone | Timed run on a clean clone | A timed `docker compose up` on a clean clone reaches healthy /readyz within target, with the machine stated. | Manual |
 
+**Level note on NFR-SEC-04 (CX-A.R04, closes part of PA-F-13):**
+- **SDE-1:** masking in API responses and audited unmasking with `pii:read` are delivered with the borrower endpoints (CX-1.09), and tested by the SDE-1 masking tests in [11 Security architecture](../architecture/11-security-architecture.md).
+- **SDE-2:** NFR-SEC-04 is first *verified* at SDE-2, because its full scope (phone and account-number encryption and log masking of every PII field) completes there.
+- **Why a note, not a new ID:** this records a delivery level, not a new requirement.
+
 ## Financial-domain coverage
 
 Each of the 18 financial-domain concerns maps to at least one requirement. Rows marked (added) were gaps closed by this prompt.

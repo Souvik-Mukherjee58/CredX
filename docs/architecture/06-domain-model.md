@@ -40,6 +40,8 @@ This document defines CredX's modules, aggregates, value objects, state machines
 | reporting | Read models, dashboard, CSV exports (no owned business writes) | report_jobs (metadata only) | `getDashboardSummary()`. SDE-2: `requestReport(input)`, `getReport(id)`. | web | SDE-1 basic, SDE-2 full |
 | intelligence (Python service) | Extraction, transaction NLP, features, scoring, SHAP | model artifacts and training datasets (files) | HTTP: `POST /v1/extract`, `POST /v1/classify-transactions`, `POST /v1/features`, `POST /v1/score` (SDE-3), `GET /v1/models`, `GET /healthz`. Stateless; never writes to CredX databases. | worker (documents, credit-assessment, portfolio) | SDE-2 (ML SDE-3) |
 
+**Reporting module level (CX-A.R04, closes part of PA-F-13):** the `reporting` module starts at SDE-1, because FR-RPT-01 requires the basic dashboard (`GET /dashboard/summary`) at SDE-1. This refines the blueprint module table, which introduces reporting at SDE-2. At SDE-1 it has no owned table and reads through `loan-applications.countByStatus()` and the borrowers query service.
+
 **Two notes on ownership:**
 - **Credentials:** the blueprint lists "credentials" for identity. CredX keeps password_hash and lockout fields on `users`, and MFA secrets in a separate table at SDE-2 (see 07), rather than a standalone credentials table.
 - **Invitations:** owned by `organizations`, because accepting one creates a membership; the user record is created through `identity`.

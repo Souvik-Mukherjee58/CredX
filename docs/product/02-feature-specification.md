@@ -19,36 +19,42 @@ This document specifies each of the 30 core capabilities: what it does, its rule
 |---|---|---|---|---|---|
 | C01 | Organization onboarding and management | organizations, identity | FR-IAM-01, FR-IAM-05, FR-ORG-02, FR-ORG-05 | SDE-1 | SDE-2 |
 | C02 | Multi-tenant architecture | organizations (all tenant modules) | FR-ORG-01 | SDE-1 | SDE-2 |
-| C03 | Authentication and authorization | identity | FR-IAM-02, FR-IAM-03, FR-IAM-04, FR-IAM-06, FR-IAM-09 | SDE-1 | Staff |
-| C04 | Role-based access control | organizations | FR-IAM-07, FR-IAM-08 | SDE-1 | SDE-2 |
+| C03 | Authentication and authorization | identity | FR-IAM-02, FR-IAM-03, FR-IAM-04, FR-IAM-06, FR-IAM-09, FR-IAM-10 | SDE-1 | Staff |
+| C04 | Role-based access control | organizations | FR-IAM-07, FR-IAM-08, FR-IAM-11, FR-IAM-12 | SDE-1 | SDE-2 |
 | C05 | Borrower onboarding | borrowers | FR-BOR-02, FR-BOR-04 | SDE-1 | SDE-2 |
-| C06 | Borrower profile management | borrowers | FR-BOR-01, FR-BOR-03 | SDE-1 | SDE-2 |
+| C06 | Borrower profile management | borrowers | FR-BOR-01, FR-BOR-03, FR-BOR-05 | SDE-1 | Staff |
 | C07 | Consent-based financial data collection | consents | FR-CON-01, FR-CON-02, FR-CON-03 | SDE-2 | Staff |
 | C08 | Financial document ingestion | documents | FR-DOC-01, FR-DOC-02 | SDE-1 | SDE-2 |
 | C09 | Bank statement text extraction and processing | documents, intelligence | FR-DOC-03, FR-DOC-04, FR-DOC-05 | SDE-2 | SDE-3 |
-| C10 | Financial data normalization | transactions | FR-TXN-01, FR-TXN-02, FR-TXN-03 | SDE-2 | SDE-2 |
-| C11 | Income and expense analysis | financial-analysis | FR-FIN-03, FR-FIN-04 | SDE-2 | SDE-2 |
+| C10 | Financial data normalization | transactions | FR-DOC-05, FR-TXN-01, FR-TXN-02, FR-TXN-03 | SDE-2 | SDE-2 |
+| C11 | Income and expense analysis | financial-analysis | FR-TXN-02, FR-FIN-03, FR-FIN-04 | SDE-2 | SDE-2 |
 | C12 | Cash flow analysis | financial-analysis | FR-FIN-03, FR-FIN-05 | SDE-2 | SDE-3 |
 | C13 | Debt-to-income calculations | financial-analysis | FR-FIN-01, FR-FIN-02, FR-FIN-03 | SDE-1 | SDE-2 |
-| C14 | Creditworthiness assessment | credit-assessment | FR-ASM-01, FR-FIN-03 | SDE-2 | SDE-3 |
+| C14 | Creditworthiness assessment | credit-assessment | FR-FIN-03, FR-ASM-01 | SDE-2 | SDE-3 |
 | C15 | Credit risk scoring | credit-assessment, policies | FR-ASM-01 | SDE-2 | SDE-3 |
 | C16 | Probability of default estimation | credit-assessment, models, intelligence | FR-ASM-02, FR-ML-02 | SDE-3 | Principal |
 | C17 | Loan eligibility assessment | credit-assessment, products | FR-PRD-01, FR-ASM-01 | SDE-1 | SDE-2 |
 | C18 | Loan application management | loan-applications | FR-APP-01, FR-APP-02, FR-APP-03, FR-APP-04 | SDE-1 | SDE-2 |
 | C19 | Underwriting workflows | underwriting | FR-UW-01, FR-UW-02, FR-UW-05, FR-NOT-01 | SDE-2 | SDE-2 |
 | C20 | Configurable lending policies | policies | FR-POL-01, FR-POL-02, FR-POL-03, FR-UW-08 | SDE-2 | Staff |
-| C21 | Approval and rejection workflows | underwriting, loan-applications | FR-UW-03, FR-UW-04, FR-UW-06, FR-UW-07, FR-APP-02 | SDE-2 | Staff |
+| C21 | Approval and rejection workflows | underwriting, loan-applications | FR-APP-02, FR-UW-03, FR-UW-04, FR-UW-06, FR-UW-07, FR-UW-08 | SDE-2 | Staff |
 | C22 | Repayment behavior prediction | portfolio, models, intelligence | FR-PF-05 | SDE-3 | SDE-3 |
-| C23 | Loan portfolio monitoring | portfolio | FR-PF-01, FR-PF-02, FR-ASM-03 | SDE-2 | SDE-3 |
-| C24 | Early warning systems | portfolio, notifications | FR-PF-03 | SDE-3 | SDE-3 |
+| C23 | Loan portfolio monitoring | portfolio | FR-ASM-03, FR-PF-01, FR-PF-02 | SDE-2 | SDE-3 |
+| C24 | Early warning systems | portfolio, notifications | FR-PF-03, FR-NOT-01 | SDE-3 | SDE-3 |
 | C25 | Customer risk segmentation | portfolio, reporting | FR-PF-04 | SDE-3 | SDE-3 |
-| C26 | Financial analytics and reporting | reporting | FR-RPT-01, FR-RPT-02 | SDE-1 | SDE-2 |
-| C27 | Explainable credit decisions | credit-assessment, audit | FR-ASM-01, FR-ASM-02, FR-UW-05, FR-AUD-03 | SDE-2 | SDE-3 |
+| C26 | Financial analytics and reporting | reporting | FR-RPT-01, FR-RPT-02, FR-RPT-03 | SDE-1 | SDE-2 |
+| C27 | Explainable credit decisions | credit-assessment, audit | FR-ASM-02, FR-UW-05, FR-UW-07, FR-ML-02, FR-AUD-03 | SDE-2 | SDE-3 |
 | C28 | Model performance monitoring | models | FR-ML-01, FR-ML-03, FR-ML-04 | SDE-3 | Staff |
-| C29 | Audit and compliance management | audit | FR-AUD-01, FR-AUD-02, FR-AUD-03, FR-CON-03 | SDE-1 | Staff |
-| C30 | Enterprise administration | organizations | FR-ORG-02, FR-ORG-03, FR-ORG-04, FR-ORG-05, FR-IAM-08 | SDE-1 | Staff |
+| C29 | Audit and compliance management | audit | FR-BOR-05, FR-CON-03, FR-APP-03, FR-AUD-01, FR-AUD-02, FR-AUD-03, FR-RPT-03 | SDE-1 | Staff |
+| C30 | Enterprise administration | organizations | FR-IAM-08, FR-IAM-12, FR-ORG-02, FR-ORG-03, FR-ORG-04, FR-ORG-05, FR-ORG-06 | SDE-1 | Staff |
 
 Related NFRs per capability are listed in the Capability column of [04 Requirements](04-requirements.md).
+
+**Coverage notes (CX-A.R04, closes PA-F-05):**
+- **FR IDs column:** regenerated from the Capability column of 04. It lists exactly the FRs whose 04 Capability column contains that capability.
+- **C06 full level:** became Staff, because FR-BOR-05 (data-subject requests, Staff) maps to it.
+- **C21 first level stays SDE-2.** Its SDE-1 requirement, FR-APP-02, delivers only the DRAFT, SUBMITTED and WITHDRAWN transitions. Approval and rejection, which C21 is about, start at SDE-2.
+- **C24 first level stays SDE-3.** FR-NOT-01 (SDE-2) supplies the notification channel, but early-warning signals themselves (FR-PF-03) start at SDE-3.
 
 ## Capabilities
 
