@@ -11,3 +11,4 @@ Format: prompt id | start | end | result | commit | note
 | CX-A.R02 | 2026-12-09 | 2026-12-09 | Done | 2e38701 | PA-F-03 fixed pending re-audit |
 | CX-A.R03 | 2026-12-09 | 2026-12-09 | Done | 83bc69a | PA-F-06..11 fixed pending re-audit |
 | CX-A.R04 | 2026-12-09 | 2026-12-09 | Done | eaf6f8b | PA-F-04, 05, 13 fixed pending re-audit |
+| CX-A.07 round 2 | 2026-12-09 | 2026-12-09 | FAIL (S1: PA-F-22) | 1bb851a | remediation CX-A.R05, R06 written by auditor |

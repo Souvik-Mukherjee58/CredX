@@ -4,7 +4,7 @@ This document specifies what each user may do: the single permission catalogue, 
 
 - **Part of:** the [security architecture](11-security-architecture.md). Derived from blueprint section 10 of the [Phase A blueprint](../blueprint/CredX-Phase-A-Blueprint.md).
 - **Consistency:** consistent with the [permission matrix](../product/03-roles-and-workflows.md) and the [endpoint catalogue](08-api-architecture.md).
-- **Requirements:** FR-IAM-07, FR-IAM-08, FR-IAM-11, FR-UW-03 to FR-UW-05, FR-UW-07, FR-ORG-04, FR-ORG-06, NFR-SEC-04.
+- **Requirements:** FR-IAM-07, FR-IAM-08, FR-IAM-11, FR-IAM-12, FR-UW-03 to FR-UW-05, FR-UW-07, FR-ORG-04, FR-ORG-06, NFR-SEC-04.
 
 ## Permission catalogue
 
@@ -87,11 +87,14 @@ This is the single list of permission strings. In code it lives in `packages/con
 
 Added CX-A.R01, closing PA-F-02 (FR-IAM-12). The blueprint (section 10) lists key permissions per role but not who may grant which role. This table refines it, and relates to the permission-naming decision OD-10.
 
-**Where grants happen:** a grant is any request that gives a user a system role:
+**Where grants happen:** a grant is any request that gives, changes or removes a system role:
 - `POST /auth/invitations` (the `role` in the body);
+- `POST /users`, while OD-14 is undecided. It creates an invitation and follows the same table (extended CX-A.R05).
+- **Re-invitation:** a new invitation for an email that has a pending one revokes the old invitation. The actor must be allowed to grant both the old invitation's role and the new one; otherwise 403 FORBIDDEN, and the old invitation is unchanged (extended CX-A.R05).
 - `PATCH /users/{id}/role`.
+- `POST /users/{id}/deactivate`, which removes the member's role in this organization (extended CX-A.R05).
 
-Both routes require their own permission first (`users:invite` or `users:manage`); this table is then checked in the service.
+Each route requires its own permission first (`users:invite` or `users:manage`). This table is then checked in the service layer.
 
 | Granting role | ORG_OWNER | ORG_ADMIN | CREDIT_ANALYST | UNDERWRITER | SENIOR_UNDERWRITER | RISK_MANAGER | AUDITOR |
 |---|---|---|---|---|---|---|---|
@@ -107,6 +110,12 @@ No other system role may grant any role (they do not hold `users:invite` or `use
 4. **No self role change:** a user may not change their own role, whatever their role. The attempt returns **422 BUSINESS_RULE_VIOLATION** and changes nothing.
 5. **Last owner:** demoting or deactivating the last active ORG_OWNER still returns 422 BUSINESS_RULE_VIOLATION (FR-ORG-05).
 6. **Role version:** every accepted grant or role change bumps the membership's role_version (FR-IAM-11).
+7. **Target's current role (added CX-A.R05, closes PA-F-22):** an actor may change the role of a member, or deactivate them, only if the actor's row in the table says Yes for that member's **current** role. For a role change, the actor's row must also say Yes for the **new** role.
+   - **Consequence for ORG_ADMIN:** it cannot demote, re-role or deactivate an ORG_OWNER, an ORG_ADMIN or a RISK_MANAGER.
+   - **ORG_OWNER:** can change or deactivate anyone, subject to the last-owner rule (FR-ORG-05) and the no-self-change rule.
+   - **Failure:** 403 FORBIDDEN. Nothing is written and role_version is not bumped.
+   - **Another tenant's member:** 404 NOT_FOUND, as for any foreign id.
+8. **No self-deactivation (added CX-A.R05):** a user may not deactivate their own membership. The attempt returns 422 BUSINESS_RULE_VIOLATION, consistent with rule 4. Leaving an organization is an action another authorised member performs, which keeps the last-owner rule enforceable.
 
 **Custom roles are a separate rule.** The subset rule under "Custom roles" (SDE-2) applies only to custom roles. System-role grants follow this table only.
 

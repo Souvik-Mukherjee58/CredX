@@ -165,14 +165,14 @@ The proposed values are targets, not measurements. They are confirmed with SDE-3
 | POST | /auth/refresh | refresh cookie and X-CSRF | SDE-1 | FR-IAM-02, FR-IAM-03 | Rotates the refresh token |
 | POST | /auth/logout | bearer, refresh cookie and X-CSRF | SDE-1 | FR-IAM-06 | |
 | POST | /auth/logout-all | bearer | SDE-1 | FR-IAM-06 | |
-| POST | /auth/invitations | users:invite | SDE-1 | FR-IAM-05 | At SDE-1 the response carries the acceptance link once (OD-15) |
+| POST | /auth/invitations | users:invite | SDE-1 | FR-IAM-05, FR-IAM-12 | At SDE-1 the response carries the acceptance link once (OD-15); grant table applies, including re-invitation (403) |
 | POST | /auth/invitations/accept | public, rate-limited | SDE-1 | FR-IAM-05 | Token in the body, not the path, so it never reaches access logs (changed CX-A.05 from the blueprint path `/auth/invitations/:token/accept`) |
 | GET | /organizations/current | org:read | SDE-1 | FR-ORG-02 | |
 | PATCH | /organizations/current | org:update | SDE-1 | FR-ORG-02, NFR-FIN-05 | If-Match required |
 | GET | /users | users:read | SDE-1 | FR-IAM-07 | Members of the current organization |
-| POST | /users | users:manage | SDE-1 | FR-IAM-05 | Overlaps invitations (OD-14); draft behaviour: creates an invitation and returns 202 |
-| PATCH | /users/{id}/role | users:manage | SDE-1 | FR-IAM-07, FR-ORG-05 | Bumps role_version |
-| POST | /users/{id}/deactivate | users:manage | SDE-1 | FR-ORG-05, FR-IAM-06 | Revokes the user's refresh tokens |
+| POST | /users | users:manage | SDE-1 | FR-IAM-05, FR-IAM-12 | Overlaps invitations (OD-14); draft behaviour: creates an invitation and returns 202; the system-role grant table applies (403) |
+| PATCH | /users/{id}/role | users:manage | SDE-1 | FR-IAM-07, FR-IAM-12, FR-ORG-05 | Bumps role_version; grant table for the current and the new role (403); self change 422 |
+| POST | /users/{id}/deactivate | users:manage | SDE-1 | FR-ORG-05, FR-IAM-06, FR-IAM-12 | Revokes the user's refresh tokens; grant table for the member's current role (403); self deactivation 422 |
 | GET | /borrowers | borrowers:read | SDE-1 | FR-BOR-03 | List; name prefix with `q` |
 | POST | /borrowers/search | borrowers:read | SDE-1 | FR-BOR-02, FR-BOR-03 | Added CX-A.05: exact PAN or phone lookup with values in the body (blind index; phone per OD-12) |
 | POST | /borrowers | borrowers:write | SDE-1 | FR-BOR-01, FR-BOR-02 | |

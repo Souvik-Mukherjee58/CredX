@@ -346,7 +346,7 @@
           "Auth"
         ],
         "summary": "Invite a user by email",
-        "description": "An ORG_ADMIN may invite only CREDIT_ANALYST, UNDERWRITER, SENIOR_UNDERWRITER or AUDITOR; inviting ORG_OWNER, ORG_ADMIN or RISK_MANAGER returns 403 FORBIDDEN and creates nothing. An ORG_OWNER may invite any system role (authorization.md \"Granting system roles (SDE-1)\"). 409 DUPLICATE when the email already belongs to an active member. Permission: users:invite. Level: SDE-1.",
+        "description": "An ORG_ADMIN may invite only CREDIT_ANALYST, UNDERWRITER, SENIOR_UNDERWRITER or AUDITOR; inviting ORG_OWNER, ORG_ADMIN or RISK_MANAGER returns 403 FORBIDDEN and creates nothing. An ORG_OWNER may invite any system role (authorization.md \"Granting system roles (SDE-1)\"). Re-inviting an email with a pending invitation revokes the old one, and the actor must be allowed to grant both roles, otherwise 403 and the old invitation is unchanged. 409 DUPLICATE when the email already belongs to an active member. Permission: users:invite. Level: SDE-1.",
         "x-credx-permission": "users:invite",
         "x-credx-requirements": [
           "FR-IAM-05",
@@ -728,10 +728,11 @@
           "Users"
         ],
         "summary": "Add a user (draft: creates an invitation; see OD-14)",
-        "description": "Permission: users:manage. Level: SDE-1.",
+        "description": "Draft behaviour while OD-14 is undecided: creates an invitation and returns 202. The system-role grant table applies (authorization.md \"Granting system roles (SDE-1)\"): an ORG_ADMIN creating an invitation for ORG_OWNER, ORG_ADMIN or RISK_MANAGER gets 403 FORBIDDEN and nothing is created. Permission: users:manage. Level: SDE-1.",
         "x-credx-permission": "users:manage",
         "x-credx-requirements": [
-          "FR-IAM-05"
+          "FR-IAM-05",
+          "FR-IAM-12"
         ],
         "x-credx-level": "SDE-1",
         "security": [
@@ -808,7 +809,7 @@
           "Users"
         ],
         "summary": "Change a member's role",
-        "description": "Grants follow authorization.md \"Granting system roles (SDE-1)\": a role outside the granter's row returns 403 FORBIDDEN and changes nothing; changing your own role returns 422 BUSINESS_RULE_VIOLATION; demoting the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. Permission: users:manage. Level: SDE-1.",
+        "description": "The actor's row in authorization.md \"Granting system roles (SDE-1)\" must say Yes for both the member's current role and the new role; otherwise 403 FORBIDDEN, nothing changes and role_version is not bumped. Changing your own role returns 422 BUSINESS_RULE_VIOLATION. Demoting the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. Another tenant's member returns 404. Permission: users:manage. Level: SDE-1.",
         "x-credx-permission": "users:manage",
         "x-credx-requirements": [
           "FR-IAM-07",
@@ -907,11 +908,12 @@
           "Users"
         ],
         "summary": "Deactivate a member",
-        "description": "Deactivating the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. Permission: users:manage. Level: SDE-1.",
+        "description": "The actor's row in authorization.md \"Granting system roles (SDE-1)\" must say Yes for the member's current role; otherwise 403 FORBIDDEN and nothing changes (an ORG_ADMIN cannot deactivate an ORG_OWNER, ORG_ADMIN or RISK_MANAGER). Deactivating yourself returns 422 BUSINESS_RULE_VIOLATION. Deactivating the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. On success the member's refresh tokens are revoked. Permission: users:manage. Level: SDE-1.",
         "x-credx-permission": "users:manage",
         "x-credx-requirements": [
           "FR-ORG-05",
-          "FR-IAM-06"
+          "FR-IAM-06",
+          "FR-IAM-12"
         ],
         "x-credx-level": "SDE-1",
         "security": [

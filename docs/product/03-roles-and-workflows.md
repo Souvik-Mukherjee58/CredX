@@ -139,6 +139,7 @@ The diagram shows registration in one transaction, an invitation and its accepta
 - **Invite reused or older than 72 hours:** 404 NOT_FOUND.
 - **Invitee already has a CredX account:** they must enter that account's current password. Their password is never changed through an invitation. A wrong password returns the same 401 as login and counts toward lockout. If they are already a member of this organization, 409 CONFLICT (added CX-A.R01).
 - **Priya (ORG_ADMIN) invites someone as RISK_MANAGER, ORG_ADMIN or ORG_OWNER:** 403 FORBIDDEN; only an ORG_OWNER may grant those roles. Nobody may change their own role (422 BUSINESS_RULE_VIOLATION) (added CX-A.R01).
+- **An ORG_ADMIN tries to demote or deactivate an ORG_OWNER, another ORG_ADMIN or a RISK_MANAGER:** 403 FORBIDDEN, nothing changes. Only an ORG_OWNER may change or deactivate those members, and nobody may deactivate themselves (422) (added CX-A.R05).
 - **Product with min amount above max:** 400 VALIDATION_FAILED.
 - **Priya (ORG_ADMIN, not ORG_OWNER) publishes a policy:** 403 FORBIDDEN.
 - **Priya tries to demote herself while she is the only ORG_OWNER:** 422 BUSINESS_RULE_VIOLATION (FR-ORG-05).

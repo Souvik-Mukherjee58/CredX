@@ -1,0 +1,35 @@
+files=62 errors=0 warnings=20 notices=0
+exit=0
+25:| users:manage | Change roles, deactivate members (and POST /users, pending OD-14) | SD
+95:- `POST /users/{id}/deactivate`, which removes the member's role in this organization (
+111:5. **Last owner:** demoting or deactivating the last active ORG_OWNER still returns 42
+113:7. **Target's current role (added CX-A.R05, closes PA-F-22):** an actor may change the
+114:   - **Consequence for ORG_ADMIN:** it cannot demote, re-role or deactivate an ORG_OWN
+115:   - **ORG_OWNER:** can change or deactivate anyone, subject to the last-owner rule (F
+118:8. **No self-deactivation (added CX-A.R05):** a user may not deactivate their own memb
+144:| Route middleware `authorize('<permission>')` | The route's catalogue permission, fro
+25:| users:manage | Change roles, deactivate members (and POST /users, pending OD-14) | SD
+92:- `POST /users`, while OD-14 is undecided. It creates an invitation and follows the sam
+95:- `POST /users/{id}/deactivate`, which removes the member's role in this organization (
+post /users ["FR-IAM-05","FR-IAM-12"] 202,400,401,403,409,422,429,500
+patch /users/{id}/role ["FR-IAM-07","FR-IAM-12","FR-ORG-05"] 200,400,401,403,404,409,412,422,429,500
+post /users/{id}/deactivate ["FR-ORG-05","FR-IAM-06","FR-IAM-12"] 200,401,403,404,409,412,422,429,500
+post /auth/invitations ["FR-IAM-05","FR-IAM-12"] 201,400,401,403,409,422,429,500
+173:| POST | /users | users:manage | SDE-1 | FR-IAM-05, FR-IAM-12 | Overlaps invitations (OD-14); draft behavi
+174:| PATCH | /users/{id}/role | users:manage | SDE-1 | FR-IAM-07, FR-IAM-12, FR-ORG-05 | Bumps role_version; 
+175:| POST | /users/{id}/deactivate | users:manage | SDE-1 | FR-ORG-05, FR-IAM-06, FR-IAM-12 | Revokes the use
+dup IDs:
+08 vs OpenAPI (paths, FR IDs, permissions): perm /auth/logout-all; GET /borrowers/{id} 08=FR-BOR-01,NFR-SEC-04 oa=FR-BOR-01
+Fixed, pending re-audit (CX-A.R05) |
+ M docs/ENGINEERING_STATUS.md
+ M docs/api/openapi.v1.json
+ M docs/architecture/08-api-architecture.md
+ M docs/architecture/13-testing-strategy.md
+ M docs/architecture/authorization.md
+ M docs/autopilot/RUN_LOG.md
+ M docs/product/03-roles-and-workflows.md
+ M docs/product/04-requirements.md
+ M docs/security/threat-model.md
+?? docs/evidence/phase-a/remediation/CX-A.R05-verification.txt
+?? docs/prompts/phase-a/CX-A.R05.md
+?? docs/prompts/phase-a/CX-A.R06.md
