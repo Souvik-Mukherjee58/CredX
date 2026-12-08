@@ -1,0 +1,9 @@
+# CX-AUTO run log
+
+Format: prompt id | start | end | result | commit | note
+
+- Environment 2026-12-09: Docker 29.6.1 running; 134 GB free on A:. Branch `autopilot` created from main (58a6098).
+- Note: docs/evidence/phase-a/audit-report.md and remediation-prompts.md were NOT in the repository at the start of this run (the earlier CX-A.07 run's files were never saved here). CX-A.R01 to R04 are run from APPENDIX 1 of CX-AUTO.md; their finding descriptions come from those prompt texts only.
+
+| Prompt | Start | End | Result | Commit | Note |
+|---|---|---|---|---|---|
