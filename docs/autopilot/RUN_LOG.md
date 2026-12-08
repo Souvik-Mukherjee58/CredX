@@ -13,3 +13,4 @@ Format: prompt id | start | end | result | commit | note
 | CX-A.R04 | 2026-12-09 | 2026-12-09 | Done | eaf6f8b | PA-F-04, 05, 13 fixed pending re-audit |
 | CX-A.07 round 2 | 2026-12-09 | 2026-12-09 | FAIL (S1: PA-F-22) | 1bb851a | remediation CX-A.R05, R06 written by auditor |
 | CX-A.R05 | 2026-12-09 | 2026-12-09 | Done | 108d7ba | PA-F-22 fixed pending re-audit; AP-01 S3 noted |
+| CX-A.R06 | 2026-12-09 | 2026-12-09 | Done | b0000e4 | PA-F-10, 23, 25 fixed pending re-audit; note: replace() $-pattern bug caught and fixed before commit |
