@@ -29,6 +29,7 @@ These definitions come from the blueprint.
 | CX-A.06 | 2026-12-08 | main | Done | Checker exits 0; 12 ADRs pass the heading check; failure-mode table covers every component; every NFR has a verification method. Outputs are in the CX-A.06 final report. | Added architecture/12-deployment-architecture.md, 13-testing-strategy.md, observability-strategy.md, failure-mode-analysis.md, dependency-register.md, roadmap/14-engineering-roadmap.md, roadmap/engineering-gates.md and ADR-0001 to ADR-0012. Added OD-16 and OD-17; linked every OD to its ADR; added Related ADRs sections to earlier documents. |
 | CX-A.07 | 2026-12-09 | main | Done (gate verdict FAIL) | [audit-report.md](evidence/phase-a/audit-report.md), [command-output.txt](evidence/phase-a/command-output.txt), [traceability-matrix.md](evidence/phase-a/traceability-matrix.md), [remediation-prompts.md](evidence/phase-a/remediation-prompts.md); checker exits 0 | Independent audit in a new session on a fresh clone of commit 58a6098. Findings: 0 S0, 3 S1, 10 S2, 8 S3. Remediation prompts CX-A.R01 to CX-A.R04 written. No product, architecture, security, roadmap or ADR document changed. |
 | CX-A.R01 | 2026-12-09 | autopilot | Done | Checker exits 0; ID duplicate check empty; permission sets unchanged; OpenAPI parses. | Invitation acceptance by existing users and the SDE-1 system-role grant table (FR-IAM-12 added, FR-IAM-05 extended, T-37 added). Run by CX-AUTO against the CX-A.07 report in evidence/phase-a/. |
+| CX-A.R02 | 2026-12-09 | autopilot | Done | Checker exits 0; ajv level SDE-1 in register, OD-17 and 13; roadmap has the OD-17 decision point. | Contract-test validator level and fallback (PA-F-03). No package approved; OD-17 stays Open. |
 
 ## Gate results
 
@@ -169,7 +170,7 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | F-A.01 | S3 | `docs/blueprint/CredX-Phase-A-Blueprint.md` is a plain-text export. It has no Markdown headings, its tables are flattened to one cell per line, and its Mermaid diagrams are not in code fences. Later prompts that extract IDs or diagrams from it must read the text, not the table structure. | User | Open: re-export as Markdown, or accept as is |
 | PA-F-01 | S1 | Invitation acceptance by an existing CredX user is unspecified; possible cross-tenant takeover (authentication.md) | User | Fixed, pending re-audit (CX-A.R01) |
 | PA-F-02 | S1 | No SDE-1 rule for which system roles ORG_OWNER and ORG_ADMIN may grant, or for self role changes (authorization.md) | User | Fixed, pending re-audit (CX-A.R01) |
-| PA-F-03 | S1 | OpenAPI contract tests start at SDE-1 but the only validator (ajv, OD-17) is planned for SDE-2 | User | Open: CX-A.R02 |
+| PA-F-03 | S1 | OpenAPI contract tests start at SDE-1 but the only validator (ajv, OD-17) is planned for SDE-2 | User | Fixed, pending re-audit (CX-A.R02) |
 | PA-F-04 | S2 | Roadmap does not map capabilities C01–C30 to levels | User | Open: CX-A.R04 recommended |
 | PA-F-05 | S2 | 02 capability coverage table differs from the 04 Capability column (16 differences) | User | Open: CX-A.R04 recommended |
 | PA-F-06 | S2 | User-keyed rate limiter runs before authentication (08 middleware pipeline) | User | Open: CX-A.R03 recommended |

@@ -90,7 +90,7 @@ The graph reproduces the blueprint's SDE-1 dependency graph: the backend chain f
 - CX-1.07: [Authorization](../architecture/authorization.md) and [Multi-tenancy](../architecture/multi-tenancy.md).
 - CX-1.09: [Privacy and consent](../security/privacy-and-consent.md) (encryption and keys).
 - CX-1.12: [Financial data architecture](../architecture/financial-data-architecture.md).
-- CX-1.13: [13 Testing strategy](../architecture/13-testing-strategy.md) and [12 Deployment architecture](../architecture/12-deployment-architecture.md).
+- CX-1.13: [13 Testing strategy](../architecture/13-testing-strategy.md) (the "Contract" row, including the fallback if OD-17 item 1 is declined) and [12 Deployment architecture](../architecture/12-deployment-architecture.md).
 
 ## Planned prompt groups for later levels
 
@@ -192,3 +192,12 @@ The graph reproduces the blueprint's SDE-1 dependency graph: the backend chain f
 - **Option (c):** moves D1 (outbox and lifecycle producers) into SDE-2.
 
 In every case the gate criteria for event delivery stay at Gate 3 unless the decision says otherwise. See [ADR-0008](../adr/0008-bullmq-first-kafka-at-sde3-via-outbox.md).
+
+**Decision point: OD-17 (support packages).**
+
+OD-17 is decided item by item, before the SDE-1 prompts that need each item:
+- **CX-1.04 (web foundation):** needs the Vite React plugin and the Tailwind build integration.
+- **CX-1.06 (auth):** needs refresh-cookie parsing, either a cookie package or a small internal helper.
+- **CX-1.13 (CI and tests):** needs the Node JSON Schema validator (ajv) for OpenAPI contract tests. If it is declined, CX-1.13 uses the weaker Zod-based fallback in [13 Testing strategy](../architecture/13-testing-strategy.md).
+
+Nothing is installed or approved by this paragraph.

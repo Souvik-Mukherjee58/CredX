@@ -50,7 +50,7 @@ This is the single list of every package, runtime and tool CredX may use. It ext
 | kafkajs | Node | Kafka producer and consumers | Mandated | SDE-3 | To be checked when first installed | ADR-0010 |
 | crypto (AES-256-GCM, HMAC, HKDF, TOTP) | Node | Field encryption, blind indexes, MFA | Built in | SDE-1 | Node licence | [Privacy and consent](../security/privacy-and-consent.md) |
 | eslint-plugin-boundaries | Node | Module-boundary lint | Proposed OD-06g | SDE-1 | To be checked when first installed | ADR-0001 |
-| ajv (JSON Schema validator for Node contract tests) | Node | Validate Python and Kafka contracts | Proposed OD-17 | SDE-2 | To be checked when first installed | Zod cannot validate JSON Schema files |
+| ajv (JSON Schema validator for Node contract tests) | Node | Validate API responses against the OpenAPI document in Jest (SDE-1); later Python and Kafka contracts (SDE-2, SDE-3) | Proposed OD-17 (validator decided on its own, before CX-1.13) | SDE-1 | To be checked when first installed | Zod cannot validate JSON Schema or OpenAPI files; SDE-1 contract tests need a validator (CX-A.R02, PA-F-03) |
 | Cookie parsing for the refresh cookie | Node | Read `credx_refresh` | Proposed OD-17 (or a small internal helper with no package) | SDE-1 | To be checked when first installed | Express does not parse cookies itself |
 | prom-client, OpenTelemetry SDK for Node | Node | Metrics and tracing | Proposed OD-06d | SDE-3 | To be checked when first installed | [Observability strategy](observability-strategy.md) |
 

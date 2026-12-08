@@ -1,0 +1,14 @@
+files=57 errors=0 warnings=20 notices=0
+exit=0
+docs/architecture/dependency-register.md:53:| ajv (JSON Schema validator for Node contract tests) | Node | Validate API responses against th
+docs/decisions/open-decisions.md:30:| OD-17 | Support packages implied by mandated tools but missing from the blueprint register. Decided as
+docs/architecture/13-testing-strategy.md:18:| Contract | Node, Python | Jest and Pytest validating against OpenAPI and JSON Schemas (validat
+196:**Decision point: OD-17 (support packages).**
+173:| PA-F-03 | S1 | OpenAPI contract teser | Fixed, pending re-audit (CX-A.R02) |
+ M docs/ENGINEERING_STATUS.md
+ M docs/architecture/13-testing-strategy.md
+ M docs/architecture/dependency-register.md
+ M docs/autopilot/RUN_LOG.md
+ M docs/decisions/open-decisions.md
+ M docs/roadmap/14-engineering-roadmap.md
+?? docs/evidence/phase-a/remediation/CX-A.R02-verification.txt
