@@ -1,0 +1,236 @@
+# Authentication
+
+This document specifies how users prove who they are: registration, login, tokens, refresh, logout, invitations, password reset, lockout and MFA.
+
+- **Part of:** the [security architecture](11-security-architecture.md). Derived from blueprint section 10 of the [Phase A blueprint](../blueprint/CredX-Phase-A-Blueprint.md).
+- **Related documents:** [Authorization](authorization.md), [Multi-tenancy](multi-tenancy.md), [Threat model](../security/threat-model.md), [07 Database architecture](07-database-architecture.md), [08 API architecture](08-api-architecture.md).
+- **Requirements:** FR-IAM-01 to FR-IAM-06, FR-IAM-09 to FR-IAM-11, NFR-SEC-03, NFR-SEC-06, NFR-SEC-09.
+- **Excluded:** no external identity provider (blueprint constraint). SSO is aspirational.
+
+## Rules for every authentication response
+
+1. **No account enumeration.** Unknown email, wrong password, locked account and deactivated membership all return the same `401 UNAUTHENTICATED` with the same message and similar timing. To keep timing similar, an argon2id verification also runs against a fixed dummy hash when the email is unknown. Password reset always returns `202`.
+   - **Registration exception:** registration returns `409 DUPLICATE` for a taken email. This residual enumeration risk is accepted, rate-limited and recorded as T-24 in the threat model.
+2. **No secrets in URLs.** Invitation and reset tokens travel in request bodies, never in paths or query strings, so they never reach ingress or access logs.
+3. **Generic errors.** Error bodies never contain stack traces, SQL or PII (NFR-SEC-09).
+
+## Flows
+
+### Registration (FR-IAM-01)
+
+```mermaid
+sequenceDiagram
+    actor U as New lender admin
+    participant W as Web app
+    participant A as API
+    participant DB as PostgreSQL
+    U->>W: Organization name, slug, owner name, email, password
+    W->>A: POST /auth/register-organization
+    A->>A: Rate limit (10 per minute per IP), Zod validation, password policy
+    A->>A: argon2id hash, generate tenant data key and wrap it with the master key
+    A->>DB: One transaction - organization (dek_wrapped), user, ORG_OWNER membership, audit chain head, audit event
+    A->>DB: Insert refresh token row (SHA-256 of token, new family)
+    A-->>W: 201 with access token in body, refresh token in httpOnly cookie
+    W->>W: Keep access token in memory only
+```
+
+The diagram shows registration creating the tenant, its encryption key and the first owner in one transaction, then starting a session.
+
+### Login (FR-IAM-02, FR-IAM-04)
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant W as Web app
+    participant A as API
+    participant DB as PostgreSQL
+    U->>W: Email, password, optional organization slug
+    W->>A: POST /auth/login
+    A->>DB: Load user by email (or none)
+    A->>A: Verify argon2id (dummy hash if no user)
+    alt Wrong password, unknown email, or locked
+        A->>DB: Count failure, maybe set locked_until, audit event
+        A-->>W: 401 UNAUTHENTICATED (same message)
+    else Correct and not locked
+        A->>A: Rehash if stored argon2id parameters are below current
+        A->>DB: Pick membership (slug required if more than one, OD-13), reset failure count
+        A->>DB: Insert refresh token (new family), audit user.login_succeeded
+        A-->>W: 200 access token, refresh cookie (or mfaRequired from SDE-2)
+    end
+```
+
+The diagram shows a successful login and the single indistinguishable failure response for wrong password, unknown email and lockout.
+
+### Refresh (FR-IAM-02, FR-IAM-03)
+
+```mermaid
+sequenceDiagram
+    participant W as Web app
+    participant A as API
+    participant DB as PostgreSQL
+    W->>A: POST /auth/refresh with refresh cookie and X-CSRF header
+    A->>DB: Find token by SHA-256 hash
+    alt Token unknown, expired or revoked
+        A-->>W: 401 UNAUTHENTICATED
+    else Token already rotated (replaced_by set)
+        A->>DB: Revoke whole family (REUSE_DETECTED), audit refresh_token.reuse_detected
+        A-->>W: 401 UNAUTHENTICATED
+    else Valid
+        A->>DB: Check membership active and organization not suspended
+        A->>DB: Insert new token in same family, set replaced_by on old token
+        A-->>W: 200 new access token (current role_version as rv), new refresh cookie
+    end
+```
+
+The diagram shows token rotation on every refresh and family-wide revocation when a rotated token is presented again.
+
+### Logout and logout-all (FR-IAM-06)
+
+```mermaid
+sequenceDiagram
+    participant W as Web app
+    participant A as API
+    participant DB as PostgreSQL
+    W->>A: POST /auth/logout (bearer, refresh cookie, X-CSRF)
+    A->>DB: Revoke this refresh token (LOGOUT), audit user.logged_out
+    A-->>W: 204, cookie cleared
+    W->>A: POST /auth/logout-all (bearer)
+    A->>DB: Revoke every active refresh token of the user (LOGOUT_ALL), audit user.logged_out_all
+    A-->>W: 204
+```
+
+The diagram shows single-session and all-session logout. Access tokens already issued stay valid until they expire, at most 15 minutes.
+
+### Invitation acceptance (FR-IAM-05)
+
+```mermaid
+sequenceDiagram
+    actor N as Invitee
+    participant W as Web app
+    participant A as API
+    participant DB as PostgreSQL
+    N->>W: Open invitation link (token in URL fragment, never sent to servers)
+    W->>A: POST /auth/invitations/accept with token, full name, password in body
+    A->>DB: Find invitation by SHA-256 of token
+    alt Unknown, accepted, revoked or older than 72 hours
+        A-->>W: 404 NOT_FOUND
+    else Valid
+        A->>DB: One transaction - user (if new), membership, accepted_at, audit invitation.accepted
+        A-->>W: 201 session
+    end
+```
+
+The diagram shows a single-use invitation being redeemed. The token travels in the URL fragment and the request body only, so it never appears in server logs.
+
+**Invitation delivery before SDE-2:**
+- **No email provider yet:** there is no approved email provider before SDE-2 (see OD-15).
+- **SDE-1 behaviour:** the invitation link is returned once in the `POST /auth/invitations` response, so the inviting admin can share it through the lender's own channel. It is never logged or stored in plain text.
+
+### Password reset (FR-IAM-10, SDE-2)
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant W as Web app
+    participant A as API
+    participant DB as PostgreSQL
+    participant E as Email (notification.send)
+    U->>W: Forgot password, enter email
+    W->>A: POST /auth/password-reset
+    A->>DB: If an active user exists, store SHA-256 of a new 256-bit token, expiry 30 minutes, revoke older unused tokens
+    A->>E: Enqueue email with link (token in fragment) only if the user exists
+    A-->>W: 202 Accepted (identical whether or not the email exists)
+    U->>W: Open link, choose new password
+    W->>A: POST /auth/password-reset/confirm with token and new password
+    A->>DB: Find unused, unexpired token by hash
+    alt Invalid or expired
+        A-->>W: 400 VALIDATION_FAILED (generic)
+    else Valid
+        A->>DB: New argon2id hash, mark token used, revoke all refresh tokens, clear lockout, audit user.password_reset
+        A-->>W: 204
+    end
+```
+
+The diagram shows password reset with a single-use, 30-minute, hashed token. The request response never reveals whether the email exists.
+
+## Password hashing and policy (NFR-SEC-03)
+
+- **Algorithm:** argon2id via the approved `argon2` package, with memory 19 MiB (19456 KiB), iterations 2 and parallelism 1 (OWASP guidance in the blueprint).
+- **Encoding:** the parameters are part of the stored encoded hash (`$argon2id$v=19$m=19456,t=2,p=1$...`).
+- **Rehash on login:** after a successful verification, if the stored parameters are weaker than the current configuration, the password is rehashed and saved in the same transaction. Parameter upgrades therefore roll out without forcing resets.
+- **Cost target:** under 100 ms per hash on an API pod (2 vCPU). This is a **target**, measured at SDE-3, and it is the reason for the auth rate limits.
+- **Policy:**
+  - at least 12 characters, and at most 128;
+  - checked against a bundled list of the most common breached passwords (the blueprint's top-100k list; no external call);
+  - **no composition rules** (no forced symbols or digits);
+  - the password must not equal the email.
+  - The breached list is a data file in the repository; its source and licence are confirmed in CX-1.06.
+
+## Tokens
+
+| Token | Format | Lifetime | Storage | Rules |
+|---|---|---|---|---|
+| Access token | JWT, HS256 at SDE-1; RS256 with `kid` and key rotation at Staff | 15 minutes | Client memory only, never localStorage or sessionStorage | Claims: `sub` (user id), `org` (organization id), `rv` (membership role_version), `jti`, `iat`, `exp`. Signing key from a Kubernetes Secret (environment variable in development). |
+| Refresh token | 256-bit random value, base64url | 7 days sliding, 30 days absolute (family_expires_at) | Cookie `credx_refresh` (draft name): `httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`. Server side: SHA-256 hash only (refresh_tokens.token_hash). | Rotated on every use; presenting a rotated token revokes the whole family (FR-IAM-03). |
+| MFA challenge token (SDE-2) | 256-bit random | 5 minutes, single use | SHA-256 hash, server side | Issued after a correct password when MFA is required; exchanged with a TOTP code for a session. |
+| Invitation token | 256-bit random | 72 hours, single use | SHA-256 hash (invitations.token_hash) | Bound to the invited email and role. |
+| Password reset token (SDE-2) | 256-bit random | 30 minutes, single use | SHA-256 hash (password_reset_tokens) | Older unused tokens are revoked when a new one is issued. |
+
+**SPA token handling:**
+- **On load:** the web app keeps the access token in a JavaScript module variable. On page load it calls `POST /auth/refresh`, a silent refresh using the cookie, to get a new access token.
+- **During use:** it refreshes about 60 seconds before expiry, or on a `401 TOKEN_EXPIRED`.
+- **Never persisted:** it never writes tokens to localStorage, sessionStorage or IndexedDB (NFR-SEC-06).
+
+## CSRF
+
+- **Cookie routes:** only `/auth/refresh` and `/auth/logout` use the refresh cookie. They require both the `SameSite=Strict` cookie and an `X-CSRF` header. Browsers do not add custom headers to cross-site requests, and preflight is rejected by the CORS allow-list. A missing header returns `403 FORBIDDEN`.
+- **Bearer routes:** all other routes use `Authorization: Bearer`, which browsers never attach automatically, so they are not exposed to CSRF.
+
+## Lockout and auth rate limits (FR-IAM-04)
+
+- **Lockout:**
+  - **Trigger:** 5 failed logins within 15 minutes (window starts at `first_failed_login_at`) set `locked_until = now + 15 minutes`.
+  - **While locked:** every login returns the same 401.
+  - **Unlocking:** the lock clears when it expires, or on password reset.
+  - **Audit:** every attempt, failure and lock is audited (`user.login_failed`, `user.locked`).
+- **Rate limits:**
+  - Auth routes (register-organization, login, refresh, invitations/accept, password-reset): 10 requests per minute per IP.
+  - Password-reset requests: additionally 3 per hour per email (target).
+  - Exceeding a limit returns 429 with Retry-After.
+- **Lockout as denial of service:** because lockout can be abused to lock out a victim, the limit is per account and short (15 minutes). MFA at SDE-2 reduces the value of guessing.
+
+## MFA (FR-IAM-09, SDE-2)
+
+- **Method:** TOTP (RFC 6238), 6 digits, 30-second step, ±1 step tolerance, with each code usable once.
+  - **Library:** implemented with Node's built-in `crypto` HMAC (no new package). A TOTP library would need an open decision.
+- **Enrolment:**
+  1. `POST /auth/mfa/enroll` (session) returns a secret and an otpauth URI for the user's authenticator app.
+  2. `POST /auth/mfa/verify` confirms enrolment with a first code.
+  3. The secret is stored AES-256-GCM encrypted in `user_mfa_factors.secret_enc`.
+- **Recovery codes:** 10 one-time codes shown once at enrolment, stored as argon2id hashes in `user_mfa_recovery_codes`. Using one is audited, and regeneration invalidates the old set.
+- **Mandatory roles:** ORG_ADMIN and SENIOR_UNDERWRITER (FR-IAM-09). The recommendation under OD-11 adds ORG_OWNER and RISK_MANAGER. A user holding a mandatory role who has not enrolled is forced through enrolment at login.
+- **Login with MFA:**
+  1. A correct password returns `200 { mfaRequired: true, mfaToken }` and no session.
+  2. `POST /auth/mfa/challenge` with mfaToken and a TOTP or recovery code returns the session.
+  3. Five wrong codes for one mfaToken invalidate it (target).
+
+## Role version (rv) (FR-IAM-11)
+
+- **Bumping:** any change to a membership's role, or to the permissions of that role, increments `memberships.role_version` in the same transaction.
+  - The prompt's `users.role_version` is realised per membership, because a user can belong to several organizations (OD-13).
+- **Checking:** `tenantContext` compares the token's `rv` with the membership's current `role_version`.
+  - **Lower:** `401 TOKEN_EXPIRED`. The client silently refreshes, and the refreshed token carries the new rv and new permissions.
+  - **Effect:** a downgrade takes effect on the next request, and no request is served with stale permissions.
+- **Cache:** the permission cache key includes the role version (`perm:{orgId}:{userId}:{roleVersion}`), so stale cache entries are never read.
+
+## Performance notes (to be measured at SDE-3)
+
+- **argon2id:** target under 100 ms per hash per login. Rate limits cap the CPU an attacker can consume.
+- **Rate limits:** cost one Redis round trip per request.
+- **Membership and permission lookups:** cached under the role version, with one Redis read per request on the hot path.
+
+None of these costs is measured yet; NFR-PERF-01 measurement at SDE-3 includes them.
+
+## Related ADRs
+
+- [ADR-0011](../adr/0011-jwt-access-and-rotating-refresh-tokens.md): JWT access and rotating refresh tokens
