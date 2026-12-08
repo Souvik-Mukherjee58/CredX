@@ -1,0 +1,4596 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CredX API",
+    "version": "1.0.0-draft",
+    "summary": "Draft contract for the SDE-1 endpoints (CX-A.03). Documentation only; no route code exists yet.",
+    "description": "Companion to docs/architecture/08-api-architecture.md. The tenant comes only from the access token. Resources of other tenants return 404 NOT_FOUND, never 403, so their existence is not revealed (NFR-SEC-01). Money is always { amountMinor: string, currency }. All example data is fake."
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "Versioned base path"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Organizations"
+    },
+    {
+      "name": "Users"
+    },
+    {
+      "name": "Borrowers"
+    },
+    {
+      "name": "Documents"
+    },
+    {
+      "name": "Loan products"
+    },
+    {
+      "name": "Loan applications"
+    },
+    {
+      "name": "Calculations"
+    },
+    {
+      "name": "Dashboard"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/register-organization": {
+      "post": {
+        "operationId": "registerOrganization",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Register an organization with its first ORG_OWNER",
+        "description": "409 DUPLICATE when the email or slug is taken. Permission: public. Level: SDE-1.",
+        "x-credx-permission": "public",
+        "x-credx-requirements": [
+          "FR-IAM-01",
+          "FR-ORG-02"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Organization, owner user and ORG_OWNER membership created in one transaction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Session"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Refresh token cookie: httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterOrganizationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "login",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Log in with email and password",
+        "description": "Wrong password, unknown email and locked account all return the same 401 UNAUTHENTICATED. 422 BUSINESS_RULE_VIOLATION when the user belongs to more than one organization and organizationSlug is missing; it is returned only after the password is verified. Permission: public. Level: SDE-1.",
+        "x-credx-permission": "public",
+        "x-credx-requirements": [
+          "FR-IAM-02",
+          "FR-IAM-04"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Access token (15 minutes) and refresh cookie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Session"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Refresh token cookie: httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "refreshSession",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Rotate the refresh token and issue a new access token",
+        "description": "Presenting an already rotated token revokes the whole token family and returns 401. Permission: public (refresh cookie). Level: SDE-1.",
+        "x-credx-permission": "public (refresh cookie)",
+        "x-credx-requirements": [
+          "FR-IAM-02",
+          "FR-IAM-03"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "refreshCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "New access token and rotated refresh cookie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Session"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Refresh token cookie: httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth."
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XCsrf"
+          }
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Log out this session",
+        "description": "Permission: session. Level: SDE-1.",
+        "x-credx-permission": "session",
+        "x-credx-requirements": [
+          "FR-IAM-06"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": [],
+            "refreshCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Refresh token revoked."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XCsrf"
+          }
+        ]
+      }
+    },
+    "/auth/logout-all": {
+      "post": {
+        "operationId": "logoutAll",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Log out every session of the current user",
+        "description": "Permission: session. Level: SDE-1.",
+        "x-credx-permission": "session",
+        "x-credx-requirements": [
+          "FR-IAM-06"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "All refresh tokens of the user revoked."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/auth/invitations": {
+      "post": {
+        "operationId": "createInvitation",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Invite a user by email",
+        "description": "409 DUPLICATE when the email already belongs to an active member. Permission: users:invite. Level: SDE-1.",
+        "x-credx-permission": "users:invite",
+        "x-credx-requirements": [
+          "FR-IAM-05"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Single-use invitation valid for 72 hours; any pending invitation for the same email is revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Invitation"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/invitations/accept": {
+      "post": {
+        "operationId": "acceptInvitation",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Accept an invitation (token in the body)",
+        "description": "An unknown, reused or expired token returns 404 NOT_FOUND and creates nothing. Permission: public. Level: SDE-1.",
+        "x-credx-permission": "public",
+        "x-credx-requirements": [
+          "FR-IAM-05"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Membership created; the user is logged in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Session"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Refresh token cookie: httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/current": {
+      "get": {
+        "operationId": "getCurrentOrganization",
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Get the current organization",
+        "description": "Permission: org:read. Level: SDE-1.",
+        "x-credx-permission": "org:read",
+        "x-credx-requirements": [
+          "FR-ORG-02"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Organization"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateCurrentOrganization",
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Update organization settings",
+        "description": "Permission: org:update. Level: SDE-1.",
+        "x-credx-permission": "org:update",
+        "x-credx-requirements": [
+          "FR-ORG-02",
+          "NFR-FIN-05"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Organization"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "operationId": "listUsers",
+        "tags": [
+          "Users"
+        ],
+        "summary": "List members of the current organization",
+        "description": "Permission: users:read. Level: SDE-1.",
+        "x-credx-permission": "users:read",
+        "x-credx-requirements": [
+          "FR-IAM-07"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of members.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Member"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Sort"
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createUser",
+        "tags": [
+          "Users"
+        ],
+        "summary": "Add a user (draft: creates an invitation; see OD-14)",
+        "description": "Permission: users:manage. Level: SDE-1.",
+        "x-credx-permission": "users:manage",
+        "x-credx-requirements": [
+          "FR-IAM-05"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Invitation created. Final behaviour pending OD-14.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Invitation"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreateRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}/role": {
+      "patch": {
+        "operationId": "changeUserRole",
+        "tags": [
+          "Users"
+        ],
+        "summary": "Change a member's role",
+        "description": "Demoting the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. Permission: users:manage. Level: SDE-1.",
+        "x-credx-permission": "users:manage",
+        "x-credx-requirements": [
+          "FR-IAM-07",
+          "FR-ORG-05"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Role changed; role_version bumped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Member"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleChangeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}/deactivate": {
+      "post": {
+        "operationId": "deactivateUser",
+        "tags": [
+          "Users"
+        ],
+        "summary": "Deactivate a member",
+        "description": "Deactivating the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. Permission: users:manage. Level: SDE-1.",
+        "x-credx-permission": "users:manage",
+        "x-credx-requirements": [
+          "FR-ORG-05",
+          "FR-IAM-06"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Membership deactivated; refresh tokens revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Member"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ]
+      }
+    },
+    "/borrowers": {
+      "get": {
+        "operationId": "listBorrowers",
+        "tags": [
+          "Borrowers"
+        ],
+        "summary": "List borrowers, optionally by name prefix",
+        "description": "PAN and phone lookups use POST /borrowers/search so PII never appears in URLs. Permission: borrowers:read. Level: SDE-1.",
+        "x-credx-permission": "borrowers:read",
+        "x-credx-requirements": [
+          "FR-BOR-03"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of borrowers with masked PII.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Borrower"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2
+            },
+            "description": "Name prefix."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createBorrower",
+        "tags": [
+          "Borrowers"
+        ],
+        "summary": "Create a borrower",
+        "description": "409 DUPLICATE when a non-deleted borrower with the same PAN exists in this tenant. Permission: borrowers:write. Level: SDE-1.",
+        "x-credx-permission": "borrowers:write",
+        "x-credx-requirements": [
+          "FR-BOR-01",
+          "FR-BOR-02"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Borrower created; PAN stored encrypted with a blind index.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Borrower"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BorrowerCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/borrowers/search": {
+      "post": {
+        "operationId": "searchBorrowers",
+        "tags": [
+          "Borrowers"
+        ],
+        "summary": "Exact PAN or phone lookup (values in the body, never in the URL)",
+        "description": "Added CX-A.05 so PII never appears in URLs or access logs. Permission: borrowers:read. Level: SDE-1.",
+        "x-credx-permission": "borrowers:read",
+        "x-credx-requirements": [
+          "FR-BOR-02",
+          "FR-BOR-03"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching borrowers with masked PII.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Borrower"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BorrowerSearchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/borrowers/{id}": {
+      "get": {
+        "operationId": "getBorrower",
+        "tags": [
+          "Borrowers"
+        ],
+        "summary": "Get a borrower",
+        "description": "Permission: borrowers:read. Level: SDE-1.",
+        "x-credx-permission": "borrowers:read",
+        "x-credx-requirements": [
+          "FR-BOR-01"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Borrower.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Borrower"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Unmask"
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "updateBorrower",
+        "tags": [
+          "Borrowers"
+        ],
+        "summary": "Update a borrower",
+        "description": "Permission: borrowers:write. Level: SDE-1.",
+        "x-credx-permission": "borrowers:write",
+        "x-credx-requirements": [
+          "FR-BOR-01"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated borrower.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Borrower"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BorrowerUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBorrower",
+        "tags": [
+          "Borrowers"
+        ],
+        "summary": "Soft-delete a borrower",
+        "description": "422 BUSINESS_RULE_VIOLATION when the borrower has a non-terminal application or an active loan. Permission: borrowers:write. Level: SDE-1.",
+        "x-credx-permission": "borrowers:write",
+        "x-credx-requirements": [
+          "FR-BOR-01"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Borrower soft-deleted."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ]
+      }
+    },
+    "/borrowers/{id}/documents": {
+      "post": {
+        "operationId": "uploadDocument",
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Upload a PDF or CSV document for a borrower",
+        "description": "400 VALIDATION_FAILED for a file over 20 MB, a type other than PDF or CSV by magic bytes, or a PDF with JavaScript or embedded files. 409 DUPLICATE for identical bytes already uploaded for this borrower. Permission: documents:write. Level: SDE-1.",
+        "x-credx-permission": "documents:write",
+        "x-credx-requirements": [
+          "FR-DOC-01",
+          "FR-DOC-02"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Stored with status UPLOADED (SDE-1). From SDE-2 the response is 202 with status QUEUED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Document"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentUpload"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listBorrowerDocuments",
+        "tags": [
+          "Documents"
+        ],
+        "summary": "List a borrower's documents (added CX-A.03)",
+        "description": "Permission: documents:read. Level: SDE-1.",
+        "x-credx-permission": "documents:read",
+        "x-credx-requirements": [
+          "FR-DOC-02"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of documents.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Document"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Sort"
+          }
+        ]
+      }
+    },
+    "/documents/{id}": {
+      "get": {
+        "operationId": "getDocument",
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Get document metadata and status",
+        "description": "Permission: documents:read. Level: SDE-1.",
+        "x-credx-permission": "documents:read",
+        "x-credx-requirements": [
+          "FR-DOC-02"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Document metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Document"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ]
+      }
+    },
+    "/documents/{id}/content": {
+      "get": {
+        "operationId": "getDocumentContent",
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Download document content",
+        "description": "Permission: documents:read. Level: SDE-1.",
+        "x-credx-permission": "documents:read",
+        "x-credx-requirements": [
+          "FR-DOC-01"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File bytes, served as an attachment.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/pdf"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "text/csv"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "attachment; filename=..."
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ]
+      }
+    },
+    "/loan-products": {
+      "get": {
+        "operationId": "listLoanProducts",
+        "tags": [
+          "Loan products"
+        ],
+        "summary": "List loan products",
+        "description": "Permission: products:read. Level: SDE-1.",
+        "x-credx-permission": "products:read",
+        "x-credx-requirements": [
+          "FR-PRD-01"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of products.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/LoanProduct"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "INACTIVE"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createLoanProduct",
+        "tags": [
+          "Loan products"
+        ],
+        "summary": "Create a loan product",
+        "description": "400 VALIDATION_FAILED when a minimum exceeds its maximum; 409 DUPLICATE for an existing code; 422 BUSINESS_RULE_VIOLATION when the currency differs from the organization currency. Permission: products:manage. Level: SDE-1.",
+        "x-credx-permission": "products:manage",
+        "x-credx-requirements": [
+          "FR-PRD-01"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Product created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoanProduct"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanProductCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loan-products/{id}": {
+      "patch": {
+        "operationId": "updateLoanProduct",
+        "tags": [
+          "Loan products"
+        ],
+        "summary": "Update a loan product",
+        "description": "Permission: products:manage. Level: SDE-1.",
+        "x-credx-permission": "products:manage",
+        "x-credx-requirements": [
+          "FR-PRD-01"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated product.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoanProduct"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanProductUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loan-applications": {
+      "get": {
+        "operationId": "listLoanApplications",
+        "tags": [
+          "Loan applications"
+        ],
+        "summary": "List loan applications",
+        "description": "Permission: applications:read. Level: SDE-1.",
+        "x-credx-permission": "applications:read",
+        "x-credx-requirements": [
+          "FR-APP-01",
+          "FR-RPT-01"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of applications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/LoanApplication"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One or more ApplicationStatus values, comma-separated."
+          },
+          {
+            "name": "borrowerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createLoanApplication",
+        "tags": [
+          "Loan applications"
+        ],
+        "summary": "Create a DRAFT loan application",
+        "description": "404 NOT_FOUND for an unknown or foreign borrower or product; 422 BUSINESS_RULE_VIOLATION when amount or tenure is outside the product bounds or the product is inactive. Permission: applications:write. Level: SDE-1.",
+        "x-credx-permission": "applications:write",
+        "x-credx-requirements": [
+          "FR-APP-01"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Application created in DRAFT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoanApplication"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanApplicationCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loan-applications/{id}": {
+      "get": {
+        "operationId": "getLoanApplication",
+        "tags": [
+          "Loan applications"
+        ],
+        "summary": "Get a loan application",
+        "description": "Permission: applications:read. Level: SDE-1.",
+        "x-credx-permission": "applications:read",
+        "x-credx-requirements": [
+          "FR-APP-01",
+          "FR-APP-04"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application with allowedActions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoanApplication"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "updateLoanApplication",
+        "tags": [
+          "Loan applications"
+        ],
+        "summary": "Edit a DRAFT loan application",
+        "description": "409 INVALID_STATE_TRANSITION when the application is not DRAFT. Permission: applications:write. Level: SDE-1.",
+        "x-credx-permission": "applications:write",
+        "x-credx-requirements": [
+          "FR-APP-01",
+          "FR-APP-04"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated application.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoanApplication"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanApplicationUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loan-applications/{id}/actions/submit": {
+      "post": {
+        "operationId": "submitLoanApplication",
+        "tags": [
+          "Loan applications"
+        ],
+        "summary": "Submit a DRAFT application",
+        "description": "409 INVALID_STATE_TRANSITION when not DRAFT; 422 BUSINESS_RULE_VIOLATION when outside product bounds. Permission: applications:submit. Level: SDE-1.",
+        "x-credx-permission": "applications:submit",
+        "x-credx-requirements": [
+          "FR-APP-02",
+          "FR-APP-03",
+          "FR-APP-04"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application SUBMITTED; history row written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoanApplication"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StateActionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loan-applications/{id}/actions/withdraw": {
+      "post": {
+        "operationId": "withdrawLoanApplication",
+        "tags": [
+          "Loan applications"
+        ],
+        "summary": "Withdraw an application",
+        "description": "reason is required. 409 INVALID_STATE_TRANSITION from a state that cannot be withdrawn. Permission: applications:submit. Level: SDE-1.",
+        "x-credx-permission": "applications:submit",
+        "x-credx-requirements": [
+          "FR-APP-02",
+          "FR-APP-03",
+          "FR-APP-04"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application WITHDRAWN; history row written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoanApplication"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StateActionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loan-applications/{id}/history": {
+      "get": {
+        "operationId": "getLoanApplicationHistory",
+        "tags": [
+          "Loan applications"
+        ],
+        "summary": "Get the state history of an application",
+        "description": "Permission: applications:read. Level: SDE-1.",
+        "x-credx-permission": "applications:read",
+        "x-credx-requirements": [
+          "FR-APP-03"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "State changes, oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/StateHistoryEntry"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ]
+      }
+    },
+    "/calculations/emi": {
+      "post": {
+        "operationId": "calculateEmi",
+        "tags": [
+          "Calculations"
+        ],
+        "summary": "Calculate EMI and amortization schedule",
+        "description": "Permission: calculations:use. Level: SDE-1.",
+        "x-credx-permission": "calculations:use",
+        "x-credx-requirements": [
+          "FR-FIN-01",
+          "NFR-FIN-02"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "EMI, totals and schedule; half-even rounding with last-instalment adjustment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/EmiResult"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmiRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/calculations/dti": {
+      "post": {
+        "operationId": "calculateDti",
+        "tags": [
+          "Calculations"
+        ],
+        "summary": "Calculate debt-to-income ratio",
+        "description": "Permission: calculations:use. Level: SDE-1.",
+        "x-credx-permission": "calculations:use",
+        "x-credx-requirements": [
+          "FR-FIN-02"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DTI as a decimal string with 4 places.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DtiResult"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtiRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/summary": {
+      "get": {
+        "operationId": "getDashboardSummary",
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Get the basic dashboard summary",
+        "description": "Permission: dashboard:read. Level: SDE-1.",
+        "x-credx-permission": "dashboard:read",
+        "x-credx-requirements": [
+          "FR-RPT-01"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts for the caller's tenant only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DashboardSummary"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Access token, 15-minute lifetime, claims sub, org, rv, jti."
+      },
+      "refreshCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "credx_refresh",
+        "description": "Rotating refresh token; httpOnly, Secure, SameSite=Strict, Path=/api/v1/auth. Cookie name is a draft."
+      }
+    },
+    "schemas": {
+      "Uuid": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "Money": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "amountMinor",
+          "currency"
+        ],
+        "properties": {
+          "amountMinor": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$",
+            "description": "Whole minor units (paise for INR) as a string; never a JSON number.",
+            "examples": [
+              "50000000"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "examples": [
+              "INR"
+            ]
+          }
+        },
+        "description": "Money value object (NFR-FIN-01, NFR-FIN-05)."
+      },
+      "Rate": {
+        "type": "string",
+        "pattern": "^[0-9]\\.[0-9]{6}$",
+        "description": "Annual rate as a decimal string with 6 places, for example 0.145000.",
+        "examples": [
+          "0.145000"
+        ]
+      },
+      "BusinessDate": {
+        "type": "string",
+        "format": "date",
+        "description": "Calendar date in the organization business time zone."
+      },
+      "Meta": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId"
+        ],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ListMeta": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "nextCursor",
+          "limit"
+        ],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opaque cursor; null on the last page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      },
+      "Envelope": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {},
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "description": "Single-resource envelope. Operations narrow data with allOf."
+      },
+      "ListEnvelope": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {}
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ListMeta"
+          }
+        }
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "TOKEN_EXPIRED",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "CONFLICT",
+          "INVALID_STATE_TRANSITION",
+          "VERSION_MISMATCH",
+          "DUPLICATE",
+          "IDEMPOTENCY_KEY_REUSED",
+          "PRECONDITION_FAILED",
+          "PAYLOAD_TOO_LARGE",
+          "BUSINESS_RULE_VIOLATION",
+          "RATE_LIMITED",
+          "INTERNAL_ERROR",
+          "SERVICE_UNAVAILABLE"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "details",
+          "requestId"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "message"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          }
+        }
+      },
+      "ApplicationStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "SUBMITTED",
+          "IN_ASSESSMENT",
+          "ASSESSED",
+          "IN_UNDERWRITING",
+          "PENDING_APPROVAL",
+          "APPROVED",
+          "CONDITIONALLY_APPROVED",
+          "REJECTED",
+          "WITHDRAWN",
+          "EXPIRED",
+          "BOOKED"
+        ],
+        "description": "Loan application states from the blueprint state machine. SDE-1 uses DRAFT, SUBMITTED and WITHDRAWN."
+      },
+      "ApplicationAction": {
+        "type": "string",
+        "enum": [
+          "submit",
+          "withdraw"
+        ],
+        "description": "Actions available at SDE-1; later levels add more."
+      },
+      "DocumentStatus": {
+        "type": "string",
+        "enum": [
+          "UPLOADED",
+          "QUEUED",
+          "PROCESSING",
+          "PROCESSED",
+          "FAILED",
+          "REJECTED"
+        ]
+      },
+      "DocumentType": {
+        "type": "string",
+        "enum": [
+          "BANK_STATEMENT",
+          "SALARY_SLIP",
+          "ITR",
+          "OTHER",
+          "UNCLASSIFIED"
+        ]
+      },
+      "RoleName": {
+        "type": "string",
+        "enum": [
+          "ORG_OWNER",
+          "ORG_ADMIN",
+          "CREDIT_ANALYST",
+          "UNDERWRITER",
+          "SENIOR_UNDERWRITER",
+          "RISK_MANAGER",
+          "AUDITOR"
+        ]
+      },
+      "BorrowerType": {
+        "type": "string",
+        "enum": [
+          "INDIVIDUAL",
+          "SOLE_PROPRIETOR"
+        ],
+        "description": "SOLE_PROPRIETOR is accepted from SDE-2."
+      },
+      "EmploymentType": {
+        "type": "string",
+        "enum": [
+          "SALARIED",
+          "SELF_EMPLOYED",
+          "UNEMPLOYED",
+          "RETIRED",
+          "OTHER"
+        ]
+      },
+      "Organization": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "legalName",
+          "slug",
+          "registrationIdentifiers",
+          "currency",
+          "timeZone",
+          "status",
+          "financialSettingsLocked",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "legalName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "registrationIdentifiers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "timeZone": {
+            "type": "string",
+            "examples": [
+              "Asia/Kolkata"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "OFFBOARDING",
+              "OFFBOARDED"
+            ]
+          },
+          "financialSettingsLocked": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrganizationUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "registrationIdentifiers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        },
+        "minProperties": 1,
+        "description": "currency and timeZone are rejected with 422 BUSINESS_RULE_VIOLATION once the first application exists."
+      },
+      "Member": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userId",
+          "email",
+          "fullName",
+          "role",
+          "status",
+          "version",
+          "createdAt"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RoleName"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DEACTIVATED"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RegisterOrganizationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organization",
+          "owner"
+        ],
+        "properties": {
+          "organization": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "slug"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "slug": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "default": "INR"
+              },
+              "timeZone": {
+                "type": "string",
+                "default": "Asia/Kolkata"
+              }
+            }
+          },
+          "owner": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "fullName",
+              "email",
+              "password"
+            ],
+            "properties": {
+              "fullName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "email": {
+                "type": "string",
+                "format": "email"
+              },
+              "password": {
+                "type": "string",
+                "minLength": 12,
+                "writeOnly": true
+              }
+            }
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "organizationSlug": {
+            "type": "string",
+            "description": "Required only when the user has more than one active organization (OD-13)."
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresIn",
+          "user",
+          "organization",
+          "role",
+          "permissions"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string",
+            "const": "Bearer"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "const": 900,
+            "description": "Seconds (15 minutes)."
+          },
+          "user": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "email",
+              "fullName"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "email": {
+                "type": "string",
+                "format": "email"
+              },
+              "fullName": {
+                "type": "string"
+              }
+            }
+          },
+          "organization": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "slug"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              }
+            }
+          },
+          "role": {
+            "$ref": "#/components/schemas/RoleName"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "InvitationCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "role"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RoleName"
+          }
+        }
+      },
+      "Invitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "email",
+          "role",
+          "expiresAt",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RoleName"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REVOKED",
+              "EXPIRED"
+            ]
+          },
+          "acceptUrl": {
+            "type": "string",
+            "description": "Returned once, only in the creation response at SDE-1 (OD-15); the token is in the URL fragment. Never logged or stored in plain text."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AcceptInvitationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token",
+          "password"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 32,
+            "writeOnly": true,
+            "description": "Invitation token, sent in the body so it never reaches access logs."
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "writeOnly": true
+          }
+        },
+        "description": "fullName is required when the invitee has no CredX account yet."
+      },
+      "RoleChangeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/RoleName"
+          }
+        }
+      },
+      "UserCreateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "role"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RoleName"
+          }
+        }
+      },
+      "Borrower": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "fullName",
+          "dateOfBirth",
+          "panMasked",
+          "phoneMasked",
+          "employmentType",
+          "declaredMonthlyIncome",
+          "status",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/BorrowerType"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "$ref": "#/components/schemas/BusinessDate"
+          },
+          "panMasked": {
+            "type": "string",
+            "examples": [
+              "XXXXXX234F"
+            ]
+          },
+          "pan": {
+            "type": "string",
+            "description": "Present only when the caller holds pii:read and sent unmask=true."
+          },
+          "phoneMasked": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "description": "Present only when the caller holds pii:read and sent unmask=true."
+          },
+          "employmentType": {
+            "$ref": "#/components/schemas/EmploymentType"
+          },
+          "declaredMonthlyIncome": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DELETED"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BorrowerSearchRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "pan": {
+            "type": "string",
+            "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$",
+            "examples": [
+              "ABCDE1234F"
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "description": "Phone lookup depends on OD-12."
+          }
+        },
+        "minProperties": 1,
+        "maxProperties": 1,
+        "description": "Exactly one of pan or phone."
+      },
+      "BorrowerCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "fullName",
+          "dateOfBirth",
+          "pan",
+          "employmentType"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/BorrowerType"
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dateOfBirth": {
+            "$ref": "#/components/schemas/BusinessDate"
+          },
+          "pan": {
+            "type": "string",
+            "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$",
+            "examples": [
+              "ABCDE1234F"
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "examples": [
+              "+919000000000"
+            ]
+          },
+          "employmentType": {
+            "$ref": "#/components/schemas/EmploymentType"
+          },
+          "declaredMonthlyIncome": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "BorrowerUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dateOfBirth": {
+            "$ref": "#/components/schemas/BusinessDate"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{7,14}$"
+          },
+          "employmentType": {
+            "$ref": "#/components/schemas/EmploymentType"
+          },
+          "declaredMonthlyIncome": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "minProperties": 1,
+        "description": "PAN cannot be changed; create a new borrower instead."
+      },
+      "LoanProduct": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "minAmount",
+          "maxAmount",
+          "minTenureMonths",
+          "maxTenureMonths",
+          "minAnnualRate",
+          "maxAnnualRate",
+          "processingFeeRate",
+          "processingFeeFlat",
+          "eligibleBorrowerTypes",
+          "status",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minAmount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "maxAmount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "minTenureMonths": {
+            "type": "integer"
+          },
+          "maxTenureMonths": {
+            "type": "integer"
+          },
+          "minAnnualRate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "maxAnnualRate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "processingFeeRate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "processingFeeFlat": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "eligibleBorrowerTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowerType"
+            },
+            "minItems": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LoanProductCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "minAmount",
+          "maxAmount",
+          "minTenureMonths",
+          "maxTenureMonths",
+          "minAnnualRate",
+          "maxAnnualRate",
+          "eligibleBorrowerTypes"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9_-]{2,32}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "minAmount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "maxAmount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "minTenureMonths": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxTenureMonths": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minAnnualRate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "maxAnnualRate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "processingFeeRate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "processingFeeFlat": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "eligibleBorrowerTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowerType"
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "LoanProductUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "minAmount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "maxAmount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "minTenureMonths": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxTenureMonths": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minAnnualRate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "maxAnnualRate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "processingFeeRate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "processingFeeFlat": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "eligibleBorrowerTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowerType"
+            },
+            "minItems": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ]
+          }
+        },
+        "minProperties": 1
+      },
+      "LoanApplication": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "referenceNo",
+          "borrowerId",
+          "productId",
+          "amount",
+          "tenureMonths",
+          "purpose",
+          "status",
+          "allowedActions",
+          "version",
+          "submittedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referenceNo": {
+            "type": "string",
+            "examples": [
+              "APP-202612-7KQ2M9XA"
+            ]
+          },
+          "borrowerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "tenureMonths": {
+            "type": "integer"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "allowedActions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationAction"
+            }
+          },
+          "version": {
+            "type": "integer"
+          },
+          "submittedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LoanApplicationCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "borrowerId",
+          "productId",
+          "amount",
+          "tenureMonths",
+          "purpose"
+        ],
+        "properties": {
+          "borrowerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "tenureMonths": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "LoanApplicationUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "tenureMonths": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "minProperties": 1
+      },
+      "StateActionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "description": "reason is required for withdraw and optional for submit."
+      },
+      "StateHistoryEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "fromStatus",
+          "toStatus",
+          "action",
+          "reason",
+          "actorType",
+          "actorId",
+          "applicationVersion",
+          "at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromStatus": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "toStatus": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actorType": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "SYSTEM",
+              "INTEGRATION"
+            ]
+          },
+          "actorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "applicationVersion": {
+            "type": "integer"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Document": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "borrowerId",
+          "applicationId",
+          "type",
+          "status",
+          "contentType",
+          "originalFilename",
+          "sha256",
+          "sizeBytes",
+          "failureReason",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrowerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/DocumentType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "text/csv"
+            ]
+          },
+          "originalFilename": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20971520
+          },
+          "failureReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DocumentUpload": {
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "description": "PDF or CSV, at most 20 MB, checked by magic bytes."
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "typeHint": {
+            "$ref": "#/components/schemas/DocumentType"
+          }
+        }
+      },
+      "ScheduleRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "instalmentNo",
+          "instalment",
+          "principal",
+          "interest",
+          "closingBalance"
+        ],
+        "properties": {
+          "instalmentNo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "instalment": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "principal": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "interest": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "closingBalance": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "EmiRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "principal",
+          "annualRate",
+          "tenureMonths"
+        ],
+        "properties": {
+          "principal": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "annualRate": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "tenureMonths": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          }
+        }
+      },
+      "EmiResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "emi",
+          "totalInterest",
+          "totalPayable",
+          "schedule",
+          "roundingPolicy"
+        ],
+        "properties": {
+          "emi": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "totalInterest": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "totalPayable": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "schedule": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleRow"
+            }
+          },
+          "roundingPolicy": {
+            "type": "string",
+            "const": "HALF_EVEN_LAST_INSTALMENT_ADJUSTED"
+          }
+        }
+      },
+      "DtiRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "monthlyIncome",
+          "monthlyObligations"
+        ],
+        "properties": {
+          "monthlyIncome": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "monthlyObligations": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "proposedEmi": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "description": "monthlyIncome must be greater than zero (400 VALIDATION_FAILED otherwise)."
+      },
+      "DtiResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dti"
+        ],
+        "properties": {
+          "dti": {
+            "type": "string",
+            "pattern": "^[0-9]{1,3}\\.[0-9]{4}$",
+            "examples": [
+              "0.4210"
+            ]
+          }
+        }
+      },
+      "DashboardSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "applicationsByStatus",
+          "borrowersTotal",
+          "generatedAt"
+        ],
+        "properties": {
+          "applicationsByStatus": {
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/components/schemas/ApplicationStatus"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "borrowersTotal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "VALIDATION_FAILED: invalid body, parameters or upload; unknown fields are rejected.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "UNAUTHENTICATED or TOKEN_EXPIRED.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "FORBIDDEN: the caller is in the tenant but lacks the permission, the organization is suspended, or X-CSRF is missing.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "NOT_FOUND: the resource does not exist or belongs to another tenant. CredX never returns 403 for another tenant's resource, so its existence is not revealed (NFR-SEC-01).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "CONFLICT, INVALID_STATE_TRANSITION, VERSION_MISMATCH, DUPLICATE or IDEMPOTENCY_KEY_REUSED.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "PreconditionFailed": {
+        "description": "PRECONDITION_FAILED: If-Match header missing.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "PAYLOAD_TOO_LARGE: JSON body over 1 MB.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "UnprocessableEntity": {
+        "description": "BUSINESS_RULE_VIOLATION: the request is valid but breaks a business rule.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "RATE_LIMITED. Retry-After is set.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Seconds to wait."
+          }
+        }
+      },
+      "InternalError": {
+        "description": "INTERNAL_ERROR: unexpected failure, logged with the requestId.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "Id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^\"[0-9]+\"$"
+        },
+        "description": "Current version from the ETag. Missing: 412 PRECONDITION_FAILED; stale: 409 VERSION_MISMATCH (FR-APP-04)."
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "Accepted from SDE-1, enforced from SDE-2 (NFR-FIN-03)."
+      },
+      "XCsrf": {
+        "name": "X-CSRF",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Required with the refresh cookie; missing: 403 FORBIDDEN."
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25
+        }
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Opaque cursor from meta.nextCursor."
+      },
+      "Sort": {
+        "name": "sort",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "createdAt",
+            "-createdAt"
+          ],
+          "default": "-createdAt"
+        }
+      },
+      "Unmask": {
+        "name": "unmask",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean",
+          "default": false
+        },
+        "description": "Return unmasked PII; requires pii:read and writes a pii.unmasked audit event."
+      }
+    }
+  }
+}
