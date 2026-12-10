@@ -1,0 +1,290 @@
+# Phase A audit report (CX-A.07, round 3)
+
+- **Audited tree:** the local working tree of `a:\CredX`, branch `autopilot`, HEAD `21d928b`. The tree was clean before this audit wrote anything.
+- **Date:** 2026-12-09.
+- **Round:** 3. Earlier rounds are kept as `*-round-1.*` and `*-round-2.*` in this folder. None of them was trusted, and neither was any "Fixed, pending re-audit" note in ENGINEERING_STATUS.md. Every round-2 finding, and AP-01, was re-checked against the current files.
+- **Raw evidence:** [command-output.txt](command-output.txt). Each result below names the section of that file that backs it.
+- **Traceability:** [traceability-matrix.md](traceability-matrix.md).
+- **Remediation:** [remediation-prompts.md](remediation-prompts.md). CX-A.R07 is required; CX-A.R08 is recommended.
+
+## Summary and verdict
+
+**Verdict: FAIL.**
+
+Section 7.8 of CX-A.07 allows a PASS only if three things hold:
+- zero open S0 and S1 findings;
+- a checker exit code of 0;
+- every 7.1 item Complete.
+
+The checker exits 0, but one S1 finding is open and one 7.1 item is Partial:
+
+| Severity | Finding | Why it blocks |
+|---|---|---|
+| S1 | PA-F-27 | **Deactivation reaches into other tenants.** Deactivating a member revokes "all their refresh tokens". Users are global (OD-13), but each refresh token belongs to one organization's session. Built as written, an ORG_ADMIN of tenant A who deactivates a shared user in A also ends that user's sessions in tenant B. That is a write to tenant B's rows caused by tenant A, and tenant B gets no audit event. The impact is a forced logout, with no data disclosed. Even so, CX-A.07 section 13 treats any tenant-isolation gap as at least S1, and the gap sits in CX-1.07's scope. |
+
+**Open findings by severity:**
+
+| S0 | S1 | S2 | S3 | Total open |
+|---|---|---|---|---|
+| 0 | 1 | 5 | 11 | 17 |
+
+**Round-2 findings:**
+- **Round 2 left 15 open:** 14 audit findings plus AP-01, which the autopilot logged.
+- **Closed (4):** PA-F-10, PA-F-22, PA-F-23 and PA-F-25.
+- **Still open (11):** PA-F-12, PA-F-14 to PA-F-21, PA-F-24 and AP-01.
+- **New (6):** PA-F-26 to PA-F-31. Two of them, PA-F-26 and PA-F-28, are edge cases left by the CX-A.R05 and CX-A.R06 fixes.
+
+**What passed:**
+- **Checker:** `node scripts/docs/check-docs.js` exits 0, with 0 errors. All 20 warnings are in `docs/autopilot/CX-AUTO.md` and `docs/prompts/phase-a/CX-A.07.md`, where restricted terms appear only in lists of what is banned.
+- **IDs:** 119 requirement IDs (74 FR, 45 NFR), each defined once. No reference is undefined or malformed, in the Phase A documents or in the run data. Every FR has a module and a C01–C30 capability. All 89 blueprint IDs are in 04.
+- **Capabilities:** the 02 coverage table matches the 04 Capability column exactly. The roadmap lists all 30 capabilities, at the same levels as 02.
+- **Permissions:** the four sources agree. The only gaps are documented: the `applications:create` alias (OD-10), and `pii:read`, which is a query flag rather than a route permission.
+- **OpenAPI:**
+  - its 36 operations equal the 36 SDE-1 rows in 08;
+  - all 434 `$ref`s resolve;
+  - every PATCH, DELETE, action and deactivate requires If-Match;
+  - every operation has `x-credx-permission` and `x-credx-level`.
+- **Error codes and states:**
+  - one set of 16 error codes is used everywhere, with no status-to-code mismatch;
+  - the 12 application states in 06 equal the OpenAPI enum.
+- **Golden examples:** G1, G2 and G3 recompute exactly to the paisa. D1 to D4 match, including the new rounded-value cap.
+- **Scans:** the restriction, fabrication, compliance and personal-data scans are clean.
+
+**Independence:** the auditor was a subagent of the building session, which is weaker independence than a new session. engineering-gates.md requires the gate audit to run "in a fresh Claude Code session". Even a PASS from this run would not satisfy that rule on its own.
+
+## Scope and method
+
+The auditor was a subagent of the building session, which is weaker independence than a new session.
+
+**Order of work:**
+1. **Execution protocol:** branch, status and a depth-3 tree.
+2. **Checker:** run before any document was read; output recorded in command-output.txt section 0.
+3. **Inventory:** the table below.
+4. **Diff:** the full diff of every product, architecture, security, roadmap, decision and API file since the round-2 audit commit `1bb851a` (the CX-A.R05 and CX-A.R06 changes), read line by line.
+5. **Consistency checks 7.2a to 7.2j:** two throwaway Node scripts that use only the standard library (sections 7.1 to 7.2j).
+6. **Golden examples:** a throwaway Python script that uses only the `decimal` module. Its text and output are reproduced in section 7.2k. It was deleted after the run.
+7. **Scans:** the restriction, honesty, performance-label and personal-data scans used grep (sections 7.3, 16 and 13).
+8. **Re-checks and probes:** round-2 findings in section R2; SDE-1 readiness probes in section 7.4.
+9. **Traceability:** the matrix was generated by a third throwaway Node script (section 7.5).
+
+All scripts sat in the session scratchpad, outside the repository.
+
+**What was read, and its limits:** the prompt asks for every file under docs/ to be read completely. This run did not do that for every file. Coverage is stated here rather than claimed:
+
+| Coverage | Files |
+|---|---|
+| **Read in full** | 04-requirements; 03-roles-and-workflows; 06-domain-model; 07-database-architecture; 08-api-architecture; authentication; authorization; multi-tenancy; financial-data-architecture; threat-model; 13-testing-strategy; observability-strategy; failure-mode-analysis; open-decisions; engineering-gates; ENGINEERING_STATUS; docs/README; the CX-A.07 prompt; the round-2 audit report; the round-2 remediation prompts (structure); the complete diff since `1bb851a` |
+| **Read in part** | 02 (coverage table, C01, C04, C30, C09 rule 4, audit event catalogue); 14-engineering-roadmap (level overview, capabilities by level, SDE-1 prompt list); data-processing-architecture (extraction rules, queue catalogue); 10-event-architecture (topic catalogue, transactional outbox); 12-deployment (configuration catalogue); privacy-and-consent (encryption and keys, logging redaction); blueprint (lines 80 to 92, plus script checks); docs/autopilot/RUN_LOG.md |
+| **Checked by script and grep only** | 01-prd; 05; 09; 11 (control rows by grep); the 12 ADRs (section headings by script); glossary; dependency-register; model-card template; openapi.v1.json (parsed by script; the six user and invitation operation descriptions were read); docs/autopilot/CX-AUTO.md and the other docs/prompts files (checked as data) |
+
+The documents not read in full are unchanged since the round-2 audit, except for the lines read in the diff.
+
+**Other limits:**
+- **Diagrams:** Mermaid diagrams were not rendered, because no renderer is installed.
+- **OpenAPI validation:** the OpenAPI file was not run through a full 3.1 validator, because packages are not allowed.
+- **AC-5:** shown by `git status` in section 19.
+
+**Run data (docs/autopilot, docs/prompts):** no check fails on these files.
+- **Requirement IDs:** every ID referenced there is defined.
+- **Restricted terms:** they appear only in lists of banned technology, which causes the 20 checker warnings.
+
+**Existing files (section 5):** sizes and filesystem modification times, excluding docs/evidence, docs/autopilot and docs/prompts.
+
+**Missing files:** none. Every file named in the CX-A.01 to CX-A.06 prompt-log rows exists.
+
+| File (under docs/ unless stated) | Bytes | Modified |
+|---|---|---|
+| ENGINEERING_STATUS.md | 20191 | 2026-12-09 05:13 |
+| README.md | 7747 | 2026-12-09 05:09 |
+| adr/0000-template.md | 1069 | 2026-12-08 01:19 |
+| adr/0001 to adr/0012 (12 files) | 1321 to 2289 each | 2026-12-08 02:48 |
+| api/openapi.v1.json | 128003 | 2026-12-09 05:13 |
+| architecture/05-system-architecture.md | 11653 | 2026-12-08 02:49 |
+| architecture/06-domain-model.md | 37849 | 2026-12-09 04:55 |
+| architecture/07-database-architecture.md | 53568 | 2026-12-08 02:49 |
+| architecture/08-api-architecture.md | 23504 | 2026-12-09 05:13 |
+| architecture/09-ml-architecture.md | 23665 | 2026-12-08 02:49 |
+| architecture/10-event-architecture.md | 23824 | 2026-12-08 02:49 |
+| architecture/11-security-architecture.md | 15019 | 2026-12-09 04:54 |
+| architecture/12-deployment-architecture.md | 14367 | 2026-12-09 04:54 |
+| architecture/13-testing-strategy.md | 13601 | 2026-12-09 05:11 |
+| architecture/README.md | 3831 | 2026-12-08 02:49 |
+| architecture/authentication.md | 19177 | 2026-12-09 05:13 |
+| architecture/authorization.md | 15428 | 2026-12-09 05:11 |
+| architecture/data-processing-architecture.md | 22265 | 2026-12-08 02:49 |
+| architecture/dependency-register.md | 10047 | 2026-12-09 04:52 |
+| architecture/failure-mode-analysis.md | 8821 | 2026-12-08 02:45 |
+| architecture/financial-data-architecture.md | 14901 | 2026-12-09 05:13 |
+| architecture/multi-tenancy.md | 7730 | 2026-12-08 02:49 |
+| architecture/observability-strategy.md | 6865 | 2026-12-08 02:45 |
+| blueprint/CredX-Phase-A-Blueprint.md | 81275 | 2026-12-08 01:16 |
+| decisions/open-decisions.md | 9408 | 2026-12-09 04:52 |
+| glossary.md | 15373 | 2026-12-08 02:49 |
+| model-cards/0000-template.md | 3307 | 2026-12-08 02:06 |
+| product/01-prd.md | 13810 | 2026-12-08 02:49 |
+| product/02-feature-specification.md | 62445 | 2026-12-09 04:55 |
+| product/03-roles-and-workflows.md | 36644 | 2026-12-09 05:11 |
+| product/04-requirements.md | 54192 | 2026-12-09 05:13 |
+| product/README.md | 1261 | 2026-12-08 01:39 |
+| roadmap/14-engineering-roadmap.md | 14020 | 2026-12-09 04:55 |
+| roadmap/README.md | 678 | 2026-12-08 02:49 |
+| roadmap/engineering-gates.md | 6866 | 2026-12-08 02:47 |
+| security/privacy-and-consent.md | 17621 | 2026-12-09 04:54 |
+| security/threat-model.md | 16544 | 2026-12-09 05:13 |
+| scripts/docs/README.md (repository root) | 3181 | 2026-12-08 01:18 |
+| scripts/docs/check-docs.js (repository root) | 8239 | 2026-12-08 01:18 |
+
+## Completeness table
+
+| Item | File and heading | Status | Notes |
+|---|---|---|---|
+| Product requirements document | product/01-prd.md | Complete | |
+| Functional requirements | product/04-requirements.md "Functional requirements" | Complete | 74 FR |
+| Non-functional requirements | product/04-requirements.md "Non-functional requirements" | Complete | 45 NFR, each with a target, a measurement method and a level |
+| User personas | 01 "Personas summary"; 03 "Personas" | Complete | Priya's role is still inconsistent (PA-F-19) |
+| User journeys | 03 "Journeys" J1 to J9 | Complete | J3 job-id wording is stale (PA-F-30) |
+| Domain-driven module boundaries | 06 "Module catalogue"; 05 "Module boundaries" | Complete | |
+| Domain model | 06 | Complete | |
+| Entity relationship diagrams | 07 "Entity relationship diagrams" | Complete | Not rendered |
+| Database schema | 07 "SDE-1 table specifications", "Later-level tables (summary)" | Complete | Four later-level stores have no table (PA-F-12) |
+| Database ownership map | 07 "Store ownership map" | Complete | |
+| API architecture | 08 | Complete | |
+| API contracts | api/openapi.v1.json | Complete | SDE-1 operations only, by design |
+| Authentication architecture | authentication.md | Complete | MFA at acceptance covers existing users only (PA-F-28, S2, SDE-2) |
+| Authorization architecture | authorization.md | Complete | Current-role rule added (PA-F-22 closed). The 403-versus-422 order for self actions is ambiguous (PA-F-26, S2) |
+| Multi-tenancy architecture | multi-tenancy.md | **Partial** | Nothing stops a tenant action from changing another tenant's rows through a global user. Deactivation does this today (PA-F-27, S1) |
+| Financial data architecture | financial-data-architecture.md | Complete | Rounded-value cap and D4 (PA-F-10 closed) |
+| ML architecture | 09 | Complete | |
+| Data processing architecture | data-processing-architecture.md | Complete | |
+| Event processing architecture | 10 | Complete | |
+| Security threat model | security/threat-model.md | Complete | 37 threats |
+| Testing strategy | 13 | Complete | |
+| Deployment architecture | 12 | Complete | |
+| Observability strategy | observability-strategy.md | Complete | Few queues named (PA-F-18) |
+| Failure-mode analysis | failure-mode-analysis.md | Complete | |
+| Architecture decision records | adr/0001 to adr/0012 | Complete | All 12 have the seven required sections |
+| A1 to A14 | 01 to 13 and roadmap/14, matched by the "(An)" title label | Complete (by label) | All 14 labels found. The A-list itself is not in the repository (PA-F-21) |
+| ADR sections | Context, Decision, Alternatives considered, Advantages, Disadvantages, Risks, Consequences | Complete | 12 of 12 (section 7.1) |
+
+## Consistency results
+
+| Check | Result | Evidence (command-output.txt section) | Findings |
+|---|---|---|---|
+| a. Requirement IDs | Pass | 7.2a: 119 defined, 0 duplicates, 0 undefined or malformed references (Phase A documents and run data). Every FR has a module and C01–C30 capabilities. All 89 blueprint IDs are in 04 | — |
+| a/b. 04 versus 02 coverage | Pass | 7.2a/b: issues=0. The level notes for C21 and C24 are explained in 02 "Coverage notes". The other "level note" lines show full levels above the FR maximum, which NFRs and later work explain | — |
+| b. Capabilities | Pass | 7.2b: 30 headings in 02; 30 roadmap rows; 0 level mismatches | — |
+| c. Permissions | Pass | 7.2c: authorization.md has 39 tenant and 4 platform permissions; 03 matrix 39; 08 uses 37; OpenAPI 16. The only differences are `applications:create` (OD-10 alias) and `pii:read` (a query flag) | — |
+| c/h. OpenAPI against 08 | Pass, one known gap | 7.2c/7.2h: 36 = 36 operations; permissions and levels equal. GET /borrowers/{id} lists NFR-SEC-04 in 08 but not in OpenAPI. logout-all is labelled "bearer" in 08 and "session" in OpenAPI | AP-01 |
+| d. Tables and collections | Pass, with gaps | 7.2d: 53 tables and collections in 07. The three unknown names are columns or words (false positives). The outbox_events columns and index differ between 07 and 10. Four later-level stores have no table | PA-F-12, PA-F-15 |
+| e. State machines | Pass | 7.2e: 12 = 12 states. The SDE-1 actions (submit, withdraw) equal the action endpoints and the ApplicationAction enum. Document states equal DocumentStatus; "NO_TEXT_LAYER" is a false positive from a transition label. 02 and 03 use no unknown state (section 7.2e extra) | — |
+| f. Error codes | Pass, one contract gap | 7.2f: 16 = 16 codes, with no status-to-code mismatch in any document. One description names a status with no response: invitations/accept names "200 { mfaRequired, mfaToken }" (SDE-2) but declares no 200 | PA-F-28 |
+| g. Events and queues | Pass, with gaps | 7.2g: every topic used is catalogued (the `.v2` hit is a versioning example). The only "Python writes" line is a rejected alternative in ADR-0010. 10 of 12 queues are named in neither the observability nor the failure-mode document. loan.booked is mapped to two topics, with no dual-publication statement | PA-F-17, PA-F-18 |
+| h. Levels | Pass | 7.2b, 7.2c/7.2h, 7.2h: capability levels agree between 02 and 14; endpoint and permission levels agree; every line that names a queue agrees with its catalogue level | — |
+| i. Money and dates | Pass | 7.2i: no `"type": "number"` in OpenAPI; no money integer field; no float-money pattern (the ADR-0003 hit describes a risk). Instants are `date-time`; dates use BusinessDate. DtiResult requires `capped` and matches the rounded-value rule | — (PA-F-10 closed) |
+| j. Open decisions | Partial | 7.2j: 24 OD rows, all Open, all with options. No OD reference is undefined. Every Proposed register row carries its OD. No Proposed tool is described as in use (both hits are false positives). 15 rows still say "ADR: none yet" | PA-F-14 |
+| k. Golden examples | Pass | 7.2k: G1 EMI 1721049, interest 11957758, final 1721043; G2 EMI 833333, final 833337; G3 EMI 4463145, interest 1778872, final 4463147, all six rows equal; both identities hold. D1 "0.6442" false, D2 "999.9999" true, D3 "0.0000" false, D4 "999.9999" true, all as documented | — |
+
+## Restriction and honesty scans
+
+| Scan | Result (command-output.txt section) |
+|---|---|
+| Technology restrictions (all 21 terms, plus "generative" and "computer vision") | 7.3: 20 hit lines in Phase A documents. 19 carry an exclusion word. The remaining line, blueprint line 89, sits under the blueprint's "Out of scope" heading (lines 80 to 92 are shown). No finding. In the run data, the hits are the banned-term lists themselves. |
+| Metric values presented as measured | 7.3: none. The two hits are PSI thresholds in the model-card template and a test fixture (PSI 0.3). |
+| Latency or throughput presented as measured | 7.3: none. The one unlabelled hit is a rate limit (10 requests per minute), which is a configuration value. |
+| NFR-PERF labelling (section 16) | 16: all four rows say "Target:", name a measurement method and give a level (SDE-3, SDE-3, SDE-3, Staff). Every other mention is a target, a plan or "not measured yet". |
+| Compliance claims | 7.3: none. The three hits are exclusions. |
+| Live integrations described as existing | 7.3: none. The hits are exclusions, OD-09 and "never connects" statements. |
+| Real-looking personal data (section 13) | 13: only the fake PAN ABCDE1234F, the fake phone +91 90000 00000 (and its E.164 form), "names@example.com" and the fixture name "Asha Example". |
+
+## SDE-1 readiness
+
+| Prompt | Needs (file and heading) | Specific enough? | Gaps |
+|---|---|---|---|
+| CX-1.01 | Blueprint section 11; dependency-register; ADR-0001 | Yes | The boundary lint needs OD-06g decided |
+| CX-1.02 | 12 "Docker Compose (local and CI)", "Configuration catalogue"; 07 "Redis keyspace" | Yes | — |
+| CX-1.03 | 08 "Conventions", "Middleware pipeline", "Response envelope and error model", "Rate limits", "Health endpoints"; financial-data "Money representation", "Rounding policy"; privacy-and-consent "Logging redaction"; 12 "Configuration catalogue" | Yes | — |
+| CX-1.04 | 03 "SDE-1 screens and routes"; 11 "Browser security"; authentication "SPA token handling" | Yes | Needs OD-17 item 2 decided |
+| CX-1.05 | 07 "PostgreSQL conventions", "SDE-1 table specifications", "Migration strategy" | Yes | — |
+| CX-1.06 | authentication.md flows, "Tokens", "CSRF", "Lockout"; OpenAPI auth paths; 07 users, refresh_tokens, invitations | Yes | OD-13 and OD-17 item 3 to confirm |
+| CX-1.07 | authorization.md "Granting system roles (SDE-1)"; multi-tenancy "Four isolation layers", "Isolation test suite"; 03 matrix; 08 users and invitations; OpenAPI user operations; 07 memberships, roles, invitations, refresh_tokens | **No** | PA-F-27: which sessions a deactivation revokes. PA-F-26: which check wins for an ORG_ADMIN's self change. PA-F-29: deactivation can never be undone. OD-10, OD-14 and OD-15 are still open; the documents assume their recommendations |
+| CX-1.08 | 03 "SDE-1 screens and routes"; authentication "SPA token handling" | Yes | The users screen depends on the CX-1.07 rules above |
+| CX-1.09 | 07 borrowers; privacy-and-consent "Encryption and keys", "Logging redaction"; 08 PII convention; OpenAPI borrower paths | Yes | OD-12 to confirm (07 already assumes option (a)). AP-01 part 2 (NFR-SEC-04 tag) |
+| CX-1.10 | 06 "LoanApplication"; 07 loan_products, loan_applications, application_state_history; 08 "Idempotency and concurrency" | Yes | — |
+| CX-1.11 | 06 "Document"; 07 documents, "MongoDB collections"; 11 "Upload controls" | Yes | — |
+| CX-1.12 | financial-data "Rounding policy", "Golden examples", "Ratios"; OpenAPI EmiRequest, EmiResult, DtiRequest, DtiResult, DashboardSummary | Yes | — (PA-F-10 closed) |
+| CX-1.13 | multi-tenancy "Isolation test suite"; 13 "Test types", "Mandatory suites"; 12 "GitHub Actions"; engineering-gates | Yes | OD-17 item 1 (ajv) and OD-06e (gitleaks) to decide. The isolation suite should gain the PA-F-27 case |
+
+## Findings by severity
+
+### Round-2 findings and AP-01: status in round 3
+
+| ID | Round-2 severity | Status now | Evidence (section R2 unless stated) |
+|---|---|---|---|
+| PA-F-10 | S2 | **Closed** | Storage and calculator both cap on the rounded value. D4 was added and recomputes exactly (7.2k). `DtiResult.required = ["dti","capped"]`. FR-FIN-02 was updated |
+| PA-F-12 | S2 | Open | "DPD snapshot", "Batch progress", "segment" and "review task" have 0 hits in 07 |
+| PA-F-14 | S3 | Open | 15 OD rows still say "ADR: none yet" |
+| PA-F-15 | S3 | Open | 07 has none of topic, correlation_id, causation_id, traceparent, publish_attempts or last_error, and its index is `(created_at)`, not `(created_at, id)` |
+| PA-F-16 | S3 | Open | `user.password_reset` has 0 hits in 02 and is used in authentication.md |
+| PA-F-17 | S3 | Open | loan.booked is listed under two topics; "not found" for a dual-publication statement |
+| PA-F-18 | S3 | Open | 10 of 12 queues (including consent.purge, outbox.relay, portfolio.dpd and maintenance) are named in neither document (7.2g) |
+| PA-F-19 | S3 | Open | 03 lines 141 and 144 still call Priya ORG_ADMIN inside J1, where line 93 says she "becomes ORG_OWNER" |
+| PA-F-20 | S3 | Open | The blueprint still has 6 Markdown heading lines (same as F-A.01) |
+| PA-F-21 | S3 | Open | "A1 to A14" appears only in CX-AUTO.md and CX-A.07.md, without definitions (7.1) |
+| PA-F-22 | S1 | **Closed** | authorization.md rule 7 (current role), rule 8 (no self-deactivation), and "Where grants happen" now lists POST /users, re-invitation and deactivate. FR-IAM-12, 03 J1, 08 rows, OpenAPI, 13 and T-37 all match. One residual ambiguity is raised as PA-F-26 |
+| PA-F-23 | S2 | **Closed** | authentication.md now has "What the outcome reveals", "Email ownership" and "MFA at acceptance"; T-24 and T-37 residual risks and NFR-SEC-09 were updated. A new SDE-2 gap is raised as PA-F-28 |
+| PA-F-24 | S2 | Open | The ORG_ADMIN row still says Yes for UNDERWRITER and SENIOR_UNDERWRITER, and "Accepted risks: none yet". This waits on an owner decision |
+| PA-F-25 | S3 | **Closed** | FR-IAM-12 is in the 08 rows and the authorization.md Requirements line. The rate-limit test is now tagged FR-IAM-04 and cites SC-28 and T-29 |
+| AP-01 | S3 | Open | 08 still says "bearer" for logout-all, against OpenAPI "session". GET /borrowers/{id} still lists NFR-SEC-04 only in 08 |
+
+### Open findings
+
+| ID | Severity | Area | File and heading | Finding | Evidence | Recommended fix |
+|---|---|---|---|---|---|---|
+| PA-F-27 | S1 | Multi-tenancy (deactivation) | 02 C30 "Business rules" 5; 06 identity `revokeUserSessions(userId, tx)`; 07 refresh_tokens; 08 and OpenAPI `POST /users/{id}/deactivate`; multi-tenancy.md "Isolation test suite" | **Deactivation in one tenant revokes the user's sessions in every tenant.** Users are global and can hold memberships in several organizations; since CX-A.R01, accepting an invitation as an existing user is an SDE-1 path. Each refresh token belongs to one organization ("Tenant of the session"). Deactivation is specified as revoking *all* the user's refresh tokens, through a user-only function and a user-only index. So an ORG_ADMIN of tenant A, deactivating a shared user in A, also revokes that user's tenant-B sessions. That writes tenant B's rows, and B's audit chain records nothing. The isolation suite only tries B acting on A's ids, so it would not catch this. **Why S1:** the impact is limited to a forced logout, with no disclosure. But CX-A.07 section 13 makes any tenant-isolation gap at least S1, and the gap sits in CX-1.07's scope. | "Deactivating a user revokes all their refresh tokens"; `revokeUserSessions(userId, tx)`; `idx_refresh_tokens_user_id_active (user_id)`: "logout-all and deactivation" (7.4 P2) | Deactivation revokes only the refresh tokens of the deactivating organization (`organization_id = current tenant`, reason USER_DEACTIVATED). Name the 06 function with an organization parameter. State in multi-tenancy.md that a tenant action never changes another tenant's rows, and list the global user state an action may change by design (lockout counters through acceptance, FR-IAM-04). Add an isolation-suite case: deactivating a user in A leaves their B session able to refresh. Run CX-A.R07. |
+| PA-F-26 | S2 | Authorization | authorization.md "Granting system roles (SDE-1)" rules 4, 7 and 8; FR-IAM-12; 13 "Role negative tests" | **The documents give two outcomes for an ORG_ADMIN changing or deactivating itself.** Rules 4 and 8, FR-IAM-12 ("any user ... gets 422") and 13 ("a self role change and a self-deactivation each get 422") say 422. Rule 7 makes the actor's own current role the target role, and ORG_ADMIN's row says No for ORG_ADMIN, which gives 403. No check order is stated. **Why S2, not S1:** both answers refuse the request and write nothing, so no permission leaks. It is a contradiction in an acceptance criterion, which CX-1.07's tests must pick one way. | Rule 4: "whatever their role ... 422"; rule 7: "cannot ... re-role or deactivate ... an ORG_ADMIN"; "precedence" or "checked first": 0 hits (7.4 P1) | State the order: the self check (422) runs before the table check (403), or the reverse, and say so in FR-IAM-12 and the 13 row. Run CX-A.R08. |
+| PA-F-29 | S2 | Authorization and authentication | authentication.md "Acceptance rules" (row "Membership already exists"); 08 "Endpoint catalogue"; OpenAPI `POST /auth/invitations` | **A deactivated membership can never be restored.** authentication.md says "Reactivating a deactivated member is a separate admin action", but no endpoint, module function or rule for it exists at any level. Inviting that email again is allowed, because 409 applies only to an "active member". The acceptance then always returns 409, because a deactivated membership still exists. An administrator who deactivates someone by mistake is left with an invitation that can never be accepted. | "Reactivating ... is a separate admin action"; `reactivat` appears only there and in tenant suspension; OpenAPI: "409 DUPLICATE when the email already belongs to an active member" (7.4 P4) | Either specify reactivation (route, permission, grant-table rule, role_version bump, audit event) at its level, or state that deactivation is final at SDE-1 and make a re-invite of a deactivated member return 409 at invitation time. Run CX-A.R08. |
+| PA-F-28 | S2 | Authentication (SDE-2) | authentication.md "MFA at acceptance (SDE-2...)", "Acceptance rules" row "New user"; 07 mfa_challenges; OpenAPI accept responses | **MFA at acceptance covers only existing users.** (1) A new user invited into an MFA-mandatory role (ORG_ADMIN or SENIOR_UNDERWRITER) gets "201 with a session" without enrolling. FR-IAM-09 says such a user "receives no access token until a valid TOTP code is supplied". (2) "Holds an MFA-mandatory role" does not say whether the invited role counts. (3) The membership "is created only after POST /auth/mfa/challenge succeeds", but mfa_challenges has no column naming the pending invitation. (4) The OpenAPI description names a 200 response that is not declared. SDE-2 only, so not blocking SDE-1. | "Who: an existing user who is MFA-enrolled, or who holds an MFA-mandatory role"; New user row: "201 with a session"; mfa_challenges columns; accept responses 201,400,401,404,409,429,500 (7.4 P3) | Say that the invited role counts. Send a new user invited to a mandatory role through enrolment before any session. Add the invitation reference to the SDE-2 mfa_challenges summary. Add the 200 response when SDE-2 adds it, or move the sentence to 08. Run CX-A.R08. |
+| PA-F-24 | S2 | Authorization (separation of duties) | authorization.md table row ORG_ADMIN; T-37 residual risk; ENGINEERING_STATUS "Accepted risks" | Unchanged from round 2. An ORG_ADMIN may grant UNDERWRITER and SENIOR_UNDERWRITER to second accounts it controls, which gives it a maker and checker pair from SDE-2 (FR-UW-04). T-37 names it as an open owner decision. No accepted-risk entry exists. | ORG_ADMIN row: "No / No / Yes / Yes / Yes / No / Yes"; "Accepted risks: none yet" (R2) | **User decision before SDE-2:** accept with a dated owner note, or restrict the underwriting grants to ORG_OWNER. |
+| PA-F-12 | S2 | Database (later levels) | data-processing "BullMQ queue catalogue"; 04 FR-PF-04, FR-ML-03 | Unchanged. DPD snapshots, batch progress, segment assignment and review tasks have no table in 07. | 0 hits each in 07 (R2) | Add summary rows to 07 "Later-level tables", or accept with a dated note before SDE-3. |
+| PA-F-14 | S3 | Open decisions | decisions/open-decisions.md | Unchanged. 15 OD rows say "ADR: none yet". | 7.2j | Link each to the ADR it would change, or state that its decision creates one. |
+| PA-F-15 | S3 | Database and events | 07 "Later-level tables" (outbox_events), "Hot queries"; 10 "Transactional outbox" | Unchanged. 10 has six more columns and index `(created_at, id)`. | 7.2d | Align 07 with 10. |
+| PA-F-16 | S3 | Audit | 02 "Audit event catalogue (proposed)" | Unchanged. `user.password_reset` is used by authentication.md but is missing from the catalogue. | R2 | Add it. |
+| PA-F-17 | S3 | Events | 10 "Topic catalogue" | Unchanged. loan.booked is mapped to two topics, with no dual-publication statement. | 7.2g | State the dual publication and the eventId of each. |
+| PA-F-18 | S3 | Operations | observability-strategy.md; failure-mode-analysis.md | Unchanged. 10 of 12 queues are named in neither document. | 7.2g queue table | Add rows and alerts, at least for queues whose failure breaks an obligation (consent.purge, outbox.relay, portfolio.dpd). |
+| PA-F-19 | S3 | Product | 01 "Personas summary"; 03 J1 "Failure and edge paths" | Unchanged. Priya is ORG_OWNER in J1 but "Priya (ORG_ADMIN)" in two of J1's failure paths. | R2 | Name another actor as the ORG_ADMIN in those failure paths. |
+| PA-F-20 | S3 | Source document | blueprint | Unchanged (same as F-A.01). Plain-text export with 6 headings. | R2 | User decision. |
+| PA-F-21 | S3 | Audit method | not applicable | Unchanged. The A1–A14 list is not defined in the repository; completeness is judged by title labels. | 7.1 | Add the list, or accept the label match. |
+| PA-F-30 | S3 | Product (later level) | 02 C09 "Business rules" 4; 03 J3 step 1 and "Duplicate enqueue" | 02 and 03 still say the document.process job id "equals the document id". data-processing and 06 use `doc_{documentId}_v{version}`, chosen so that reprocessing is not a silent no-op. | 7.4 P5 | Reword the three lines to the versioned job id. |
+| PA-F-31 | S3 | Wording and signatures | threat-model.md T-37 residual risk; 06 organizations `deactivateMember(userId)`; 04 change lists | (1) T-37 reads "visible in the audit trail No proof of email ownership" (a missing sentence break). (2) 06 `deactivateMember(userId)` takes no expected version, but OpenAPI requires If-Match on deactivate (compare `changeMemberRole(userId, roleId, expectedVersion)`). (3) 04 has "Changes by CX-A.R05" but no record of CX-A.R06's changes to FR-FIN-02 and NFR-SEC-09; FR-FIN-02 carries no change marker. | 7.4 P6 | Fix the sentence, add `expectedVersion` to the 06 signature, and add a "Changes by CX-A.R06" list. |
+| AP-01 | S3 | API traceability | 08 "Endpoint catalogue" rows POST /auth/logout-all and GET /borrowers/{id}; OpenAPI | Unchanged (raised by the autopilot during CX-A.R05). 08 says "bearer" where OpenAPI and authorization.md say "session". NFR-SEC-04 is in the 08 row but not in OpenAPI `x-credx-requirements`. | 7.2c/7.2h, R2 | Use "session" in 08 and add NFR-SEC-04 to the OpenAPI operation. |
+
+**Re-check result in one line:** closed: PA-F-10, PA-F-22, PA-F-23 and PA-F-25. Open: PA-F-12, PA-F-14 to PA-F-21, PA-F-24 and AP-01. New: PA-F-26 to PA-F-31.
+
+**Changes this audit made outside docs/evidence:**
+- **docs/README.md:** corrected the stale description of remediation-prompts.md, and added index rows for the round-2 archive files and the CX-A.R05 and CX-A.R06 verification files.
+- **docs/ENGINEERING_STATUS.md:** changed only the open findings table, the Phase A gate row, the "Current level" line and one prompt-log row.
+
+## Open decisions
+
+All 24 OD rows (OD-01 to OD-17, with OD-06a to OD-06g) are Open (7.2j). These need the product owner before particular prompts:
+
+| Before | Decisions | Why |
+|---|---|---|
+| CX-1.01 | OD-06g (eslint-plugin-boundaries) | The boundary lint is an SDE-1 gate check |
+| CX-1.04 | OD-17 item 2 (Vite React plugin, Tailwind integration) | Needed to build the web app |
+| CX-1.06 | OD-17 item 3 (cookie parsing, or the internal helper); OD-13 (users in several organizations) | Login, refresh and invitation acceptance depend on them. OD-13 also frames PA-F-27 |
+| CX-1.07 | OD-10 (permission names); OD-14 (`POST /users`); OD-15 (invitation delivery at SDE-1) | The documents follow the recommended options |
+| CX-1.09 | OD-12 (phone blind index at SDE-1) | 07 already includes `phone_bidx` |
+| CX-1.13 | OD-17 item 1 (ajv); OD-06e (gitleaks) | Contract tests and NFR-SEC-02 evidence |
+| All levels | OD-05, OD-07, OD-08, OD-09 | Blueprint working assumptions to confirm |
+| Before SDE-2 | PA-F-24 (accept, or restrict ORG_ADMIN grants of underwriting roles); OD-01, OD-02, OD-06a, OD-06b, OD-06f, OD-11 (MFA roles, which bears on PA-F-28), OD-15 (email provider), OD-17 item 4 | Python service, charts, browser tests, MFA, separation of duties |
+| SDE-3 and later | OD-03, OD-04, OD-06c, OD-06d, OD-16 | Kafka, load tests, observability, cluster add-ons |
+
+## Next steps
+
+1. **Required:** run **CX-A.R07** (PA-F-27) from [remediation-prompts.md](remediation-prompts.md).
+2. **Recommended before CX-1.07:** run **CX-A.R08** (PA-F-26, PA-F-29, and PA-F-28 for SDE-2). It edits some of the same files as CX-A.R07, so run it after CX-A.R07.
+3. **User decisions:**
+   - PA-F-24, before SDE-2;
+   - accept or schedule PA-F-12, AP-01 and the S3 findings, with dated owner notes in ENGINEERING_STATUS.md.
+4. **Re-audit:** run CX-A.07 again, **in a new Claude Code session**. engineering-gates.md requires a fresh-session audit for a gate pass, and this run was a subagent of the building session. Phase B (SDE-1) prompts are generated only after a PASS.
