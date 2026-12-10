@@ -17,3 +17,5 @@ Format: prompt id | start | end | result | commit | note
 | CX-A.R05 | 2026-12-09 | 2026-12-09 | Done | 108d7ba | PA-F-22 fixed pending re-audit; AP-01 S3 noted |
 | CX-A.R06 | 2026-12-09 | 2026-12-09 | Done | b0000e4 | PA-F-10, 23, 25 fixed pending re-audit; note: replace() $-pattern bug caught and fixed before commit |
 | CX-A.07 round 3 | 2026-12-09 | 2026-12-09 | FAIL (S1: PA-F-27) | 88d5c5b | third failed round: run stopped |
+| 2026-12-11 | Step 0 (CX-A.R07, PA-F-27) | d06cc1a, d211cc4 | no CI yet | 0 tests | n/a | docs only; checker 0 errors |
+| 2026-12-11 | Step 0 audit round 4 | none | interrupted by usage limit | - | - | STOP: context low; see FINAL_REPORT.md |
