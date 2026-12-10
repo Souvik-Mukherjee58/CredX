@@ -1,238 +1,20 @@
-# Phase A remediation prompts (CX-A.07, round 3)
+# Phase A remediation prompts (CX-A.07, round 4)
 
-These prompts come from the round-3 audit in [audit-report.md](audit-report.md).
+These prompts come from the round-4 audit in [audit-report.md](audit-report.md). Round 4 has **no open S0 or S1 finding**, so no prompt here is required for the Phase A gate. Both prompts below are recommended S2 fixes.
 - **Round-1 prompts** CX-A.R01 to CX-A.R04 are in [remediation-prompts-round-1.md](remediation-prompts-round-1.md).
 - **Round-2 prompts** CX-A.R05 and CX-A.R06 are in [remediation-prompts-round-2.md](remediation-prompts-round-2.md).
-- All six earlier prompts were run.
+- **Round-3 prompts** CX-A.R07 and CX-A.R08 are in [remediation-prompts-round-3.md](remediation-prompts-round-3.md). CX-A.R07 was run (commit `d06cc1a`) and closed PA-F-27. CX-A.R08 was not run; it is carried forward below unchanged.
 
 | Prompt | Findings | Severity | Status |
 |---|---|---|---|
-| CX-A.R07 | PA-F-27 | S1 | **Required** before the Phase A gate |
-| CX-A.R08 | PA-F-26, PA-F-29, PA-F-28 | S2, S2, S2 | Recommended before CX-1.07 (PA-F-28 is for SDE-2) |
+| CX-A.R08 | PA-F-26, PA-F-29, PA-F-28 | S2, S2, S2 | Recommended before CX-1.07 (PA-F-28 is for SDE-2). Text unchanged from round 3 |
+| CX-A.R09 | PA-F-33, PA-F-34 | S2, S2 | Recommended before SDE-2 (new in round 4) |
 
 **How to run them:**
-- **PA-F-24** needs a decision from the product owner, not a prompt; see the audit report "Open decisions". The S3 findings and AP-01 are tracked as debt.
-- **Order:** run CX-A.R07 first, then CX-A.R08, because both edit authorization.md, 06, 13 and the OpenAPI user operations.
-- **Sessions:** run each prompt in a new Claude Code session, then run CX-A.07 again in a new session.
-
----
-
-```text
-PROMPT ID: CX-A.R07
-ENGINEERING LEVEL: Phase A remediation
-TITLE: Deactivation and other tenant actions never change another tenant's rows
-
-1. OBJECTIVE
-Close audit finding PA-F-27 (S1). Specify that deactivating a member revokes only that member's
-sessions in the deactivating organization. State the general rule that an action taken in one
-tenant never changes another tenant's rows, even through a global user. Add the isolation test that
-proves it, so that CX-1.07 can be implemented without a cross-tenant side effect.
-
-2. BUSINESS CONTEXT
-Users are global (OD-13, recommendation (a)) and can hold memberships in several organizations.
-Since CX-A.R01, an existing user accepting a second organization's invitation is an SDE-1 path.
-Each refresh token belongs to one organization's session (07 refresh_tokens.organization_id,
-"Tenant of the session"). But deactivation is specified as revoking every refresh token of the user:
-- 02 C30 business rule 5: "Deactivating a user revokes all their refresh tokens".
-- 06 identity: `revokeUserSessions(userId, tx)`, which takes no organization.
-- 07: `idx_refresh_tokens_user_id_active (user_id)` "logout-all and deactivation".
-- 08 and OpenAPI: "Revokes the user's refresh tokens" / "the member's refresh tokens are revoked".
-Built as written, an ORG_ADMIN of tenant A who deactivates a shared user ends that user's tenant-B
-sessions, writing tenant B's rows with no tenant-B audit event. The isolation suite only tests
-tenant B acting on tenant A's ids, so it would not catch this. Tenant-isolation gaps are at least S1
-under the audit rules.
-
-3. PREREQUISITES
-docs/evidence/phase-a/audit-report.md (round 3) exists with PA-F-27 open. CX-A.R05 has been applied
-(authorization.md rules 7 and 8 exist). Run in a new Claude Code session.
-
-4. REPOSITORY INSPECTION INSTRUCTIONS
-Read completely:
-- docs/evidence/phase-a/audit-report.md (PA-F-27; also PA-F-26 and PA-F-29 for context);
-- docs/architecture/multi-tenancy.md;
-- docs/architecture/authentication.md ("Logout and logout-all", "Tokens", "Rules for every
-  authentication response");
-- docs/architecture/authorization.md ("Granting system roles (SDE-1)");
-- docs/architecture/06-domain-model.md (module catalogue rows identity and organizations);
-- docs/architecture/07-database-architecture.md (refresh_tokens, memberships, users, audit_events);
-- docs/product/02-feature-specification.md (C30);
-- docs/product/04-requirements.md (FR-IAM-06, FR-ORG-01, FR-ORG-05, NFR-SEC-01);
-- docs/architecture/08-api-architecture.md ("Endpoint catalogue": POST /users/{id}/deactivate,
-  POST /auth/logout-all);
-- docs/api/openapi.v1.json: POST /users/{id}/deactivate and POST /auth/logout-all;
-- docs/architecture/13-testing-strategy.md ("Mandatory suites": "Tenant isolation suite",
-  "Role negative tests");
-- docs/security/threat-model.md (T-21, T-26, T-37).
-Run `node scripts/docs/check-docs.js` first and record its output.
-
-5. EXISTING FUNCTIONALITY ASSESSMENT
-Quote the current text of every place listed in section 2. Quote the isolation suite's
-"Side effects" step. State in one line each:
-(a) which refresh tokens a deactivation revokes as written;
-(b) which global user state (users row) any tenant action can change today, for example
-    failed_login_count and locked_until through invitation acceptance (FR-IAM-04);
-(c) whether logout-all is a user action that may cross organizations. It is the user acting on
-    themselves, which is a different case from deactivation.
-
-6. FILES AND MODULES EXPECTED TO CHANGE
-Change only these, and only under the headings named:
-- docs/architecture/multi-tenancy.md: a new short rule under "Model" or "Four isolation layers"
-  (cross-tenant side effects through global users), and one new step in "Isolation test suite".
-- docs/product/02-feature-specification.md: C30 business rule 5 and, if needed, one C30 acceptance
-  outline line.
-- docs/architecture/06-domain-model.md: the identity row (the session-revocation function) and the
-  organizations row (`deactivateMember`) of the module catalogue.
-- docs/architecture/07-database-architecture.md: refresh_tokens "Indexes" (the index used by
-  deactivation) and its description text.
-- docs/architecture/08-api-architecture.md: the Notes cell of POST /users/{id}/deactivate.
-- docs/api/openapi.v1.json: the description of POST /users/{id}/deactivate only.
-- docs/architecture/authorization.md: one sentence under rule 7 or rule 8, only if needed to say
-  where the revocation scope is defined.
-- docs/architecture/13-testing-strategy.md: the "Tenant isolation suite" row, and the
-  "Role negative tests" row only if needed.
-- docs/security/threat-model.md: T-26 or T-37 (one sentence on the cross-tenant session case),
-  or a new row T-38 if neither fits. Give the reason for your choice.
-- docs/ENGINEERING_STATUS.md: one prompt-log row; set the PA-F-27 Decision to
-  "Fixed, pending re-audit (CX-A.R07)".
-Do not edit the blueprint, the ADRs or any other document.
-
-7. DETAILED IMPLEMENTATION REQUIREMENTS
-7.1 Scope of revocation on deactivation. Deactivating a membership in organization O revokes only
-the refresh tokens with organization_id = O and user_id = the member. Use revoked_reason
-USER_DEACTIVATED. The user's sessions in other organizations, and the users row, are unchanged.
-Access tokens already issued for O stop working at the next request, through tenantContext
-("Deactivated membership: 401"). Say so explicitly.
-7.2 Function contract. In 06, rename or extend the identity function so that the organization is a
-required argument. For example: `revokeMembershipSessions(organizationId, userId, reason, tx)`.
-State that the function revoking all of a user's sessions is used only by logout-all, which is the
-user acting on themselves. If you keep two functions, name both.
-7.3 Index. Replace or supplement `idx_refresh_tokens_user_id_active (user_id)` so that deactivation
-has an index on (organization_id, user_id) WHERE revoked_at IS NULL. Keep the user-only index for
-logout-all if it is still needed. Follow the 07 naming convention.
-7.4 General rule. Add to multi-tenancy.md: an action authorized in one organization never inserts,
-updates or deletes rows that belong to another organization, including rows reached through a global
-user. List the global user state that tenant-scoped actions may change by design, with the
-requirement that allows each. At minimum: users.failed_login_count, first_failed_login_at and
-locked_until, through invitation acceptance (FR-IAM-04). Do not add new exceptions; report any you
-find instead.
-7.5 Audit. Deactivation writes its `user.deactivated` audit event in organization O's chain only,
-which is now consistent because only O's rows change.
-7.6 Keep every permission, role, error code and endpoint unchanged.
-
-8. ARCHITECTURE CONSTRAINTS
-- Keep JavaScript-only, the modular monolith, the 16 error codes and the permission catalogue.
-- Do not change OD statuses. Do not decide OD-13; the rule must hold under its recommended option.
-- The identity module owns refresh_tokens; organizations calls it through the public function.
-
-9. DATABASE MODIFICATIONS
-Documentation only: the index named in 7.3. No new table or column. If you find one is needed, stop
-and report it.
-
-10. API MODIFICATIONS
-The OpenAPI description of POST /users/{id}/deactivate only. No new paths, schemas or responses.
-
-11. FRONTEND MODIFICATIONS
-None.
-
-12. PYTHON/ML MODIFICATIONS
-None.
-
-13. SECURITY REQUIREMENTS
-- No tenant-scoped action may change another tenant's rows.
-- Treat any further cross-tenant side effect you find (for example in suspension, invitation
-  acceptance or audit writing) as a finding to report, not a change to make silently.
-
-14. ERROR-HANDLING REQUIREMENTS
-No new error behaviour. Deactivation keeps its current outcomes: 403 (grant table), 404 (another
-tenant's member), 422 (self, last owner).
-
-15. TESTING REQUIREMENTS
-Add to the "Tenant isolation suite" row, with NFR-SEC-01 and FR-ORG-01 in the titles, a case with
-this fixture: a user with active memberships and live sessions in tenants A and B.
-- An ORG_OWNER of A deactivates the user in A.
-- The user's A refresh token then returns 401, and the A access token returns 401 at the next
-  request.
-- The user's B refresh token still refreshes.
-- B's refresh_tokens rows and B's audit events are unchanged (checksum before and after).
-
-16. PERFORMANCE CONSIDERATIONS
-None beyond the index in 7.3.
-
-17. DOCUMENTATION REQUIREMENTS
-- Plain English, rules as numbered lists or tables, no claims of implementation.
-- Mark changes "(added CX-A.R07)" or "(changed CX-A.R07)".
-- `node scripts/docs/check-docs.js` must exit 0.
-
-18. ACCEPTANCE CRITERIA
-- AC-1 02 C30, 06, 07, 08 and OpenAPI all say that deactivation revokes only the deactivating
-  organization's sessions of that user; none says "all their refresh tokens".
-- AC-2 06 names a session-revocation function with a required organization argument for
-  deactivation.
-- AC-3 07 lists an index serving the per-organization revocation.
-- AC-4 multi-tenancy.md states the no-cross-tenant-write rule and lists the allowed global user
-  state changes with their requirement IDs.
-- AC-5 13 "Tenant isolation suite" names the two-tenant deactivation case from section 15.
-- AC-6 The CX-A.07 checks 7.2a (IDs), 7.2c (permissions; OpenAPI against 08 including FR IDs),
-  7.2d (tables) and 7.2f (error codes) re-run clean. The probe
-  `grep -n "revokes all their refresh tokens" docs/product/02-feature-specification.md` finds
-  nothing.
-- AC-7 The checker exits 0 and openapi.v1.json parses.
-- AC-8 git status shows changes only in the files listed in section 6.
-
-19. VERIFICATION COMMANDS
-node scripts/docs/check-docs.js; echo "exit=$?"
-grep -n "revokes all their refresh tokens" docs/product/02-feature-specification.md || echo "none"
-grep -nE "revoke[A-Za-z]*Sessions\(" docs/architecture/06-domain-model.md
-grep -nE "idx_refresh_tokens_[a-z_]*" docs/architecture/07-database-architecture.md
-grep -niE "another (tenant|organization)'s rows|global user" docs/architecture/multi-tenancy.md
-node -e 'const o=require("./docs/api/openapi.v1.json");console.log(o.paths["/users/{id}/deactivate"].post.description)'
-grep -nE "^\| POST \| /users/\{id\}/deactivate" docs/architecture/08-api-architecture.md
-grep -n "Tenant isolation suite" docs/architecture/13-testing-strategy.md
-git status --short
-
-20. EXPECTED EVIDENCE
-Checker output; the before and after text of every changed line; the new multi-tenancy rule; the 13
-row; git status.
-
-21. OUT OF SCOPE
-Reactivation of memberships (PA-F-29, CX-A.R08), the self-action order (PA-F-26, CX-A.R08), OD-13's
-decision, logout-all semantics beyond naming its function, implementation code and every other
-finding.
-
-22. DEPENDENCIES ON OTHER PROMPTS
-Depends on CX-A.07 round 3. Run before CX-A.R08. Followed by a new CX-A.07 run in a new session.
-
-23. EXECUTION PROTOCOL (mandatory)
-Before changing anything:
-1. Run `git rev-parse --abbrev-ref HEAD` and `git status --short`; report the branch and any
-   uncommitted changes.
-2. Inspect the repository structure to depth 3, excluding .git and node_modules.
-3. Read existing documentation, starting with docs/blueprint/CredX-Phase-A-Blueprint.md, then
-   docs/README.md, docs/decisions/open-decisions.md and docs/ENGINEERING_STATUS.md.
-4. Inspect package manifests (package.json, pyproject.toml) if present.
-5. Inspect the documents named in section 4.
-6. List what already exists within this prompt's scope.
-7. Identify constraints and dependencies on earlier prompts.
-8. Identify what could regress (existing content, links, IDs).
-9. Compare the requested scope with what exists.
-10. Write a concise plan in your reply, then proceed.
-While working:
-- Write only the files allowed in section 6.
-- Never propose TypeScript, .ts or .tsx files, Next.js, NestJS, Redux, generative AI, LLMs, RAG, AI agents, LangChain, OpenAI or Anthropic APIs, computer vision or OCR.
-- Add no dependencies.
-- Invent no facts.
-After working:
-1. Run `node scripts/docs/check-docs.js` and include its full output.
-2. Run every verification command in section 19 and include the output.
-3. Run `git status --short` and list every changed or added file.
-4. Report evidence for each acceptance criterion.
-Never fabricate results. If a command was not run, say "not run" and why. Never commit, push or
-merge.
-
-24. FINAL REPORT FORMAT
-Summary, Plan, Changes (files), Verification output, Acceptance criteria (PASS or FAIL with
-evidence), Open issues and limitations.
-```
+- **PA-F-24** needs a decision from the product owner, not a prompt; see the audit report "Open decisions". The S3 findings (including the new PA-F-32) and AP-01 are tracked as debt.
+- **CX-A.R08, section 3:** its prerequisite "CX-A.R07 has been run" is now met. Read its references to "round 3" as the round-3 report, archived in [audit-report-round-3.md](audit-report-round-3.md); PA-F-26, PA-F-28 and PA-F-29 are still open with the same text in the round-4 report.
+- **Order:** CX-A.R08 and CX-A.R09 both edit 08 and the OpenAPI descriptions only lightly and in different rows; either order works. Run CX-A.R08 first if CX-1.07 is next.
+- **Sessions:** run each prompt in a new Claude Code session.
 
 ---
 
@@ -419,6 +201,201 @@ findings and AP-01, and implementation code.
 22. DEPENDENCIES ON OTHER PROMPTS
 Depends on CX-A.07 round 3 and on CX-A.R07 having run. Followed by a new CX-A.07 run in a new
 session.
+
+23. EXECUTION PROTOCOL (mandatory)
+Before changing anything:
+1. Run `git rev-parse --abbrev-ref HEAD` and `git status --short`; report the branch and any
+   uncommitted changes.
+2. Inspect the repository structure to depth 3, excluding .git and node_modules.
+3. Read existing documentation, starting with docs/blueprint/CredX-Phase-A-Blueprint.md, then
+   docs/README.md, docs/decisions/open-decisions.md and docs/ENGINEERING_STATUS.md.
+4. Inspect package manifests (package.json, pyproject.toml) if present.
+5. Inspect the documents named in section 4.
+6. List what already exists within this prompt's scope.
+7. Identify constraints and dependencies on earlier prompts.
+8. Identify what could regress (existing content, links, IDs).
+9. Compare the requested scope with what exists.
+10. Write a concise plan in your reply, then proceed.
+While working:
+- Write only the files allowed in section 6.
+- Never propose TypeScript, .ts or .tsx files, Next.js, NestJS, Redux, generative AI, LLMs, RAG, AI agents, LangChain, OpenAI or Anthropic APIs, computer vision or OCR.
+- Add no dependencies.
+- Invent no facts.
+After working:
+1. Run `node scripts/docs/check-docs.js` and include its full output.
+2. Run every verification command in section 19 and include the output.
+3. Run `git status --short` and list every changed or added file.
+4. Report evidence for each acceptance criterion.
+Never fabricate results. If a command was not run, say "not run" and why. Never commit, push or
+merge.
+
+24. FINAL REPORT FORMAT
+Summary, Plan, Changes (files), Verification output, Acceptance criteria (PASS or FAIL with
+evidence), Open issues and limitations.
+```
+
+---
+
+```text
+PROMPT ID: CX-A.R09
+ENGINEERING LEVEL: Phase A remediation
+TITLE: Platform tenant-management routes, and user-level session revocation under row-level security
+
+1. OBJECTIVE
+Close audit findings PA-F-33 (S2) and PA-F-34 (S2), so that the SDE-2 suspension and offboarding
+work (FR-ORG-03) has API routes for its platform permissions, and so that logout-all and password
+reset still revoke a user's sessions in every organization once row-level security is on. These
+are recommended before SDE-2, not gate-blocking.
+
+2. BUSINESS CONTEXT
+- PA-F-33: authorization.md defines four platform permissions (platform-tenants:read,
+  platform-tenants:manage, platform-break-glass:request, platform-break-glass:approve). No row of the
+  08 "Endpoint catalogue" uses them, at any level. FR-ORG-03 (suspend or offboard, SDE-2) and
+  FR-ORG-04 and FR-ORG-06 (platform admins and break-glass, Staff) therefore have no route,
+  method, permission or error contract. CX-A.07 check 7.2c requires the permission set in
+  authorization.md to equal the set used in 08.
+- PA-F-34: CX-A.R07 states in multi-tenancy.md that logout-all (FR-IAM-06) and password reset
+  (FR-IAM-10) act on "all their own sessions" in every organization, and 07 gives them the index
+  idx_refresh_tokens_user_id_active (user_id). From SDE-2, 07 "Row Level Security plan" puts
+  refresh_tokens under the policy organization_id = current_setting('app.org_id'), runs every
+  tenant transaction with SET LOCAL app.org_id, and with no tenant set "the policy matches no
+  rows". As written, logout-all called with an organization A token revokes only A's rows (the
+  user's other sessions silently survive), and a password reset, which has no tenant, revokes
+  none. FR-IAM-10 requires "after a reset every earlier refresh token returns 401". Item 6 of the
+  RLS plan allows "narrowly scoped SECURITY DEFINER functions reviewed at SDE-2" but lists only
+  platform-level jobs.
+
+3. PREREQUISITES
+CX-A.07 round 4 has run. docs/evidence/phase-a/audit-report.md lists PA-F-33 and PA-F-34 open.
+Run in a new Claude Code session.
+
+4. REPOSITORY INSPECTION INSTRUCTIONS
+Read completely:
+- docs/evidence/phase-a/audit-report.md (PA-F-33, PA-F-34);
+- docs/architecture/authorization.md ("Platform catalogue", "Platform administration" text);
+- docs/architecture/multi-tenancy.md ("Cross-tenant side effects through global users",
+  "Tenant lifecycle");
+- docs/architecture/07-database-architecture.md (refresh_tokens, "Later-level tables" rows
+  platform_admins and break_glass_grants, "Row Level Security plan (SDE-2)");
+- docs/architecture/08-api-architecture.md ("Middleware pipeline", "Endpoint catalogue");
+- docs/architecture/authentication.md ("Logout and logout-all", password reset section);
+- docs/architecture/06-domain-model.md (identity and organizations rows);
+- docs/product/04-requirements.md (FR-IAM-06, FR-IAM-10, FR-ORG-03, FR-ORG-04, FR-ORG-06);
+- docs/product/02-feature-specification.md (C30);
+- docs/architecture/13-testing-strategy.md ("Mandatory suites");
+- docs/security/threat-model.md (T-26 and any break-glass threat).
+Run `node scripts/docs/check-docs.js` first and record its output.
+
+5. EXISTING FUNCTIONALITY ASSESSMENT
+List the four platform permissions and every place each is used. Quote the RLS plan items 2, 5
+and 6, the multi-tenancy "User-level actions" bullet and the FR-IAM-10 acceptance criterion. State
+in one line each what is missing.
+
+6. FILES AND MODULES EXPECTED TO CHANGE
+Change only these, and only under the headings named:
+- docs/architecture/08-api-architecture.md: "Endpoint catalogue" (platform rows at SDE-2 and
+  Staff).
+- docs/architecture/authorization.md: the platform catalogue table's route column, if it has one.
+- docs/architecture/07-database-architecture.md: "Row Level Security plan (SDE-2)" item 6 (the
+  user-level revocation path).
+- docs/architecture/multi-tenancy.md: "Cross-tenant side effects through global users" (how
+  user-level actions run under RLS).
+- docs/architecture/06-domain-model.md: the identity row (name the revocation path), only if the
+  function contracts change.
+- docs/architecture/13-testing-strategy.md: one SDE-2 row or sentence for the RLS case.
+- docs/ENGINEERING_STATUS.md: one prompt-log row; set the Decision of each finding to
+  "Fixed, pending re-audit (CX-A.R09)".
+Do not edit the blueprint, the ADRs, openapi.v1.json (it holds SDE-1 operations only) or any other
+document.
+
+7. DETAILED IMPLEMENTATION REQUIREMENTS
+7.1 Platform routes (PA-F-33). Add 08 rows, each with method, path, permission, level, requirement
+IDs and notes, for at least: listing tenants (platform-tenants:read), suspending, reactivating and
+starting offboarding (platform-tenants:manage, FR-ORG-03, SDE-2), requesting and approving
+break-glass access (platform-break-glass:request and :approve, FR-ORG-04 and FR-ORG-06, Staff).
+State which authentication the platform routes use (authorization.md says platform admins
+authenticate separately) and that tenant tokens get 403 on them. Use only existing error codes.
+Keep the level of each FR unchanged; if a route needs a level the FR does not have, record it as a
+finding for the owner rather than changing the FR.
+7.2 User-level revocation under RLS (PA-F-34). Choose one option and write down why:
+(a) A narrowly scoped SECURITY DEFINER function, for example revoke_user_sessions(user_id, reason),
+    owned by credx_migrator, that updates only refresh_tokens rows of that user, reviewed at SDE-2
+    and named in RLS plan item 6.
+(b) The identity service lists the user's active memberships and revokes each organization's rows
+    in its own transaction with SET LOCAL app.org_id, and the operation is retried until none
+    remain.
+Recommended: (a), because it is one statement and one review point. Either way, state that the
+user-level index idx_refresh_tokens_user_id_active is used only by this path, and add a test: a user
+with sessions in A and B calls logout-all with an A token (and, at SDE-2, completes a password
+reset); both sessions then return 401 on refresh, with RLS on.
+7.3 Change no permission name, role, error code, table name or requirement ID.
+
+8. ARCHITECTURE CONSTRAINTS
+Keep the shared-schema multi-tenancy (ADR-0002), the RLS plan and the CX-A.R07 rule that a tenant
+action never changes another tenant's rows. User-level actions stay limited to the user acting on
+their own sessions.
+
+9. DATABASE MODIFICATIONS
+Documentation only: RLS plan item 6 and, for option (a), the function's name and contract. No
+table or column changes.
+
+10. API MODIFICATIONS
+Documentation only: new 08 rows at SDE-2 and Staff. No OpenAPI change (SDE-1 only).
+
+11. FRONTEND MODIFICATIONS
+None.
+
+12. PYTHON/ML MODIFICATIONS
+None.
+
+13. SECURITY REQUIREMENTS
+A SECURITY DEFINER function must take only the user id and reason, must not accept an
+organization id or a free-form filter, and must be listed for review. Platform routes must never
+grant tenant-data access (FR-ORG-04).
+
+14. ERROR-HANDLING REQUIREMENTS
+Use only the 16 existing error codes. If a needed behaviour cannot be expressed with them, record a
+finding instead of adding a code.
+
+15. TESTING REQUIREMENTS
+Re-run CX-A.07 check 7.2c (permission sets with comm) and show that authorization.md minus 08 is
+only applications:create. Show the new test row in 13.
+
+16. PERFORMANCE CONSIDERATIONS
+None.
+
+17. DOCUMENTATION REQUIREMENTS
+Mark each change "(CX-A.R09)". Keep the house style of each file.
+
+18. ACCEPTANCE CRITERIA
+AC-1 `comm -23` of the authorization.md permission set and the 08 permission set prints only
+     applications:create.
+AC-2 Every new 08 row has a permission, a level and at least one requirement ID that exists in 04.
+AC-3 07 "Row Level Security plan (SDE-2)" names how logout-all and password reset revoke sessions
+     in every organization, and multi-tenancy.md points to it.
+AC-4 13 has a test for logout-all across two organizations with RLS on.
+AC-5 The checker exits 0; openapi.v1.json is unchanged (`git diff --stat` shows no change to it).
+
+19. VERIFICATION COMMANDS
+node scripts/docs/check-docs.js; echo "exit=$?"
+grep -oE "^\| [a-z_-]+:[a-z_:*-]+ \|" docs/architecture/authorization.md | tr -d '| ' | sort -u > /tmp/az.txt
+grep -E "^\| (GET|POST|PATCH|PUT|DELETE)" docs/architecture/08-api-architecture.md | grep -oE "\b[a-z_-]+:[a-z_-]+\b" | sort -u > /tmp/p08.txt
+comm -23 /tmp/az.txt /tmp/p08.txt
+grep -n "CX-A.R09" docs/architecture/*.md
+git diff --stat
+git status --short
+
+20. EXPECTED EVIDENCE
+The comm output, the new 08 rows, the RLS plan item, the 13 test row and the checker output, saved
+to docs/evidence/phase-a/remediation/CX-A.R09-verification.txt.
+
+21. OUT OF SCOPE
+PA-F-24 (owner decision), PA-F-26, PA-F-28 and PA-F-29 (CX-A.R08), the S3 findings and AP-01,
+OpenAPI paths beyond SDE-1, and implementation code.
+
+22. DEPENDENCIES ON OTHER PROMPTS
+Depends on CX-A.07 round 4. Independent of CX-A.R08. Followed by a new CX-A.07 run in a new
+session if the owner wants the S2 count re-checked.
 
 23. EXECUTION PROTOCOL (mandatory)
 Before changing anything:

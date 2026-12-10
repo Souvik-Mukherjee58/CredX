@@ -42,7 +42,7 @@ These definitions come from the blueprint.
 
 | Gate | Date | Commit audited | Verdict | Blocking findings | Evidence |
 |---|---|---|---|---|---|
-| Phase A | 2026-12-09 (round 3; round 2 at 630dccf FAIL, blocked by PA-F-22; round 1 at 58a6098 FAIL, blocked by PA-F-01 to PA-F-03) | 21d928b | FAIL | PA-F-27 (S1); Multi-tenancy architecture Partial | [audit-report.md](evidence/phase-a/audit-report.md) (round 2: [audit-report-round-2.md](evidence/phase-a/audit-report-round-2.md); round 1: [audit-report-round-1.md](evidence/phase-a/audit-report-round-1.md)) |
+| Phase A | 2026-12-11 (round 4; round 3 at 21d928b FAIL, blocked by PA-F-27; round 2 at 630dccf FAIL, blocked by PA-F-22; round 1 at 58a6098 FAIL, blocked by PA-F-01 to PA-F-03) | 75581ce | PASS (CX-A.07 section 7.8), pending fresh-session confirmation required by engineering-gates.md | None (0 S0, 0 S1) | [audit-report.md](evidence/phase-a/audit-report.md) (round 3: [audit-report-round-3.md](evidence/phase-a/audit-report-round-3.md); round 2: [audit-report-round-2.md](evidence/phase-a/audit-report-round-2.md); round 1: [audit-report-round-1.md](evidence/phase-a/audit-report-round-1.md)) |
 
 ## Requirement coverage
 
