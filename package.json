@@ -1,0 +1,37 @@
+{
+  "name": "credx",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/contracts",
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json",
+    "check:arch": "node scripts/quality/check-architecture.js",
+    "docs:check": "node scripts/docs/check-docs.js",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "db:migrate": "npm run migrate -w apps/api",
+    "dev:infra": "docker compose -f infra/compose/docker-compose.yml up -d --wait postgres mongo redis"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.7",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

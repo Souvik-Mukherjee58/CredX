@@ -1,0 +1,18 @@
+{
+  "name": "@credx/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./money": "./src/money.js",
+    "./finance": "./src/finance.js",
+    "./dates": "./src/dates.js",
+    "./schemas": "./src/schemas.js",
+    "./permissions": "./src/permissions.js",
+    "./errors": "./src/errors.js"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

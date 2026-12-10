@@ -1,0 +1,9 @@
+node_modules
+coverage
+dist
+docs
+package-lock.json
+*.md
+apps/web/test-results
+apps/web/playwright-report
+intelligence

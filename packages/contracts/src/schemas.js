@@ -1,0 +1,173 @@
+// Zod request schemas shared by the API and the web app. Mirrors docs/api/openapi.v1.json; every object is strict,
+// so unknown keys, including organizationId, fail with 400 VALIDATION_FAILED (multi-tenancy layer 1).
+import { z } from 'zod';
+import { ROLES } from './permissions.js';
+import { isCalendarDate, isValidTimeZone } from './dates.js';
+
+export const Uuid = z.uuid();
+export const Money = z.strictObject({
+  amountMinor: z.string().regex(/^[0-9]{1,18}$/, 'must be a non-negative integer string'),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+});
+export const Rate = z.string().regex(/^[0-9]\.[0-9]{6}$/, 'must be a decimal with 6 places');
+export const BusinessDate = z.string().refine(isCalendarDate, 'must be a valid YYYY-MM-DD date');
+export const RoleName = z.enum(ROLES);
+export const BorrowerType = z.enum(['INDIVIDUAL', 'SOLE_PROPRIETOR']);
+export const EmploymentType = z.enum(['SALARIED', 'SELF_EMPLOYED', 'UNEMPLOYED', 'RETIRED', 'OTHER']);
+export const DocumentType = z.enum(['BANK_STATEMENT', 'SALARY_SLIP', 'ITR', 'OTHER', 'UNCLASSIFIED']);
+export const ApplicationStatus = z.enum([
+  'DRAFT',
+  'SUBMITTED',
+  'IN_ASSESSMENT',
+  'ASSESSED',
+  'IN_UNDERWRITING',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'CONDITIONALLY_APPROVED',
+  'REJECTED',
+  'WITHDRAWN',
+  'EXPIRED',
+  'BOOKED',
+]);
+const Email = z.email().max(254);
+export const Password = z.string().min(12).max(128);
+const TimeZone = z.string().refine(isValidTimeZone, 'must be an IANA time zone');
+const Slug = z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/);
+const Pan = z.string().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'must be a PAN such as ABCDE1234F');
+const Phone = z.string().regex(/^\+[1-9][0-9]{7,14}$/, 'must be E.164, for example +919000000000');
+const Name = z.string().trim().min(1).max(200);
+const nonEmpty = (/** @type {Record<string, unknown>} */ v) => Object.keys(v).length > 0;
+
+export const RegisterOrganizationRequest = z.strictObject({
+  organization: z.strictObject({
+    name: Name,
+    slug: Slug,
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .default('INR'),
+    timeZone: TimeZone.default('Asia/Kolkata'),
+  }),
+  owner: z.strictObject({ fullName: Name, email: Email, password: Password }),
+});
+
+export const LoginRequest = z.strictObject({
+  email: Email,
+  password: z.string().min(1).max(128),
+  organizationSlug: Slug.optional(),
+});
+
+export const InvitationCreate = z.strictObject({ email: Email, role: RoleName });
+export const UserCreateRequest = InvitationCreate;
+export const AcceptInvitationRequest = z.strictObject({
+  token: z.string().min(32).max(128),
+  fullName: Name.optional(),
+  password: z.string().min(1).max(128),
+});
+export const RoleChangeRequest = z.strictObject({ role: RoleName });
+
+export const OrganizationUpdate = z
+  .strictObject({
+    name: Name.optional(),
+    legalName: z.string().max(300).optional(),
+    registrationIdentifiers: z.record(z.string().max(64), z.string().max(128)).optional(),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .optional(),
+    timeZone: TimeZone.optional(),
+  })
+  .refine(nonEmpty, 'at least one field is required');
+
+export const BorrowerCreate = z.strictObject({
+  type: BorrowerType,
+  fullName: Name,
+  dateOfBirth: BusinessDate,
+  pan: Pan,
+  phone: Phone.optional(),
+  employmentType: EmploymentType,
+  declaredMonthlyIncome: Money.optional(),
+});
+export const BorrowerUpdate = z
+  .strictObject({
+    fullName: Name.optional(),
+    dateOfBirth: BusinessDate.optional(),
+    phone: Phone.optional(),
+    employmentType: EmploymentType.optional(),
+    declaredMonthlyIncome: Money.optional(),
+  })
+  .refine(nonEmpty, 'at least one field is required');
+export const BorrowerSearchRequest = z
+  .strictObject({ pan: Pan.optional(), phone: Phone.optional() })
+  .refine((v) => Object.keys(v).length === 1, 'exactly one of pan or phone is required');
+
+const productFields = {
+  name: Name,
+  minAmount: Money,
+  maxAmount: Money,
+  minTenureMonths: z.int().min(1).max(600),
+  maxTenureMonths: z.int().min(1).max(600),
+  minAnnualRate: Rate,
+  maxAnnualRate: Rate,
+  processingFeeRate: Rate.optional(),
+  processingFeeFlat: Money.optional(),
+  eligibleBorrowerTypes: z.array(BorrowerType).min(1),
+};
+export const LoanProductCreate = z.strictObject({
+  code: z.string().regex(/^[A-Z0-9_-]{2,32}$/),
+  ...productFields,
+  description: z.string().max(1000).optional(),
+});
+export const LoanProductUpdate = z
+  .strictObject({
+    name: productFields.name.optional(),
+    minAmount: Money.optional(),
+    maxAmount: Money.optional(),
+    minTenureMonths: productFields.minTenureMonths.optional(),
+    maxTenureMonths: productFields.maxTenureMonths.optional(),
+    minAnnualRate: Rate.optional(),
+    maxAnnualRate: Rate.optional(),
+    processingFeeRate: Rate.optional(),
+    processingFeeFlat: Money.optional(),
+    eligibleBorrowerTypes: productFields.eligibleBorrowerTypes.optional(),
+    status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
+    description: z.string().max(1000).optional(),
+  })
+  .refine(nonEmpty, 'at least one field is required');
+
+const Purpose = z.string().trim().min(1).max(500);
+export const LoanApplicationCreate = z.strictObject({
+  borrowerId: Uuid,
+  productId: Uuid,
+  amount: Money,
+  tenureMonths: z.int().min(1).max(600),
+  purpose: Purpose,
+});
+export const LoanApplicationUpdate = z
+  .strictObject({
+    productId: Uuid.optional(),
+    amount: Money.optional(),
+    tenureMonths: z.int().min(1).max(600).optional(),
+    purpose: Purpose.optional(),
+  })
+  .refine(nonEmpty, 'at least one field is required');
+export const StateActionRequest = z.strictObject({ reason: z.string().trim().min(1).max(1000).optional() });
+
+export const EmiRequest = z.strictObject({
+  principal: Money,
+  annualRate: Rate,
+  tenureMonths: z.int().min(1).max(600),
+});
+export const DtiRequest = z.strictObject({
+  monthlyIncome: Money,
+  monthlyObligations: Money,
+  proposedEmi: Money.optional(),
+});
+
+export const ListQuery = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  cursor: z.string().max(200).optional(),
+  sort: z.enum(['createdAt', '-createdAt']).default('-createdAt'),
+});
+
+export const IdParams = z.strictObject({ id: Uuid });

@@ -1,0 +1,63 @@
+// Express application factory. The middleware order is the fixed pipeline of 08 API architecture.
+import express from 'express';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { requestId, httpLogger, errorHandler, notFoundHandler } from './http/middleware.js';
+import { buildRouter } from './http/router.js';
+import { createHealthRoutes } from './http/health.js';
+import { createModules } from './modules.js';
+
+/** @typedef {import('./deps.js').AppDeps} AppDeps */
+
+/** @param {string} list @returns {(origin: string | undefined) => boolean} */
+function originAllowed(list) {
+  const allowed = new Set(list.split(',').map((s) => s.trim()));
+  return (origin) => origin !== undefined && allowed.has(origin);
+}
+
+/** Minimal CORS for the allow-list: disallowed origins get no CORS headers (the cors package is not approved). */
+function cors(/** @type {string} */ list) {
+  const ok = originAllowed(list);
+  /** @param {import('express').Request} req @param {import('express').Response} res @param {import('express').NextFunction} next */
+  return (req, res, next) => {
+    const origin = req.get('origin');
+    if (ok(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', /** @type {string} */ (origin));
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Vary', 'Origin');
+      if (req.method === 'OPTIONS') {
+        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE');
+        res.setHeader(
+          'Access-Control-Allow-Headers',
+          'Authorization,Content-Type,If-Match,Idempotency-Key,X-CSRF,X-Request-Id',
+        );
+        res.status(204).end();
+        return;
+      }
+    }
+    next();
+  };
+}
+
+/** @param {AppDeps} deps */
+export function createApp(deps) {
+  const { config, logger } = deps;
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', config.TRUST_PROXY_HOPS);
+  app.set('etag', false);
+  app.use(requestId());
+  app.use(helmet());
+  app.use(cors(config.CORS_ALLOWED_ORIGINS));
+  app.use(httpLogger(logger));
+  app.use(createHealthRoutes(deps));
+  const modules = createModules(deps);
+  const api = express.Router();
+  api.use(express.json({ limit: '1mb' }));
+  api.use(cookieParser());
+  api.use(buildRouter(modules.routes, { redis: deps.redis, config, auth: modules.auth }));
+  app.use('/api/v1', api);
+  app.use(notFoundHandler());
+  app.use(errorHandler(logger));
+  return { app, routes: modules.routes, modules };
+}

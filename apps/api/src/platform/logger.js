@@ -1,0 +1,62 @@
+// Structured logging with redaction (NFR-SEC-11, NFR-OBS-01). Bodies are never logged; the redact paths are the
+// list in docs/security/privacy-and-consent.md. Every line carries requestId and orgId from the context.
+import pino from 'pino';
+import { currentContext } from './context.js';
+
+export const REDACT_PATHS = [
+  'req.headers.authorization',
+  'req.headers.cookie',
+  'req.headers["x-csrf"]',
+  'res.headers["set-cookie"]',
+  'req.body.password',
+  'req.body.newPassword',
+  'req.body.owner.password',
+  'req.body.token',
+  'req.body.mfaToken',
+  'req.body.code',
+  'req.body.recoveryCode',
+  'req.body.pan',
+  'req.body.phone',
+  'req.body.accountNumber',
+  'req.body.fullName',
+  'req.body.dateOfBirth',
+  'req.body.owner.fullName',
+  '*.password',
+  '*.passwordHash',
+  '*.pan',
+  '*.phone',
+  '*.accountNumber',
+  '*.fullName',
+  '*.dateOfBirth',
+  '*.accessToken',
+  '*.refreshToken',
+  '*.token',
+  '*.secret',
+  '*.totpSecret',
+  '*.dek',
+  'err.response.data',
+];
+
+/**
+ * @param {{ level: string, destination?: import('pino').DestinationStream }} opts
+ * @returns {import('pino').Logger}
+ */
+export function createLogger({ level, destination }) {
+  const options = {
+    level,
+    redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
+    base: { service: 'credx-api' },
+    timestamp: pino.stdTimeFunctions.isoTime,
+    mixin() {
+      const ctx = currentContext();
+      return ctx ? { requestId: ctx.requestId, orgId: ctx.orgId } : {};
+    },
+  };
+  return destination ? pino(options, destination) : pino(options);
+}
+
+/** Removes query strings on /auth and /borrowers routes (second line of defence). @param {string} url */
+export function sanitizeUrl(url) {
+  const [path] = url.split('?');
+  return /\/(auth|borrowers)(\/|$)/.test(path) ? path : url;
+}

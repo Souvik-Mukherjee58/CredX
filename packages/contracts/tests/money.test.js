@@ -1,0 +1,37 @@
+import { money, add, subtract, compare, roundHalfEven, format, fromJson, toJson, CurrencyMismatchError } from '../src/money.js';
+
+describe('NFR-FIN-01 money helpers', () => {
+  it('NFR-FIN-02 rounds half to even', () => {
+    expect(roundHalfEven(5n, 2n)).toBe(2n);
+    expect(roundHalfEven(7n, 2n)).toBe(4n);
+    expect(roundHalfEven(-5n, 2n)).toBe(-2n);
+    expect(roundHalfEven(5n, -2n)).toBe(-2n);
+    expect(roundHalfEven(10n, 3n)).toBe(3n);
+    expect(roundHalfEven(11n, 3n)).toBe(4n);
+    expect(() => roundHalfEven(1n, 0n)).toThrow(RangeError);
+  });
+
+  it('NFR-FIN-05 refuses cross-currency arithmetic', () => {
+    const a = money('100', 'INR');
+    expect(add(a, money(50n, 'INR')).amountMinor).toBe(150n);
+    expect(subtract(a, money(50n, 'INR')).amountMinor).toBe(50n);
+    expect(compare(a, money(50n, 'INR'))).toBe(1);
+    expect(compare(money(5n, 'INR'), a)).toBe(-1);
+    expect(compare(a, a)).toBe(0);
+    expect(() => add(a, money(1n, 'USD'))).toThrow(CurrencyMismatchError);
+  });
+
+  it('NFR-FIN-01 validates and round-trips JSON as strings', () => {
+    expect(toJson(fromJson({ amountMinor: '9007199254740993', currency: 'INR' }))).toEqual({ amountMinor: '9007199254740993', currency: 'INR' });
+    expect(() => money('1.5', 'INR')).toThrow(TypeError);
+    expect(() => money(1n, 'inr')).toThrow(TypeError);
+    expect(() => money(/** @type {any} */ (1), 'INR')).toThrow(TypeError);
+  });
+
+  it('NFR-FIN-01 formats with Indian digit grouping', () => {
+    expect(format({ amountMinor: '50000000', currency: 'INR' })).toBe('₹5,00,000.00');
+    expect(format(money(-123456789n, 'INR'))).toBe('-₹12,34,567.89');
+    expect(format(money(5n, 'USD'))).toBe('USD 0.05');
+    expect(format(money(99900n, 'INR'))).toBe('₹999.00');
+  });
+});

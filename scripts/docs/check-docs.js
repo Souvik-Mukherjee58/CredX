@@ -65,7 +65,7 @@ function walk(dir, out) {
 function loadDoc(file, root) {
   const rel = path.relative(root, file).split(path.sep).join('/');
   try {
-    const text = fs.readFileSync(file, 'utf8').replace(/^﻿/, '');
+    const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
     const lines = text.split(/\r?\n/);
     return { file, rel, lines, fences: parseFences(lines) };
   } catch (e) {
@@ -190,7 +190,7 @@ function checkForbidden(doc) {
 
 function main() {
   const root = path.resolve(process.argv[2] || 'docs');
-  let isDir = false;
+  let isDir;
   try { isDir = fs.statSync(root).isDirectory(); } catch (e) { isDir = false; }
   if (!isDir) {
     report('ERROR', root, 0, 'docs root not found or not a directory');

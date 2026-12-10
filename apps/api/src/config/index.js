@@ -1,0 +1,61 @@
+// Configuration catalogue (12 Deployment architecture), parsed with Zod at start-up (NFR-SEC-02).
+// A missing or invalid variable stops the process with an error that names the variable, never its value.
+import { z } from 'zod';
+
+const base64Key = z
+  .string()
+  .refine((v) => Buffer.from(v, 'base64').length >= 32, 'must be at least 32 bytes, base64-encoded');
+const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
+const int = (/** @type {number} */ def) => z.coerce.number().int().min(0).default(def);
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  PORT: int(3000),
+  TRUST_PROXY_HOPS: int(0),
+  DATABASE_URL: z.string().min(1),
+  MONGO_URL: z.string().min(1),
+  MONGO_DB_NAME: z.string().min(1),
+  REDIS_URL: z.string().min(1),
+  JWT_SIGNING_KEY: base64Key,
+  JWT_ISSUER: z.string().min(1),
+  ACCESS_TOKEN_TTL_SECONDS: int(900),
+  FIELD_ENCRYPTION_MASTER_KEY: base64Key,
+  FIELD_ENCRYPTION_MASTER_KEY_ID: z.string().min(1),
+  BLIND_INDEX_MASTER_KEY: base64Key,
+  CORS_ALLOWED_ORIGINS: z.string().min(1),
+  REFRESH_COOKIE_NAME: z.string().default('credx_refresh'),
+  COOKIE_SECURE: bool.default(true),
+  WEB_BASE_URL: z.url(),
+  PASSWORD_HASH_COST: z.coerce.number().int().min(4).max(15).default(12),
+  AUTH_RATE_LIMIT_PER_MINUTE: int(10),
+  USER_RATE_LIMIT_PER_MINUTE: int(300),
+  UPLOAD_RATE_LIMIT_PER_MINUTE: int(20),
+});
+
+/** @typedef {z.infer<typeof schema>} Config */
+
+export class ConfigError extends Error {
+  /** @param {string[]} variables */
+  constructor(variables) {
+    super(`Invalid or missing configuration: ${variables.join(', ')}`);
+    this.name = 'ConfigError';
+    this.variables = variables;
+  }
+}
+
+/**
+ * @param {Record<string, string | undefined>} env
+ * @returns {Config}
+ */
+export function loadConfig(env) {
+  const result = schema.safeParse(env);
+  if (!result.success) {
+    const names = [...new Set(result.error.issues.map((i) => String(i.path[0])))];
+    throw new ConfigError(names);
+  }
+  if (result.data.FIELD_ENCRYPTION_MASTER_KEY === result.data.BLIND_INDEX_MASTER_KEY) {
+    throw new ConfigError(['BLIND_INDEX_MASTER_KEY']);
+  }
+  return result.data;
+}
