@@ -44,8 +44,20 @@ describe('FR-FIN-01 NFR-FIN-02 EMI golden cases', () => {
   });
 
   it('NFR-FIN-02 holds both identities over many inputs', () => {
-    for (const [p, rate, n] of [[1n, '0.999999', 1], [123456789n, '0.075500', 240], [99999999999n, '0.180000', 600], [7n, '0.010000', 7]]) {
-      assertIdentities(/** @type {bigint} */ (p), amortize(/** @type {bigint} */ (p), parseRate(/** @type {string} */ (rate)), /** @type {number} */ (n)));
+    for (const [p, rate, n] of [
+      [1n, '0.999999', 1],
+      [123456789n, '0.075500', 240],
+      [99999999999n, '0.180000', 600],
+      [7n, '0.010000', 7],
+    ]) {
+      assertIdentities(
+        /** @type {bigint} */ (p),
+        amortize(
+          /** @type {bigint} */ (p),
+          parseRate(/** @type {string} */ (rate)),
+          /** @type {number} */ (n),
+        ),
+      );
     }
   });
 

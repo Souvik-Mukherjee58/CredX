@@ -179,6 +179,7 @@ export function createDocumentsModule({ db, mongo, borrowers, applications }) {
       tenantScoped: true,
       schemas: { params: schemas.IdParams },
       handler: async (req, res) => {
+        await inTenantTx(db, (tx, orgId) => borrowers.requireActive(tx, orgId, req.valid.params.id));
         const body = await readLimited(req, MAX_UPLOAD_BYTES + 64 * 1024);
         const doc = await upload(
           req.valid.params.id,

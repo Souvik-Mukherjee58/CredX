@@ -31,6 +31,8 @@ describe('FR-IAM-07 FR-IAM-12 permissions', () => {
   it('FR-ORG-01 strict schemas reject organizationId', () => {
     const r = schemas.BorrowerUpdate.safeParse({ fullName: 'A Example', organizationId: 'x' });
     expect(r.success).toBe(false);
-    expect(schemas.BorrowerSearchRequest.safeParse({ pan: 'ABCDE1234F', phone: '+919000000000' }).success).toBe(false);
+    expect(
+      schemas.BorrowerSearchRequest.safeParse({ pan: 'ABCDE1234F', phone: '+919000000000' }).success,
+    ).toBe(false);
   });
 });

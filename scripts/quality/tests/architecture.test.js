@@ -2,7 +2,15 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { runChecks, findCycles, boundaryViolations, importGraph, relativeImports, oversizedFiles, MAX_LINES } from '../architecture.js';
+import {
+  runChecks,
+  findCycles,
+  boundaryViolations,
+  importGraph,
+  relativeImports,
+  oversizedFiles,
+  MAX_LINES,
+} from '../architecture.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -20,8 +28,14 @@ describe('NFR-MNT-01 architecture rules', () => {
     const mod = (/** @type {string} */ m) => path.join(dir, 'modules', m);
     fs.mkdirSync(mod('a'), { recursive: true });
     fs.mkdirSync(mod('b'), { recursive: true });
-    fs.writeFileSync(path.join(mod('a'), 'index.js'), "import x from '../b/b.repository.js';\nexport default x;\n");
-    fs.writeFileSync(path.join(mod('b'), 'b.repository.js'), "import y from '../a/index.js';\nexport default y;\n");
+    fs.writeFileSync(
+      path.join(mod('a'), 'index.js'),
+      "import x from '../b/b.repository.js';\nexport default x;\n",
+    );
+    fs.writeFileSync(
+      path.join(mod('b'), 'b.repository.js'),
+      "import y from '../a/index.js';\nexport default y;\n",
+    );
     fs.writeFileSync(path.join(dir, 'big.js'), '\n'.repeat(MAX_LINES + 1));
     const files = [path.join(mod('a'), 'index.js'), path.join(mod('b'), 'b.repository.js')];
     const graph = importGraph(files);

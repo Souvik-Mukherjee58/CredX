@@ -32,17 +32,13 @@ describe('borrowers', () => {
   it('FR-BOR-02 rejects a duplicate PAN in the same organization with 409 DUPLICATE', async () => {
     const o = await registerOrg(t.api());
     await seedLending(t.api(), o.token);
-    const res = await t
-      .api()
-      .post('/api/v1/borrowers')
-      .set(bearer(o.token))
-      .send({
-        type: 'INDIVIDUAL',
-        fullName: 'Other Example',
-        dateOfBirth: '1991-02-02',
-        pan: PAN,
-        employmentType: 'SALARIED',
-      });
+    const res = await t.api().post('/api/v1/borrowers').set(bearer(o.token)).send({
+      type: 'INDIVIDUAL',
+      fullName: 'Other Example',
+      dateOfBirth: '1991-02-02',
+      pan: PAN,
+      employmentType: 'SALARIED',
+    });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('DUPLICATE');
   });

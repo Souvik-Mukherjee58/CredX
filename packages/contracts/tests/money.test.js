@@ -1,4 +1,14 @@
-import { money, add, subtract, compare, roundHalfEven, format, fromJson, toJson, CurrencyMismatchError } from '../src/money.js';
+import {
+  money,
+  add,
+  subtract,
+  compare,
+  roundHalfEven,
+  format,
+  fromJson,
+  toJson,
+  CurrencyMismatchError,
+} from '../src/money.js';
 
 describe('NFR-FIN-01 money helpers', () => {
   it('NFR-FIN-02 rounds half to even', () => {
@@ -22,7 +32,10 @@ describe('NFR-FIN-01 money helpers', () => {
   });
 
   it('NFR-FIN-01 validates and round-trips JSON as strings', () => {
-    expect(toJson(fromJson({ amountMinor: '9007199254740993', currency: 'INR' }))).toEqual({ amountMinor: '9007199254740993', currency: 'INR' });
+    expect(toJson(fromJson({ amountMinor: '9007199254740993', currency: 'INR' }))).toEqual({
+      amountMinor: '9007199254740993',
+      currency: 'INR',
+    });
     expect(() => money('1.5', 'INR')).toThrow(TypeError);
     expect(() => money(1n, 'inr')).toThrow(TypeError);
     expect(() => money(/** @type {any} */ (1), 'INR')).toThrow(TypeError);

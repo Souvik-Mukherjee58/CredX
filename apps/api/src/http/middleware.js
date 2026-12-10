@@ -107,11 +107,9 @@ export function errorHandler(logger) {
     if (!appErr) {
       const e = /** @type {Error} */ (err);
       logger.error({ err: { name: e?.name, message: e?.message, stack: e?.stack } }, 'unhandled error');
-      res
-        .status(500)
-        .json({
-          error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred.', details: [], requestId },
-        });
+      res.status(500).json({
+        error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred.', details: [], requestId },
+      });
       return;
     }
     if (appErr.status >= 500) logger.error({ code: appErr.code }, 'server error');

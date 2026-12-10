@@ -1,4 +1,10 @@
-import { STATES, nextState, allowedActions, allTransitions, TERMINAL } from '../../src/modules/loan-applications/state-machine.js';
+import {
+  STATES,
+  nextState,
+  allowedActions,
+  allTransitions,
+  TERMINAL,
+} from '../../src/modules/loan-applications/state-machine.js';
 
 describe('FR-APP-02 loan application state machine', () => {
   const legal = new Set(allTransitions().map((t) => `${t.from}:${t.action}`));
@@ -10,7 +16,8 @@ describe('FR-APP-02 loan application state machine', () => {
   });
 
   it('FR-APP-02 every unlisted (state, action) pair is illegal', () => {
-    for (const s of STATES) for (const a of actions) if (!legal.has(`${s}:${a}`)) expect(nextState(s, a)).toBeNull();
+    for (const s of STATES)
+      for (const a of actions) if (!legal.has(`${s}:${a}`)) expect(nextState(s, a)).toBeNull();
   });
 
   it('FR-APP-02 terminal states allow nothing', () => {

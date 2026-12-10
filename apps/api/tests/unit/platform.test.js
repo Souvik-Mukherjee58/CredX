@@ -4,10 +4,22 @@ import { uuidv7, isUuid, sha256, randomToken } from '../../src/platform/ids.js';
 import { sanitizeUrl } from '../../src/platform/logger.js';
 import { passwordProblem } from '../../src/platform/passwords.js';
 import { canonicalJson, eventHash, verifyEvents } from '../../src/modules/audit/audit.chain.js';
-import { parseMultipart, boundaryOf, sniffContentType, readLimited } from '../../src/modules/documents/multipart.js';
+import {
+  parseMultipart,
+  boundaryOf,
+  sniffContentType,
+  readLimited,
+} from '../../src/modules/documents/multipart.js';
 import { Readable } from 'node:stream';
 
-const REQUIRED_SECRETS = ['DATABASE_URL', 'MONGO_URL', 'REDIS_URL', 'JWT_SIGNING_KEY', 'FIELD_ENCRYPTION_MASTER_KEY', 'BLIND_INDEX_MASTER_KEY'];
+const REQUIRED_SECRETS = [
+  'DATABASE_URL',
+  'MONGO_URL',
+  'REDIS_URL',
+  'JWT_SIGNING_KEY',
+  'FIELD_ENCRYPTION_MASTER_KEY',
+  'BLIND_INDEX_MASTER_KEY',
+];
 
 describe('NFR-SEC-02 configuration fails fast', () => {
   it.each(REQUIRED_SECRETS)('NFR-SEC-02 refuses to start without %s and never prints its value', (name) => {
@@ -26,12 +38,18 @@ describe('NFR-SEC-02 configuration fails fast', () => {
   });
 
   it('NFR-SEC-08 refuses equal encryption and blind-index keys', () => {
-    expect(() => loadConfig({ ...process.env, BLIND_INDEX_MASTER_KEY: process.env.FIELD_ENCRYPTION_MASTER_KEY })).toThrow(ConfigError);
+    expect(() =>
+      loadConfig({ ...process.env, BLIND_INDEX_MASTER_KEY: process.env.FIELD_ENCRYPTION_MASTER_KEY }),
+    ).toThrow(ConfigError);
   });
 });
 
 describe('NFR-SEC-08 field encryption and blind indexes', () => {
-  const ring = createKeyRing({ masterKey: Buffer.alloc(32, 1), masterKeyId: 'mk-1', blindIndexKey: Buffer.alloc(32, 2) });
+  const ring = createKeyRing({
+    masterKey: Buffer.alloc(32, 1),
+    masterKeyId: 'mk-1',
+    blindIndexKey: Buffer.alloc(32, 2),
+  });
 
   it('NFR-SEC-08 wraps a tenant key and round-trips a field with AES-256-GCM', () => {
     const { dek, wrapped, keyId } = ring.newTenantKey();
@@ -74,7 +92,9 @@ describe('platform helpers', () => {
   it('NFR-SEC-11 strips query strings on auth and borrower routes only', () => {
     expect(sanitizeUrl('/api/v1/borrowers?q=asha')).toBe('/api/v1/borrowers');
     expect(sanitizeUrl('/api/v1/auth/login?x=1')).toBe('/api/v1/auth/login');
-    expect(sanitizeUrl('/api/v1/loan-applications?status=DRAFT')).toBe('/api/v1/loan-applications?status=DRAFT');
+    expect(sanitizeUrl('/api/v1/loan-applications?status=DRAFT')).toBe(
+      '/api/v1/loan-applications?status=DRAFT',
+    );
   });
 
   it('NFR-SEC-03 password policy: length, email, breached list, no composition rules', () => {
@@ -89,7 +109,21 @@ describe('platform helpers', () => {
 describe('FR-AUD-02 audit hash chain', () => {
   /** @param {number} seq @param {Buffer | null} prev */
   const ev = (seq, prev) => {
-    const e = { id: `id-${seq}`, organization_id: 'o', seq, at: new Date(0), actor_type: 'SYSTEM', actor_id: null, session_family_id: null, action: 'x.y', entity_type: 't', entity_id: null, before: null, after: { n: seq }, request_id: null };
+    const e = {
+      id: `id-${seq}`,
+      organization_id: 'o',
+      seq,
+      at: new Date(0),
+      actor_type: 'SYSTEM',
+      actor_id: null,
+      session_family_id: null,
+      action: 'x.y',
+      entity_type: 't',
+      entity_id: null,
+      before: null,
+      after: { n: seq },
+      request_id: null,
+    };
     return { ...e, prev_hash: prev, hash: eventHash(e, prev) };
   };
 
@@ -111,7 +145,9 @@ describe('FR-AUD-02 audit hash chain', () => {
 describe('FR-DOC-01 multipart upload parsing', () => {
   it('FR-DOC-01 reads fields and the file, and sniffs types from bytes', () => {
     const b = 'XyZ';
-    const body = Buffer.from(`--${b}\r\nContent-Disposition: form-data; name="typeHint"\r\n\r\nBANK_STATEMENT\r\n--${b}\r\nContent-Disposition: form-data; name="file"; filename="s.csv"\r\nContent-Type: text/csv\r\n\r\ndate,amount\r\n1,2\r\n--${b}--\r\n`);
+    const body = Buffer.from(
+      `--${b}\r\nContent-Disposition: form-data; name="typeHint"\r\n\r\nBANK_STATEMENT\r\n--${b}\r\nContent-Disposition: form-data; name="file"; filename="s.csv"\r\nContent-Type: text/csv\r\n\r\ndate,amount\r\n1,2\r\n--${b}--\r\n`,
+    );
     const parsed = parseMultipart(body, boundaryOf(`multipart/form-data; boundary=${b}`));
     expect(parsed.fields.typeHint).toBe('BANK_STATEMENT');
     expect(parsed.file?.data.toString()).toBe('date,amount\r\n1,2');
@@ -122,6 +158,8 @@ describe('FR-DOC-01 multipart upload parsing', () => {
   });
 
   it('FR-DOC-01 stops reading past the byte limit', async () => {
-    await expect(readLimited(Readable.from([Buffer.alloc(10), Buffer.alloc(10)]), 15)).rejects.toThrow(/20 MB/);
+    await expect(readLimited(Readable.from([Buffer.alloc(10), Buffer.alloc(10)]), 15)).rejects.toThrow(
+      /20 MB/,
+    );
   });
 });

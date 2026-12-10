@@ -1,4 +1,5 @@
 // SDE-1 identity, tenancy and audit tables (07 Database architecture). Expand-only.
+// created_at defaults are truncated to milliseconds so keyset cursors round-trip exactly through JavaScript Dates.
 import { PERMISSION_MATRIX, ROLES } from '@credx/contracts/permissions';
 import { uuidv7 } from '../src/platform/ids.js';
 
@@ -33,7 +34,7 @@ export async function up(knex) {
     dek_wrapped BYTEA NOT NULL,
     dek_key_id TEXT NOT NULL,
     default_policy_id UUID,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT date_trunc('milliseconds', now()),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     version INT NOT NULL DEFAULT 1,
     CONSTRAINT ck_organizations_slug_format CHECK (slug ~ '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$'),
@@ -63,7 +64,7 @@ export async function up(knex) {
     locked_until TIMESTAMPTZ,
     last_login_at TIMESTAMPTZ,
     password_changed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT date_trunc('milliseconds', now()),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     version INT NOT NULL DEFAULT 1,
     CONSTRAINT ck_users_status CHECK (status IN ('ACTIVE','DISABLED')),
@@ -78,7 +79,7 @@ export async function up(knex) {
     name TEXT NOT NULL,
     is_system BOOLEAN NOT NULL DEFAULT false,
     description TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT date_trunc('milliseconds', now()),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     version INT NOT NULL DEFAULT 1,
     CONSTRAINT uq_roles_organization_id_name UNIQUE NULLS NOT DISTINCT (organization_id, name),
@@ -90,7 +91,7 @@ export async function up(knex) {
   CREATE TABLE role_permissions (
     role_id UUID NOT NULL CONSTRAINT fk_role_permissions_roles REFERENCES roles (id) ON DELETE CASCADE,
     permission TEXT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT date_trunc('milliseconds', now()),
     CONSTRAINT role_permissions_pkey PRIMARY KEY (role_id, permission),
     CONSTRAINT ck_role_permissions_format CHECK (permission ~ '^[a-z-]+:[a-z-]+$')
   );
@@ -103,7 +104,7 @@ export async function up(knex) {
     role_version INT NOT NULL DEFAULT 1,
     status TEXT NOT NULL DEFAULT 'ACTIVE',
     invited_by UUID,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT date_trunc('milliseconds', now()),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     version INT NOT NULL DEFAULT 1,
     CONSTRAINT uq_memberships_organization_id_id UNIQUE (organization_id, id),
@@ -140,7 +141,7 @@ export async function up(knex) {
     revoked_reason TEXT,
     ip INET,
     user_agent TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT date_trunc('milliseconds', now()),
     CONSTRAINT uq_refresh_tokens_organization_id_id UNIQUE (organization_id, id),
     CONSTRAINT fk_refresh_tokens_memberships FOREIGN KEY (organization_id, user_id) REFERENCES memberships (organization_id, user_id),
     CONSTRAINT fk_refresh_tokens_replaced_by FOREIGN KEY (organization_id, replaced_by) REFERENCES refresh_tokens (organization_id, id),
@@ -165,7 +166,7 @@ export async function up(knex) {
     accepted_at TIMESTAMPTZ,
     accepted_user_id UUID CONSTRAINT fk_invitations_accepted_user REFERENCES users (id),
     revoked_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT date_trunc('milliseconds', now()),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     version INT NOT NULL DEFAULT 1,
     CONSTRAINT uq_invitations_organization_id_id UNIQUE (organization_id, id),
@@ -196,7 +197,7 @@ export async function up(knex) {
     id UUID NOT NULL CONSTRAINT audit_events_pkey PRIMARY KEY,
     organization_id UUID CONSTRAINT fk_audit_events_organizations REFERENCES organizations (id),
     seq BIGINT NOT NULL,
-    at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    at TIMESTAMPTZ NOT NULL DEFAULT date_trunc('milliseconds', now()),
     actor_type TEXT NOT NULL,
     actor_id UUID,
     session_family_id UUID,

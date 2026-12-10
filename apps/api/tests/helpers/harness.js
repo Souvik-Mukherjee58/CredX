@@ -48,12 +48,10 @@ export function refreshCookie(res) {
 export async function registerOrg(agent, tag = unique()) {
   const email = `owner-${tag}@example.com`;
   const slug = `org-${tag}`;
-  const res = await agent
-    .post('/api/v1/auth/register-organization')
-    .send({
-      organization: { name: `Lender ${tag}`, slug },
-      owner: { fullName: 'Owner Example', email, password: PASSWORD },
-    });
+  const res = await agent.post('/api/v1/auth/register-organization').send({
+    organization: { name: `Lender ${tag}`, slug },
+    owner: { fullName: 'Owner Example', email, password: PASSWORD },
+  });
   if (res.status !== 201) throw new Error(`register failed ${res.status} ${JSON.stringify(res.body)}`);
   return {
     token: res.body.data.accessToken,
@@ -123,3 +121,31 @@ export async function createApplication(agent, token, seed, amountMinor = '50000
   if (res.status !== 201) throw new Error(`application ${res.status} ${JSON.stringify(res.body)}`);
   return res.body.data;
 }
+
+/**
+ * Invites and accepts a new member with the given role. @param {ReturnType<typeof request>} agent
+ * @param {string} ownerToken @param {string} role
+ */
+export async function addMember(
+  agent,
+  ownerToken,
+  role,
+  email = `${role.toLowerCase()}-${unique()}@example.com`,
+) {
+  const inv = await agent.post('/api/v1/auth/invitations').set(bearer(ownerToken)).send({ email, role });
+  if (inv.status !== 201) throw new Error(`invite ${inv.status} ${JSON.stringify(inv.body)}`);
+  const token = inv.body.data.acceptUrl.split('#token=')[1];
+  const acc = await agent
+    .post('/api/v1/auth/invitations/accept')
+    .send({ token, fullName: 'Member Example', password: PASSWORD });
+  if (acc.status !== 201) throw new Error(`accept ${acc.status} ${JSON.stringify(acc.body)}`);
+  return {
+    token: acc.body.data.accessToken,
+    userId: acc.body.data.user.id,
+    email,
+    cookie: refreshCookie(acc),
+  };
+}
+
+/** Invitation token from an invite response. @param {import('supertest').Response} res */
+export const inviteToken = (res) => res.body.data.acceptUrl.split('#token=')[1];
