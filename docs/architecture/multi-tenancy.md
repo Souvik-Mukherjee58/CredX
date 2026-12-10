@@ -32,6 +32,17 @@ This document specifies how CredX keeps many lenders' data separate in one share
 | 3. Database | Composite unique `(organization_id, id)` and composite foreign keys make cross-tenant links impossible. From SDE-2, row-level security with `SET LOCAL app.org_id` blocks reads and writes of other tenants' rows even if a query forgets the filter ([RLS plan](07-database-architecture.md)). | A repository bug that slips through review; cross-tenant references through a forged id | SDE-1 (keys), SDE-2 (RLS) |
 | 4. Test | The isolation suite runs on every CI build (NFR-SEC-01). | A regression in any of the above | SDE-1 |
 
+**Cross-tenant side effects through global users (CX-A.R07, closes PA-F-27):**
+- **Rule:** an action authorized in one organization never inserts, updates or deletes rows that belong to another organization, including rows reached through a global user.
+- **Example:** deactivating a member of organization O revokes only that member's refresh tokens with `organization_id = O` (reason `USER_DEACTIVATED`). Their sessions in other organizations and their `users` row are unchanged.
+- **Access tokens:** already issued for O, they stop working at the next request, because `tenantContext` rejects a deactivated membership (401 UNAUTHENTICATED).
+- **Global user state a tenant-scoped action may change by design:** only `users.failed_login_count`, `first_failed_login_at` and `locked_until`. These are changed through a wrong password at invitation acceptance, which counts toward lockout (FR-IAM-04).
+- **User-level actions, not tenant-scoped:**
+  - logout-all (FR-IAM-06), where the user acts on all their own sessions;
+  - password reset (FR-IAM-10, SDE-2).
+
+  These are taken by the user on themselves, not authorized by one organization over another member, so the rule does not apply to them.
+
 ## Isolation across stores and channels
 
 | Store or channel | Rule | Level |
@@ -63,7 +74,8 @@ This document specifies how CredX keeps many lenders' data separate in one share
    - A deliberately unscoped `SELECT * FROM borrowers` run as the app role with `app.org_id` set to A returns only A's rows.
    - With no `app.org_id`, it returns no rows.
    - A single-connection pool used by A then B leaks nothing.
-7. **Job and event tests (SDE-2 and SDE-3):** a job or event whose orgId does not match the aggregate's tenant is rejected and sent to failed-jobs or the DLQ.
+7. **Cross-tenant side effects (CX-A.R07):** a user with memberships in tenants A and B holds a session in each. An ORG_OWNER of A deactivates them in A. Their B session still refreshes. Their A refresh tokens are revoked with `USER_DEACTIVATED`, B's refresh_tokens rows and B's audit chain are unchanged, and A's audit chain has the `user.deactivated` event.
+8. **Job and event tests (SDE-2 and SDE-3):** a job or event whose orgId does not match the aggregate's tenant is rejected and sent to failed-jobs or the DLQ.
 
 ## Tenant lifecycle
 

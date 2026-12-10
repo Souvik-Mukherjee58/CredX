@@ -218,7 +218,8 @@ Each of these is listed in its table specification.
   - `ck_refresh_tokens_revoked_pair`: `(revoked_at IS NULL) = (revoked_reason IS NULL)`.
 - **Indexes:**
   - `idx_refresh_tokens_family_id (family_id)`: revokes a whole family on reuse.
-  - `idx_refresh_tokens_user_id_active (user_id) WHERE revoked_at IS NULL`: logout-all and deactivation.
+  - `idx_refresh_tokens_organization_id_user_id_active (organization_id, user_id) WHERE revoked_at IS NULL`: deactivation, which revokes only that organization's sessions of the member (CX-A.R07).
+  - `idx_refresh_tokens_user_id_active (user_id) WHERE revoked_at IS NULL`: logout-all and password reset, where the user acts on their own sessions in every organization.
 - **Append-only:** no (revocation updates rows). Expired rows are purged by a scheduled job 30 days after family_expires_at.
 
 ### invitations

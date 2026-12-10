@@ -802,7 +802,7 @@ Related NFRs per capability are listed in the Capability column of [04 Requireme
   2. Offboarding follows the retention policy (NFR-PRIV-01).
   3. PLATFORM_ADMIN has no tenant-data permission; break-glass is time-boxed and every use is audited (FR-ORG-04).
   4. The last ORG_OWNER cannot be removed (FR-ORG-05).
-  5. Deactivating a user revokes all their refresh tokens.
+  5. Deactivating a member revokes only that member's refresh tokens in this organization. Their sessions in other organizations are unchanged (CX-A.R07).
 - **Data touched:** organizations, memberships, roles, role_permissions, refresh_tokens, audit_events.
 - **Audit events:** organization.suspended, organization.offboarded, user.deactivated, break_glass.granted, break_glass.used.
 - **Edge cases and failure behaviour:**

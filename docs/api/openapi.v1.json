@@ -908,7 +908,7 @@
           "Users"
         ],
         "summary": "Deactivate a member",
-        "description": "The actor's row in authorization.md \"Granting system roles (SDE-1)\" must say Yes for the member's current role; otherwise 403 FORBIDDEN and nothing changes (an ORG_ADMIN cannot deactivate an ORG_OWNER, ORG_ADMIN or RISK_MANAGER). Deactivating yourself returns 422 BUSINESS_RULE_VIOLATION. Deactivating the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. On success the member's refresh tokens are revoked. Permission: users:manage. Level: SDE-1.",
+        "description": "The actor's row in authorization.md \"Granting system roles (SDE-1)\" must say Yes for the member's current role; otherwise 403 FORBIDDEN and nothing changes (an ORG_ADMIN cannot deactivate an ORG_OWNER, ORG_ADMIN or RISK_MANAGER). Deactivating yourself returns 422 BUSINESS_RULE_VIOLATION. Deactivating the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. On success only this organization's refresh tokens of the member are revoked; their sessions in other organizations are unchanged. Permission: users:manage. Level: SDE-1.",
         "x-credx-permission": "users:manage",
         "x-credx-requirements": [
           "FR-ORG-05",
