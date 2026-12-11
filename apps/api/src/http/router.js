@@ -65,25 +65,28 @@ export function authorize(permission) {
 
 /**
  * @param {RouteDef[]} routes
- * @param {{ redis: import('ioredis').Redis, config: import('../config/index.js').Config, auth: Parameters<typeof authenticate>[0] }} deps
+ * @param {{ redis: import('ioredis').Redis, config: import('../config/index.js').Config, auth: Parameters<typeof authenticate>[0], clock: { now: () => Date } }} deps
  */
-export function buildRouter(routes, { redis, config, auth }) {
+export function buildRouter(routes, { redis, config, auth, clock }) {
   const router = express.Router();
   const ipLimit = rateLimit({
     redis,
     group: 'auth',
+    now: clock.now,
     limit: config.AUTH_RATE_LIMIT_PER_MINUTE,
     key: (r) => r.ip ?? 'unknown',
   });
   const userLimit = rateLimit({
     redis,
     group: 'user',
+    now: clock.now,
     limit: config.USER_RATE_LIMIT_PER_MINUTE,
     key: (r) => /** @type {any} */ (r).auth.userId,
   });
   const uploadLimit = rateLimit({
     redis,
     group: 'upload',
+    now: clock.now,
     limit: config.UPLOAD_RATE_LIMIT_PER_MINUTE,
     key: (r) => /** @type {any} */ (r).auth.userId,
   });

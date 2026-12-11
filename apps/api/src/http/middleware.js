@@ -45,13 +45,13 @@ export function httpLogger(logger) {
 
 /**
  * Steps 4 and 6: fixed one-minute window in Redis. Global keys hold no tenant data.
- * @param {{ redis: import('ioredis').Redis, group: string, limit: number, key: (req: Req) => string }} opts
+ * @param {{ redis: import('ioredis').Redis, group: string, limit: number, key: (req: Req) => string, now?: () => Date }} opts
  */
-export function rateLimit({ redis, group, limit, key }) {
+export function rateLimit({ redis, group, limit, key, now = () => new Date() }) {
   /** @param {Req} req @param {Res} res @param {Next} next */
   return async (req, res, next) => {
     const windowSec = 60;
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = Math.floor(now().getTime() / 1000);
     const window = nowSec - (nowSec % windowSec);
     const redisKey = `rl:${group}:${key(req)}:${window}`;
     const count = await redis.incr(redisKey);

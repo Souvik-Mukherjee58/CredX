@@ -55,9 +55,15 @@ describe('NFR-SEC-11 log redaction', () => {
   });
 });
 
+// A pinned clock keeps all requests in one fixed one-minute window (tests never depend on wall-clock timing).
+const FIXED = new Date('2030-01-01T00:00:30Z');
+
 describe('FR-IAM-04 rate-limit order (SC-28, T-29)', () => {
   it('FR-IAM-04 the 11th login per minute from one IP returns 429 before any password check', async () => {
-    const t = await createTestApp({ AUTH_RATE_LIMIT_PER_MINUTE: '10', TRUST_PROXY_HOPS: '1' });
+    const t = await createTestApp(
+      { AUTH_RATE_LIMIT_PER_MINUTE: '10', TRUST_PROXY_HOPS: '1' },
+      { now: () => FIXED },
+    );
     try {
       const ip = `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
       const email = `rl-${unique()}@example.com`;
@@ -90,7 +96,10 @@ describe('FR-IAM-04 rate-limit order (SC-28, T-29)', () => {
   });
 
   it('FR-IAM-04 the authenticated limit is keyed by user id even when the IP changes', async () => {
-    const t = await createTestApp({ USER_RATE_LIMIT_PER_MINUTE: '3', TRUST_PROXY_HOPS: '1' });
+    const t = await createTestApp(
+      { USER_RATE_LIMIT_PER_MINUTE: '3', TRUST_PROXY_HOPS: '1' },
+      { now: () => FIXED },
+    );
     try {
       const org = await registerOrg(t.api());
       const statuses = [];
