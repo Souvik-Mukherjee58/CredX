@@ -1,0 +1,3 @@
+# Reviewed false positives only. Each entry is one commit:file:rule:line fingerprint (see docs/autopilot/DECISIONS-PENDING.md).
+# 07 database doc row describing the dek_wrapped column (prose, no key material), commit c23e15c.
+c23e15cf79504065f33738a2629b9294168e49df:docs/architecture/07-database-architecture.md:generic-api-key:83

@@ -1,0 +1,66 @@
+# CI (12 Deployment architecture, GitHub Actions). Least privilege; actions pinned to commit SHAs.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  NODE_VERSION: '22.23.2'
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+      - name: Lint (ESLint, complexity 10, max-lines 400)
+        run: npm run lint
+      - name: Format
+        run: npm run format:check
+      - name: Typecheck (JSDoc, checkJs strict)
+        run: npm run typecheck
+      - name: Architecture (file size, import cycles, module boundaries)
+        run: npm run check:arch
+      - name: Docs check
+        run: npm run docs:check
+      - name: Unit tests
+        run: npm run test:unit
+
+  integration:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+      - name: Start PostgreSQL, MongoDB and Redis
+        run: docker compose -f infra/compose/docker-compose.yml up -d --wait postgres mongo redis
+      - name: Unit and integration tests with coverage (real stores)
+        run: npx vitest run --coverage 2>&1 | tee coverage-output.txt; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: Upload coverage summary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage
+          path: |
+            coverage/coverage-summary.json
+            coverage-output.txt
+
+  security:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+      - name: npm audit (fail on high)
+        run: npm audit --audit-level=high
+      - name: gitleaks (secret scan)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 detect --source /repo --redact --no-banner --gitleaks-ignore-path /repo/.gitleaksignore
