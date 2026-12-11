@@ -19,3 +19,15 @@ Format: prompt id | start | end | result | commit | note
 | CX-A.07 round 3 | 2026-12-09 | 2026-12-09 | FAIL (S1: PA-F-27) | 88d5c5b | third failed round: run stopped |
 | 2026-12-11 | Step 0 (CX-A.R07, PA-F-27) | d06cc1a, d211cc4 | no CI yet | 0 tests | n/a | docs only; checker 0 errors |
 | 2026-12-11 | Step 0 audit round 4 | none | interrupted by usage limit | - | - | STOP: context low; see FINAL_REPORT.md |
+
+## Run of 2026-12-11 (SDE-1 then SDE-2 autopilot)
+
+The SDE-1 master prompt text was not in this session's input; steps followed the roadmap's SDE-1 prompt list and CX-AUTO STEP B, and per-prompt files under docs/prompts/sde-1 were not generated.
+
+| Time (UTC) | Step | Commits | CI | Tests | Coverage (CI) |
+|---|---|---|---|---|---|
+| 2026-12-11 | CX-A.07 round 4 (subagent) | a309423 | n/a (docs) | checker 0 errors | n/a |
+| 2026-12-11 | CX-1.01..1.03, 1.05..1.07, 1.09..1.12 | b050b18 | not yet pushed | 39 unit, 27 integration (local) | n/a |
+| 2026-12-11 | CX-1.13 part 1 (security and contract suites) | 2ffc33e | not yet pushed | 67 integration (local) | n/a |
+| 2026-12-11 | CX-1.04, CX-1.08, CX-1.13 part 2 (web, images, CI) | 6b28c44 | run 48678530607 green (static, integration, security) | 106 | 96.93% lines |
+| 2026-12-11 | CX-1.13 part 3 (Playwright, persistence, ADRs) | 761aa4a | run 48679594306 green (static, integration, e2e, security) | 107 + 1 browser journey | see run artifact |

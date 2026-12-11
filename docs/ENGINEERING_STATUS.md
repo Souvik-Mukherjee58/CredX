@@ -1,6 +1,6 @@
 # CredX Engineering Status
 
-- **Current level:** Phase A (in progress; Phase A gate failed again in the round-3 audit on 2026-12-09: PA-F-27 (S1) open, remediation CX-A.R07 pending)
+- **Current level:** SDE-1 (built; CX-1.A gate audit pending). Phase A gate PASS in round 4 on 2026-12-11 (subagent audit; see DECISIONS-PENDING item 12).
 - **Last gate passed:** none
 - **Gate commit:** n/a
 
@@ -37,6 +37,10 @@ These definitions come from the blueprint.
 | CX-A.R06 | 2026-12-09 | autopilot | Done | Checker exits 0; D1 to D4 recomputed with decimal; DtiResult requires capped; OpenAPI parses. | DTI cap on the rounded value with D4; invitation acceptance signal stated and accepted under T-24 (option b); email ownership under T-37; MFA at acceptance from SDE-2; FR-IAM-12 traceability and rate-limit test tag (PA-F-10, PA-F-23, PA-F-25). |
 | CX-A.07 (round 3) | 2026-12-09 | autopilot | Done (gate verdict FAIL) | [audit-report.md](evidence/phase-a/audit-report.md), [command-output.txt](evidence/phase-a/command-output.txt), [traceability-matrix.md](evidence/phase-a/traceability-matrix.md) (119 rows), [remediation-prompts.md](evidence/phase-a/remediation-prompts.md); checker exits 0 | Re-audit of HEAD 21d928b by a subagent of the building session (weaker independence than a new session). Of the 15 open after round 2, 4 closed (PA-F-10, PA-F-22, PA-F-23, PA-F-25) and 11 remain open, including AP-01. New: PA-F-26 to PA-F-31. Open: 0 S0, 1 S1, 5 S2, 11 S3. Remediation prompts CX-A.R07 (required) and CX-A.R08 (recommended) written. Round-2 files kept as `*-round-2.*`. No product, architecture, security, roadmap or ADR document changed. |
 | CX-A.R07 | 2026-12-11 | sde-1 | Done | Checker exits 0; OpenAPI parses. | Deactivation revokes only that organization's sessions; general no-cross-tenant-side-effect rule; per-organization refresh-token index (PA-F-27). |
+| CX-A.07 (round 4) | 2026-12-11 | sde-1 | Done (gate verdict PASS) | [audit-report.md](evidence/phase-a/audit-report.md); a309423 | Subagent of the building session; 0 S0, 0 S1, 7 S2, 12 S3 open, carried as debt. Independence caveat: DECISIONS-PENDING item 12. |
+| CX-1.01 to CX-1.03, CX-1.05 to CX-1.07, CX-1.09 to CX-1.12 | 2026-12-11 | sde-1 | Done | b050b18; CI run 48679594306 green | API foundation, auth, tenancy, RBAC, borrowers, products, applications, documents, calculators, dashboard. Prompts were not written to docs/prompts/sde-1: the SDE-1 master prompt text was not available in this session (see RUN_LOG). |
+| CX-1.04, CX-1.08 | 2026-12-11 | sde-1 | Done | 6b28c44; apps/web/e2e/sde1-journey.spec.js in CI run 48679594306 | Web app with every SDE-1 screen; axe on each journey screen. |
+| CX-1.13 | 2026-12-11 | sde-1 | Done | 2ffc33e, 6b28c44, 761aa4a; CI run 48679594306: static, integration (106+ tests, coverage 96.9% lines), e2e, security all green | Isolation, roles, contract (ajv), redaction, fault injection, persistence check, CI, ADR-0013 to ADR-0015. |
 
 ## Gate results
 
@@ -50,56 +54,56 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 
 | ID | Status (Designed / Implemented / Verified) | Evidence |
 |---|---|---|
-| FR-IAM-01 | Designed | docs/product/04-requirements.md |
-| FR-IAM-02 | Designed | docs/product/04-requirements.md |
-| FR-IAM-03 | Designed | docs/product/04-requirements.md |
-| FR-IAM-04 | Designed | docs/product/04-requirements.md |
-| FR-IAM-05 | Designed | docs/product/04-requirements.md |
-| FR-IAM-06 | Designed | docs/product/04-requirements.md |
-| FR-IAM-07 | Designed | docs/product/04-requirements.md |
+| FR-IAM-01 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/auth.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-IAM-02 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/auth.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-IAM-03 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/auth.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-IAM-04 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/auth.test.js, apps/api/tests/security/hardening.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-IAM-05 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/roles.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-IAM-06 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/auth.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-IAM-07 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/roles.test.js; CI run 48679594306 (commit 761aa4a) |
 | FR-IAM-08 | Designed | docs/product/04-requirements.md |
 | FR-IAM-09 | Designed | docs/product/04-requirements.md |
 | FR-IAM-10 | Designed | docs/product/04-requirements.md |
-| FR-IAM-11 | Designed | docs/product/04-requirements.md |
-| FR-IAM-12 | Designed | docs/product/04-requirements.md |
-| FR-ORG-01 | Designed | docs/product/04-requirements.md |
-| FR-ORG-02 | Designed | docs/product/04-requirements.md |
+| FR-IAM-11 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/roles.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-IAM-12 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/roles.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-ORG-01 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/isolation.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-ORG-02 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js; CI run 48679594306 (commit 761aa4a) |
 | FR-ORG-03 | Designed | docs/product/04-requirements.md |
 | FR-ORG-04 | Designed | docs/product/04-requirements.md |
-| FR-ORG-05 | Designed | docs/product/04-requirements.md |
+| FR-ORG-05 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/roles.test.js, isolation.test.js; CI run 48679594306 (commit 761aa4a) |
 | FR-ORG-06 | Designed | docs/product/04-requirements.md |
-| FR-BOR-01 | Designed | docs/product/04-requirements.md |
-| FR-BOR-02 | Designed | docs/product/04-requirements.md |
-| FR-BOR-03 | Designed | docs/product/04-requirements.md |
+| FR-BOR-01 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-BOR-02 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-BOR-03 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js, platform.test.js; CI run 48679594306 (commit 761aa4a) |
 | FR-BOR-04 | Designed | docs/product/04-requirements.md |
 | FR-BOR-05 | Designed | docs/product/04-requirements.md |
 | FR-CON-01 | Designed | docs/product/04-requirements.md |
 | FR-CON-02 | Designed | docs/product/04-requirements.md |
 | FR-CON-03 | Designed | docs/product/04-requirements.md |
-| FR-DOC-01 | Designed | docs/product/04-requirements.md |
-| FR-DOC-02 | Designed | docs/product/04-requirements.md |
+| FR-DOC-01 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-DOC-02 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js; CI run 48679594306 (commit 761aa4a) |
 | FR-DOC-03 | Designed | docs/product/04-requirements.md |
 | FR-DOC-04 | Designed | docs/product/04-requirements.md |
 | FR-DOC-05 | Designed | docs/product/04-requirements.md |
 | FR-TXN-01 | Designed | docs/product/04-requirements.md |
 | FR-TXN-02 | Designed | docs/product/04-requirements.md |
 | FR-TXN-03 | Designed | docs/product/04-requirements.md |
-| FR-FIN-01 | Designed | docs/product/04-requirements.md |
-| FR-FIN-02 | Designed | docs/product/04-requirements.md |
+| FR-FIN-01 | Implemented (awaiting SDE-1 gate) | packages/contracts/tests/finance.test.js (G1 to G3); CI run 48679594306 (commit 761aa4a) |
+| FR-FIN-02 | Implemented (awaiting SDE-1 gate) | packages/contracts/tests/finance.test.js (D1 to D4); CI run 48679594306 (commit 761aa4a) |
 | FR-FIN-03 | Designed | docs/product/04-requirements.md |
 | FR-FIN-04 | Designed | docs/product/04-requirements.md |
 | FR-FIN-05 | Designed | docs/product/04-requirements.md |
-| FR-PRD-01 | Designed | docs/product/04-requirements.md |
+| FR-PRD-01 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js; CI run 48679594306 (commit 761aa4a) |
 | FR-POL-01 | Designed | docs/product/04-requirements.md |
 | FR-POL-02 | Designed | docs/product/04-requirements.md |
 | FR-POL-03 | Designed | docs/product/04-requirements.md |
 | FR-ASM-01 | Designed | docs/product/04-requirements.md |
 | FR-ASM-02 | Designed | docs/product/04-requirements.md |
 | FR-ASM-03 | Designed | docs/product/04-requirements.md |
-| FR-APP-01 | Designed | docs/product/04-requirements.md |
-| FR-APP-02 | Designed | docs/product/04-requirements.md |
-| FR-APP-03 | Designed | docs/product/04-requirements.md |
-| FR-APP-04 | Designed | docs/product/04-requirements.md |
+| FR-APP-01 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js, journeys/sde1-gate.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-APP-02 | Implemented (awaiting SDE-1 gate) | apps/api/tests/unit/state-machine.test.js, lending.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-APP-03 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js; CI run 48679594306 (commit 761aa4a) |
+| FR-APP-04 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js; CI run 48679594306 (commit 761aa4a) |
 | FR-UW-01 | Designed | docs/product/04-requirements.md |
 | FR-UW-02 | Designed | docs/product/04-requirements.md |
 | FR-UW-03 | Designed | docs/product/04-requirements.md |
@@ -117,33 +121,33 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | FR-ML-02 | Designed | docs/product/04-requirements.md |
 | FR-ML-03 | Designed | docs/product/04-requirements.md |
 | FR-ML-04 | Designed | docs/product/04-requirements.md |
-| FR-AUD-01 | Designed | docs/product/04-requirements.md |
+| FR-AUD-01 | Implemented (awaiting SDE-1 gate) | apps/api/tests/journeys/sde1-gate.test.js; CI run 48679594306 (commit 761aa4a) |
 | FR-AUD-02 | Designed | docs/product/04-requirements.md |
 | FR-AUD-03 | Designed | docs/product/04-requirements.md |
 | FR-NOT-01 | Designed | docs/product/04-requirements.md |
-| FR-RPT-01 | Designed | docs/product/04-requirements.md |
+| FR-RPT-01 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js (SDE-1 part); CI run 48679594306 (commit 761aa4a) |
 | FR-RPT-02 | Designed | docs/product/04-requirements.md |
 | FR-RPT-03 | Designed | docs/product/04-requirements.md |
-| NFR-SEC-01 | Designed | docs/product/04-requirements.md |
-| NFR-SEC-02 | Designed | docs/product/04-requirements.md |
-| NFR-SEC-03 | Designed | docs/product/04-requirements.md |
+| NFR-SEC-01 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/isolation.test.js; CI run 48679594306 (commit 761aa4a) |
+| NFR-SEC-02 | Implemented (awaiting SDE-1 gate) | apps/api/tests/unit/platform.test.js; gitleaks in CI; CI run 48679594306 (commit 761aa4a) |
+| NFR-SEC-03 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/auth.test.js; CI run 48679594306 (commit 761aa4a) |
 | NFR-SEC-04 | Designed | docs/product/04-requirements.md |
 | NFR-SEC-05 | Designed | docs/product/04-requirements.md |
-| NFR-SEC-06 | Designed | docs/product/04-requirements.md |
+| NFR-SEC-06 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/platform.test.js; nginx headers; CI run 48679594306 (commit 761aa4a) |
 | NFR-SEC-07 | Designed | docs/product/04-requirements.md |
-| NFR-SEC-08 | Designed | docs/product/04-requirements.md |
-| NFR-SEC-09 | Designed | docs/product/04-requirements.md |
+| NFR-SEC-08 | Implemented (awaiting SDE-1 gate) | apps/api/tests/unit/platform.test.js; CI run 48679594306 (commit 761aa4a) |
+| NFR-SEC-09 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/hardening.test.js; CI run 48679594306 (commit 761aa4a) |
 | NFR-SEC-10 | Designed | docs/product/04-requirements.md |
-| NFR-SEC-11 | Designed | docs/product/04-requirements.md |
-| NFR-FIN-01 | Designed | docs/product/04-requirements.md |
-| NFR-FIN-02 | Designed | docs/product/04-requirements.md |
+| NFR-SEC-11 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/hardening.test.js; CI run 48679594306 (commit 761aa4a) |
+| NFR-FIN-01 | Implemented (awaiting SDE-1 gate) | apps/api/tests/contract/*.test.js, hardening.test.js; CI run 48679594306 (commit 761aa4a) |
+| NFR-FIN-02 | Implemented (awaiting SDE-1 gate) | packages/contracts/tests/finance.test.js; CI run 48679594306 (commit 761aa4a) |
 | NFR-FIN-03 | Designed | docs/product/04-requirements.md |
 | NFR-FIN-04 | Designed | docs/product/04-requirements.md |
-| NFR-FIN-05 | Designed | docs/product/04-requirements.md |
-| NFR-FIN-06 | Designed | docs/product/04-requirements.md |
-| NFR-FIN-07 | Designed | docs/product/04-requirements.md |
+| NFR-FIN-05 | Implemented (awaiting SDE-1 gate) | apps/api/tests/integration/lending.test.js; CI run 48679594306 (commit 761aa4a) |
+| NFR-FIN-06 | Implemented (awaiting SDE-1 gate) | packages/contracts/tests/contracts.test.js; CI run 48679594306 (commit 761aa4a) |
+| NFR-FIN-07 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/hardening.test.js (fault injection); CI run 48679594306 (commit 761aa4a) |
 | NFR-AUD-01 | Designed | docs/product/04-requirements.md |
-| NFR-AUD-02 | Designed | docs/product/04-requirements.md |
+| NFR-AUD-02 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/hardening.test.js; CI run 48679594306 (commit 761aa4a) |
 | NFR-AUD-03 | Designed | docs/product/04-requirements.md |
 | NFR-PERF-01 | Designed | docs/product/04-requirements.md |
 | NFR-PERF-02 | Designed | docs/product/04-requirements.md |
@@ -165,10 +169,10 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | NFR-ML-09 | Designed | docs/product/04-requirements.md |
 | NFR-ML-10 | Designed | docs/product/04-requirements.md |
 | NFR-ML-11 | Designed | docs/product/04-requirements.md |
-| NFR-MNT-01 | Designed | docs/product/04-requirements.md |
-| NFR-ACC-01 | Designed | docs/product/04-requirements.md |
+| NFR-MNT-01 | Implemented (awaiting SDE-1 gate) | scripts/quality/tests/architecture.test.js; ESLint in CI; CI run 48679594306 (commit 761aa4a) |
+| NFR-ACC-01 | Implemented (awaiting SDE-1 gate) | apps/web/e2e/sde1-journey.spec.js (axe, SDE-1 screens only); CI run 48679594306 (commit 761aa4a) |
 | NFR-PRIV-01 | Designed | docs/product/04-requirements.md |
-| NFR-PORT-01 | Designed | docs/product/04-requirements.md |
+| NFR-PORT-01 | Implemented (awaiting SDE-1 gate) | CI e2e job (compose up --build --wait); README run-from-clean; CI run 48679594306 (commit 761aa4a) |
 
 ## Open findings
 
