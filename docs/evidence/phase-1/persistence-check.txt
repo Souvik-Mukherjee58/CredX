@@ -1,0 +1,6 @@
+$ node scripts/quality/persistence-check.js
+created organization, product, borrower, application APP-202612-KET127GE and document 01a27677-0ce7-7bad-9c8c-ef1cbe3301ca
+rate limited on /auth/login; waiting 4 s as Retry-After asks
+{"application":true,"borrowerDecrypts":true,"documentBytes":true}
+PASS: data persisted across a restart of postgres, mongo, redis and api
+exit=0

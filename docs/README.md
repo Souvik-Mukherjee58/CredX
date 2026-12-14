@@ -76,6 +76,7 @@ Run `node scripts/docs/check-docs.js` from the repository root after changing an
 | [evidence/phase-a/remediation/CX-A.R04-verification.txt](evidence/phase-a/remediation/CX-A.R04-verification.txt) | CX-A.R04 verification output | Draft |
 | [evidence/phase-a/remediation/CX-A.R05-verification.txt](evidence/phase-a/remediation/CX-A.R05-verification.txt) | CX-A.R05 verification output | Draft |
 | [evidence/phase-a/remediation/CX-A.R06-verification.txt](evidence/phase-a/remediation/CX-A.R06-verification.txt) | CX-A.R06 verification output | Draft |
+| [evidence/phase-1/README.md](evidence/phase-1/README.md) | Quality run Phase 1 (SDE-1) gate evidence | Draft |
 | [quality/baseline.md](quality/baseline.md) | Phase 0 quality baseline: measured size, tests, coverage, type escapes, structure, findings, CI | Draft |
 | [../scripts/docs/README.md](../scripts/docs/README.md) | How to run the docs checker and what each check means | Draft |
 

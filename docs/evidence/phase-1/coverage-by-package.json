@@ -1,0 +1,97 @@
+{
+  "apps/api/src": {
+    "lines": 97.9,
+    "branches": 90.39,
+    "functions": 96.68,
+    "counts": {
+      "lines": [
+        1120,
+        1144
+      ],
+      "branches": [
+        574,
+        635
+      ],
+      "functions": [
+        408,
+        422
+      ]
+    }
+  },
+  "packages/contracts/src": {
+    "lines": 95.18,
+    "branches": 93.05,
+    "functions": 74.35,
+    "counts": {
+      "lines": [
+        158,
+        166
+      ],
+      "branches": [
+        67,
+        72
+      ],
+      "functions": [
+        29,
+        39
+      ]
+    }
+  },
+  "packages/contracts money+finance": {
+    "lines": 100,
+    "branches": 100,
+    "functions": 100,
+    "counts": {
+      "lines": [
+        81,
+        81
+      ],
+      "branches": [
+        60,
+        60
+      ],
+      "functions": [
+        18,
+        18
+      ]
+    }
+  },
+  "apps/web/src": {
+    "lines": 95.48,
+    "branches": 87.31,
+    "functions": 93.2,
+    "counts": {
+      "lines": [
+        486,
+        509
+      ],
+      "branches": [
+        241,
+        276
+      ],
+      "functions": [
+        233,
+        250
+      ]
+    }
+  },
+  "apps/web/src api+hooks+forms": {
+    "lines": 99.48,
+    "branches": 89.61,
+    "functions": 98.07,
+    "counts": {
+      "lines": [
+        195,
+        196
+      ],
+      "branches": [
+        69,
+        77
+      ],
+      "functions": [
+        102,
+        104
+      ]
+    }
+  }
+}

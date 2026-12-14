@@ -1,0 +1,9 @@
+$ npx playwright test -c apps/web/playwright.config.js
+
+Running 2 tests using 1 worker
+
+  ok 1 [chromium] › apps\web\e2e\a11y.spec.js:71:1 › every page has no serious or critical axe violation (8.5s)
+  ok 2 [chromium] › apps\web\e2e\sde1-journey.spec.js:5:1 › G1 register, log in, create a borrower and an application, retrieve, update and withdraw it (7.4s)
+
+  2 passed (17.1s)
+exit=0

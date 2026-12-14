@@ -1,0 +1,11 @@
+$ npm run check:cycles
+
+> check:cycles
+> madge --circular --extensions js,jsx apps/api/src apps/web/src packages/contracts/src
+
+- Finding files
+Processed 90 files (1.1s) (8 warnings)
+
+✔ No circular dependency found!
+
+exit=0

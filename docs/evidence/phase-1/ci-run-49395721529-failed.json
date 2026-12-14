@@ -1,0 +1,1 @@
+{"conclusion":"failure","jobs":[{"conclusion":"success","name":"static"},{"conclusion":"success","name":"integration"},{"conclusion":"success","name":"security"},{"conclusion":"failure","name":"e2e"}],"sha":"b93bcabfab6368c9823748759b31d6eb1ada4755"}

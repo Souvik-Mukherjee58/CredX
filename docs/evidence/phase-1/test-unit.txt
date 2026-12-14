@@ -1,0 +1,15 @@
+$ npm run test:unit
+
+> test:unit
+> vitest run --project unit
+
+
+ RUN  v5.1.2 A:/CredX
+
+
+ Test Files  8 passed (8)
+      Tests  53 passed (53)
+   Start at  02:58:04
+   Duration  883ms (import 48%, worker 20%, tests 16%, transform 15%, environment 1%)
+
+exit=0

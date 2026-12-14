@@ -1,0 +1,6 @@
+$ npm run typecheck
+
+> typecheck
+> tsc -p tsconfig.json
+
+exit=0

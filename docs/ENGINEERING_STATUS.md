@@ -30,6 +30,8 @@ Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: 08 logout-
 | CX-1.01 to CX-1.03, CX-1.05 to CX-1.07, CX-1.09 to CX-1.12 | 2026-12-11 | sde-1 | Done | b050b18; CI run 48679594306 green | API foundation, auth, tenancy, RBAC, borrowers, products, applications, documents, calculators, dashboard. Prompts were not written to docs/prompts/sde-1: the SDE-1 master prompt text was not available in this session (see RUN_LOG). |
 | CX-1.04, CX-1.08 | 2026-12-11 | sde-1 | Done | 6b28c44; apps/web/e2e/sde1-journey.spec.js in CI run 48679594306 | Web app with every SDE-1 screen; axe on each journey screen. |
 | CX-1.13 | 2026-12-11 | sde-1 | Done | 2ffc33e, 6b28c44, 761aa4a; CI run 48679594306: static, integration (106+ tests, coverage 96.9% lines), e2e, security all green | Isolation, roles, contract (ajv), redaction, fault injection, persistence check, CI, ADR-0013 to ADR-0015. |
+| QR-0 (quality run, Phase 0) | 2026-12-15 | main | Done | [baseline.md](quality/baseline.md), [evidence/phase-0](evidence/phase-0/); CI run 49362370854 | `main` fast-forwarded to `sde-1` (owner decision, DECISIONS-PENDING item 4). Baseline measured, nothing changed. |
+| QR-1 (quality run, Phase 1) | 2026-12-15 | main | Done, gate audit pending | [evidence/phase-1](evidence/phase-1/README.md); CI run 49397056780 green | Typed route layer and layered modules; 0 type escapes; 250-line source cap, max-params 4, madge, dependency-cruiser, jscpd in CI; strict input on every route; endpoint matrix; forms on React Hook Form with shared schemas; 71 web component tests; axe on all 16 pages; member reactivation (PA-F-29); check order (PA-F-26); PA-F-24 safest option; Phase A document findings closed. API coverage 97.9% lines, 90.39% branches. |
 
 ## Gate results
 

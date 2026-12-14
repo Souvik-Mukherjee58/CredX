@@ -1,0 +1,15 @@
+$ npm run test:integration
+
+> test:integration
+> vitest run --project integration
+
+
+ RUN  v5.1.2 A:/CredX
+
+
+ Test Files  15 passed (15)
+      Tests  106 passed (106)
+   Start at  02:58:17
+   Duration  49.06s (import 57%, tests 41%, transform 1%, worker 1%)
+
+exit=0

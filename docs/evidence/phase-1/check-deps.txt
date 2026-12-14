@@ -1,0 +1,9 @@
+$ npm run check:deps
+
+> check:deps
+> depcruise --config .dependency-cruiser.cjs apps/api/src apps/web/src packages/contracts/src
+
+
+✔ no dependency violations found (115 modules, 338 dependencies cruised)
+
+exit=0

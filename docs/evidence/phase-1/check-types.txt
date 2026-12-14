@@ -1,0 +1,7 @@
+$ npm run check:types
+
+> check:types
+> node scripts/quality/type-escapes.js
+
+files=89 looseType=0 cast=0 suppression=0
+exit=0

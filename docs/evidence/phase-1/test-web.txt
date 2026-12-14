@@ -1,0 +1,15 @@
+$ npm run test:web
+
+> test:web
+> vitest run --project web
+
+
+ RUN  v5.1.2 A:/CredX
+
+
+ Test Files  7 passed (7)
+      Tests  71 passed (71)
+   Start at  02:58:07
+   Duration  9.30s (environment 41%, tests 30%, setup 15%, import 12%, transform 1%)
+
+exit=0
