@@ -67,7 +67,7 @@ export async function registerOrg(agent, tag = unique()) {
 export const bearer = (token) => ({ Authorization: `Bearer ${token}` });
 
 export const PAN = 'ABCDE1234F';
-export const PHONE = '+919000000000';
+export const PHONE = '+910000000000';
 
 /** @param {string} amountMinor */
 export const inr = (amountMinor) => ({ amountMinor, currency: 'INR' });

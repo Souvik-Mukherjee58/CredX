@@ -1,6 +1,7 @@
 // Declarative route table. Every route states its access ('public', 'session' or a catalogue permission), so the
 // route-table test and the tenant-isolation suite can read it, and no route can skip authorize() by accident.
 import express from 'express';
+import { z } from 'zod';
 import { AppError } from '@credx/contracts/errors';
 import { PERMISSIONS } from '@credx/contracts/permissions';
 import { rateLimit, validate } from './middleware.js';
@@ -116,6 +117,15 @@ function limiters({ redis, config, clock }) {
   };
 }
 
+/** A route that declares no query (or, for writes, no body) accepts none: unknown input is 400. */
+const NOTHING = z.strictObject({});
+
+/** @param {RouteDef} r @returns {RouteSchemas} */
+function strictSchemas(r) {
+  const write = r.method !== 'get' && r.method !== 'delete';
+  return { query: NOTHING, ...(write ? { body: NOTHING } : {}), ...r.schemas };
+}
+
 /** @param {RouteDef[]} routes @param {RouterDeps} deps */
 export function buildRouter(routes, deps) {
   const router = express.Router();
@@ -131,7 +141,7 @@ export function buildRouter(routes, deps) {
         tenantContext(deps.auth),
       );
     if (r.kind === 'secured' && r.access !== 'session') chain.push(authorize(r.access));
-    if (r.schemas) chain.push(validate(r.schemas));
+    chain.push(validate(strictSchemas(r)));
     router[r.method](r.path.replace(/\{(\w+)\}/g, ':$1'), ...chain, terminal(r));
   }
   return router;

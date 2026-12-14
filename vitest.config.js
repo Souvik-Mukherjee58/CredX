@@ -36,7 +36,7 @@ export default defineConfig({
       exclude: ['apps/api/src/server.js', 'apps/api/src/worker.js', 'apps/web/src/main.jsx'],
       reporter: ['text-summary', 'json-summary', 'text'],
       thresholds: {
-        'apps/api/src/**': { lines: 90 },
+        'apps/api/src/**': { lines: 95, branches: 90 },
         'packages/contracts/src/money.js': { lines: 100, functions: 100 },
         'packages/contracts/src/finance.js': { lines: 100, functions: 100 },
         // Web data, hooks and form layers (quality run 1.6).

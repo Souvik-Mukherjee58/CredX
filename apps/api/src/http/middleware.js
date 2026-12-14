@@ -1,5 +1,5 @@
 // Pipeline steps 1, 3, 4, 6, 9 and 12 of 08 API architecture.
-import { AppError } from '@credx/contracts/errors';
+import { AppError, errorEnvelope } from '@credx/contracts/errors';
 import { HEADER_ERRORS } from '@credx/contracts/schemas';
 import { ZodError } from 'zod';
 import { isUuid, uuidv7 } from '../platform/ids.js';
@@ -136,15 +136,11 @@ export function errorHandler(logger) {
     if (!appErr) {
       const e = err instanceof Error ? err : new Error(String(err));
       logger.error({ err: { name: e.name, message: e.message, stack: e.stack } }, 'unhandled error');
-      res.status(500).json({
-        error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred.', details: [], requestId },
-      });
+      res.status(500).json(errorEnvelope('INTERNAL_ERROR', 'An unexpected error occurred.', [], requestId));
       return;
     }
     if (appErr.status >= 500) logger.error({ code: appErr.code }, 'server error');
-    res
-      .status(appErr.status)
-      .json({ error: { code: appErr.code, message: appErr.message, details: appErr.details, requestId } });
+    res.status(appErr.status).json(errorEnvelope(appErr.code, appErr.message, appErr.details, requestId));
   };
 }
 
@@ -152,8 +148,6 @@ export function errorHandler(logger) {
 export function notFoundHandler() {
   /** @param {Req} _req @param {Res} res */
   return (_req, res) => {
-    res
-      .status(404)
-      .json({ error: { code: 'NOT_FOUND', message: 'Route not found.', details: [], requestId: reqId() } });
+    res.status(404).json(errorEnvelope('NOT_FOUND', 'Route not found.', [], reqId()));
   };
 }

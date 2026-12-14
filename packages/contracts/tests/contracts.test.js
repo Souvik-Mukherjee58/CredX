@@ -32,7 +32,7 @@ describe('FR-IAM-07 FR-IAM-12 permissions', () => {
     const r = schemas.BorrowerUpdate.safeParse({ fullName: 'A Example', organizationId: 'x' });
     expect(r.success).toBe(false);
     expect(
-      schemas.BorrowerSearchRequest.safeParse({ pan: 'ABCDE1234F', phone: '+919000000000' }).success,
+      schemas.BorrowerSearchRequest.safeParse({ pan: 'ABCDE1234F', phone: '+910000000000' }).success,
     ).toBe(false);
   });
 });

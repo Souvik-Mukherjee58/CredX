@@ -1,5 +1,6 @@
 // /healthz (liveness, no dependencies) and /readyz (PostgreSQL, MongoDB, Redis) (12 Health endpoints).
 import express from 'express';
+import { errorEnvelope } from '@credx/contracts/errors';
 import { reqId } from './middleware.js';
 
 /** @template T @param {Promise<T>} p @param {number} ms @returns {Promise<T>} */
@@ -39,16 +40,10 @@ export function createHealthRoutes({ db, mongo, redis, extraReady = {} }) {
       res.json({ status: 'ok', checks });
       return;
     }
-    res.status(503).json({
-      error: {
-        code: 'SERVICE_UNAVAILABLE',
-        message: 'A dependency is unavailable.',
-        details: Object.entries(checks)
-          .filter(([, s]) => s !== 'ok')
-          .map(([path]) => ({ path, message: 'down' })),
-        requestId: reqId(),
-      },
-    });
+    const down = Object.entries(checks)
+      .filter(([, s]) => s !== 'ok')
+      .map(([path]) => ({ path, message: 'down' }));
+    res.status(503).json(errorEnvelope('SERVICE_UNAVAILABLE', 'A dependency is unavailable.', down, reqId()));
   });
   return router;
 }

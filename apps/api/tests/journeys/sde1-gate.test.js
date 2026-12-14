@@ -70,7 +70,7 @@ it('G1 FR-IAM-01 FR-IAM-02 FR-BOR-01 FR-APP-01 FR-APP-02 register, log in, creat
       fullName: 'Asha Example',
       dateOfBirth: '1990-01-01',
       pan: 'ABCDE1234F',
-      phone: '+919000000000',
+      phone: '+910000000000',
       employmentType: 'SALARIED',
     }),
     201,

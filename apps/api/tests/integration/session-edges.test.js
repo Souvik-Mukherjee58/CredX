@@ -1,0 +1,150 @@
+// Session and member edges (FR-IAM-02, FR-IAM-03, FR-IAM-05, FR-IAM-06, FR-ORG-05): refresh after the membership
+// ends or the token expires, logout without a cookie, rehash on login, invitation edge cases.
+import {
+  createTestApp,
+  registerOrg,
+  bearer,
+  addMember,
+  refreshCookie,
+  PASSWORD,
+  unique,
+} from '../helpers/harness.js';
+
+/** Mutable clock so a test can move time forward. */
+let offsetMs = 0;
+/** @type {Awaited<ReturnType<typeof createTestApp>>} */
+let t;
+
+beforeAll(async () => {
+  t = await createTestApp({}, { now: () => new Date(Date.now() + offsetMs) });
+});
+afterEach(() => {
+  offsetMs = 0;
+});
+afterAll(() => t.close());
+
+/** @param {string | undefined} cookie */
+const refresh = (cookie) => {
+  const req = t.api().post('/api/v1/auth/refresh').set('X-CSRF', '1');
+  return cookie ? req.set('Cookie', `credx_refresh=${cookie}`) : req;
+};
+
+describe('FR-IAM-03 refresh edges', () => {
+  it('no cookie and an unknown cookie are both 401', async () => {
+    expect((await refresh(undefined)).status).toBe(401);
+    expect((await refresh('not-a-real-token')).status).toBe(401);
+  });
+
+  it('a refresh token stops working after its 7-day lifetime', async () => {
+    const o = await registerOrg(t.api());
+    offsetMs = 8 * 24 * 3600 * 1000;
+    expect((await refresh(o.cookie)).status).toBe(401);
+  });
+
+  it('a deactivated member cannot refresh in that organization', async () => {
+    const o = await registerOrg(t.api());
+    const m = await addMember(t.api(), o.token, 'AUDITOR');
+    const list = await t.api().get('/api/v1/users').set(bearer(o.token));
+    const v = list.body.data.find((/** @type {{ userId: string }} */ x) => x.userId === m.userId).version;
+    const deact = await t
+      .api()
+      .post(`/api/v1/users/${m.userId}/deactivate`)
+      .set(bearer(o.token))
+      .set('If-Match', `"${v}"`);
+    expect(deact.status).toBe(200);
+    expect((await refresh(m.cookie)).status).toBe(401);
+    // Deactivating again is an invalid transition, not a silent success.
+    const again = await t
+      .api()
+      .post(`/api/v1/users/${m.userId}/deactivate`)
+      .set(bearer(o.token))
+      .set('If-Match', `"${v + 1}"`);
+    expect([again.status, again.body.error.code]).toEqual([409, 'INVALID_STATE_TRANSITION']);
+  });
+});
+
+describe('FR-IAM-06 logout edges', () => {
+  it('logout without a refresh cookie still succeeds and is audited', async () => {
+    const o = await registerOrg(t.api());
+    const res = await t.api().post('/api/v1/auth/logout').set(bearer(o.token)).set('X-CSRF', '1');
+    expect(res.status).toBe(204);
+    const actions = await t.stores.db('audit_events').where({ organization_id: o.orgId }).pluck('action');
+    expect(actions).toContain('user.logged_out');
+  });
+});
+
+describe('FR-IAM-02 login edges', () => {
+  it('NFR-SEC-03 rehashes a password stored with a lower cost on the next login', async () => {
+    const o = await registerOrg(t.api());
+    const before = await t.stores.db('users').where({ email: o.email }).first('password_hash');
+    expect(before.password_hash.startsWith('$2b$04$')).toBe(true);
+    const stronger = await createTestApp({ PASSWORD_HASH_COST: '5' });
+    try {
+      const login = await stronger
+        .api()
+        .post('/api/v1/auth/login')
+        .send({ email: o.email, password: PASSWORD });
+      expect(login.status).toBe(200);
+    } finally {
+      await stronger.close();
+    }
+    const after = await t.stores.db('users').where({ email: o.email }).first('password_hash');
+    expect(after.password_hash.startsWith('$2b$05$')).toBe(true);
+  });
+});
+
+describe('FR-IAM-05 invitation edges', () => {
+  it('a new account needs fullName and a policy-compliant password', async () => {
+    const o = await registerOrg(t.api());
+    const inv = await t
+      .api()
+      .post('/api/v1/auth/invitations')
+      .set(bearer(o.token))
+      .send({ email: `new-${unique()}@example.com`, role: 'AUDITOR' });
+    const token = inv.body.data.acceptUrl.split('#token=')[1];
+    const noName = await t.api().post('/api/v1/auth/invitations/accept').send({ token, password: PASSWORD });
+    expect([noName.status, noName.body.error.details[0].path]).toEqual([400, 'fullName']);
+    const weak = await t
+      .api()
+      .post('/api/v1/auth/invitations/accept')
+      .send({ token, password: 'short', fullName: 'New Example' });
+    expect(weak.status).toBe(400);
+    const ok = await t
+      .api()
+      .post('/api/v1/auth/invitations/accept')
+      .send({ token, password: PASSWORD, fullName: 'New Example' });
+    expect([ok.status, refreshCookie(ok) !== undefined]).toEqual([201, true]);
+    const reused = await t
+      .api()
+      .post('/api/v1/auth/invitations/accept')
+      .send({ token, password: PASSWORD, fullName: 'New Example' });
+    expect(reused.status).toBe(404);
+  });
+
+  it('an expired invitation is 404', async () => {
+    const o = await registerOrg(t.api());
+    const inv = await t
+      .api()
+      .post('/api/v1/auth/invitations')
+      .set(bearer(o.token))
+      .send({ email: `late-${unique()}@example.com`, role: 'AUDITOR' });
+    const token = inv.body.data.acceptUrl.split('#token=')[1];
+    offsetMs = 73 * 3600 * 1000;
+    const res = await t
+      .api()
+      .post('/api/v1/auth/invitations/accept')
+      .send({ token, password: PASSWORD, fullName: 'Late Example' });
+    expect(res.status).toBe(404);
+  });
+
+  it('inviting an existing member of this organization is 409', async () => {
+    const o = await registerOrg(t.api());
+    const m = await addMember(t.api(), o.token, 'AUDITOR');
+    const res = await t
+      .api()
+      .post('/api/v1/auth/invitations')
+      .set(bearer(o.token))
+      .send({ email: m.email, role: 'AUDITOR' });
+    expect([res.status, res.body.error.code]).toEqual([409, 'CONFLICT']);
+  });
+});

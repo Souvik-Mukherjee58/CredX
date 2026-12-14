@@ -51,3 +51,12 @@ export const conflict = (message) => new AppError('CONFLICT', message);
 /** @param {string} message */
 export const duplicate = (message) => new AppError('DUPLICATE', message);
 export const unauthenticated = () => new AppError('UNAUTHENTICATED', 'Authentication failed.');
+
+/**
+ * The single error envelope of 08 API architecture. Every error response, including 404 for unknown routes and
+ * 503 from /readyz, is built here, so no response can carry a stack trace or an internal field.
+ * @param {ErrorCode} code @param {string} message @param {ErrorDetail[]} details @param {string} requestId
+ */
+export function errorEnvelope(code, message, details, requestId) {
+  return { error: { code, message, details, requestId } };
+}

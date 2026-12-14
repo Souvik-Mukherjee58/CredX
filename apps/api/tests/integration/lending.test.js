@@ -52,7 +52,7 @@ describe('borrowers', () => {
       .api()
       .post('/api/v1/borrowers/search')
       .set(bearer(o.token))
-      .send({ phone: '+919000000000' });
+      .send({ phone: '+910000000000' });
     expect(byPhone.body.data).toHaveLength(1);
     const byName = await t.api().get('/api/v1/borrowers?q=asha').set(bearer(o.token));
     expect(byName.body.data).toHaveLength(1);
@@ -65,7 +65,7 @@ describe('borrowers', () => {
     const { borrower } = await seedLending(t.api(), o.token);
     const res = await t.api().get(`/api/v1/borrowers/${borrower.id}?unmask=true`).set(bearer(o.token));
     expect(res.body.data.pan).toBe(PAN);
-    expect(res.body.data.phone).toBe('+919000000000');
+    expect(res.body.data.phone).toBe('+910000000000');
     const ev = await t.stores.db('audit_events').where({ organization_id: o.orgId, action: 'pii.unmasked' });
     expect(ev).toHaveLength(1);
   });

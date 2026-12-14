@@ -44,7 +44,7 @@ test('G1 register, log in, create a borrower and an application, retrieve, updat
   await page.getByLabel('Full name').fill('Asha Example');
   await page.getByLabel('Date of birth').fill('1990-01-01');
   await page.getByLabel('PAN').fill('ABCDE1234F');
-  await page.getByLabel('Mobile phone').fill('+919000000000');
+  await page.getByLabel('Mobile phone').fill('+910000000000');
   await page.getByLabel('Declared monthly income (₹)').fill('75000');
   await checkpoint(page, 'G1-03b-borrower-form');
   await page.getByRole('button', { name: 'Create borrower' }).click();

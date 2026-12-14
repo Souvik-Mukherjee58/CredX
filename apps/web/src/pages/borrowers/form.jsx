@@ -52,7 +52,7 @@ export function BorrowerNewPage() {
       <FormError error={error} />
       <SharedFields field={field} />
       <Input label="PAN" hint="Ten characters, for example ABCDE1234F." {...field('pan')} />
-      <Input label="Mobile phone" hint="E.164, for example +919000000000." {...field('phone')} />
+      <Input label="Mobile phone" hint="E.164, for example +910000000000." {...field('phone')} />
       <Button type="submit" disabled={busy}>
         Create borrower
       </Button>
