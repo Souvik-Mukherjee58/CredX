@@ -72,6 +72,7 @@ Run `node scripts/docs/check-docs.js` from the repository root after changing an
 | [evidence/phase-a/remediation/CX-A.R04-verification.txt](evidence/phase-a/remediation/CX-A.R04-verification.txt) | CX-A.R04 verification output | Draft |
 | [evidence/phase-a/remediation/CX-A.R05-verification.txt](evidence/phase-a/remediation/CX-A.R05-verification.txt) | CX-A.R05 verification output | Draft |
 | [evidence/phase-a/remediation/CX-A.R06-verification.txt](evidence/phase-a/remediation/CX-A.R06-verification.txt) | CX-A.R06 verification output | Draft |
+| [quality/baseline.md](quality/baseline.md) | Phase 0 quality baseline: measured size, tests, coverage, type escapes, structure, findings, CI | Draft |
 | [../scripts/docs/README.md](../scripts/docs/README.md) | How to run the docs checker and what each check means | Draft |
 
 **Status values:** "Draft" means written but not yet reviewed by the product owner. "Reviewed" means approved by the product owner.

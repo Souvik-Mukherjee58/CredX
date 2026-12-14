@@ -1,0 +1,20 @@
+
+a:\CredX\apps\api\src\modules\borrowers\index.js
+  251:1  error  File has too many lines (339). Maximum allowed is 250  max-lines
+
+a:\CredX\apps\api\src\modules\identity\members.service.js
+  50:3  error  Async function 'loadTarget' has too many parameters (5). Maximum allowed is 4  max-params
+
+a:\CredX\apps\api\src\modules\loan-applications\index.js
+  160:3  error  Function 'transition' has too many parameters (6). Maximum allowed is 4  max-params
+  251:1  error  File has too many lines (300). Maximum allowed is 250                    max-lines
+
+a:\CredX\apps\web\src\pages\applications.jsx
+  251:1  error  File has too many lines (256). Maximum allowed is 250  max-lines
+
+a:\CredX\apps\web\src\pages\borrowers.jsx
+  251:1  error  File has too many lines (299). Maximum allowed is 250  max-lines
+
+✖ 6 problems (6 errors, 0 warnings)
+
+exit=1

@@ -1,0 +1,6 @@
+
+> check:arch
+> node scripts/quality/check-architecture.js
+
+files=76 oversized=0 cycles=0 boundaries=0
+exit=0

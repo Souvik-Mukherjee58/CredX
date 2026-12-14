@@ -1,0 +1,26 @@
+
+> docs:check
+> node scripts/docs/check-docs.js
+
+docs/autopilot/CX-AUTO.md:901: WARNING forbidden technology mention: LangChain
+docs/autopilot/CX-AUTO.md:901: WARNING forbidden technology mention: OpenAI
+docs/autopilot/CX-AUTO.md:901: WARNING forbidden technology mention: RAG
+docs/autopilot/CX-AUTO.md:901: WARNING forbidden technology mention: OpenCV
+docs/autopilot/CX-AUTO.md:901: WARNING forbidden technology mention: LLM
+docs/autopilot/CX-AUTO.md:901: WARNING forbidden technology mention: GPT
+docs/autopilot/CX-AUTO.md:1029: WARNING forbidden technology mention: LangChain
+docs/autopilot/CX-AUTO.md:1029: WARNING forbidden technology mention: OpenAI
+docs/autopilot/CX-AUTO.md:1029: WARNING forbidden technology mention: RAG
+docs/autopilot/CX-AUTO.md:1029: WARNING forbidden technology mention: LLM
+docs/prompts/phase-a/CX-A.07.md:94: WARNING forbidden technology mention: LangChain
+docs/prompts/phase-a/CX-A.07.md:94: WARNING forbidden technology mention: OpenAI
+docs/prompts/phase-a/CX-A.07.md:94: WARNING forbidden technology mention: RAG
+docs/prompts/phase-a/CX-A.07.md:94: WARNING forbidden technology mention: OpenCV
+docs/prompts/phase-a/CX-A.07.md:94: WARNING forbidden technology mention: LLM
+docs/prompts/phase-a/CX-A.07.md:94: WARNING forbidden technology mention: GPT
+docs/prompts/phase-a/CX-A.07.md:222: WARNING forbidden technology mention: LangChain
+docs/prompts/phase-a/CX-A.07.md:222: WARNING forbidden technology mention: OpenAI
+docs/prompts/phase-a/CX-A.07.md:222: WARNING forbidden technology mention: RAG
+docs/prompts/phase-a/CX-A.07.md:222: WARNING forbidden technology mention: LLM
+files=74 errors=0 warnings=20 notices=0
+exit=0

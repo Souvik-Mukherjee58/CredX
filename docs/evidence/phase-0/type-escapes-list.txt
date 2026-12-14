@@ -1,0 +1,93 @@
+cast apps\api\src\app.js:25 /** @type {string} */ (
+looseType apps\api\src\deps.js:3 {{
+ *   config: import('./config/index.js').Config,
+ *   db: import('k
+looseType apps\api\src\http\middleware.js:74 {Record<string, any>}
+looseType apps\api\src\http\middleware.js:79 {any}
+cast apps\api\src\http\middleware.js:74 /** @type {Record<string, any>} */ (
+cast apps\api\src\http\middleware.js:75 /** @type {const} */ (
+cast apps\api\src\http\middleware.js:79 /** @type {any} */ (
+cast apps\api\src\http\middleware.js:108 /** @type {Error} */ (
+looseType apps\api\src\http\router.js:10 {{
+ *   method: 'get' | 'post' | 'patch' | 'delete',
+ *   path: string
+looseType apps\api\src\http\router.js:29 {{ verifyAccess: (t: string) => Omit<Auth, 'role' | 'permissions'>,
+ *
+looseType apps\api\src\http\router.js:33 {any}
+looseType apps\api\src\http\router.js:44 {any}
+looseType apps\api\src\http\router.js:56 {any}
+looseType apps\api\src\http\router.js:84 {any}
+looseType apps\api\src\http\router.js:91 {any}
+looseType apps\api\src\http\router.js:94 {any[]}
+cast apps\api\src\http\router.js:84 /** @type {any} */ (
+cast apps\api\src\http\router.js:91 /** @type {any} */ (
+looseType apps\api\src\modules\audit\audit.chain.js:16 {{ id: string, organization_id: string | null, seq: string | number, a
+cast apps\api\src\modules\audit\audit.chain.js:8 /** @type {Record<string, unknown>} */ (
+looseType apps\api\src\modules\audit\index.js:7 {{ orgId: string | null, actorType?: 'USER' | 'SYSTEM' | 'INTEGRATION'
+looseType apps\api\src\modules\borrowers\index.js:15 {any}
+looseType apps\api\src\modules\borrowers\index.js:36 {any}
+looseType apps\api\src\modules\borrowers\index.js:47 {{ db: import('knex').Knex, keyRing: import('../../platform/crypto.js'
+looseType apps\api\src\modules\borrowers\index.js:68 {any}
+looseType apps\api\src\modules\borrowers\index.js:74 {any}
+looseType apps\api\src\modules\borrowers\index.js:151 {any}
+cast apps\api\src\modules\borrowers\index.js:219 /** @type {string} */ (
+cast apps\api\src\modules\borrowers\index.js:233 /** @type {string} */ (
+cast apps\api\src\modules\borrowers\index.js:234 /** @type {string} */ (
+cast apps\api\src\modules\borrowers\index.js:235 /** @type {string} */ (
+looseType apps\api\src\modules\calculations\index.js:33 {{ monthlyIncome: any, monthlyObligations: any, proposedEmi?: any }}
+looseType apps\api\src\modules\dashboard\index.js:6 {{ db: import('knex').Knex, borrowers: import('../borrowers/index.js')
+looseType apps\api\src\modules\documents\index.js:16 {any}
+looseType apps\api\src\modules\documents\index.js:45 {{ db: import('knex').Knex, mongo: import('mongodb').Db, borrowers: im
+looseType apps\api\src\modules\documents\index.js:50 {((doc: any, orgId: string) => Promise<any>)[]}
+looseType apps\api\src\modules\documents\index.js:154 {any}
+looseType apps\api\src\modules\documents\index.js:236 {(doc: any, orgId: string) => Promise<any>}
+looseType apps\api\src\modules\identity\auth.service.js:21 {{ db: import('knex').Knex, organizations: import('../organizations/in
+looseType apps\api\src\modules\identity\auth.service.js:33 {any}
+looseType apps\api\src\modules\identity\auth.service.js:97 {any}
+looseType apps\api\src\modules\identity\auth.service.js:111 {{ organization: any, owner: any }}
+looseType apps\api\src\modules\identity\index.js:11 {{ db: import('knex').Knex, redis: import('ioredis').Redis, config: im
+looseType apps\api\src\modules\identity\index.js:50 {any}
+cast apps\api\src\modules\identity\index.js:20 /** @type {const} */ (
+looseType apps\api\src\modules\identity\members.service.js:11 {any}
+looseType apps\api\src\modules\identity\members.service.js:24 {any}
+looseType apps\api\src\modules\identity\members.service.js:71 {any}
+looseType apps\api\src\modules\loan-applications\index.js:22 {{ db: import('knex').Knex, organizations: import('../organizations/in
+looseType apps\api\src\modules\loan-applications\index.js:27 {any}
+looseType apps\api\src\modules\loan-applications\index.js:45 {any}
+looseType apps\api\src\modules\loan-applications\index.js:116 {any}
+looseType apps\api\src\modules\loan-applications\index.js:158 {(tx: import('knex').Knex.Transaction, row: any, orgId: string) => Pro
+looseType apps\api\src\modules\loan-applications\index.js:199 {Record<string, (tx: import('knex').Knex.Transaction, row: any, orgId:
+looseType apps\api\src\modules\loan-applications\index.js:211 {((tx: import('knex').Knex.Transaction, row: any, orgId: string) => Pr
+looseType apps\api\src\modules\loan-applications\index.js:213 {((app: any, orgId: string) => Promise<void>)[]}
+looseType apps\api\src\modules\loan-applications\index.js:225 {any}
+looseType apps\api\src\modules\loan-applications\index.js:278 {(tx: import('knex').Knex.Transaction, row: any, orgId: string) => Pro
+looseType apps\api\src\modules\loan-applications\index.js:282 {(app: any, orgId: string) => Promise<void>}
+looseType apps\api\src\modules\loan-applications\model.js:16 {any}
+looseType apps\api\src\modules\loan-applications\model.js:35 {any}
+looseType apps\api\src\modules\loan-applications\model.js:48 {any}
+looseType apps\api\src\modules\loan-applications\model.js:62 {any}
+looseType apps\api\src\modules\loan-applications\routes.js:7 {{ list: Function, create: Function, get: Function, update: Function, 
+looseType apps\api\src\modules\loan-applications\routes.js:37 {any}
+looseType apps\api\src\modules\loan-applications\routes.js:95 {any}
+cast apps\api\src\modules\loan-applications\routes.js:39 /** @type {const} */ (
+cast apps\api\src\modules\loan-applications\routes.js:90 /** @type {const} */ (
+looseType apps\api\src\modules\loan-products\index.js:14 {any}
+looseType apps\api\src\modules\loan-products\index.js:39 {any}
+looseType apps\api\src\modules\loan-products\index.js:62 {any}
+looseType apps\api\src\modules\loan-products\index.js:74 {any}
+looseType apps\api\src\modules\loan-products\index.js:112 {any}
+looseType apps\api\src\modules\organizations\index.js:9 {any}
+looseType apps\api\src\modules\organizations\index.js:27 {any}
+looseType apps\api\src\modules\organizations\index.js:27 {Record<string, any>}
+looseType apps\api\src\modules\organizations\index.js:34 {any}
+looseType apps\api\src\modules\organizations\index.js:34 {Record<string, any>}
+looseType apps\api\src\modules\organizations\index.js:107 {Record<string, any>}
+cast apps\api\src\modules\organizations\index.js:99 /** @type {string} */ (
+cast apps\api\src\modules\organizations\index.js:100 /** @type {string} */ (
+looseType apps\api\src\platform\db.js:76 {Record<string, any>}
+cast apps\api\src\platform\db.js:91 /** @type {R[]} */ (
+cast apps\api\src\platform\tokens.js:25 /** @type {jwt.JwtPayload} */ (
+looseType apps\web\src\api\client.js:5 {((session: any) => void) | null}
+looseType apps\web\src\api\client.js:57 {{ method?: string, body?: any, ifMatch?: number, form?: FormData, raw
+cast packages\contracts\src\money.js:93 /** @type {Record<string, string>} */ (
+cast packages\contracts\src\permissions.js:3 /** @type {const} */ (
