@@ -24,7 +24,12 @@
     "db:migrate": "npm run migrate -w apps/api",
     "env:local": "node scripts/dev/make-env.js",
     "stack:up": "docker compose -f infra/compose/docker-compose.yml up -d --build --wait",
-    "dev:infra": "docker compose -f infra/compose/docker-compose.yml up -d --wait postgres mongo redis"
+    "dev:infra": "docker compose -f infra/compose/docker-compose.yml up -d --wait postgres mongo redis",
+    "check:types": "node scripts/quality/type-escapes.js",
+    "check:cycles": "madge --circular --extensions js,jsx apps/api/src apps/web/src packages/contracts/src",
+    "check:deps": "depcruise --config .dependency-cruiser.cjs apps/api/src apps/web/src packages/contracts/src",
+    "check:dup": "jscpd --config .jscpd.json",
+    "test:web": "vitest run --project web"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

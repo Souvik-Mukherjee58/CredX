@@ -38,6 +38,7 @@ export default [
     rules: {
       complexity: ['error', 10],
       'max-lines': ['error', { max: 400, skipBlankLines: false, skipComments: false }],
+      'max-params': ['error', 4],
       'max-depth': ['error', 4],
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none' }],
       eqeqeq: ['error', 'always'],
@@ -46,7 +47,15 @@ export default [
   },
   { files: ['packages/**/*.js', 'apps/api/**/*.js'], rules: moneyRestrictions },
   {
-    files: ['**/tests/**/*.js', '**/*.test.js', 'apps/web/e2e/**/*.js'],
+    // Production source: 250-line files and no console (use the pino logger) (quality run 1.3).
+    files: ['apps/*/src/**/*.{js,jsx}', 'packages/*/src/**/*.js'],
+    rules: {
+      'max-lines': ['error', { max: 250, skipBlankLines: false, skipComments: false }],
+      'no-console': 'error',
+    },
+  },
+  {
+    files: ['**/tests/**/*.{js,jsx}', '**/*.test.{js,jsx}', 'apps/web/e2e/**/*.js'],
     languageOptions: { globals: { ...globals.vitest } },
   },
   {

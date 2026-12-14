@@ -74,9 +74,11 @@ Scanned in `apps/api/src`, `apps/web/src` and `packages/contracts/src`.
 
 | Kind | Count |
 |---|---|
-| Loose JSDoc types (`*`, `any`, `Object`, `Function` inside a type tag) | 67 |
+| Loose JSDoc types (`*`, `any`, `Object`, `Function` inside a type tag) | 57 (first recorded as 67; see the note below) |
 | JSDoc casts (`/** @type {T} */ (expr)`) | 21 |
 | Suppressions (`eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, coverage ignores) | 0 |
+
+**Correction (2026-12-15):** the first scan counted the ` * ` at the start of each continuation line of a multi-line JSDoc type as the `*` type, which gave 67. The scanner was fixed and a unit test added (`scripts/quality/tests/type-escapes.test.js`); re-run on the baseline commit `3c900c3` it gives 57 loose types, 21 casts and 0 suppressions ([type-escapes-corrected.json](../evidence/phase-0/type-escapes-corrected.json)). The original output is kept in [metrics.json](../evidence/phase-0/metrics.json).
 
 The web app is not type-checked at baseline (`tsconfig.json` includes only the API, contracts, scripts and migrations).
 

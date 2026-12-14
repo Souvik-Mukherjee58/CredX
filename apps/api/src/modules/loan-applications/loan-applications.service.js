@@ -3,15 +3,9 @@
 import { AppError, businessRule, notFound } from '@credx/contracts/errors';
 import { uuidv7 } from '../../platform/ids.js';
 import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
-import { currentContext } from '../../platform/context.js';
 import { assertVersion } from '../../platform/concurrency.js';
-import {
-  referenceNo,
-  toApplicationDto,
-  toHistoryDto,
-  assertWithinProduct,
-  checkTransition,
-} from './model.js';
+import { referenceNo, toApplicationDto, toHistoryDto, assertWithinProduct } from './model.js';
+import { createTransitions, writeHistory, lockApplication } from './loan-applications.transitions.js';
 import { TERMINAL } from './state-machine.js';
 import * as repo from './loan-applications.repository.js';
 import * as audit from '../audit/index.js';
@@ -21,10 +15,6 @@ import * as audit from '../audit/index.js';
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').LoanApplicationCreate>} ApplicationCreate */
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').LoanApplicationUpdate>} ApplicationPatch */
 /** @typedef {{ userId: string, permissions: string[] }} UserActor */
-/** @typedef {{ actorType: 'USER' | 'SYSTEM' | 'INTEGRATION', userId?: string, permissions: string[] }} Actor */
-/** @typedef {(tx: Tx, row: ApplicationRow, orgId: string) => Promise<void>} TransitionGuard */
-/** @typedef {(app: ApplicationRow, orgId: string) => Promise<void>} SubmitHook */
-/** @typedef {{ id: string, action: string, version: number | null, reason?: string }} TransitionRequest */
 
 /**
  * @param {{ db: import('knex').Knex, organizations: import('../organizations/index.js').OrganizationsService,
@@ -32,20 +22,13 @@ import * as audit from '../audit/index.js';
  *   clock: { now: () => Date } }} deps
  */
 export function createLoanApplicationsService({ db, organizations, borrowers, products, clock }) {
-  /** Guards registered by later modules (consent at SDE-2). @type {TransitionGuard[]} */
-  const submitGuards = [];
-  /** @type {SubmitHook[]} */
-  const afterSubmit = [];
+  const transitions = createTransitions({ db, products, clock });
 
   // A borrower with a non-terminal application cannot be deleted (05 Module boundaries, rule 5).
   borrowers.registerDeletionGuard(async (tx, orgId, borrowerId) => {
     if (await repo.openForBorrower(tx, orgId, borrowerId, TERMINAL))
       throw businessRule('The borrower has an open application.');
   });
-
-  /** @param {Tx} tx @param {Record<string, unknown>} h */
-  const writeHistory = (tx, h) =>
-    repo.insertHistory(tx, { id: uuidv7(), request_id: currentContext()?.requestId ?? null, ...h });
 
   /** Retries the reference number on the rare collision. @param {Tx} tx @param {Record<string, unknown>} base */
   async function insertWithReference(tx, base) {
@@ -113,17 +96,10 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
     });
   }
 
-  /** @param {Tx} tx @param {string} orgId @param {string} id */
-  async function lock(tx, orgId, id) {
-    const row = await repo.lock(tx, orgId, id);
-    if (!row) throw notFound('Loan application');
-    return row;
-  }
-
   /** @param {{ id: string, version: number, patch: ApplicationPatch }} change @param {UserActor} actor */
   function update({ id, version, patch }, actor) {
     return inTenantTx(db, async (tx, orgId) => {
-      const row = await lock(tx, orgId, id);
+      const row = await lockApplication(tx, orgId, id);
       assertVersion(row.version, version);
       if (row.status !== 'DRAFT')
         throw new AppError(
@@ -153,75 +129,6 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
       });
       return dto;
     });
-  }
-
-  /** @param {Tx} tx @param {{ orgId: string, row: ApplicationRow, saved: ApplicationRow, request: TransitionRequest, actor: Actor }} t */
-  async function recordTransition(tx, { orgId, row, saved, request, actor }) {
-    const reason = request.reason ?? null;
-    await writeHistory(tx, {
-      organization_id: orgId,
-      application_id: row.id,
-      from_status: row.status,
-      to_status: saved.status,
-      action: request.action,
-      reason,
-      actor_type: actor.actorType,
-      actor_id: actor.userId ?? null,
-      application_version: saved.version,
-    });
-    await audit.record(tx, {
-      orgId,
-      actorType: actor.actorType,
-      actorId: actor.userId ?? null,
-      action: 'application.state_changed',
-      entityType: 'loan_application',
-      entityId: row.id,
-      before: { status: row.status },
-      after: { status: saved.status, action: request.action, reason },
-    });
-  }
-
-  /**
-   * Applies a state-machine action in one transaction with its history row and audit event.
-   * @param {TransitionRequest} request @param {Actor} actor @param {TransitionGuard} [guard]
-   */
-  function transition(request, actor, guard) {
-    return inTenantTx(db, async (tx, orgId) => {
-      const row = await lock(tx, orgId, request.id);
-      const to = checkTransition(row, request.action, request.version, { reason: request.reason });
-      if (guard) await guard(tx, row, orgId);
-      const saved = await repo.update(tx, orgId, request.id, {
-        status: to,
-        version: row.version + 1,
-        ...(to === 'SUBMITTED' && !row.submitted_at ? { submitted_at: clock.now() } : {}),
-      });
-      await recordTransition(tx, { orgId, row, saved, request, actor });
-      return { dto: toApplicationDto(saved, actor.permissions), row: saved };
-    });
-  }
-
-  /** @type {Record<string, TransitionGuard>} */
-  const userGuards = {
-    async submit(tx, row, orgId) {
-      const product = await products.requireProduct(tx, orgId, row.product_id);
-      assertWithinProduct(
-        product,
-        { amountMinor: row.amount_minor, currency: row.currency },
-        row.tenure_months,
-      );
-      for (const g of submitGuards) await g(tx, row, orgId);
-    },
-  };
-
-  /** User actions from the API: the guard for the action, then the after-submit hooks. @param {TransitionRequest} request @param {UserActor} actor */
-  async function act(request, actor) {
-    const { dto, row } = await transition(
-      request,
-      { actorType: 'USER', ...actor },
-      userGuards[request.action],
-    );
-    if (request.action === 'submit') for (const hook of afterSubmit) await hook(row, row.organization_id);
-    return dto;
   }
 
   /** @param {string} id @param {string[]} permissions */
@@ -256,18 +163,9 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
     get,
     list,
     history,
-    transition,
-    act,
+    ...transitions,
     belongsToBorrower: repo.belongsToBorrower,
     countsByStatus: repo.countsByStatus,
-    /** @param {TransitionGuard} g */
-    registerSubmitGuard: (g) => {
-      submitGuards.push(g);
-    },
-    /** @param {SubmitHook} h */
-    onSubmitted: (h) => {
-      afterSubmit.push(h);
-    },
   };
 }
 /** @typedef {ReturnType<typeof createLoanApplicationsService>} LoanApplicationsService */

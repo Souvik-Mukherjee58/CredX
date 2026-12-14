@@ -1,6 +1,12 @@
 // Permission catalogue, system-role matrix and grant table (Authorization doc; 03 permission matrix; FR-IAM-07, FR-IAM-12).
 
-export const ROLES = /** @type {const} */ ([
+/**
+ * A frozen list whose element type is the union of its literal values.
+ * @template {string} T @param {T[]} values @returns {readonly T[]}
+ */
+const literals = (...values) => Object.freeze(values);
+
+export const ROLES = literals(
   'ORG_OWNER',
   'ORG_ADMIN',
   'CREDIT_ANALYST',
@@ -8,7 +14,7 @@ export const ROLES = /** @type {const} */ ([
   'SENIOR_UNDERWRITER',
   'RISK_MANAGER',
   'AUDITOR',
-]);
+);
 /** @typedef {typeof ROLES[number]} RoleName */
 
 const O = 'ORG_OWNER';

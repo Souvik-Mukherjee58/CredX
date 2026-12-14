@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
 
 const testEnv = {
   NODE_ENV: 'test',
@@ -31,13 +32,17 @@ export default defineConfig({
     globals: true,
     coverage: {
       provider: 'v8',
-      include: ['apps/api/src/**/*.js', 'packages/contracts/src/**/*.js'],
-      exclude: ['apps/api/src/server.js', 'apps/api/src/worker.js'],
+      include: ['apps/api/src/**/*.js', 'packages/contracts/src/**/*.js', 'apps/web/src/**/*.{js,jsx}'],
+      exclude: ['apps/api/src/server.js', 'apps/api/src/worker.js', 'apps/web/src/main.jsx'],
       reporter: ['text-summary', 'json-summary', 'text'],
       thresholds: {
         'apps/api/src/**': { lines: 90 },
         'packages/contracts/src/money.js': { lines: 100, functions: 100 },
         'packages/contracts/src/finance.js': { lines: 100, functions: 100 },
+        // Web data, hooks and form layers (quality run 1.6).
+        'apps/web/src/api/**': { lines: 90 },
+        'apps/web/src/hooks/**': { lines: 90 },
+        'apps/web/src/forms/**': { lines: 90 },
       },
     },
     projects: [
@@ -50,6 +55,17 @@ export default defineConfig({
             'apps/api/tests/unit/**/*.test.js',
             'scripts/**/*.test.js',
           ],
+        },
+      },
+      {
+        extends: true,
+        plugins: [react()],
+        test: {
+          name: 'web',
+          environment: 'jsdom',
+          include: ['apps/web/tests/**/*.test.{js,jsx}'],
+          setupFiles: ['apps/web/tests/setup.js'],
+          env: { VITE_API_BASE_PATH: 'http://localhost/api/v1' },
         },
       },
       {

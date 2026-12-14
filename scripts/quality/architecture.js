@@ -5,6 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const MAX_LINES = 400;
+/** Stricter cap for production source (quality run 1.3); tests and scripts keep MAX_LINES. */
+export const MAX_SOURCE_LINES = 250;
+export const SOURCE_ROOTS = ['packages/contracts/src', 'apps/api/src', 'apps/web/src'];
 const SOURCE_EXT = /\.(js|jsx)$/;
 const SKIP_DIRS = new Set(['node_modules', 'coverage', 'dist', 'test-results', 'playwright-report']);
 
@@ -32,11 +35,12 @@ export function relativeImports(source) {
   return out;
 }
 
-/** @param {string[]} files @returns {{file: string, lines: number}[]} */
-export function oversizedFiles(files) {
+/** @param {string[]} files @param {number} [max] @returns {{file: string, lines: number, max: number}[]} */
+export function oversizedFiles(files, max = MAX_LINES) {
   return files
     .map((file) => ({ file, lines: fs.readFileSync(file, 'utf8').split('\n').length }))
-    .filter((f) => f.lines > MAX_LINES);
+    .filter((f) => f.lines > max)
+    .map((f) => ({ ...f, max }));
 }
 
 /** @param {string} from @param {string} spec */
@@ -113,6 +117,10 @@ export function boundaryViolations(graph, modulesRoot) {
 }
 
 /** @param {string} repoRoot */
+/** @param {string} repoRoot @param {string} file */
+const isSource = (repoRoot, file) =>
+  SOURCE_ROOTS.some((r) => path.resolve(file).startsWith(path.join(repoRoot, r) + path.sep));
+
 export function runChecks(repoRoot) {
   const roots = [
     'packages/contracts/src',
@@ -127,7 +135,13 @@ export function runChecks(repoRoot) {
   const graph = importGraph(files);
   return {
     files: files.length,
-    oversized: oversizedFiles(files),
+    oversized: [
+      ...oversizedFiles(files.filter((f) => !isSource(repoRoot, f))),
+      ...oversizedFiles(
+        files.filter((f) => isSource(repoRoot, f)),
+        MAX_SOURCE_LINES,
+      ),
+    ],
     cycles: findCycles(graph),
     boundaries: boundaryViolations(graph, path.join(repoRoot, 'apps/api/src/modules')),
   };

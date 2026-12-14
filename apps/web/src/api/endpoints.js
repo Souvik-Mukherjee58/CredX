@@ -1,0 +1,74 @@
+// One function per API operation used by the web app. Bodies are built and validated by src/forms.
+import { api } from './client.js';
+
+/** @param {Record<string, string | number | undefined>} params */
+export function query(params) {
+  const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== '');
+  return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)]))}` : '';
+}
+
+export const auth = {
+  /** @param {unknown} body */ register: (body) =>
+    api('/auth/register-organization', { method: 'POST', body }),
+  /** @param {unknown} body */ login: (body) => api('/auth/login', { method: 'POST', body }),
+  /** @param {unknown} body */ accept: (body) => api('/auth/invitations/accept', { method: 'POST', body }),
+};
+
+export const borrowers = {
+  /** @param {{ q?: string, limit?: number }} p */ list: (p) => api(`/borrowers${query(p)}`),
+  /** @param {unknown} body */ search: (body) => api('/borrowers/search', { method: 'POST', body }),
+  /** @param {unknown} body */ create: (body) => api('/borrowers', { method: 'POST', body }),
+  /** @param {string} id @param {boolean} unmask */
+  get: (id, unmask) => api(`/borrowers/${id}${unmask ? '?unmask=true' : ''}`),
+  /** @param {string} id @param {number} version @param {unknown} body */
+  update: (id, version, body) => api(`/borrowers/${id}`, { method: 'PATCH', ifMatch: version, body }),
+  /** @param {string} id @param {number} version */
+  remove: (id, version) => api(`/borrowers/${id}`, { method: 'DELETE', ifMatch: version }),
+  /** @param {string} id */ documents: (id) => api(`/borrowers/${id}/documents`),
+  /** @param {string} id @param {FormData} form */
+  upload: (id, form) => api(`/borrowers/${id}/documents`, { method: 'POST', form }),
+};
+
+export const documents = {
+  /** @param {string} id */ content: (id) => api(`/documents/${id}/content`, { raw: true }),
+};
+
+export const applications = {
+  /** @param {{ status?: string, borrowerId?: string, limit?: number }} p */
+  list: (p) => api(`/loan-applications${query(p)}`),
+  /** @param {unknown} body */ create: (body) => api('/loan-applications', { method: 'POST', body }),
+  /** @param {string} id */ get: (id) => api(`/loan-applications/${id}`),
+  /** @param {string} id */ history: (id) => api(`/loan-applications/${id}/history?limit=100`),
+  /** @param {string} id @param {number} version @param {unknown} body */
+  update: (id, version, body) => api(`/loan-applications/${id}`, { method: 'PATCH', ifMatch: version, body }),
+  /** @param {string} id @param {{ verb: string, version: number, body: unknown }} a */
+  act: (id, a) =>
+    api(`/loan-applications/${id}/actions/${a.verb}`, { method: 'POST', ifMatch: a.version, body: a.body }),
+};
+
+export const products = {
+  /** @param {{ status?: string, limit?: number }} p */ list: (p) => api(`/loan-products${query(p)}`),
+  /** @param {unknown} body */ create: (body) => api('/loan-products', { method: 'POST', body }),
+};
+
+export const organization = {
+  get: () => api('/organizations/current'),
+  /** @param {number} version @param {unknown} body */
+  update: (version, body) => api('/organizations/current', { method: 'PATCH', ifMatch: version, body }),
+};
+
+export const users = {
+  list: () => api('/users?limit=100'),
+  /** @param {unknown} body */ invite: (body) => api('/auth/invitations', { method: 'POST', body }),
+  /** @param {string} id @param {number} version @param {unknown} body */
+  changeRole: (id, version, body) => api(`/users/${id}/role`, { method: 'PATCH', ifMatch: version, body }),
+  /** @param {string} id @param {'deactivate' | 'reactivate'} verb @param {number} version */
+  setStatus: (id, verb, version) => api(`/users/${id}/${verb}`, { method: 'POST', ifMatch: version }),
+};
+
+export const calculations = {
+  /** @param {unknown} body */ emi: (body) => api('/calculations/emi', { method: 'POST', body }),
+  /** @param {unknown} body */ dti: (body) => api('/calculations/dti', { method: 'POST', body }),
+};
+
+export const dashboard = { summary: () => api('/dashboard/summary') };

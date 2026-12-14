@@ -1,0 +1,45 @@
+// Organization, member and loan-product forms (FR-ORG-02, FR-IAM-05, FR-IAM-07, FR-PRD-01).
+import { z } from 'zod';
+import { schemas } from '@credx/contracts';
+import { rupees, percent, wholeNumber, optionalText, inr, rate, ifPresent } from './fields.js';
+
+export const OrganizationForm = z.object({ name: schemas.Name, legalName: optionalText(300) });
+
+/** @param {z.output<typeof OrganizationForm>} v */
+export const organizationRequest = (v) =>
+  schemas.OrganizationUpdate.parse({ name: v.name, ...ifPresent('legalName', v.legalName) });
+
+export const InviteForm = z.object({ email: schemas.Email, role: schemas.RoleName });
+
+/** @param {z.output<typeof InviteForm>} v */
+export const inviteRequest = (v) => schemas.InvitationCreate.parse(v);
+
+export const RoleForm = z.object({ role: schemas.RoleName });
+
+/** @param {z.output<typeof RoleForm>} v */
+export const roleRequest = (v) => schemas.RoleChangeRequest.parse(v);
+
+export const ProductForm = z.object({
+  code: z.string().trim().toUpperCase().pipe(schemas.LoanProductCreate.shape.code),
+  name: schemas.Name,
+  minAmount: rupees('Minimum amount'),
+  maxAmount: rupees('Maximum amount'),
+  minTenure: wholeNumber(1, 600),
+  maxTenure: wholeNumber(1, 600),
+  minRate: percent,
+  maxRate: percent,
+});
+
+/** @param {z.output<typeof ProductForm>} v */
+export const productRequest = (v) =>
+  schemas.LoanProductCreate.parse({
+    code: v.code,
+    name: v.name,
+    minAmount: inr(v.minAmount),
+    maxAmount: inr(v.maxAmount),
+    minTenureMonths: v.minTenure,
+    maxTenureMonths: v.maxTenure,
+    minAnnualRate: rate(v.minRate),
+    maxAnnualRate: rate(v.maxRate),
+    eligibleBorrowerTypes: ['INDIVIDUAL'],
+  });

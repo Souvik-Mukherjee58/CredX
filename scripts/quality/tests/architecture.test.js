@@ -42,6 +42,8 @@ describe('NFR-MNT-01 architecture rules', () => {
     expect(findCycles(graph)).toHaveLength(1);
     expect(boundaryViolations(graph, path.join(dir, 'modules'))).toHaveLength(1);
     expect(oversizedFiles([path.join(dir, 'big.js')])).toHaveLength(1);
+    expect(oversizedFiles([path.join(dir, 'big.js')], MAX_LINES + 2)).toHaveLength(0);
+    expect(oversizedFiles([path.join(dir, 'big.js')], 250)[0]).toMatchObject({ max: 250 });
     expect(relativeImports("const m = await import('./dyn.js');")).toEqual(['./dyn.js']);
     fs.rmSync(dir, { recursive: true, force: true });
   });

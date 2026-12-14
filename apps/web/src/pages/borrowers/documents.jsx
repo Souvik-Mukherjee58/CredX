@@ -1,0 +1,71 @@
+// Documents panel on the borrower page: upload a PDF or CSV and download stored files (FR-DOC-01, FR-DOC-02).
+import { useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import * as endpoints from '../../api/endpoints.js';
+import { keys, useDocuments } from '../../hooks/queries.js';
+import { useAction } from '../../hooks/useAction.js';
+import { useCan } from '../../session.jsx';
+import { Button, Input, Table, Badge, FormError } from '../../components/ui.jsx';
+
+/** @param {{ id: string, originalFilename: string }} doc */
+async function download(doc) {
+  const res = await endpoints.documents.content(doc.id);
+  const url = URL.createObjectURL(await res.blob());
+  Object.assign(document.createElement('a'), { href: url, download: doc.originalFilename }).click();
+  URL.revokeObjectURL(url);
+}
+
+/** @param {{ borrowerId: string }} p */
+export function DocumentsPanel({ borrowerId }) {
+  const can = useCan();
+  const qc = useQueryClient();
+  const fileInput = useRef(null);
+  const docs = useDocuments(borrowerId);
+  const upload = useAction(async () => {
+    const file = fileInput.current?.files?.[0];
+    if (!file) throw new Error('Choose a PDF or CSV file to upload.');
+    const form = new FormData();
+    form.append('file', file);
+    await endpoints.borrowers.upload(borrowerId, form);
+    if (fileInput.current) fileInput.current.value = '';
+    await qc.invalidateQueries({ queryKey: keys.documents(borrowerId) });
+  });
+  const fetchFile = useAction(download);
+  const cols = [
+    { key: 'originalFilename', label: 'File' },
+    { key: 'status', label: 'Status', render: (d) => <Badge value={d.status} /> },
+    { key: 'sizeBytes', label: 'Size (bytes)' },
+    {
+      key: 'dl',
+      label: 'Download',
+      render: (d) => (
+        <Button variant="secondary" onClick={() => fetchFile.run(d)}>
+          Download
+        </Button>
+      ),
+    },
+  ];
+  return (
+    <section aria-labelledby="docs-title" className="mt-8">
+      <h2 id="docs-title" className="mb-2 text-lg font-semibold">
+        Documents
+      </h2>
+      {can('documents:write') && (
+        <div className="mb-4 flex items-end gap-2">
+          <Input
+            ref={fileInput}
+            id="document-file"
+            label="Statement (PDF or CSV, up to 20 MB)"
+            type="file"
+            accept=".pdf,.csv"
+          />
+          <Button disabled={upload.busy} onClick={() => upload.run()}>
+            Upload
+          </Button>
+        </div>
+      )}
+      <FormError error={upload.error ?? fetchFile.error ?? docs.error} />
+      <Table caption="Documents" columns={cols} rows={docs.data?.data ?? []} rowKey={(d) => d.id} />
+    </section>
+  );
+}

@@ -1,0 +1,49 @@
+// Borrower forms (FR-BOR-01 to FR-BOR-03). PAN and phone use the API's own patterns.
+import { z } from 'zod';
+import { schemas } from '@credx/contracts';
+import { optionalRupees, inr, ifPresent } from './fields.js';
+
+const PanInput = z.string().trim().toUpperCase().pipe(schemas.Pan);
+const PhoneInput = z
+  .string()
+  .transform((v) => v.replace(/\s/g, ''))
+  .pipe(z.union([z.literal(''), schemas.Phone]));
+
+const shared = {
+  fullName: schemas.Name,
+  dateOfBirth: schemas.BusinessDate,
+  employmentType: schemas.EmploymentType,
+  income: optionalRupees,
+};
+
+export const BorrowerForm = z.object({ ...shared, pan: PanInput, phone: PhoneInput });
+export const BorrowerEditForm = z.object(shared);
+
+/** @param {z.output<typeof BorrowerEditForm>} v */
+const common = (v) => ({
+  fullName: v.fullName,
+  dateOfBirth: v.dateOfBirth,
+  employmentType: v.employmentType,
+  ...(v.income ? { declaredMonthlyIncome: inr(v.income) } : {}),
+});
+
+/** @param {z.output<typeof BorrowerForm>} v */
+export const borrowerCreateRequest = (v) =>
+  schemas.BorrowerCreate.parse({
+    type: 'INDIVIDUAL',
+    ...common(v),
+    pan: v.pan,
+    ...ifPresent('phone', v.phone),
+  });
+
+/** @param {z.output<typeof BorrowerEditForm>} v */
+export const borrowerUpdateRequest = (v) => schemas.BorrowerUpdate.parse(common(v));
+
+export const SearchForm = z.object({ exact: z.string().trim().min(1, 'Enter a PAN or a phone number') });
+
+/** Exact PAN when it looks like one, otherwise a phone number. @param {z.output<typeof SearchForm>} v */
+export function searchRequest(v) {
+  const upper = v.exact.toUpperCase();
+  const body = schemas.Pan.safeParse(upper).success ? { pan: upper } : { phone: v.exact.replace(/\s/g, '') };
+  return schemas.BorrowerSearchRequest.parse(body);
+}

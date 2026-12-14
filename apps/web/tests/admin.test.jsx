@@ -1,0 +1,109 @@
+// Organization, users and products pages (FR-ORG-02, FR-IAM-05, FR-IAM-07, FR-IAM-12, FR-PRD-01).
+import { screen, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { renderAt, heading } from './render.jsx';
+import { capture, server } from './msw.js';
+import * as f from './fixtures.js';
+
+describe('OrganizationPage', () => {
+  it('saves the name with If-Match; legal name is sent only when given', async () => {
+    const calls = capture('patch', '/organizations/current', { body: f.envelope(f.organization) });
+    const { user } = renderAt('/settings/organization');
+    await heading('Organization');
+    const name = await screen.findByLabelText('Display name');
+    await user.clear(name);
+    await user.type(name, 'Example Lender Two');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].headers.get('if-match')).toBe('"2"');
+    expect(calls[0].body).toEqual({ name: 'Example Lender Two' });
+  });
+
+  it('is read-only for a role without org:update', async () => {
+    renderAt('/settings/organization', { role: 'AUDITOR' });
+    await heading('Organization');
+    expect(await screen.findByLabelText('Display name')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+});
+
+describe('UsersPage', () => {
+  it('invites with a role and shows the one-time link', async () => {
+    const calls = capture('post', '/auth/invitations', {
+      status: 201,
+      body: f.envelope({ acceptUrl: 'http://localhost/invitations/accept#token=synthetic' }),
+    });
+    const { user } = renderAt('/settings/users');
+    await heading('Users');
+    await user.type(screen.getByLabelText('Email to invite'), 'new.analyst@example.com');
+    await user.selectOptions(screen.getByLabelText('Role'), 'UNDERWRITER');
+    await user.click(screen.getByRole('button', { name: 'Invite' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('#token=synthetic');
+    expect(calls[0].body).toEqual({ email: 'new.analyst@example.com', role: 'UNDERWRITER' });
+  });
+
+  it('changes a role and deactivates a member, each with the member version', async () => {
+    const role = capture('patch', `/users/${f.MEMBER_ID}/role`, { body: f.envelope(f.member()) });
+    const deact = capture('post', `/users/${f.MEMBER_ID}/deactivate`, {
+      body: f.envelope(f.member('DEACTIVATED')),
+    });
+    const { user } = renderAt('/settings/users');
+    await heading('Users');
+    await user.selectOptions(await screen.findByLabelText('New role for Ravi Example'), 'AUDITOR');
+    await user.click(screen.getByRole('button', { name: 'Change role' }));
+    await waitFor(() => expect(role).toHaveLength(1));
+    expect(role[0].body).toEqual({ role: 'AUDITOR' });
+    await user.click(screen.getByRole('button', { name: 'Deactivate' }));
+    await waitFor(() => expect(deact).toHaveLength(1));
+    expect(deact[0].headers.get('if-match')).toBe('"3"');
+  });
+
+  it('reactivates a deactivated member (PA-F-29) and shows the API refusal', async () => {
+    server.use(http.get(`${f.BASE}/users`, () => HttpResponse.json(f.page([f.member('DEACTIVATED')]))));
+    capture('post', `/users/${f.MEMBER_ID}/reactivate`, {
+      status: 403,
+      body: f.apiError('FORBIDDEN', 'Your role cannot manage a member with this role.'),
+    });
+    const { user } = renderAt('/settings/users');
+    await heading('Users');
+    await user.click(await screen.findByRole('button', { name: 'Reactivate Ravi Example' }));
+    expect(await screen.findByText('Your role cannot manage a member with this role.')).toBeInTheDocument();
+  });
+});
+
+describe('ProductsPage', () => {
+  it('creates a product with minor-unit bounds and 6-place rates', async () => {
+    const calls = capture('post', '/loan-products', { status: 201, body: f.envelope(f.product) });
+    const { user } = renderAt('/products');
+    await heading('Loan products');
+    expect(await screen.findByRole('cell', { name: 'PL-1' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Code'), 'pl-2');
+    await user.type(screen.getByLabelText('Name', { exact: true }), 'Personal loan');
+    await user.type(screen.getByLabelText('Minimum amount (₹)'), '10000');
+    await user.type(screen.getByLabelText('Maximum amount (₹)'), '1000000');
+    await user.type(screen.getByLabelText('Minimum tenure (months)'), '6');
+    await user.type(screen.getByLabelText('Maximum tenure (months)'), '60');
+    await user.type(screen.getByLabelText('Minimum annual rate (%)'), '10');
+    await user.type(screen.getByLabelText('Maximum annual rate (%)'), '24.25');
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toEqual({
+      code: 'PL-2',
+      name: 'Personal loan',
+      minAmount: { amountMinor: '1000000', currency: 'INR' },
+      maxAmount: { amountMinor: '100000000', currency: 'INR' },
+      minTenureMonths: 6,
+      maxTenureMonths: 60,
+      minAnnualRate: '0.100000',
+      maxAnnualRate: '0.242500',
+      eligibleBorrowerTypes: ['INDIVIDUAL'],
+    });
+    await waitFor(() => expect(screen.getByLabelText('Code')).toHaveValue(''));
+  });
+
+  it('hides the create form from a read-only role', async () => {
+    renderAt('/products', { role: 'CREDIT_ANALYST' });
+    await heading('Loan products');
+    expect(screen.queryByRole('button', { name: 'Create product' })).not.toBeInTheDocument();
+  });
+});

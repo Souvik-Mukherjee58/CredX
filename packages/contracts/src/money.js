@@ -90,7 +90,8 @@ function groupIndian(digits) {
   return `${rest},${last3}`;
 }
 
-const SYMBOLS = /** @type {Record<string, string>} */ ({ INR: '₹' });
+/** @type {Record<string, string>} */
+const SYMBOLS = { INR: '₹' };
 
 /**
  * Display formatting only; never feeds back into calculation. Assumes two minor digits.

@@ -36,6 +36,12 @@ const lineOf = (source, index) => source.slice(0, index).split('\n').length;
  */
 const withoutLiterals = (type) => type.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, "''");
 
+/**
+ * Removes the ` * ` that starts each continuation line of a multi-line JSDoc type, so it is not read as `*`.
+ * @param {string} type
+ */
+const withoutContinuations = (type) => type.replace(/\n[ \t]*\*/g, ' ');
+
 /** @param {SourceFile} f @returns {Escape[]} */
 function looseTypes(f) {
   /** @type {Escape[]} */
@@ -43,7 +49,7 @@ function looseTypes(f) {
   for (const m of f.source.matchAll(TYPE_TAG)) {
     const open = (m.index ?? 0) + m[0].length - 1;
     const { text } = readTypeExpression(f.source, open);
-    if (LOOSE_TOKEN.test(withoutLiterals(text))) {
+    if (LOOSE_TOKEN.test(withoutLiterals(withoutContinuations(text)))) {
       out.push({ file: f.file, line: lineOf(f.source, open), kind: 'looseType', text: `{${text}}` });
     }
   }

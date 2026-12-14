@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
       - run: npm ci
-      - name: Lint (ESLint, complexity 10, max-lines 400)
+      - name: Lint (ESLint, complexity 10, max-params 4, max-lines 250 in source, no console)
         run: npm run lint
       - name: Format
         run: npm run format:check
@@ -28,8 +28,18 @@ jobs:
         run: npm run check:arch
       - name: Docs check
         run: npm run docs:check
+      - name: Type escapes ratchet (loose types, casts, suppressions at 0)
+        run: npm run check:types
+      - name: Import cycles (madge)
+        run: npm run check:cycles
+      - name: Layer rules (dependency-cruiser)
+        run: npm run check:deps
+      - name: Duplication under 1% (jscpd)
+        run: npm run check:dup
       - name: Unit tests
         run: npm run test:unit
+      - name: Web component tests (Testing Library, MSW)
+        run: npm run test:web
 
   integration:
     runs-on: ubuntu-24.04

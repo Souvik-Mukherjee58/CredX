@@ -1,0 +1,8 @@
+{
+  "threshold": 1,
+  "minTokens": 50,
+  "reporters": ["console"],
+  "path": ["apps/api/src", "apps/web/src", "packages/contracts/src"],
+  "ignore": ["**/node_modules/**", "**/dist/**"],
+  "absolute": false
+}

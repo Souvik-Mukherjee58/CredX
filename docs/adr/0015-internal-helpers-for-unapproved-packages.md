@@ -24,7 +24,7 @@ Replace each with a small, tested helper:
 | cors | Allow-list middleware (`apps/api/src/app.js`) | `apps/api/tests/integration/platform.test.js` |
 | pino-http | Request logger (`apps/api/src/http/middleware.js`) | `apps/api/tests/security/hardening.test.js` (redaction) |
 | express-rate-limit, rate-limit-redis | Redis fixed-window limiter (`middleware.js`) | `hardening.test.js` (rate-limit order) |
-| react-hook-form | `apps/web/src/lib/forms.js` | `apps/web/e2e/sde1-journey.spec.js` |
+| react-hook-form | Replaced on 2026-12-15 by react-hook-form with `@hookform/resolvers` (ADR-0016): `apps/web/src/hooks/useZodForm.js` | `apps/web/tests/*.test.jsx`, `apps/web/tests/schema-parity.test.js` |
 | eslint-plugin-boundaries | `scripts/quality/architecture.js` (facades, cycles, file size) | `scripts/quality/tests/architecture.test.js` |
 
 ## Alternatives considered

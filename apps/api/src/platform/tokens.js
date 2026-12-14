@@ -20,17 +20,21 @@ export function createTokenService({ key, issuer, ttlSeconds }) {
     },
     /** @param {string} token @returns {{ userId: string, orgId: string, roleVersion: number, jti: string }} */
     verifyAccess(token) {
+      /** @type {string | jwt.JwtPayload} */
       let payload;
       try {
-        payload = /** @type {jwt.JwtPayload} */ (
-          jwt.verify(token, secret, { algorithms: ['HS256'], issuer })
-        );
+        payload = jwt.verify(token, secret, { algorithms: ['HS256'], issuer });
       } catch (err) {
         if (err instanceof jwt.TokenExpiredError)
           throw new AppError('TOKEN_EXPIRED', 'Access token expired.');
         throw new AppError('UNAUTHENTICATED', 'Authentication required.');
       }
-      if (!isUuid(payload.sub) || !isUuid(payload.org) || !Number.isInteger(payload.rv)) {
+      if (
+        typeof payload === 'string' ||
+        !isUuid(payload.sub) ||
+        !isUuid(payload.org) ||
+        !Number.isInteger(payload.rv)
+      ) {
         throw new AppError('UNAUTHENTICATED', 'Authentication required.');
       }
       return { userId: payload.sub, orgId: payload.org, roleVersion: payload.rv, jti: String(payload.jti) };

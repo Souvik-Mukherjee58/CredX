@@ -2,7 +2,7 @@
 // (NFR-SEC-06). Refresh uses the httpOnly cookie plus the X-CSRF header.
 const BASE = import.meta.env.VITE_API_BASE_PATH ?? '/api/v1';
 let accessToken = null;
-/** @type {((session: any) => void) | null} */
+/** @type {((session: unknown) => void) | null} */
 let onSession = null;
 
 export class ApiError extends Error {
@@ -54,7 +54,7 @@ function headersFor(path, opts) {
 const bodyFor = (opts) => opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined);
 
 /**
- * @param {string} path @param {{ method?: string, body?: any, ifMatch?: number, form?: FormData, raw?: boolean }} [opts]
+ * @param {string} path @param {{ method?: string, body?: unknown, ifMatch?: number, form?: FormData, raw?: boolean }} [opts]
  */
 export async function api(path, opts = {}, retried = false) {
   const res = await fetch(`${BASE}${path}`, {

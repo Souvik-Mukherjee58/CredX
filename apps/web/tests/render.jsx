@@ -1,0 +1,27 @@
+// Renders the real app shell at a path, with a fresh query client and the session from the MSW refresh handler.
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { SessionProvider } from '../src/session.jsx';
+import { App, newQueryClient } from '../src/app.jsx';
+import { auth } from './msw.js';
+
+/** @param {string} path @param {{ role?: string | null }} [opts] */
+export function renderAt(path, opts = {}) {
+  auth.role = opts.role === undefined ? 'ORG_OWNER' : opts.role;
+  const user = userEvent.setup();
+  const utils = render(
+    <QueryClientProvider client={newQueryClient()}>
+      <SessionProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+        </MemoryRouter>
+      </SessionProvider>
+    </QueryClientProvider>,
+  );
+  return { user, ...utils };
+}
+
+/** Waits for a page heading. @param {string | RegExp} name */
+export const heading = (name) => screen.findByRole('heading', { name });

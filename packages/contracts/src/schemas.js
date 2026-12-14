@@ -29,13 +29,13 @@ export const ApplicationStatus = z.enum([
   'EXPIRED',
   'BOOKED',
 ]);
-const Email = z.email().max(254);
+export const Email = z.email().max(254);
 export const Password = z.string().min(12).max(128);
-const TimeZone = z.string().refine(isValidTimeZone, 'must be an IANA time zone');
-const Slug = z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/);
-const Pan = z.string().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'must be a PAN such as ABCDE1234F');
-const Phone = z.string().regex(/^\+[1-9][0-9]{7,14}$/, 'must be E.164, for example +919000000000');
-const Name = z.string().trim().min(1).max(200);
+export const TimeZone = z.string().refine(isValidTimeZone, 'must be an IANA time zone');
+export const Slug = z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/);
+export const Pan = z.string().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'must be a PAN such as ABCDE1234F');
+export const Phone = z.string().regex(/^\+[1-9][0-9]{7,14}$/, 'must be E.164, for example +919000000000');
+export const Name = z.string().trim().min(1).max(200);
 const nonEmpty = (/** @type {Record<string, unknown>} */ v) => Object.keys(v).length > 0;
 
 export const RegisterOrganizationRequest = z.strictObject({
@@ -135,7 +135,7 @@ export const LoanProductUpdate = z
   })
   .refine(nonEmpty, 'at least one field is required');
 
-const Purpose = z.string().trim().min(1).max(500);
+export const Purpose = z.string().trim().min(1).max(500);
 export const LoanApplicationCreate = z.strictObject({
   borrowerId: Uuid,
   productId: Uuid,

@@ -16,7 +16,8 @@ async function main() {
 }
 
 main().catch((err) => {
+  // Configuration may be invalid, so this logger uses fixed settings. ConfigError names variables, never values.
   const message = err instanceof ConfigError ? err.message : 'API failed to start';
-  console.error(message);
+  createLogger({ level: 'error' }).fatal(message);
   process.exit(1);
 });

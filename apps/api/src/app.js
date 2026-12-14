@@ -9,20 +9,14 @@ import { createModules } from './modules.js';
 
 /** @typedef {import('./deps.js').AppDeps} AppDeps */
 
-/** @param {string} list @returns {(origin: string | undefined) => boolean} */
-function originAllowed(list) {
-  const allowed = new Set(list.split(',').map((s) => s.trim()));
-  return (origin) => origin !== undefined && allowed.has(origin);
-}
-
 /** Minimal CORS for the allow-list: disallowed origins get no CORS headers (the cors package is not approved). */
 function cors(/** @type {string} */ list) {
-  const ok = originAllowed(list);
+  const allowed = new Set(list.split(',').map((s) => s.trim()));
   /** @param {import('express').Request} req @param {import('express').Response} res @param {import('express').NextFunction} next */
   return (req, res, next) => {
     const origin = req.get('origin');
-    if (ok(origin)) {
-      res.setHeader('Access-Control-Allow-Origin', /** @type {string} */ (origin));
+    if (origin !== undefined && allowed.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Vary', 'Origin');
       if (req.method === 'OPTIONS') {

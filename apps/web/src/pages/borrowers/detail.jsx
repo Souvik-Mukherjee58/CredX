@@ -1,0 +1,81 @@
+// Borrower detail: masked identifiers with an audited unmask, applications and documents (FR-BOR-02, NFR-SEC-04).
+import { useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { useApplications, useBorrower } from '../../hooks/queries.js';
+import { useCan } from '../../session.jsx';
+import { Button, Table, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { DocumentsPanel } from './documents.jsx';
+
+const APPLICATION_COLUMNS = [
+  {
+    key: 'referenceNo',
+    label: 'Reference',
+    render: (a) => (
+      <Link className="text-blue-800 underline" to={`/applications/${a.id}`}>
+        {a.referenceNo}
+      </Link>
+    ),
+  },
+  { key: 'status', label: 'Status', render: (a) => <Badge value={a.status} /> },
+  { key: 'amount', label: 'Amount', render: (a) => <MoneyText value={a.amount} /> },
+];
+
+/** @param {{ d: Record<string, unknown> }} p */
+function BorrowerFacts({ d }) {
+  return (
+    <dl className="grid max-w-xl grid-cols-2 gap-2 rounded bg-white p-4">
+      <dt className="font-medium">PAN</dt>
+      <dd>{d.pan ?? d.panMasked}</dd>
+      <dt className="font-medium">Phone</dt>
+      <dd>{d.phone ?? d.phoneMasked ?? '-'}</dd>
+      <dt className="font-medium">Date of birth</dt>
+      <dd>{d.dateOfBirth}</dd>
+      <dt className="font-medium">Employment</dt>
+      <dd>{d.employmentType}</dd>
+      <dt className="font-medium">Monthly income</dt>
+      <dd>
+        <MoneyText value={d.declaredMonthlyIncome} />
+      </dd>
+    </dl>
+  );
+}
+
+export function BorrowerDetailPage() {
+  const { id = '' } = useParams();
+  const can = useCan();
+  const [unmask, setUnmask] = useState(false);
+  const b = useBorrower(id, unmask);
+  const apps = useApplications({ borrowerId: id });
+  if (b.error) return <FormError error={b.error} />;
+  const d = b.data?.data;
+  if (!d) return <p>Loading…</p>;
+  return (
+    <section>
+      <PageTitle
+        actions={
+          can('borrowers:write') && (
+            <Link className="rounded border border-slate-400 px-4 py-2 text-sm" to={`/borrowers/${id}/edit`}>
+              Edit
+            </Link>
+          )
+        }
+      >
+        {d.fullName}
+      </PageTitle>
+      <BorrowerFacts d={d} />
+      {can('pii:read') && !unmask && (
+        <Button variant="secondary" className="mt-2" onClick={() => setUnmask(true)}>
+          Show PAN and phone
+        </Button>
+      )}
+      <h2 className="mb-2 mt-8 text-lg font-semibold">Applications</h2>
+      <Table
+        caption="Applications"
+        columns={APPLICATION_COLUMNS}
+        rows={apps.data?.data ?? []}
+        rowKey={(a) => a.id}
+      />
+      <DocumentsPanel borrowerId={id} />
+    </section>
+  );
+}

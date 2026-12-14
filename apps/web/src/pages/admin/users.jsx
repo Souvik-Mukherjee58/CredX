@@ -1,0 +1,104 @@
+// Users and invitations (FR-IAM-05, FR-IAM-07, FR-IAM-12): invite, change role, deactivate and reactivate.
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ROLES } from '@credx/contracts/permissions';
+import * as endpoints from '../../api/endpoints.js';
+import { keys, useUsers } from '../../hooks/queries.js';
+import { useZodForm } from '../../hooks/useZodForm.js';
+import { useAction } from '../../hooks/useAction.js';
+import { InviteForm, inviteRequest, RoleForm, roleRequest } from '../../forms/admin.forms.js';
+import { useCan, useSession } from '../../session.jsx';
+import { Button, Input, Select, Table, Badge, FormError, PageTitle } from '../../components/ui.jsx';
+
+const ROLE_OPTIONS = ROLES.map((r) => ({ value: r, label: r }));
+
+/** @param {{ member: { userId: string, fullName: string, role: string, status: string, version: number } }} p */
+function ManageMember({ member }) {
+  const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: keys.users() });
+  const role = useZodForm(RoleForm, {
+    defaultValues: { role: member.role },
+    onSubmit: async (v) => {
+      await endpoints.users.changeRole(member.userId, member.version, roleRequest(v));
+      await refresh();
+    },
+  });
+  const status = useAction(async (/** @type {'deactivate' | 'reactivate'} */ verb) => {
+    await endpoints.users.setStatus(member.userId, verb, member.version);
+    await refresh();
+  });
+  if (member.status !== 'ACTIVE')
+    return (
+      <span className="flex flex-col gap-1">
+        <FormError error={status.error} />
+        <Button variant="secondary" disabled={status.busy} onClick={() => status.run('reactivate')}>
+          Reactivate {member.fullName}
+        </Button>
+      </span>
+    );
+  return (
+    <form onSubmit={role.submit} noValidate className="flex items-end gap-2">
+      <FormError error={role.error ?? status.error} />
+      <Select label={`New role for ${member.fullName}`} options={ROLE_OPTIONS} {...role.field('role')} />
+      <Button type="submit" variant="secondary" disabled={role.busy}>
+        Change role
+      </Button>
+      <Button type="button" variant="danger" disabled={status.busy} onClick={() => status.run('deactivate')}>
+        Deactivate
+      </Button>
+    </form>
+  );
+}
+
+function InvitePanel() {
+  const [link, setLink] = useState(null);
+  const { field, submit, error, busy } = useZodForm(InviteForm, {
+    defaultValues: { email: '', role: 'CREDIT_ANALYST' },
+    onSubmit: async (v) => setLink((await endpoints.users.invite(inviteRequest(v))).data.acceptUrl),
+  });
+  return (
+    <>
+      <form onSubmit={submit} noValidate className="mb-4 flex flex-wrap items-end gap-2">
+        <Input label="Email to invite" type="email" {...field('email')} />
+        <Select label="Role" options={ROLE_OPTIONS} {...field('role')} />
+        <Button type="submit" disabled={busy}>
+          Invite
+        </Button>
+      </form>
+      <FormError error={error} />
+      {link && (
+        <p role="status" className="mb-4 break-all rounded bg-green-50 p-3 text-sm">
+          Share this one-time link with the invitee: <code>{link}</code>
+        </p>
+      )}
+    </>
+  );
+}
+
+export function UsersPage() {
+  const can = useCan();
+  const { session } = useSession();
+  const users = useUsers();
+  const columns = [
+    { key: 'fullName', label: 'Name' },
+    { key: 'email', label: 'Email' },
+    { key: 'role', label: 'Role' },
+    { key: 'status', label: 'Status', render: (u) => <Badge value={u.status} /> },
+    {
+      key: 'manage',
+      label: 'Manage',
+      render: (u) =>
+        can('users:manage') && u.userId !== session?.user.id ? (
+          <ManageMember key={u.version} member={u} />
+        ) : null,
+    },
+  ];
+  return (
+    <section>
+      <PageTitle>Users</PageTitle>
+      {can('users:invite') && <InvitePanel />}
+      <FormError error={users.error} />
+      <Table caption="Members" columns={columns} rows={users.data?.data ?? []} rowKey={(u) => u.userId} />
+    </section>
+  );
+}

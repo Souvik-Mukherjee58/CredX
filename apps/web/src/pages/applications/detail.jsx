@@ -1,0 +1,122 @@
+// Application detail with state history and the allowed actions (G1-5, G1-7; FR-APP-02, FR-APP-03).
+import { Link, useParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import * as endpoints from '../../api/endpoints.js';
+import { keys, useApplication, useHistory } from '../../hooks/queries.js';
+import { useZodForm } from '../../hooks/useZodForm.js';
+import { useAction } from '../../hooks/useAction.js';
+import { WithdrawForm, withdrawRequest } from '../../forms/application.forms.js';
+import { useCan } from '../../session.jsx';
+import { Button, Input, Table, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+
+const HISTORY_COLUMNS = [
+  { key: 'at', label: 'When', render: (h) => new Date(h.at).toLocaleString('en-IN') },
+  { key: 'action', label: 'Action' },
+  { key: 'toStatus', label: 'New status', render: (h) => <Badge value={h.toStatus} /> },
+  { key: 'reason', label: 'Reason', render: (h) => h.reason ?? '-' },
+];
+
+/** @param {{ app: { id: string, version: number, allowedActions: string[] } }} p */
+function ActionsPanel({ app }) {
+  const qc = useQueryClient();
+  const can = useCan();
+  const refresh = () => qc.invalidateQueries({ queryKey: keys.application(app.id) });
+  const submitApp = useAction(async () => {
+    await endpoints.applications.act(app.id, { verb: 'submit', version: app.version, body: {} });
+    await refresh();
+  });
+  const withdraw = useZodForm(WithdrawForm, {
+    defaultValues: { reason: '' },
+    onSubmit: async (v) => {
+      await endpoints.applications.act(app.id, {
+        verb: 'withdraw',
+        version: app.version,
+        body: withdrawRequest(v),
+      });
+      await refresh();
+    },
+  });
+  if (!can('applications:submit') || app.allowedActions.length === 0) return null;
+  return (
+    <div className="mt-4 flex flex-col gap-3">
+      <FormError error={submitApp.error ?? withdraw.error} />
+      {app.allowedActions.includes('submit') && (
+        <Button disabled={submitApp.busy} onClick={() => submitApp.run()}>
+          Submit application
+        </Button>
+      )}
+      {app.allowedActions.includes('withdraw') && (
+        <form onSubmit={withdraw.submit} noValidate className="flex items-end gap-2">
+          <Input label="Reason for withdrawal" {...withdraw.field('reason')} />
+          <Button type="submit" variant="danger" disabled={withdraw.busy}>
+            Withdraw
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+/** @param {{ a: Record<string, unknown> }} p */
+function Facts({ a }) {
+  return (
+    <dl className="grid max-w-xl grid-cols-2 gap-2 rounded bg-white p-4">
+      <dt className="font-medium">Status</dt>
+      <dd>
+        <Badge value={a.status} />
+      </dd>
+      <dt className="font-medium">Amount</dt>
+      <dd>
+        <MoneyText value={a.amount} />
+      </dd>
+      <dt className="font-medium">Tenure</dt>
+      <dd>{a.tenureMonths} months</dd>
+      <dt className="font-medium">Purpose</dt>
+      <dd>{a.purpose}</dd>
+      <dt className="font-medium">Borrower</dt>
+      <dd>
+        <Link className="text-blue-800 underline" to={`/borrowers/${a.borrowerId}`}>
+          View borrower
+        </Link>
+      </dd>
+    </dl>
+  );
+}
+
+export function ApplicationDetailPage() {
+  const { id = '' } = useParams();
+  const can = useCan();
+  const app = useApplication(id);
+  const a = app.data?.data;
+  const history = useHistory(id, a?.version);
+  if (app.error) return <FormError error={app.error} />;
+  if (!a) return <p>Loading…</p>;
+  const editable = a.status === 'DRAFT' && can('applications:write');
+  return (
+    <section>
+      <PageTitle
+        actions={
+          editable && (
+            <Link
+              className="rounded border border-slate-400 px-4 py-2 text-sm"
+              to={`/applications/${id}/edit`}
+            >
+              Edit
+            </Link>
+          )
+        }
+      >
+        Application {a.referenceNo}
+      </PageTitle>
+      <Facts a={a} />
+      <ActionsPanel app={a} />
+      <h2 className="mb-2 mt-8 text-lg font-semibold">History</h2>
+      <Table
+        caption="State history"
+        columns={HISTORY_COLUMNS}
+        rows={history.data?.data ?? []}
+        rowKey={(h) => h.id}
+      />
+    </section>
+  );
+}
