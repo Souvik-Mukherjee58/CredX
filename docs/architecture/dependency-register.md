@@ -88,6 +88,21 @@ This is the single list of every package, runtime and tool CredX may use. It ext
 | confluent-kafka | Python | Kafka consumer and producer | Proposed OD-04 | SDE-3 | To be checked when first installed | ADR-0010 |
 | csv, tomllib, hashlib, decimal | Python | CSV parsing, configuration, hashing, money | Built in | SDE-2 | Python licence | No new dependency |
 
+## Quality toolchain (ADR-0016)
+
+Proposed by [ADR-0016](../adr/0016-quality-toolchain.md) on 2026-12-15; each version is the newest release published on or before 2026-12-01.
+
+| Package | Runtime | Purpose | Status | Level | Licence | Justification |
+|---|---|---|---|---|---|---|
+| madge 8.0.0 | Node (dev) | Import-cycle gate | Proposed ADR-0016 | SDE-1 | MIT | ADR-0016 |
+| dependency-cruiser 18.9.0 | Node (dev) | Layer and module-boundary rules | Proposed ADR-0016 | SDE-1 | MIT | ADR-0016, ADR-0001 |
+| jscpd 5.4.3 | Node (dev) | Duplication gate | Proposed ADR-0016 | SDE-1 | MIT | ADR-0016 |
+| fast-check 4.11.0 | Node (dev) | Property-based tests | Proposed ADR-0016 | SDE-2 | MIT | NFR-FIN-02 |
+| @stryker-mutator/core, @stryker-mutator/vitest-runner 10.1.1 | Node (dev) | Mutation testing | Proposed ADR-0016 | SDE-2 | Apache-2.0 | ADR-0016 |
+| react-hook-form 7.92.0, @hookform/resolvers 7.0.10 | Web | Forms with the shared Zod schemas | Mandated (this register); installed by ADR-0016 | SDE-1 | MIT | Blueprint register |
+| @testing-library/react 16.3.3 | Web (dev) | Component tests | Approved support; installed by ADR-0016 | SDE-1 | MIT | NFR-ACC-01 |
+| @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, jsdom 31.0.1, msw 3.0.8 | Web (dev) | Component tests with mocked HTTP | Proposed ADR-0016 | SDE-1 | MIT | ADR-0016 |
+
 ## Observability services
 
 | Package | Runtime | Purpose | Status | Level | Licence | Justification |

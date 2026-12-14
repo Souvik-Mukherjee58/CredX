@@ -22,6 +22,10 @@ Run `node scripts/docs/check-docs.js` from the repository root after changing an
 | [adr/0010-kafka-roles-node-publishes-python-computes.md](adr/0010-kafka-roles-node-publishes-python-computes.md) | ADR-0010: Kafka roles: Node publishes, Python computes | Draft |
 | [adr/0011-jwt-access-and-rotating-refresh-tokens.md](adr/0011-jwt-access-and-rotating-refresh-tokens.md) | ADR-0011: JWT access and rotating refresh tokens | Draft |
 | [adr/0012-knex-query-builder-no-orm.md](adr/0012-knex-query-builder-no-orm.md) | ADR-0012: knex query builder, no ORM | Draft |
+| [adr/0013-bcrypt-password-hashing.md](adr/0013-bcrypt-password-hashing.md) | ADR-0013: bcrypt password hashing instead of argon2id | Draft |
+| [adr/0014-test-tooling-vitest-playwright.md](adr/0014-test-tooling-vitest-playwright.md) | ADR-0014: Vitest, ajv and Playwright as the test toolchain | Draft |
+| [adr/0015-internal-helpers-for-unapproved-packages.md](adr/0015-internal-helpers-for-unapproved-packages.md) | ADR-0015: Internal helpers instead of packages outside the approved list | Draft |
+| [adr/0016-quality-toolchain.md](adr/0016-quality-toolchain.md) | ADR-0016: Quality toolchain for the 2026-12-15 quality run | Draft |
 | [glossary.md](glossary.md) | Domain glossary | Draft |
 | [product/README.md](product/README.md) | Product documents folder index | Draft |
 | [product/01-prd.md](product/01-prd.md) | A1 Product requirements document | Draft |
