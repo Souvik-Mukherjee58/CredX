@@ -171,3 +171,21 @@ export const ListQuery = z.strictObject({
 });
 
 export const IdParams = z.strictObject({ id: Uuid });
+
+// Headers. Objects are not strict: requests carry many other headers. Each named header maps to an error code
+// when it is missing or malformed (HEADER_ERRORS), so the 412, 409 and 403 contracts of 08 stay unchanged.
+const Version = z.string().regex(/^(?:W\/)?"?\d{1,9}"?$/);
+export const IfMatchHeaders = z.object({
+  'if-match': Version.transform((v) => Number(/\d+/.exec(v)?.[0])),
+});
+export const CsrfHeaders = z.object({ 'x-csrf': z.string().min(1).max(200) });
+export const IdempotencyHeaders = z.object({
+  'idempotency-key': z.string().regex(/^[A-Za-z0-9_-]{8,128}$/, 'must be 8-128 URL-safe characters'),
+});
+
+/** @type {Readonly<Record<string, { missing: import('./errors.js').ErrorCode, invalid: import('./errors.js').ErrorCode }>>} */
+export const HEADER_ERRORS = Object.freeze({
+  'if-match': { missing: 'PRECONDITION_FAILED', invalid: 'VERSION_MISMATCH' },
+  'x-csrf': { missing: 'FORBIDDEN', invalid: 'FORBIDDEN' },
+  'idempotency-key': { missing: 'VALIDATION_FAILED', invalid: 'VALIDATION_FAILED' },
+});

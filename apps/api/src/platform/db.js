@@ -47,8 +47,8 @@ export async function inOrgTx(db, orgId, fn) {
 
 /** @param {unknown} err @param {string} constraint */
 export function isUniqueViolation(err, constraint) {
-  const e = /** @type {{ code?: string, constraint?: string }} */ (err);
-  return e?.code === '23505' && (!constraint || e.constraint === constraint);
+  if (!(err instanceof Error) || !('code' in err) || err.code !== '23505') return false;
+  return !constraint || ('constraint' in err && err.constraint === constraint);
 }
 
 // Cursor pagination on (created_at, id) (08 Pagination).
@@ -71,16 +71,21 @@ export function decodeCursor(cursor, sort) {
   }
 }
 
+/** @typedef {{ limit: number, cursor?: string, sort: string }} PageRequest */
+/** @template R @typedef {{ rows: R[], nextCursor: string | null }} Page */
+/** @template R @typedef {{ table: string, timeColumn?: string, timeOf: (row: R) => Date }} PageKeys */
+
 /**
  * Applies keyset pagination to a query on `table` and returns one page plus the next cursor.
- * @template {Record<string, any>} R
+ * @template {{ id: string }} R
  * @param {import('knex').Knex.QueryBuilder} query
- * @param {{ table: string, limit: number, cursor?: string, sort: string, timeColumn?: string }} page
- * @returns {Promise<{ rows: R[], nextCursor: string | null }>}
+ * @param {PageRequest} page
+ * @param {PageKeys<R>} keys
+ * @returns {Promise<Page<R>>}
  */
-export async function paginate(query, { table, limit, cursor, sort, timeColumn = 'created_at' }) {
-  const desc = sort.startsWith('-');
-  const after = decodeCursor(cursor, sort);
+export async function paginate(query, page, { table, timeColumn = 'created_at', timeOf }) {
+  const desc = page.sort.startsWith('-');
+  const after = decodeCursor(page.cursor, page.sort);
   if (after) {
     query.whereRaw(`(${table}.${timeColumn}, ${table}.id) ${desc ? '<' : '>'} (?, ?)`, [
       after.createdAt,
@@ -88,16 +93,15 @@ export async function paginate(query, { table, limit, cursor, sort, timeColumn =
     ]);
   }
   const dir = desc ? 'desc' : 'asc';
-  const rows = /** @type {R[]} */ (
-    await query
-      .orderBy([
-        { column: `${table}.${timeColumn}`, order: dir },
-        { column: `${table}.id`, order: dir },
-      ])
-      .limit(limit + 1)
-  );
-  const more = rows.length > limit;
-  const pageRows = more ? rows.slice(0, limit) : rows;
+  /** @type {R[]} */
+  const rows = await query
+    .orderBy([
+      { column: `${table}.${timeColumn}`, order: dir },
+      { column: `${table}.id`, order: dir },
+    ])
+    .limit(page.limit + 1);
+  const more = rows.length > page.limit;
+  const pageRows = more ? rows.slice(0, page.limit) : rows;
   const last = pageRows[pageRows.length - 1];
-  return { rows: pageRows, nextCursor: more && last ? encodeCursor(last[timeColumn], last.id, sort) : null };
+  return { rows: pageRows, nextCursor: more && last ? encodeCursor(timeOf(last), last.id, page.sort) : null };
 }

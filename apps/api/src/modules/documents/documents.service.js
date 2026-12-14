@@ -1,0 +1,181 @@
+// documents service (FR-DOC-01, FR-DOC-02): bytes to GridFS first, then the Postgres row (ADR-0004, ADR-0005).
+import { createHash } from 'node:crypto';
+import { duplicate, notFound, validation } from '@credx/contracts/errors';
+import { schemas } from '@credx/contracts';
+import { uuidv7 } from '../../platform/ids.js';
+import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
+import { requireOrgId } from '../../platform/context.js';
+import { readLimited, sniffContentType } from './multipart.js';
+import { createDocumentStorage } from './documents.storage.js';
+import * as repo from './documents.repository.js';
+import * as audit from '../audit/index.js';
+
+export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+/** @typedef {import('./documents.repository.js').DocumentRow} DocumentRow */
+/** @typedef {(doc: DocumentRow, orgId: string) => Promise<DocumentRow | void>} UploadHook */
+/** @typedef {{ fields: Record<string, string>, file: { filename: string, data: Buffer } | null }} Upload */
+
+/** @param {DocumentRow} r */
+export const toDocumentDto = (r) => ({
+  id: r.id,
+  borrowerId: r.borrower_id,
+  applicationId: r.application_id,
+  type: r.type,
+  status: r.status,
+  contentType: r.content_type,
+  originalFilename: r.original_filename,
+  sha256: r.sha256,
+  sizeBytes: Number(r.size_bytes),
+  failureReason: r.failure_reason,
+  version: r.version,
+  createdAt: r.created_at.toISOString(),
+  updatedAt: r.updated_at.toISOString(),
+});
+
+/** @param {Record<string, string>} fields */
+function parseFields(fields) {
+  const parsed = schemas.Uuid.optional().safeParse(fields.applicationId || undefined);
+  const type = schemas.DocumentType.optional().safeParse(fields.typeHint || undefined);
+  if (!parsed.success || !type.success)
+    throw validation('Invalid upload fields.', [
+      { path: parsed.success ? 'typeHint' : 'applicationId', message: 'invalid' },
+    ]);
+  return { applicationId: parsed.data ?? null, type: type.data ?? 'UNCLASSIFIED' };
+}
+
+/** @param {Upload['file']} file @returns {{ filename: string, data: Buffer, contentType: string }} */
+function checkFile(file) {
+  if (!file || file.data.length === 0)
+    throw validation('A non-empty file is required.', [{ path: 'file', message: 'required' }]);
+  if (file.data.length > MAX_UPLOAD_BYTES)
+    throw validation('Upload is larger than 20 MB.', [{ path: 'file', message: 'too large' }]);
+  const contentType = sniffContentType(file.data, file.filename);
+  if (!contentType)
+    throw validation('Only PDF and CSV files are accepted.', [{ path: 'file', message: 'unsupported type' }]);
+  return { filename: (file.filename || 'upload').slice(0, 255), data: file.data, contentType };
+}
+
+/**
+ * @param {{ db: import('knex').Knex, mongo: import('mongodb').Db, borrowers: import('../borrowers/index.js').BorrowersService,
+ *   applications: import('../loan-applications/index.js').LoanApplicationsService }} deps
+ */
+export function createDocumentsService({ db, mongo, borrowers, applications }) {
+  const storage = createDocumentStorage(mongo);
+  /** @type {UploadHook[]} */
+  const afterUpload = [];
+
+  /** @param {string} orgId @param {{ borrowerId: string, applicationId: string | null, sha256: string }} target */
+  function assertTarget(orgId, target) {
+    return inTenantTx(db, async (tx) => {
+      await borrowers.requireActive(tx, orgId, target.borrowerId);
+      if (
+        target.applicationId &&
+        !(await applications.belongsToBorrower(tx, orgId, {
+          id: target.applicationId,
+          borrowerId: target.borrowerId,
+        }))
+      )
+        throw notFound('Loan application');
+      if (await repo.findBySha(tx, orgId, target))
+        throw duplicate('This file was already uploaded for the borrower.');
+    });
+  }
+
+  /** @param {string} borrowerId @param {Upload} upload @param {string} actorId */
+  async function uploadDocument(borrowerId, upload, actorId) {
+    const orgId = requireOrgId();
+    const file = checkFile(upload.file);
+    const { applicationId, type } = parseFields(upload.fields);
+    const sha256 = createHash('sha256').update(file.data).digest('hex');
+    await assertTarget(orgId, { borrowerId, applicationId, sha256 });
+    const id = uuidv7();
+    const storageId = await storage.store(file.data, id, { organizationId: orgId, documentId: id, sha256 });
+    try {
+      const row = await inTenantTx(db, async (tx) => {
+        const saved = await repo.insert(tx, {
+          organization_id: orgId,
+          id,
+          borrower_id: borrowerId,
+          application_id: applicationId,
+          type,
+          content_type: file.contentType,
+          original_filename: file.filename,
+          sha256,
+          size_bytes: file.data.length,
+          storage_ref: storageId.toHexString(),
+          uploaded_by: actorId,
+        });
+        const after = { borrowerId, sha256, sizeBytes: file.data.length, contentType: file.contentType };
+        await audit.record(tx, {
+          orgId,
+          actorId,
+          action: 'document.uploaded',
+          entityType: 'document',
+          entityId: id,
+          after,
+        });
+        return saved;
+      });
+      let current = row;
+      for (const hook of afterUpload) current = (await hook(current, orgId)) ?? current;
+      return toDocumentDto(current);
+    } catch (err) {
+      await storage.remove(storageId);
+      if (isUniqueViolation(err, 'uq_documents_organization_id_borrower_id_sha256'))
+        throw duplicate('This file was already uploaded for the borrower.');
+      throw err;
+    }
+  }
+
+  /** @param {string} id */
+  function get(id) {
+    return inTenantTx(db, async (tx, orgId) => {
+      const row = await repo.find(tx, orgId, id);
+      if (!row) throw notFound('Document');
+      return row;
+    });
+  }
+
+  /** Streams the bytes after checking the GridFS tenant tag. @param {string} id @param {string} actorId */
+  async function content(id, actorId) {
+    const row = await get(id);
+    const stream = await storage.open(row);
+    await inTenantTx(db, (tx, orgId) =>
+      audit.record(tx, {
+        orgId,
+        actorId,
+        action: 'document.content_downloaded',
+        entityType: 'document',
+        entityId: id,
+      }),
+    );
+    return { row, stream };
+  }
+
+  /** @param {string} borrowerId @param {import('../../platform/db.js').PageRequest} page */
+  function listForBorrower(borrowerId, page) {
+    return inTenantTx(db, async (tx, orgId) => {
+      await borrowers.requireActive(tx, orgId, borrowerId);
+      const result = await repo.listForBorrower(tx, orgId, borrowerId, page);
+      return { data: result.rows.map(toDocumentDto), nextCursor: result.nextCursor };
+    });
+  }
+
+  return {
+    upload: uploadDocument,
+    get,
+    content,
+    listForBorrower,
+    /** Bytes for workers (SDE-2), tenant-checked. @param {DocumentRow} row @returns {Promise<Buffer>} */
+    bytes: async (row) => readLimited(await storage.open(row), MAX_UPLOAD_BYTES),
+    /** @param {string} borrowerId */
+    requireBorrower: (borrowerId) =>
+      inTenantTx(db, (tx, orgId) => borrowers.requireActive(tx, orgId, borrowerId)),
+    /** SDE-2 hook: enqueue processing after the row exists. @param {UploadHook} hook */
+    onUploaded: (hook) => {
+      afterUpload.push(hook);
+    },
+  };
+}
+/** @typedef {ReturnType<typeof createDocumentsService>} DocumentsService */

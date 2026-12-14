@@ -173,6 +173,7 @@ The proposed values are targets, not measurements. They are confirmed with SDE-3
 | POST | /users | users:manage | SDE-1 | FR-IAM-05, FR-IAM-12 | Overlaps invitations (OD-14); draft behaviour: creates an invitation and returns 202; the system-role grant table applies (403) |
 | PATCH | /users/{id}/role | users:manage | SDE-1 | FR-IAM-07, FR-IAM-12, FR-ORG-05 | Bumps role_version; grant table for the current and the new role (403); self change 422 |
 | POST | /users/{id}/deactivate | users:manage | SDE-1 | FR-ORG-05, FR-IAM-06, FR-IAM-12 | Revokes the member's refresh tokens in this organization only (CX-A.R07); grant table for the member's current role (403); self deactivation 422 |
+| POST | /users/{id}/reactivate | users:manage | SDE-1 | FR-IAM-11, FR-IAM-12 | Restores a DEACTIVATED membership with its current role (PA-F-29); grant table for that role (403); self 422; ACTIVE member 409 INVALID_STATE_TRANSITION; bumps role_version; restores no session |
 | GET | /borrowers | borrowers:read | SDE-1 | FR-BOR-03 | List; name prefix with `q` |
 | POST | /borrowers/search | borrowers:read | SDE-1 | FR-BOR-02, FR-BOR-03 | Added CX-A.05: exact PAN or phone lookup with values in the body (blind index; phone per OD-12) |
 | POST | /borrowers | borrowers:write | SDE-1 | FR-BOR-01, FR-BOR-02 | |

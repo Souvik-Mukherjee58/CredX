@@ -22,7 +22,7 @@ This is the single list of permission strings. In code it lives in `packages/con
 | org:update | Change organization settings | SDE-1 | PATCH /organizations/current |
 | users:read | List members | SDE-1 | GET /users |
 | users:invite | Invite users | SDE-1 | POST /auth/invitations |
-| users:manage | Change roles, deactivate members (and POST /users, pending OD-14) | SDE-1 | POST /users, PATCH /users/{id}/role, POST /users/{id}/deactivate |
+| users:manage | Change roles, deactivate and reactivate members (and POST /users, pending OD-14) | SDE-1 | POST /users, PATCH /users/{id}/role, POST /users/{id}/deactivate, POST /users/{id}/reactivate |
 | borrowers:read | Read and search borrowers (PII masked) | SDE-1 | GET /borrowers, GET /borrowers/{id}, POST /borrowers/search |
 | borrowers:write | Create, update, soft-delete borrowers | SDE-1 | POST /borrowers, PATCH /borrowers/{id}, DELETE /borrowers/{id} |
 | pii:read | See unmasked PAN, phone and account numbers | SDE-1 | `unmask=true` on GET /borrowers/{id} (and, from SDE-2, on transaction and bank account reads) |
@@ -93,6 +93,7 @@ Added CX-A.R01, closing PA-F-02 (FR-IAM-12). The blueprint (section 10) lists ke
 - **Re-invitation:** a new invitation for an email that has a pending one revokes the old invitation. The actor must be allowed to grant both the old invitation's role and the new one; otherwise 403 FORBIDDEN, and the old invitation is unchanged (extended CX-A.R05).
 - `PATCH /users/{id}/role`.
 - `POST /users/{id}/deactivate`, which removes the member's role in this organization (extended CX-A.R05).
+- `POST /users/{id}/reactivate`, which restores a deactivated membership with the role it had (added 2026-12-15, closes PA-F-29). Rule 7 applies to that role.
 
 Each route requires its own permission first (`users:invite` or `users:manage`). This table is then checked in the service layer.
 
@@ -116,6 +117,20 @@ No other system role may grant any role (they do not hold `users:invite` or `use
    - **Failure:** 403 FORBIDDEN. Nothing is written and role_version is not bumped.
    - **Another tenant's member:** 404 NOT_FOUND, as for any foreign id.
 8. **No self-deactivation (added CX-A.R05):** a user may not deactivate their own membership. The attempt returns 422 BUSINESS_RULE_VIOLATION, consistent with rule 4. Leaving an organization is an action another authorised member performs, which keeps the last-owner rule enforceable.
+9. **Reactivation (added 2026-12-15, closes PA-F-29):** `POST /users/{id}/reactivate` (If-Match) sets a DEACTIVATED membership back to ACTIVE with its current role, bumps role_version and writes `user.reactivated`. No refresh token is restored; the member signs in again. An ACTIVE member returns 409 INVALID_STATE_TRANSITION.
+
+### Check order for member changes
+
+Added 2026-12-15, closes PA-F-26. Role change, deactivation and reactivation check, in this order, and stop at the first failure. Each refusal writes nothing.
+
+1. **Permission:** the route's permission (`users:manage`), in the pipeline: 403 FORBIDDEN.
+2. **Member exists in this organization:** otherwise 404 NOT_FOUND (another tenant's member included).
+3. **Self:** the actor is the target: 422 BUSINESS_RULE_VIOLATION (rules 4 and 8). This runs before the grant table, so an ORG_ADMIN acting on itself gets 422, not 403.
+4. **Grant table for the target's current role:** 403 FORBIDDEN (rule 7); for a role change, also for the new role.
+5. **Version:** If-Match differs from the membership version: 409 VERSION_MISMATCH.
+6. **State and last owner:** deactivating an inactive member or reactivating an active one: 409 INVALID_STATE_TRANSITION; removing the last active owner: 422 (rule 5).
+
+Code: `apps/api/src/modules/identity/members.service.js` (`loadTarget`). Test: `apps/api/tests/security/roles.test.js` ("PA-F-26 check order").
 
 **Custom roles are a separate rule.** The subset rule under "Custom roles" (SDE-2) applies only to custom roles. System-role grants follow this table only.
 

@@ -820,8 +820,8 @@ These are proposed `entity.action` names referenced above. FR-AUD-01 requires ea
 
 | Area | Events |
 |---|---|
-| Organization and users | organization.registered, organization.updated, organization.suspended, organization.offboarded, user.invited, invitation.accepted, membership.role_changed, user.deactivated, role.created, role.updated |
-| Authentication | user.login_succeeded, user.login_failed, user.locked, user.logged_out, user.logged_out_all, refresh_token.reuse_detected, mfa.enrolled, mfa.challenge_failed |
+| Organization and users | organization.registered, organization.updated, organization.suspended, organization.offboarded, user.invited, invitation.accepted, membership.role_changed, user.deactivated, user.reactivated, role.created, role.updated |
+| Authentication | user.login_succeeded, user.login_failed, user.locked, user.logged_out, user.logged_out_all, refresh_token.reuse_detected, user.password_reset, mfa.enrolled, mfa.challenge_failed |
 | Borrowers and consent | borrower.created, borrower.updated, borrower.deleted, pii.unmasked, consent.recorded, consent.revoked, consent.expired, consent.purge_scheduled |
 | Documents and transactions | document.uploaded, document.status_changed, document.rejected, document.content_downloaded, transaction.recategorized, financial_profile.created |
 | Products and policies | product.created, product.updated, policy_version.created, policy_version.updated, policy_version.published, policy_version.retired, policy_version.discarded, policy.simulated |

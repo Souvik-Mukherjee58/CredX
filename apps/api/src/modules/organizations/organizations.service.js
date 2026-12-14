@@ -1,0 +1,129 @@
+// organizations service: the tenant row, its settings and its wrapped data key (FR-ORG-02, NFR-FIN-05).
+import { AppError, businessRule, duplicate, notFound } from '@credx/contracts/errors';
+import { uuidv7 } from '../../platform/ids.js';
+import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
+import * as repo from './organizations.repository.js';
+import * as audit from '../audit/index.js';
+
+/** @typedef {import('./organizations.repository.js').OrganizationRow} OrganizationRow */
+/** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').OrganizationUpdate>} OrganizationPatch */
+/** @typedef {import('knex').Knex.Transaction} Tx */
+
+/** @param {OrganizationRow} row */
+export function toOrganizationDto(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    legalName: row.legal_name,
+    slug: row.slug,
+    registrationIdentifiers: row.registration_identifiers ?? {},
+    currency: row.currency,
+    timeZone: row.time_zone,
+    status: row.status,
+    financialSettingsLocked: row.financial_settings_locked_at !== null,
+    version: row.version,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
+  };
+}
+
+/** @param {OrganizationRow} current @param {OrganizationPatch} patch */
+function changesFinancialSettings(current, patch) {
+  const currency = patch.currency !== undefined && patch.currency !== current.currency;
+  const zone = patch.timeZone !== undefined && patch.timeZone !== current.time_zone;
+  return currency || zone;
+}
+
+/** @param {OrganizationRow} current @param {OrganizationPatch} patch @returns {repo.SettingsColumns} */
+function mergeSettings(current, patch) {
+  return {
+    name: patch.name ?? current.name,
+    legal_name: patch.legalName ?? current.legal_name,
+    registration_identifiers: JSON.stringify(
+      patch.registrationIdentifiers ?? current.registration_identifiers,
+    ),
+    currency: patch.currency ?? current.currency,
+    time_zone: patch.timeZone ?? current.time_zone,
+  };
+}
+
+/** @param {{ db: import('knex').Knex, keyRing: import('../../platform/crypto.js').KeyRing }} deps */
+export function createOrganizationsService({ db, keyRing }) {
+  /** @param {Tx} tx @param {string} orgId @returns {Promise<OrganizationRow>} */
+  async function requireOrg(tx, orgId) {
+    const row = await repo.findById(tx, orgId);
+    if (!row) throw notFound('Organization');
+    return row;
+  }
+
+  return {
+    /**
+     * Inserts the tenant, its wrapped key and audit chain head inside the caller's transaction (FR-IAM-01).
+     * @param {Tx} tx @param {{ name: string, slug: string, currency: string, timeZone: string }} input
+     */
+    async create(tx, input) {
+      const id = uuidv7();
+      const key = keyRing.newTenantKey();
+      try {
+        const row = await repo.insert(tx, {
+          id,
+          name: input.name,
+          slug: input.slug,
+          currency: input.currency,
+          time_zone: input.timeZone,
+          dek_wrapped: key.wrapped,
+          dek_key_id: key.keyId,
+        });
+        await audit.createChain(tx, id);
+        return row;
+      } catch (err) {
+        if (isUniqueViolation(err, 'uq_organizations_slug'))
+          throw duplicate('Organization slug is already taken.');
+        throw err;
+      }
+    },
+    findById: repo.findById,
+    findBySlug: repo.findBySlug,
+    /** Locks currency and time zone on the tenant's first application. */
+    lockFinancialSettings: repo.lockFinancialSettings,
+    /** The tenant's data-encryption key. @param {Tx} tx @param {string} orgId @returns {Promise<Buffer>} */
+    async dataKey(tx, orgId) {
+      return keyRing.unwrap(orgId, (await requireOrg(tx, orgId)).dek_wrapped);
+    },
+    /** @param {Tx} tx @param {string} orgId */
+    async currency(tx, orgId) {
+      const row = await requireOrg(tx, orgId);
+      return { currency: row.currency, timeZone: row.time_zone };
+    },
+    getCurrent() {
+      return inTenantTx(db, async (tx, orgId) => toOrganizationDto(await requireOrg(tx, orgId)));
+    },
+    /** @param {number} version @param {OrganizationPatch} patch @param {string} actorId */
+    updateCurrent(version, patch, actorId) {
+      return inTenantTx(db, async (tx, orgId) => {
+        const current = await repo.lockById(tx, orgId);
+        if (!current) throw notFound('Organization');
+        if (current.version !== version)
+          throw new AppError('VERSION_MISMATCH', 'Organization was changed by someone else.');
+        if (changesFinancialSettings(current, patch) && current.financial_settings_locked_at)
+          throw businessRule('Currency and time zone are locked once an application exists.');
+        const row = await repo.updateSettings(tx, orgId, {
+          ...mergeSettings(current, patch),
+          version: current.version + 1,
+        });
+        const dto = toOrganizationDto(row);
+        await audit.record(tx, {
+          orgId,
+          actorId,
+          action: 'organization.updated',
+          entityType: 'organization',
+          entityId: orgId,
+          before: toOrganizationDto(current),
+          after: dto,
+        });
+        return dto;
+      });
+    },
+  };
+}
+/** @typedef {ReturnType<typeof createOrganizationsService>} OrganizationsService */

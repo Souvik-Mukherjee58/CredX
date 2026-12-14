@@ -1,7 +1,10 @@
 // Application value shapes and pure rules (no I/O).
+/** @typedef {import('./loan-applications.repository.js').ApplicationRow} ApplicationRow */
+/** @typedef {import('./loan-applications.repository.js').HistoryRow} HistoryRow */
+/** @typedef {import('../loan-products/index.js').ProductDto} ProductDto */
 import { AppError, businessRule, validation } from '@credx/contracts/errors';
 import { randomBytes } from 'node:crypto';
-import { assertVersion } from '../../http/router.js';
+import { assertVersion } from '../../platform/concurrency.js';
 import { nextState, allowedActions, REASON_REQUIRED } from './state-machine.js';
 
 const REF_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -13,7 +16,7 @@ export function referenceNo(now) {
   return `APP-${ym}-${tail}`;
 }
 
-/** @param {any} r @param {string[]} permissions */
+/** @param {ApplicationRow} r @param {string[]} permissions */
 export function toApplicationDto(r, permissions) {
   return {
     id: r.id,
@@ -32,7 +35,7 @@ export function toApplicationDto(r, permissions) {
   };
 }
 
-/** @param {any} h */
+/** @param {HistoryRow} h */
 export const toHistoryDto = (h) => ({
   id: h.id,
   fromStatus: h.from_status,
@@ -45,7 +48,7 @@ export const toHistoryDto = (h) => ({
   at: h.at.toISOString(),
 });
 
-/** Amount and tenure within the product's bounds, product ACTIVE (422). @param {any} product @param {{ amountMinor: string, currency: string }} amount @param {number} tenure */
+/** Amount and tenure within the product's bounds, product ACTIVE (422). @param {ProductDto} product @param {{ amountMinor: string, currency: string }} amount @param {number} tenure */
 export function assertWithinProduct(product, amount, tenure) {
   if (product.status !== 'ACTIVE') throw businessRule('The loan product is not active.');
   if (amount.currency !== product.minAmount.currency)
@@ -59,7 +62,7 @@ export function assertWithinProduct(product, amount, tenure) {
 
 /**
  * Version, legality and reason checks for one transition; returns the next state.
- * @param {any} row @param {string} action @param {number | null} version @param {{ reason?: string }} body
+ * @param {{ status: string, version: number }} row @param {string} action @param {number | null} version @param {{ reason?: string }} body
  */
 export function checkTransition(row, action, version, body) {
   if (version !== null) assertVersion(row.version, version);

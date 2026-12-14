@@ -144,7 +144,7 @@ The diagram shows a single-use invitation being redeemed by a new user or by an 
 | Existing user, correct password | A user exists with the invitation email, is not locked, and the submitted password verifies against the stored argon2id hash | The membership is created in one transaction. **The password hash is never written or changed on this path**, and `fullName` is ignored. | 201 with a session |
 | Existing user, wrong password | Verification fails | The failure counts toward the FR-IAM-04 lockout and writes `user.login_failed`; the invitation stays unused and can be retried | 401 UNAUTHENTICATED, identical to a failed login |
 | Existing user, locked | `locked_until` is in the future | No verification result is revealed; the invitation stays unused | 401 UNAUTHENTICATED, identical to a failed login |
-| Membership already exists | The user already has a membership (active or deactivated) in this organization | Nothing changes; the invitation stays unused. Reactivating a deactivated member is a separate admin action. | 409 CONFLICT |
+| Membership already exists | The user already has a membership (active or deactivated) in this organization | Nothing changes; the invitation stays unused. A deactivated member is restored with `POST /users/{id}/reactivate` (authorization.md rule 9), not by an invitation. | 409 CONFLICT |
 
 **Why the existing-user path never writes a password:**
 - **Threat:** organization registration is public, and at SDE-1 the inviting admin receives the acceptance link (OD-15). If acceptance could set a password, any self-registered tenant admin could invite another tenant's user and take over that account.

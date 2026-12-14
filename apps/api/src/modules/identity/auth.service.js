@@ -15,6 +15,9 @@ import * as repo from './identity.repository.js';
 import * as audit from '../audit/index.js';
 
 const LOCK_THRESHOLD = 5;
+/** @typedef {import('./identity.repository.js').UserRow} UserRow */
+/** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').RegisterOrganizationRequest>} RegisterInput */
+/** @typedef {{ ip?: string | null, userAgent?: string | null }} Client */
 const WINDOW_MS = 15 * 60 * 1000;
 
 /**
@@ -30,7 +33,7 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
     if (problem) throw validation('Password does not meet the policy.', [{ path, message: problem }]);
   }
 
-  /** Counts a failure toward lockout and audits it in each tenant of the user. @param {import('knex').Knex.Transaction} tx @param {any} user */
+  /** Counts a failure toward lockout and audits it in each tenant of the user. @param {import('knex').Knex.Transaction} tx @param {UserRow} user */
   async function recordFailure(tx, user) {
     const now = clock.now();
     const inWindow =
@@ -38,13 +41,11 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
     const count = inWindow ? user.failed_login_count + 1 : 1;
     const alreadyLocked = Boolean(user.locked_until && user.locked_until > now);
     const locked = !alreadyLocked && count >= LOCK_THRESHOLD;
-    await tx('users')
-      .where({ id: user.id })
-      .update({
-        failed_login_count: count,
-        first_failed_login_at: inWindow ? user.first_failed_login_at : now,
-        locked_until: locked ? new Date(now.getTime() + WINDOW_MS) : user.locked_until,
-      });
+    await repo.updateUser(tx, user.id, {
+      failed_login_count: count,
+      first_failed_login_at: inWindow ? user.first_failed_login_at : now,
+      locked_until: locked ? new Date(now.getTime() + WINDOW_MS) : user.locked_until,
+    });
     const orgs = await repo.activeMemberships(tx, user.id);
     for (const { organization_id: orgId } of orgs) {
       await audit.record(tx, {
@@ -94,7 +95,7 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
     return user;
   }
 
-  /** @param {import('knex').Knex.Transaction} tx @param {any} user @param {string} password */
+  /** @param {import('knex').Knex.Transaction} tx @param {UserRow} user @param {string} password */
   async function markLoginSuccess(tx, user, password) {
     const patch = {
       failed_login_count: 0,
@@ -104,11 +105,11 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
     };
     if (needsRehash(user.password_hash, hashCost))
       Object.assign(patch, { password_hash: await hashPassword(password, hashCost) });
-    await tx('users').where({ id: user.id }).update(patch);
+    await repo.updateUser(tx, user.id, patch);
   }
 
   return {
-    /** @param {{ organization: any, owner: any }} input @param {{ ip?: string | null, userAgent?: string | null }} client */
+    /** @param {RegisterInput} input @param {Client} client */
     async register(input, client) {
       const { organization, owner } = input;
       assertPolicy(owner.password, owner.email, 'owner.password');
@@ -125,6 +126,7 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
             password_hash: passwordHash,
           });
           const role = await repo.findSystemRole(tx, 'ORG_OWNER');
+          if (!role) throw new Error('system role ORG_OWNER is not seeded');
           const m = await repo.insertMembership(tx, {
             organization_id: org.id,
             id: uuidv7(),
@@ -214,9 +216,11 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
           role_id: inv.role_id,
           invited_by: inv.invited_by,
         });
-        await tx('invitations')
-          .where({ id: inv.id })
-          .update({ accepted_at: clock.now(), accepted_user_id: user.id, version: inv.version + 1 });
+        await repo.updateInvitation(tx, inv.organization_id, inv.id, {
+          accepted_at: clock.now(),
+          accepted_user_id: user.id,
+          version: inv.version + 1,
+        });
         await audit.record(tx, {
           orgId: inv.organization_id,
           actorId: user.id,

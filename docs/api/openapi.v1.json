@@ -809,7 +809,7 @@
           "Users"
         ],
         "summary": "Change a member's role",
-        "description": "The actor's row in authorization.md \"Granting system roles (SDE-1)\" must say Yes for both the member's current role and the new role; otherwise 403 FORBIDDEN, nothing changes and role_version is not bumped. Changing your own role returns 422 BUSINESS_RULE_VIOLATION. Demoting the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. Another tenant's member returns 404. Permission: users:manage. Level: SDE-1.",
+        "description": "The actor's row in authorization.md \"Granting system roles (SDE-1)\" must say Yes for both the member's current role and the new role; otherwise 403 FORBIDDEN, nothing changes and role_version is not bumped. Changing your own role returns 422 BUSINESS_RULE_VIOLATION. Demoting the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. Another tenant's member returns 404. Permission: users:manage. Level: SDE-1. Check order (authorization.md \"Check order for member changes\"): unknown or another tenant's member 404 NOT_FOUND; then the actor acting on itself 422 BUSINESS_RULE_VIOLATION; then the grant table 403 FORBIDDEN; then If-Match 409 VERSION_MISMATCH; then the state rule.",
         "x-credx-permission": "users:manage",
         "x-credx-requirements": [
           "FR-IAM-07",
@@ -908,7 +908,7 @@
           "Users"
         ],
         "summary": "Deactivate a member",
-        "description": "The actor's row in authorization.md \"Granting system roles (SDE-1)\" must say Yes for the member's current role; otherwise 403 FORBIDDEN and nothing changes (an ORG_ADMIN cannot deactivate an ORG_OWNER, ORG_ADMIN or RISK_MANAGER). Deactivating yourself returns 422 BUSINESS_RULE_VIOLATION. Deactivating the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. On success only this organization's refresh tokens of the member are revoked; their sessions in other organizations are unchanged. Permission: users:manage. Level: SDE-1.",
+        "description": "The actor's row in authorization.md \"Granting system roles (SDE-1)\" must say Yes for the member's current role; otherwise 403 FORBIDDEN and nothing changes (an ORG_ADMIN cannot deactivate an ORG_OWNER, ORG_ADMIN or RISK_MANAGER). Deactivating yourself returns 422 BUSINESS_RULE_VIOLATION. Deactivating the last active ORG_OWNER returns 422 BUSINESS_RULE_VIOLATION. On success only this organization's refresh tokens of the member are revoked; their sessions in other organizations are unchanged. Permission: users:manage. Level: SDE-1. Check order (authorization.md \"Check order for member changes\"): unknown or another tenant's member 404 NOT_FOUND; then the actor acting on itself 422 BUSINESS_RULE_VIOLATION; then the grant table 403 FORBIDDEN; then If-Match 409 VERSION_MISMATCH; then the state rule.",
         "x-credx-permission": "users:manage",
         "x-credx-requirements": [
           "FR-ORG-05",
@@ -924,6 +924,94 @@
         "responses": {
           "200": {
             "description": "Membership deactivated; refresh tokens revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Member"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current version, for If-Match."
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ]
+      }
+    },
+    "/users/{id}/reactivate": {
+      "post": {
+        "operationId": "reactivateUser",
+        "tags": [
+          "Users"
+        ],
+        "summary": "Reactivate a deactivated member",
+        "description": "Restores a DEACTIVATED membership with its current role (PA-F-29). The actor's row in authorization.md \"Granting system roles (SDE-1)\" must say Yes for the member's current role; otherwise 403 FORBIDDEN and nothing changes. Reactivating yourself returns 422 BUSINESS_RULE_VIOLATION. An ACTIVE member returns 409 INVALID_STATE_TRANSITION. role_version is bumped; no refresh token is restored, so the member signs in again. Audited as user.reactivated. Permission: users:manage. Level: SDE-1. Check order (authorization.md \"Check order for member changes\"): unknown or another tenant's member 404 NOT_FOUND; then the actor acting on itself 422 BUSINESS_RULE_VIOLATION; then the grant table 403 FORBIDDEN; then If-Match 409 VERSION_MISMATCH; then the state rule.",
+        "x-credx-permission": "users:manage",
+        "x-credx-requirements": [
+          "FR-IAM-12",
+          "FR-IAM-11"
+        ],
+        "x-credx-level": "SDE-1",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Membership reactivated.",
             "content": {
               "application/json": {
                 "schema": {

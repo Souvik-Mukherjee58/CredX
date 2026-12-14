@@ -201,6 +201,22 @@ describe('API contracts: identity and organization (OpenAPI 3.1, ajv)', () => {
         .set(bearer(token))
         .set('If-Match', '"1"'),
     );
+    const reactivated = await t
+      .api()
+      .post(`/api/v1/users/${m.userId}/reactivate`)
+      .set(bearer(token))
+      .set('If-Match', `"${role.body.data.version + 1}"`);
+    expect(reactivated.status).toBe(200);
+    c('post', '/users/{id}/reactivate', reactivated);
+    c(
+      'post',
+      '/users/{id}/reactivate',
+      await t
+        .api()
+        .post(`/api/v1/users/${m.userId}/reactivate`)
+        .set(bearer(token))
+        .set('If-Match', `"${role.body.data.version + 2}"`),
+    );
     c('post', '/auth/logout-all', await t.api().post('/api/v1/auth/logout-all').set(bearer(token)));
   });
 });

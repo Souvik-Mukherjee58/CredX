@@ -1,5 +1,5 @@
 // Sessions: access token plus rotating refresh token families (FR-IAM-02, FR-IAM-03, FR-IAM-06, ADR-0011).
-import { AppError, unauthenticated } from '@credx/contracts/errors';
+import { unauthenticated } from '@credx/contracts/errors';
 import { uuidv7, randomToken, sha256 } from '../../platform/ids.js';
 import { extendContext } from '../../platform/context.js';
 import * as repo from './identity.repository.js';
@@ -21,6 +21,7 @@ export function createSessions({ tokens, clock }) {
   async function issue(tx, s) {
     const m = await repo.findMembership(tx, s.orgId, s.userId);
     const user = await repo.findUserById(tx, s.userId);
+    if (!m || !user) throw unauthenticated();
     const now = clock.now();
     const familyExpiresAt = s.familyExpiresAt ?? new Date(now.getTime() + FAMILY_TTL_MS);
     const expiresAt = new Date(Math.min(now.getTime() + REFRESH_TTL_MS, familyExpiresAt.getTime()));
@@ -84,7 +85,7 @@ export function createSessions({ tokens, clock }) {
         familyExpiresAt: old.family_expires_at,
         ...client,
       });
-      await tx('refresh_tokens').where({ id: old.id }).update({ replaced_by: next.id });
+      await repo.markReplaced(tx, old.organization_id, old.id, next.id);
       return { error: false, next };
     });
     if (outcome.error || !outcome.next) throw unauthenticated();
@@ -97,12 +98,7 @@ export function createSessions({ tokens, clock }) {
    */
   async function logout(db, presented, auth) {
     await db.transaction(async (tx) => {
-      if (presented) {
-        await tx('refresh_tokens')
-          .where({ token_hash: sha256(presented), user_id: auth.userId, organization_id: auth.orgId })
-          .whereNull('revoked_at')
-          .update({ revoked_at: tx.fn.now(), revoked_reason: 'LOGOUT' });
-      }
+      if (presented) await repo.revokePresented(tx, auth, sha256(presented));
       await audit.record(tx, {
         orgId: auth.orgId,
         actorId: auth.userId,
@@ -128,9 +124,4 @@ export function createSessions({ tokens, clock }) {
   }
 
   return { issue, rotate, logout, logoutAll };
-}
-
-/** @param {string | undefined} csrf */
-export function requireCsrf(csrf) {
-  if (!csrf) throw new AppError('FORBIDDEN', 'X-CSRF header is required.');
 }

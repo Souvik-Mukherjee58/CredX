@@ -1,6 +1,7 @@
 // reporting (dashboard) module: reads through other modules' query services, owns no writes (FR-RPT-01).
 import { inTenantTx } from '../../platform/db.js';
-import { sendData } from '../../http/router.js';
+import { route } from '../../http/router.js';
+import { sendData } from '../../http/respond.js';
 
 /**
  * @param {{ db: import('knex').Knex, borrowers: import('../borrowers/index.js').BorrowersService,
@@ -14,15 +15,14 @@ export function createDashboardModule({ db, borrowers, applications, clock }) {
       generatedAt: clock.now().toISOString(),
     }));
   }
-  /** @type {import('../../http/router.js').RouteDef[]} */
   const routes = [
-    {
+    route({
       method: 'get',
       path: '/dashboard/summary',
       access: 'dashboard:read',
       tenantScoped: true,
       handler: async (_req, res) => sendData(res, 200, await summary()),
-    },
+    }),
   ];
   return { routes, service: { summary } };
 }

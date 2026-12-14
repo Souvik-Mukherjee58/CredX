@@ -560,7 +560,7 @@ Added CX-A.R03, closing PA-F-08. This is the screen inventory for CX-1.04 and CX
 | Accept invitation | `/invitations/accept#token=...` | Public (AuthLayout). The token is read from the URL fragment and sent in the body. | POST /auth/invitations/accept | — |
 | Dashboard | `/` | dashboard:read | GET /dashboard/summary | G1-5 |
 | Organization settings | `/settings/organization` | org:read (edit needs org:update) | GET and PATCH /organizations/current | — |
-| Users and invitations | `/settings/users` | users:read (invite needs users:invite; role change and deactivate need users:manage) | GET /users, POST /auth/invitations, PATCH /users/{id}/role, POST /users/{id}/deactivate | — |
+| Users and invitations | `/settings/users` | users:read (invite needs users:invite; role change, deactivate and reactivate need users:manage) | GET /users, POST /auth/invitations, PATCH /users/{id}/role, POST /users/{id}/deactivate, POST /users/{id}/reactivate | — |
 | Borrower list and search | `/borrowers` | borrowers:read | GET /borrowers (name prefix), POST /borrowers/search (exact PAN or phone) | G1-3 |
 | Borrower create | `/borrowers/new` | borrowers:write | POST /borrowers | G1-3 |
 | Borrower detail | `/borrowers/:id` | borrowers:read (unmask needs pii:read) | GET /borrowers/{id}, GET /borrowers/{id}/documents, GET /loan-applications?borrowerId= | G1-3 |

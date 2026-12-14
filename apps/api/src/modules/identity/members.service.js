@@ -1,14 +1,21 @@
 // Members, invitations and system-role grants (FR-IAM-05, FR-IAM-07, FR-IAM-11, FR-IAM-12, FR-ORG-05).
+// Check order for a change to a member (authorization.md "Check order"): 404 unknown member, then 422 self,
+// then 403 grant table, then 409 version, then the action's own state rules.
 import { AppError, forbidden, notFound, businessRule } from '@credx/contracts/errors';
 import { canGrant } from '@credx/contracts/permissions';
 import { uuidv7, randomToken, sha256 } from '../../platform/ids.js';
-import { inTenantTx, paginate } from '../../platform/db.js';
+import { inTenantTx } from '../../platform/db.js';
 import * as repo from './identity.repository.js';
 import * as audit from '../audit/index.js';
 
 const INVITE_TTL_MS = 72 * 60 * 60 * 1000;
 
-/** @param {any} row */
+/** @typedef {import('knex').Knex.Transaction} Tx */
+/** @typedef {import('./identity.repository.js').MemberView} MemberView */
+/** @typedef {{ userId: string, role: string }} Actor */
+/** @typedef {{ targetId: string, version: number }} MemberChange */
+
+/** @param {MemberView} row */
 export function toMemberDto(row) {
   return {
     userId: row.user_id,
@@ -21,7 +28,7 @@ export function toMemberDto(row) {
   };
 }
 
-/** @param {any} inv @param {string} role @param {string | undefined} acceptUrl */
+/** @param {import('./identity.repository.js').InvitationView} inv @param {string} role @param {string} acceptUrl */
 function toInvitationDto(inv, role, acceptUrl) {
   return {
     id: inv.id,
@@ -29,120 +36,131 @@ function toInvitationDto(inv, role, acceptUrl) {
     role,
     expiresAt: inv.expires_at.toISOString(),
     status: 'PENDING',
-    ...(acceptUrl ? { acceptUrl } : {}),
+    acceptUrl,
     createdAt: inv.created_at.toISOString(),
   };
 }
 
-/** @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} userId */
-function memberRow(tx, orgId, userId) {
-  return tx('memberships as m')
-    .join('users as u', 'u.id', 'm.user_id')
-    .join('roles as r', 'r.id', 'm.role_id')
-    .where({ 'm.organization_id': orgId, 'm.user_id': userId })
-    .forUpdate('m')
-    .first('m.*', 'u.email', 'u.full_name', 'r.name as role_name');
+/** @param {Tx} tx @param {string} name */
+async function systemRole(tx, name) {
+  const role = await repo.findSystemRole(tx, name);
+  if (!role) throw new Error(`system role ${name} is not seeded`);
+  return role;
 }
 
 /** @param {{ db: import('knex').Knex, clock: { now: () => Date }, webBaseUrl: string }} deps */
 export function createMembersService({ db, clock, webBaseUrl }) {
-  /** Target-role checks shared by role change and deactivation (FR-IAM-12 rules 4, 7, 8). */
-  async function loadTarget(
-    /** @type {import('knex').Knex.Transaction} */ tx,
-    /** @type {string} */ orgId,
-    /** @type {{ userId: string, role: string }} */ actor,
-    /** @type {string} */ targetId,
-    /** @type {number} */ version,
-  ) {
-    const target = await memberRow(tx, orgId, targetId);
+  /** Target checks shared by role change, deactivation and reactivation, in the documented order. @param {Tx} tx @param {string} orgId @param {Actor} actor @param {MemberChange} change */
+  async function loadTarget(tx, orgId, actor, change) {
+    const target = await repo.lockMember(tx, orgId, change.targetId);
     if (!target) throw notFound('Member');
-    if (targetId === actor.userId) throw businessRule('You cannot change or deactivate your own membership.');
+    if (change.targetId === actor.userId) throw businessRule('You cannot change your own membership.');
     if (!canGrant(actor.role, target.role_name))
       throw forbidden('Your role cannot manage a member with this role.');
-    if (target.version !== version)
+    if (target.version !== change.version)
       throw new AppError('VERSION_MISMATCH', 'Member was changed by someone else.');
     return target;
   }
 
-  /** FR-ORG-05: never remove the last active owner. */
-  async function assertNotLastOwner(
-    /** @type {import('knex').Knex.Transaction} */ tx,
-    /** @type {string} */ orgId,
-    /** @type {any} */ target,
-  ) {
+  /** FR-ORG-05: never remove the last active owner. @param {Tx} tx @param {string} orgId @param {MemberView} target */
+  async function assertNotLastOwner(tx, orgId, target) {
     if (target.role_name !== 'ORG_OWNER' || target.status !== 'ACTIVE') return;
-    const owners = await tx('memberships')
-      .where({ organization_id: orgId, role_id: target.role_id, status: 'ACTIVE' })
-      .forUpdate()
-      .select('id');
+    const owners = await repo.lockActiveWithRole(tx, orgId, target.role_id);
     if (owners.length <= 1) throw businessRule('The last active owner cannot be removed.');
   }
 
+  /** @param {Tx} tx @param {string} orgId @param {string} userId */
+  async function reload(tx, orgId, userId) {
+    const row = await repo.lockMember(tx, orgId, userId);
+    if (!row) throw notFound('Member');
+    return toMemberDto(row);
+  }
+
+  /** @param {Tx} tx @param {{ orgId: string, actor: Actor, target: MemberView, status: 'ACTIVE' | 'DEACTIVATED' }} c */
+  async function setStatus(tx, { orgId, actor, target, status }) {
+    await repo.updateMembership(tx, orgId, target.id, {
+      status,
+      role_version: target.role_version + 1,
+      version: target.version + 1,
+    });
+    if (status === 'DEACTIVATED') await repo.revokeOrgSessions(tx, orgId, target.user_id, 'USER_DEACTIVATED');
+    await audit.record(tx, {
+      orgId,
+      actorId: actor.userId,
+      action: status === 'ACTIVE' ? 'user.reactivated' : 'user.deactivated',
+      entityType: 'membership',
+      entityId: target.id,
+      before: { status: target.status },
+      after: { status },
+    });
+  }
+
+  /** @param {Tx} tx @param {string} orgId @param {{ actor: Actor, email: string, role: string }} input */
+  async function replacePending(tx, orgId, input) {
+    const pending = await repo.pendingInvitation(tx, orgId, input.email);
+    if (pending && !canGrant(input.actor.role, pending.role_name))
+      throw forbidden('Your role cannot replace this invitation.');
+    const user = await repo.findUserByEmail(tx, input.email);
+    if (user && (await repo.findMembership(tx, orgId, user.id)))
+      throw new AppError('CONFLICT', 'This person is already a member.');
+    if (pending)
+      await repo.updateInvitation(tx, orgId, pending.id, {
+        revoked_at: clock.now(),
+        version: pending.version + 1,
+      });
+    return pending?.id ?? null;
+  }
+
   return {
-    /** @param {{ limit: number, cursor?: string, sort: string }} page */
+    /** @param {import('../../platform/db.js').PageRequest} page */
     list(page) {
       return inTenantTx(db, async (tx, orgId) => {
-        const q = tx('memberships')
-          .join('users as u', 'u.id', 'memberships.user_id')
-          .join('roles as r', 'r.id', 'memberships.role_id')
-          .where('memberships.organization_id', orgId)
-          .select('memberships.*', 'u.email', 'u.full_name', 'r.name as role_name');
-        const { rows, nextCursor } = await paginate(q, { table: 'memberships', ...page });
-        return { data: rows.map(toMemberDto), nextCursor };
+        const result = await repo.listMembers(tx, orgId, page);
+        return { data: result.rows.map(toMemberDto), nextCursor: result.nextCursor };
       });
     },
 
-    /** POST /auth/invitations and POST /users. @param {{ userId: string, role: string }} actor @param {{ email: string, role: string }} input */
+    /** POST /auth/invitations and POST /users. @param {Actor} actor @param {{ email: string, role: string }} input */
     invite(actor, input) {
       return inTenantTx(db, async (tx, orgId) => {
         if (!canGrant(actor.role, input.role)) throw forbidden('Your role cannot grant this role.');
-        const pending = await repo.pendingInvitation(tx, orgId, input.email);
-        if (pending && !canGrant(actor.role, pending.role_name))
-          throw forbidden('Your role cannot replace this invitation.');
-        const user = await repo.findUserByEmail(tx, input.email);
-        if (user && (await repo.findMembership(tx, orgId, user.id)))
-          throw new AppError('CONFLICT', 'This person is already a member.');
-        if (pending)
-          await tx('invitations')
-            .where({ id: pending.id })
-            .update({ revoked_at: clock.now(), version: pending.version + 1 });
-        const role = await repo.findSystemRole(tx, input.role);
+        const replaced = await replacePending(tx, orgId, { actor, ...input });
+        const role = await systemRole(tx, input.role);
         const token = randomToken();
         const now = clock.now();
-        const [inv] = await tx('invitations')
-          .insert({
-            organization_id: orgId,
-            id: uuidv7(),
-            email: input.email,
-            role_id: role.id,
-            token_hash: sha256(token),
-            invited_by: actor.userId,
-            created_at: now,
-            expires_at: new Date(now.getTime() + INVITE_TTL_MS),
-          })
-          .returning('*');
+        const inv = await repo.insertInvitation(tx, orgId, {
+          id: uuidv7(),
+          email: input.email,
+          role_id: role.id,
+          token_hash: sha256(token),
+          invited_by: actor.userId,
+          created_at: now,
+          expires_at: new Date(now.getTime() + INVITE_TTL_MS),
+        });
         await audit.record(tx, {
           orgId,
           actorId: actor.userId,
           action: 'user.invited',
           entityType: 'invitation',
           entityId: inv.id,
-          after: { role: input.role, replaced: pending?.id ?? null },
+          after: { role: input.role, replaced },
         });
         return toInvitationDto(inv, input.role, `${webBaseUrl}/invitations/accept#token=${token}`);
       });
     },
 
-    /** @param {{ userId: string, role: string }} actor @param {string} targetId @param {string} newRole @param {number} version */
-    changeRole(actor, targetId, newRole, version) {
+    /** @param {Actor} actor @param {MemberChange & { role: string }} change */
+    changeRole(actor, change) {
       return inTenantTx(db, async (tx, orgId) => {
-        const target = await loadTarget(tx, orgId, actor, targetId, version);
-        if (!canGrant(actor.role, newRole)) throw forbidden('Your role cannot grant this role.');
-        if (newRole !== 'ORG_OWNER') await assertNotLastOwner(tx, orgId, target);
-        const role = await repo.findSystemRole(tx, newRole);
-        await tx('memberships')
-          .where({ id: target.id })
-          .update({ role_id: role.id, role_version: target.role_version + 1, version: target.version + 1 });
+        const target = await loadTarget(tx, orgId, actor, change);
+        if (!canGrant(actor.role, change.role)) throw forbidden('Your role cannot grant this role.');
+        if (change.role !== 'ORG_OWNER') await assertNotLastOwner(tx, orgId, target);
+        const role = await systemRole(tx, change.role);
+        await repo.updateMembership(tx, orgId, target.id, {
+          role_id: role.id,
+          role_version: target.role_version + 1,
+          version: target.version + 1,
+        });
         await audit.record(tx, {
           orgId,
           actorId: actor.userId,
@@ -150,37 +168,32 @@ export function createMembersService({ db, clock, webBaseUrl }) {
           entityType: 'membership',
           entityId: target.id,
           before: { role: target.role_name },
-          after: { role: newRole },
+          after: { role: change.role },
         });
-        return toMemberDto(await memberRow(tx, orgId, targetId));
+        return reload(tx, orgId, change.targetId);
       });
     },
 
-    /** Revokes only this organization's sessions of the member (CX-A.R07). @param {{ userId: string, role: string }} actor @param {string} targetId @param {number} version */
-    deactivate(actor, targetId, version) {
+    /** Revokes only this organization's sessions of the member (CX-A.R07). @param {Actor} actor @param {MemberChange} change */
+    deactivate(actor, change) {
       return inTenantTx(db, async (tx, orgId) => {
-        const target = await loadTarget(tx, orgId, actor, targetId, version);
+        const target = await loadTarget(tx, orgId, actor, change);
         if (target.status !== 'ACTIVE')
           throw new AppError('INVALID_STATE_TRANSITION', 'Member is already deactivated.');
         await assertNotLastOwner(tx, orgId, target);
-        await tx('memberships')
-          .where({ id: target.id })
-          .update({
-            status: 'DEACTIVATED',
-            role_version: target.role_version + 1,
-            version: target.version + 1,
-          });
-        await repo.revokeOrgSessions(tx, orgId, targetId, 'USER_DEACTIVATED');
-        await audit.record(tx, {
-          orgId,
-          actorId: actor.userId,
-          action: 'user.deactivated',
-          entityType: 'membership',
-          entityId: target.id,
-          before: { status: 'ACTIVE' },
-          after: { status: 'DEACTIVATED' },
-        });
-        return toMemberDto(await memberRow(tx, orgId, targetId));
+        await setStatus(tx, { orgId, actor, target, status: 'DEACTIVATED' });
+        return reload(tx, orgId, change.targetId);
+      });
+    },
+
+    /** Restores a deactivated membership with its current role; no session is restored (PA-F-29). @param {Actor} actor @param {MemberChange} change */
+    reactivate(actor, change) {
+      return inTenantTx(db, async (tx, orgId) => {
+        const target = await loadTarget(tx, orgId, actor, change);
+        if (target.status !== 'DEACTIVATED')
+          throw new AppError('INVALID_STATE_TRANSITION', 'Member is already active.');
+        await setStatus(tx, { orgId, actor, target, status: 'ACTIVE' });
+        return reload(tx, orgId, change.targetId);
       });
     },
   };

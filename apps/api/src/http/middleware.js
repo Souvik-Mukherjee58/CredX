@@ -1,9 +1,11 @@
 // Pipeline steps 1, 3, 4, 6, 9 and 12 of 08 API architecture.
 import { AppError } from '@credx/contracts/errors';
+import { HEADER_ERRORS } from '@credx/contracts/schemas';
 import { ZodError } from 'zod';
 import { isUuid, uuidv7 } from '../platform/ids.js';
 import { runWithContext, currentContext } from '../platform/context.js';
 import { sanitizeUrl } from '../platform/logger.js';
+import { stateOf } from './request-state.js';
 
 /** @typedef {import('express').Request} Req */
 /** @typedef {import('express').Response} Res */
@@ -64,19 +66,42 @@ export function rateLimit({ redis, group, limit, key, now = () => new Date() }) 
   };
 }
 
+/** @param {ZodError} err @returns {AppError} a header failure keeps its documented code (HEADER_ERRORS) */
+function headerError(err) {
+  const issue = err.issues[0];
+  const codes = HEADER_ERRORS[String(issue?.path[0])];
+  if (!codes) return new AppError('VALIDATION_FAILED', 'Request validation failed.', zodDetails(err));
+  const missing = issue?.code === 'invalid_type';
+  const code = missing ? codes.missing : codes.invalid;
+  return new AppError(
+    code,
+    missing ? `${String(issue?.path[0])} header is required.` : 'A request header is invalid.',
+    zodDetails(err),
+  );
+}
+
 /**
- * Step 9: strict Zod parse of params, query and body into req.valid.
- * @param {{ body?: import('zod').ZodType, query?: import('zod').ZodType, params?: import('zod').ZodType }} schemas
+ * Step 9: strict Zod parse of params, query and body (then headers) into the request state.
+ * @param {import('./types.js').RouteSchemas} schemas
  */
 export function validate(schemas) {
   /** @param {Req} req @param {Res} _res @param {Next} next */
   return (req, _res, next) => {
-    const valid = /** @type {Record<string, any>} */ ({});
-    for (const part of /** @type {const} */ (['params', 'query', 'body'])) {
-      const schema = schemas[part];
-      if (schema) valid[part] = schema.parse(part === 'body' ? (req.body ?? {}) : req[part]);
+    const parse = (/** @type {import('zod').ZodType | undefined} */ schema, /** @type {unknown} */ input) =>
+      schema ? schema.parse(input) : undefined;
+    /** @type {import('./request-state.js').AnyValid} */
+    const valid = {
+      params: parse(schemas.params, req.params),
+      query: parse(schemas.query, req.query),
+      body: parse(schemas.body, req.body ?? {}),
+      headers: undefined,
+    };
+    if (schemas.headers) {
+      const result = schemas.headers.safeParse(req.headers);
+      if (!result.success) throw headerError(result.error);
+      valid.headers = result.data;
     }
-    /** @type {any} */ (req).valid = valid;
+    stateOf(req).valid = valid;
     next();
   };
 }
@@ -86,15 +111,19 @@ function zodDetails(err) {
   return err.issues.map((i) => ({ path: i.path.join('.') || '(root)', message: i.message }));
 }
 
+/** body-parser marks its errors with a `type` string. @param {unknown} err @returns {string | null} */
+function bodyParserType(err) {
+  return err instanceof Error && 'type' in err && typeof err.type === 'string' ? err.type : null;
+}
+
 /** @param {unknown} err @returns {AppError | null} */
 function toAppError(err) {
   if (err instanceof AppError) return err;
   if (err instanceof ZodError)
     return new AppError('VALIDATION_FAILED', 'Request validation failed.', zodDetails(err));
-  const e = /** @type {{ type?: string, status?: number }} */ (err);
-  if (e && e.type === 'entity.too.large')
-    return new AppError('PAYLOAD_TOO_LARGE', 'Request body is too large.');
-  if (e && e.type === 'entity.parse.failed') return new AppError('VALIDATION_FAILED', 'Malformed JSON body.');
+  const type = bodyParserType(err);
+  if (type === 'entity.too.large') return new AppError('PAYLOAD_TOO_LARGE', 'Request body is too large.');
+  if (type === 'entity.parse.failed') return new AppError('VALIDATION_FAILED', 'Malformed JSON body.');
   return null;
 }
 
@@ -105,8 +134,8 @@ export function errorHandler(logger) {
     const appErr = toAppError(err);
     const requestId = reqId();
     if (!appErr) {
-      const e = /** @type {Error} */ (err);
-      logger.error({ err: { name: e?.name, message: e?.message, stack: e?.stack } }, 'unhandled error');
+      const e = err instanceof Error ? err : new Error(String(err));
+      logger.error({ err: { name: e.name, message: e.message, stack: e.stack } }, 'unhandled error');
       res.status(500).json({
         error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred.', details: [], requestId },
       });
