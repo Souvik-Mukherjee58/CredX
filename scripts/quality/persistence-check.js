@@ -9,13 +9,22 @@ const tag = randomBytes(4).toString('hex');
 const password = 'correct-horse-battery-staple';
 const inr = (amountMinor) => ({ amountMinor, currency: 'INR' });
 
-async function call(path, { token, ...opts } = {}) {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Calls the API; on 429 it waits for Retry-After once, like any well-behaved client (the limit is unchanged). */
+async function call(path, { token, retried = false, ...opts } = {}) {
   const res = await fetch(`${BASE}/api/v1${path}`, {
     method: opts.method ?? 'GET',
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   const body = await res.json().catch(() => null);
+  if (res.status === 429 && !retried) {
+    const wait = Math.min(Number(res.headers.get('retry-after') ?? '60'), 61);
+    console.log(`rate limited on ${path}; waiting ${wait} s as Retry-After asks`);
+    await sleep(wait * 1000);
+    return call(path, { token, retried: true, ...opts });
+  }
   if (!res.ok) throw new Error(`${path} ${res.status} ${JSON.stringify(body)}`);
   return body.data;
 }
@@ -76,7 +85,12 @@ const up = await fetch(`${BASE}/api/v1/borrowers/${borrower.id}/documents`, {
 const doc = (await up.json()).data;
 console.log(`created organization, product, borrower, application ${app.referenceNo} and document ${doc.id}`);
 
-execFileSync('docker', [...COMPOSE, 'restart', 'postgres', 'mongo', 'redis', 'api'], { stdio: 'inherit' });
+// Stores first, then the API once they are healthy: the API exits at start-up if a store is unreachable.
+execFileSync('docker', [...COMPOSE, 'restart', 'postgres', 'mongo', 'redis'], { stdio: 'inherit' });
+execFileSync('docker', [...COMPOSE, 'up', '-d', '--wait', 'postgres', 'mongo', 'redis'], {
+  stdio: 'inherit',
+});
+execFileSync('docker', [...COMPOSE, 'restart', 'api'], { stdio: 'inherit' });
 execFileSync('docker', [...COMPOSE, 'up', '-d', '--wait'], { stdio: 'inherit' });
 
 // The web proxy re-resolves the api container through Docker DNS; wait until three calls in a row reach it.
