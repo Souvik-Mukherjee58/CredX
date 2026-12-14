@@ -41,3 +41,20 @@ This document lists how each CredX component can fail, what users see, how the f
 | Platform | Clock skew between nodes | Token validation, lockout windows, webhook time windows or business dates misjudged | Node time-sync monitoring; webhook rejection rate | Hosts use NTP; a small JWT clock tolerance (target 30 s); business dates derived from the database or one clock source | Fix time sync; affected webhook events re-sent by the LMS | S2 | Staging |
 | Platform | Encryption key loss (master key or tenant data key) | Encrypted PII (PAN, phone, account numbers) cannot be read; searches by PAN fail | Decrypt failures; startup key check | Master key stored in Kubernetes Secrets and in an offline escrow procedure (Staff); restore drill includes keys | Restore the key from escrow. Without it the data is unrecoverable, which is why escrow is a Staff gate item | S0 | Staff |
 | Platform | Secret leaked (JWT key, service token, LMS key) | Forged tokens or requests possible | gitleaks; anomaly in auth patterns | Short token lifetimes; overlapping rotation | Rotate the secret; revoke sessions; review audit | S0 | SDE-1 |
+
+## Queue failure modes (PA-F-18)
+
+One row per BullMQ queue in the [Data processing architecture](data-processing-architecture.md) catalogue. Every final failure also lands in the `failed-jobs` queue, which alerts.
+
+| Queue | Failure mode | Effect on users | Detection | Mitigation | Recovery | Severity | Level |
+|---|---|---|---|---|---|---|---|
+| document.process | Job fails 3 times (parser error, store down) | Document FAILED with PROCESSING_ERROR; uploader notified | failed-jobs entry; oldest job age above 10 minutes | Retries with backoff; guarded claim | Reprocess from the UI after the cause is fixed | S2 | SDE-2 |
+| profile.build | Job fails 3 times | Previous profile stays current; analyst notified | failed-jobs entry | Retries; versioned profiles | Manual rebuild | S3 | SDE-2 |
+| assessment.run | Job fails 3 times or times out | Application returns to SUBMITTED; analyst notified | failed-jobs entry; assessment age alert | Retries; guarded state update | Manual re-run | S2 | SDE-2 |
+| report.generate | Job fails 3 times | Report FAILED; requester notified | failed-jobs entry | Retries; file written before the row is ready | Request again | S3 | SDE-2 |
+| notification.send | Email provider down | In-app notification still visible; email marked failed | failed-jobs entry; provider error rate | Retries | Resend after recovery | S3 | SDE-2 |
+| consent.purge | Purge job fails | None visible; retention obligation at risk | failed-jobs entry; purge age alert (page) | Retries; idempotent deletes | Next maintenance run retries | S1 | SDE-2 |
+| outbox.relay | Relay stopped or broker down | Events and reports delayed; no data loss | Oldest unpublished row older than 60 s | Lease-based single relay; rows stay until acknowledged | Relay resumes from the oldest row | S2 | SDE-3 |
+| portfolio.dpd | Daily DPD run fails | Dashboard shows the last good business date | failed-jobs entry; missing snapshot for today | Retries; upsert per (loan, date) | Re-run for the date | S2 | SDE-3 |
+| model.drift | Daily drift run fails | No drift result that day | failed-jobs entry; missing metric for today | Retries | Re-run for the date | S3 | SDE-3 |
+| batch.rescore | A chunk fails | Batch FAILED with progress shown | failed-jobs entry | Chunk progress recorded; outbox rows unique per subject | Resume from the last chunk | S3 | SDE-3 |

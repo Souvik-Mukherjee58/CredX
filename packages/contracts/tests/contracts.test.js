@@ -25,6 +25,9 @@ describe('FR-IAM-07 FR-IAM-12 permissions', () => {
     expect(canGrant('ORG_OWNER', 'ORG_OWNER')).toBe(true);
     expect(['ORG_OWNER', 'ORG_ADMIN', 'RISK_MANAGER'].some((r) => canGrant('ORG_ADMIN', r))).toBe(false);
     expect(canGrant('ORG_ADMIN', 'UNDERWRITER')).toBe(true);
+    // PA-F-24 safest option: the checker role is granted only by an ORG_OWNER.
+    expect(canGrant('ORG_ADMIN', 'SENIOR_UNDERWRITER')).toBe(false);
+    expect(canGrant('ORG_OWNER', 'SENIOR_UNDERWRITER')).toBe(true);
     expect(canGrant('AUDITOR', 'AUDITOR')).toBe(false);
   });
 

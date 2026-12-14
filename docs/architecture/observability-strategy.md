@@ -68,6 +68,8 @@ All values are **targets** taken from the NFRs. SLOs and alerting arrive at Staf
 | Model drift | PSI below 0.1 normal; 0.1 to 0.25 warn; above 0.25 alert | FR-ML-03 | PSI above 0.25 creates a review task |
 | Audit integrity | Chain verification passes | FR-AUD-02 | Any verification failure (page immediately) |
 
+**Queue alerts (PA-F-18, targets):** every queue alerts on any entry in `failed-jobs` naming it. In addition: `document.process` oldest job above 10 minutes; `assessment.run` oldest job above 5 minutes; `consent.purge` any job older than 24 hours (pages, because a retention obligation is at risk); `outbox.relay` oldest unpublished row above 60 s; `portfolio.dpd` and `model.drift` no successful run for today's business date by 06:00; `batch.rescore` no progress for 30 minutes. The queues are listed with their failure modes in [Failure-mode analysis](failure-mode-analysis.md).
+
 **Dashboards:**
 1. **API:** RED per route, error codes, rate-limit rejections.
 2. **Jobs:** depth, age, failures per queue, per-tenant guard delays.

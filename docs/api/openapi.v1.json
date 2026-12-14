@@ -427,7 +427,7 @@
           "Auth"
         ],
         "summary": "Accept an invitation (token in the body)",
-        "description": "Unknown, reused, revoked or expired token: 404 NOT_FOUND, nothing created. New user: fullName and password required, creates the user and membership. Existing user: requires the account's current password, never changes it; a wrong password or a locked account returns the same 401 UNAUTHENTICATED as login and counts toward lockout, and the invitation stays unused. Membership already in this organization: 409 CONFLICT, nothing changes. From SDE-2, an existing user who is MFA-enrolled or holds an MFA-mandatory role gets 200 { mfaRequired, mfaToken } instead of a session, and the membership is created only after the MFA challenge succeeds. Permission: public. Level: SDE-1.",
+        "description": "Unknown, reused, revoked or expired token: 404 NOT_FOUND, nothing created. New user: fullName and password required, creates the user and membership. Existing user: requires the account's current password, never changes it; a wrong password or a locked account returns the same 401 UNAUTHENTICATED as login and counts toward lockout, and the invitation stays unused. Membership already in this organization: 409 CONFLICT, nothing changes. From SDE-2, an existing user who is MFA-enrolled or holds an MFA-mandatory role gets 202 { mfaRequired, mfaToken } instead of a session, and the membership is created only after the MFA challenge succeeds. Permission: public. Level: SDE-1.",
         "x-credx-permission": "public",
         "x-credx-requirements": [
           "FR-IAM-05"
@@ -462,6 +462,42 @@
                   "type": "string"
                 },
                 "description": "Refresh token cookie: httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth."
+              }
+            }
+          },
+          "202": {
+            "description": "SDE-2 (PA-F-28): MFA is required before the membership is created. The body carries mfaRequired (or mfaEnrollmentRequired) and a short-lived mfaToken for POST /auth/mfa/challenge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "mfaRequired",
+                        "mfaToken"
+                      ],
+                      "properties": {
+                        "mfaRequired": {
+                          "type": "boolean"
+                        },
+                        "mfaEnrollmentRequired": {
+                          "type": "boolean"
+                        },
+                        "mfaToken": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
               }
             }
           },
@@ -1331,7 +1367,8 @@
         "description": "Permission: borrowers:read. Level: SDE-1.",
         "x-credx-permission": "borrowers:read",
         "x-credx-requirements": [
-          "FR-BOR-01"
+          "FR-BOR-01",
+          "NFR-SEC-04"
         ],
         "x-credx-level": "SDE-1",
         "security": [

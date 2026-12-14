@@ -1,0 +1,11 @@
+$ npm run check:arch
+Date: 2026-12-11T00:17:36Z
+Commit: 3c900c373b003222dadeb5e4c2e7648c107d5148
+----
+
+> check:arch
+> node scripts/quality/check-architecture.js
+
+files=76 oversized=0 cycles=0 boundaries=0
+----
+Exit code: 0

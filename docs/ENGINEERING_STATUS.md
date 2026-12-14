@@ -1,15 +1,4 @@
-# CredX Engineering Status
-
-- **Current level:** SDE-1 (built; CX-1.A gate audit pending). Phase A gate PASS in round 4 on 2026-12-11 (subagent audit; see DECISIONS-PENDING item 12).
-- **Last gate passed:** none
-- **Gate commit:** n/a
-
-This is the living status document described in section 14 of the [Phase A blueprint](blueprint/CredX-Phase-A-Blueprint.md). Every prompt adds a row to the prompt log. A prompt may start only when every prompt it depends on has evidence recorded here.
-
-## Status legend
-
-These definitions come from the blueprint.
-
+Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: 08 logout-all is "session"; OpenAPI GET /borrowers/{id} lists NFR-SEC-04
 | Status | Meaning |
 |---|---|
 | Designed | Specified in the blueprint or Phase A documents; nothing built yet. |
@@ -205,6 +194,9 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | PA-F-24 | S2 | ORG_ADMIN may grant UNDERWRITER and SENIOR_UNDERWRITER to accounts it controls, so one person can hold maker and checker from SDE-2 (FR-UW-04); T-37 residual risk not accepted by an owner | User | Open: owner decision before SDE-2 (accept with dated note, or restrict the grant) |
 | PA-F-25 | S3 | FR-IAM-12 missing from the 08 rows and the authorization.md Requirements line; rate-limit order test tagged NFR-SEC-09 (safe errors) | User | Closed (round-3 audit 2026-12-09) |
 | AP-01 | S3 | Noted by the autopilot during CX-A.R05 (outside R05 and R06 scope): 08 labels POST /auth/logout-all "bearer" while OpenAPI says "session"; GET /borrowers/{id} lists NFR-SEC-04 in 08 but not in OpenAPI x-credx-requirements | Autopilot | Open (confirmed by the round-3 audit 2026-12-09) |
+| PA-F-32 | S3 | CX-A.R07 left T-26 verification and level, the acceptance-session users columns and the R07 evidence file open | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: T-26 row, multi-tenancy.md, docs/evidence/phase-a/remediation/CX-A.R07-verification.txt |
+| PA-F-33 | S2 | Platform permissions had no routes in 08 | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: /platform rows (SDE-2, Staff) in 08 |
+| PA-F-34 | S2 | User-level session revocation under SDE-2 RLS was unspecified | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: 07 RLS item 7 (reviewed SECURITY DEFINER function) and multi-tenancy.md |
 | PA-F-26 | S2 | Self role change or self-deactivation by an ORG_ADMIN: rules 4 and 8, FR-IAM-12 and 13 say 422, rule 7 gives 403; no check order stated (authorization.md "Granting system roles (SDE-1)") | User | Open: CX-A.R08 recommended before CX-1.07 |
 | PA-F-27 | S1 | Deactivation revokes all of a global user's refresh tokens, so tenant A's deactivation ends the user's tenant-B sessions (02 C30 rule 5, 06 `revokeUserSessions(userId, tx)`, 07 refresh_tokens index, 08 and OpenAPI deactivate). Tenant-isolation gap; blocks CX-1.07 | User | Fixed, pending re-audit (CX-A.R07) |
 | PA-F-28 | S2 | MFA at invitation acceptance (SDE-2) covers only existing users: a new user invited to an MFA-mandatory role gets a session; invited role not said to count; mfa_challenges has no invitation reference; OpenAPI names an undeclared 200 (authentication.md) | User | Open: CX-A.R08 recommended before SDE-2 |

@@ -36,12 +36,13 @@ This document specifies how CredX keeps many lenders' data separate in one share
 - **Rule:** an action authorized in one organization never inserts, updates or deletes rows that belong to another organization, including rows reached through a global user.
 - **Example:** deactivating a member of organization O revokes only that member's refresh tokens with `organization_id = O` (reason `USER_DEACTIVATED`). Their sessions in other organizations and their `users` row are unchanged.
 - **Access tokens:** already issued for O, they stop working at the next request, because `tenantContext` rejects a deactivated membership (401 UNAUTHENTICATED).
-- **Global user state a tenant-scoped action may change by design:** only `users.failed_login_count`, `first_failed_login_at` and `locked_until`. These are changed through a wrong password at invitation acceptance, which counts toward lockout (FR-IAM-04).
+- **Global user state a tenant-scoped action may change by design:** `users.failed_login_count`, `first_failed_login_at`, `locked_until` and `last_login_at`. These are changed through a wrong password at invitation acceptance, which counts toward lockout (FR-IAM-04).
 - **User-level actions, not tenant-scoped:**
   - logout-all (FR-IAM-06), where the user acts on all their own sessions;
   - password reset (FR-IAM-10, SDE-2).
 
-  These are taken by the user on themselves, not authorized by one organization over another member, so the rule does not apply to them.
+  These are taken by the user on themselves, not authorized by one organization over another member, so the rule does not apply to them. Under RLS (SDE-2) they go through the reviewed `revoke_user_sessions` function in 07 "Row Level Security plan" item 7 (PA-F-34).
+- **Session at invitation acceptance (PA-F-32):** accepting an invitation that issues a session also writes `users.last_login_at` and resets the three lockout columns, like a login. These are the user's own sign-in state; no other organization's rows change.
 
 ## Isolation across stores and channels
 

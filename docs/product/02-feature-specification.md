@@ -284,7 +284,7 @@ Related NFRs per capability are listed in the Capability column of [04 Requireme
   1. An image-only PDF ends REJECTED with failure_reason NO_TEXT_LAYER (FR-DOC-03).
   2. A statement period is reconciled only if opening balance plus credits minus debits equals the closing balance to the paisa (FR-DOC-05).
   3. Processing is retried 3 times with exponential backoff; it then ends FAILED, goes to the dead-letter queue, and notifies the uploader (NFR-REL-02).
-  4. The job id equals the document id, so a duplicate enqueue is a no-op. The move to PROCESSING is a guarded update (WHERE status = 'QUEUED').
+  4. The job id is `doc_{documentId}_v{version}`, so a duplicate enqueue of the same document version is a no-op. The move to PROCESSING is a guarded update (WHERE status = 'QUEUED').
   5. Size and page limits and a job timeout protect workers from huge or malicious PDFs.
   6. The extraction payload is written to Mongo before the Postgres status moves to PROCESSED.
 - **Data touched:** documents, document_extractions, bank_accounts, statement_periods, transactions, audit_events.

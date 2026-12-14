@@ -1,0 +1,9 @@
+$ docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 detect --source /repo --redact --no-banner --gitleaks-ignore-path /repo/.gitleaksignore
+Date: 2026-12-11T04:07:40Z
+Commit: 3c900c373b003222dadeb5e4c2e7648c107d5148
+----
+[90m4:07AM[0m [32mINF[0m [1m75 commits scanned.[0m
+[90m4:07AM[0m [32mINF[0m [1mscanned ~2664388 bytes (2.66 MB) in 12.4s[0m
+[90m4:07AM[0m [32mINF[0m [1mno leaks found[0m
+----
+Exit code: 0

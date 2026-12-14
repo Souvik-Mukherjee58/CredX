@@ -164,7 +164,7 @@ The proposed values are targets, not measurements. They are confirmed with SDE-3
 | POST | /auth/login | public, rate-limited | SDE-1 | FR-IAM-02, FR-IAM-04 | Optional `organizationSlug` when the user has more than one organization (OD-13) |
 | POST | /auth/refresh | refresh cookie and X-CSRF | SDE-1 | FR-IAM-02, FR-IAM-03 | Rotates the refresh token |
 | POST | /auth/logout | bearer, refresh cookie and X-CSRF | SDE-1 | FR-IAM-06 | |
-| POST | /auth/logout-all | bearer | SDE-1 | FR-IAM-06 | |
+| POST | /auth/logout-all | session | SDE-1 | FR-IAM-06 | |
 | POST | /auth/invitations | users:invite | SDE-1 | FR-IAM-05, FR-IAM-12 | At SDE-1 the response carries the acceptance link once (OD-15); grant table applies, including re-invitation (403) |
 | POST | /auth/invitations/accept | public, rate-limited | SDE-1 | FR-IAM-05 | Token in the body, not the path, so it never reaches access logs (changed CX-A.05 from the blueprint path `/auth/invitations/:token/accept`) |
 | GET | /organizations/current | org:read | SDE-1 | FR-ORG-02 | |
@@ -223,6 +223,9 @@ The proposed values are targets, not measurements. They are confirmed with SDE-3
 | POST, GET | /reports and /reports/{id} | reports:create, reports:read | SDE-2 | FR-RPT-02 | |
 | GET | /portfolio/loans, /portfolio/signals, /portfolio/segments | portfolio:read | SDE-3 | FR-PF-02, FR-PF-03, FR-PF-04 | |
 | GET, POST | /models, /models/{id}/metrics, /models/{id}/actions/approve | models:read, models:approve | SDE-3 / Staff | FR-ML-01, FR-ML-03, FR-ML-04 | |
+| GET | /platform/tenants and /platform/tenants/{id} | platform-tenants:read (platform admin token) | SDE-2 | FR-ORG-03 | Added 2026-12-15 (PA-F-33). A tenant access token gets 403 FORBIDDEN on every /platform route |
+| POST | /platform/tenants/{id}/actions/suspend, /reactivate, /offboard | platform-tenants:manage (platform admin token) | SDE-2 | FR-ORG-03 | If-Match; audited in the platform chain and the tenant chain (PA-F-33) |
+| POST | /platform/break-glass and /platform/break-glass/{id}/actions/approve | platform-break-glass:request, platform-break-glass:approve | Staff | FR-ORG-04, FR-ORG-06 | Approver differs from requester; READ_ONLY by default; at most 4 hours (PA-F-33) |
 
 ### Health endpoints
 

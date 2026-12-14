@@ -1,0 +1,13 @@
+CX-A.R07 verification (PA-F-32 part 3), recorded by the quality run on 2026-12-14T21:23Z.
+CX-A.R07 itself was committed as d06cc1a on 2026-12-11; this file records a re-run of its checks on the current tree.
+
+$ node scripts/docs/check-docs.js | tail -1
+files=76 errors=0 warnings=20 notices=0
+
+$ grep -rn 'revokeUserSessions(userId, tx)\|all their refresh tokens' docs --include=*.md | grep -v evidence | wc -l
+1
+
+$ npx vitest run --project integration apps/api/tests/security/isolation.test.js (multi-tenancy case 7)
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+Note: the one hit is the original PA-F-27 finding text in docs/ENGINEERING_STATUS.md (a historical description of the defect), not a current rule.

@@ -78,7 +78,8 @@ export function permissionsForRole(role) {
 /** Which system roles each role may grant (FR-IAM-12 grant table). @type {Record<string, string[]>} */
 export const GRANT_TABLE = {
   ORG_OWNER: [...ROLES],
-  ORG_ADMIN: [C, U, S, X],
+  // ORG_ADMIN cannot grant SENIOR_UNDERWRITER (PA-F-24, safest option pending the owner): no maker-checker pair.
+  ORG_ADMIN: [C, U, X],
 };
 
 /** @param {string} granter @param {string} role */

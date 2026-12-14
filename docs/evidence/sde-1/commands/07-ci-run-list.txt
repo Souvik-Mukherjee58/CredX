@@ -1,0 +1,9 @@
+$ gh run list --branch sde-1 --limit 3
+Date: 2026-12-11T04:07:14Z
+Commit: 3c900c373b003222dadeb5e4c2e7648c107d5148
+----
+completed	success	docs(sde-1): status rows with CI evidence, run log, pending decisions	ci	sde-1	push	48680134740	2m28s	2026-12-11T00:16:47Z
+completed	success	CX-1.13 (part 3): browser journey, persistence check, API gate journe…	ci	sde-1	push	48679594306	2m37s	2026-12-11T00:13:11Z
+completed	success	CX-1.04, CX-1.08, CX-1.13 (part 2): web app, images, compose stack an…	ci	sde-1	push	48678530607	50s	2026-12-11T00:06:12Z
+----
+Exit code: 0

@@ -98,6 +98,8 @@ Kafka message headers repeat `eventId`, `eventType`, `schemaVersion`, `organizat
 | credx.loan-applications.v1 | loan_application.submitted, loan_application.withdrawn, credit_assessment.completed, loan_application.approved, loan_application.conditionally_approved, loan_application.rejected, loan_application.expired, loan.booked |
 | credx.underwriting-decisions.v1 | underwriting_decision.recorded, sanction_offer.generated |
 | credx.lms-loan-events.v1 | loan.booked, repayment.received, loan.status_changed |
+
+**Dual publication (PA-F-17):** `loan.booked` is written as two outbox rows in the same transaction, one per topic: `credx.loan-applications.v1` closes the application's story and `credx.lms-loan-events.v1` opens the loan's. Both rows share the business transaction but have different event ids; consumers deduplicate per topic.
 | credx.transactions-ingested.v1 | document.processed (with the period's rows) |
 | credx.risk-signals.v1 | risk_signal.raised, loan.dpd_changed |
 

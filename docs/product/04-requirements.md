@@ -210,6 +210,10 @@ Each of the 9 credit-model concerns maps to at least one requirement.
 - **Functional (1):** FR-IAM-12.
 - **Extended:** FR-IAM-05 acceptance criterion now covers invitations to existing users.
 
+## Changes by CX-A.R06
+
+- **Clarified:** FR-FIN-02 caps DTI on the rounded value (golden case D4); FR-IAM-05 states the invitation acceptance signal and MFA at acceptance from SDE-2; FR-IAM-12 traceability rows added (recorded 2026-12-15, closes the PA-F-31 part on 04).
+
 ## Changes by CX-A.R05
 
 - **Extended:** FR-IAM-12 now covers the member's current role (role changes and deactivation), POST /users, re-invitation and self-deactivation.

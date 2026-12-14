@@ -1,0 +1,40 @@
+$ npx playwright test -c apps/web/playwright.config.js
+Date: 2026-12-11T04:10:56Z
+Commit: 3c900c373b003222dadeb5e4c2e7648c107d5148
+----
+
+Running 1 test using 1 worker
+
+  x  1 [chromium] › apps\web\e2e\sde1-journey.spec.js:5:1 › G1 register, log in, create a borrower and an application, retrieve, update and withdraw it (465ms)
+
+
+  1) [chromium] › apps\web\e2e\sde1-journey.spec.js:5:1 › G1 register, log in, create a borrower and an application, retrieve, update and withdraw it 
+
+    Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:8080/register
+    Call log:
+      - navigating to "http://localhost:8080/register", waiting until "load"
+
+
+       9 |   const email = `owner-${tag}@example.com`;
+      10 |
+    > 11 |   await page.goto('/register');
+         |              ^
+      12 |   await page.getByLabel('Organization name').fill(`Example Lender ${tag}`);
+      13 |   await page.getByLabel('Organization handle').fill(`example-${tag}`);
+      14 |   await page.getByLabel('Your full name').fill('Priya Example');
+        at A:\CredX\apps\web\e2e\sde1-journey.spec.js:11:14
+
+    Error Context: apps\web\test-results\sde1-journey-G1-register-l-53515-ieve-update-and-withdraw-it-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps\web\test-results\sde1-journey-G1-register-l-53515-ieve-update-and-withdraw-it-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace apps\web\test-results\sde1-journey-G1-register-l-53515-ieve-update-and-withdraw-it-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › apps\web\e2e\sde1-journey.spec.js:5:1 › G1 register, log in, create a borrower and an application, retrieve, update and withdraw it 
+----
+Exit code: 1

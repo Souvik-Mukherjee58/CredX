@@ -56,6 +56,34 @@ describe('PA-F-26 check order for member changes', () => {
   });
 });
 
+describe('PA-F-24 maker-checker separation (safest option)', () => {
+  it('PA-F-24 an ORG_ADMIN cannot invite or promote to SENIOR_UNDERWRITER; an ORG_OWNER can', async () => {
+    const admin = await addMember(t.api(), owner.token, 'ORG_ADMIN');
+    const invite = await t
+      .api()
+      .post('/api/v1/auth/invitations')
+      .set(bearer(admin.token))
+      .send({ email: 'checker@example.com', role: 'SENIOR_UNDERWRITER' });
+    expect([invite.status, invite.body.error.code]).toEqual([403, 'FORBIDDEN']);
+    const uw = await addMember(t.api(), owner.token, 'UNDERWRITER');
+    const v = (await member(owner.token, uw.userId)).version;
+    const promote = await t
+      .api()
+      .patch(`/api/v1/users/${uw.userId}/role`)
+      .set(bearer(admin.token))
+      .set('If-Match', `"${v}"`)
+      .send({ role: 'SENIOR_UNDERWRITER' });
+    expect(promote.status).toBe(403);
+    const byOwner = await t
+      .api()
+      .patch(`/api/v1/users/${uw.userId}/role`)
+      .set(bearer(owner.token))
+      .set('If-Match', `"${v}"`)
+      .send({ role: 'SENIOR_UNDERWRITER' });
+    expect(byOwner.status).toBe(200);
+  });
+});
+
 describe('PA-F-29 member reactivation', () => {
   it('PA-F-29 an owner reactivates a deactivated member; the member signs in again with the same role', async () => {
     const m = await addMember(t.api(), owner.token, 'CREDIT_ANALYST');

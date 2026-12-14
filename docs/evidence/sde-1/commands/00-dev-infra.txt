@@ -1,0 +1,24 @@
+$ npm run dev:infra
+Date: 2026-12-11T04:02:38Z
+Commit: 3c900c373b003222dadeb5e4c2e7648c107d5148
+----
+
+> dev:infra
+> docker compose -f infra/compose/docker-compose.yml up -d --wait postgres mongo redis
+
+ Container credx-postgres-1 Recreate 
+ Container credx-postgres-1 Recreated 
+ Container credx-mongo-1 Starting 
+ Container credx-redis-1 Starting 
+ Container credx-postgres-1 Starting 
+ Container credx-postgres-1 Started 
+ Container credx-mongo-1 Started 
+ Container credx-redis-1 Started 
+ Container credx-redis-1 Waiting 
+ Container credx-postgres-1 Waiting 
+ Container credx-mongo-1 Waiting 
+ Container credx-postgres-1 Healthy 
+ Container credx-redis-1 Healthy 
+ Container credx-mongo-1 Healthy 
+----
+Exit code: 0

@@ -138,10 +138,10 @@ The diagram shows registration in one transaction, an invitation and its accepta
 - **More than 10 registration requests per minute from one IP:** 429 RATE_LIMITED.
 - **Invite reused or older than 72 hours:** 404 NOT_FOUND.
 - **Invitee already has a CredX account:** they must enter that account's current password. Their password is never changed through an invitation. A wrong password returns the same 401 as login and counts toward lockout. If they are already a member of this organization, 409 CONFLICT (added CX-A.R01).
-- **Priya (ORG_ADMIN) invites someone as RISK_MANAGER, ORG_ADMIN or ORG_OWNER:** 403 FORBIDDEN; only an ORG_OWNER may grant those roles. Nobody may change their own role (422 BUSINESS_RULE_VIOLATION) (added CX-A.R01).
+- **An ORG_ADMIN (not Priya, who is ORG_OWNER) invites someone as RISK_MANAGER, ORG_ADMIN, ORG_OWNER or SENIOR_UNDERWRITER:** 403 FORBIDDEN; only an ORG_OWNER may grant those roles. Nobody may change their own role (422 BUSINESS_RULE_VIOLATION) (added CX-A.R01).
 - **An ORG_ADMIN tries to demote or deactivate an ORG_OWNER, another ORG_ADMIN or a RISK_MANAGER:** 403 FORBIDDEN, nothing changes. Only an ORG_OWNER may change or deactivate those members, and nobody may deactivate themselves (422) (added CX-A.R05).
 - **Product with min amount above max:** 400 VALIDATION_FAILED.
-- **Priya (ORG_ADMIN, not ORG_OWNER) publishes a policy:** 403 FORBIDDEN.
+- **An ORG_ADMIN publishes a policy:** 403 FORBIDDEN (policies:publish belongs to RISK_MANAGER and ORG_OWNER).
 - **Priya tries to demote herself while she is the only ORG_OWNER:** 422 BUSINESS_RULE_VIOLATION (FR-ORG-05).
 
 **Data written:** organizations, users, memberships, refresh_tokens, loan_products, policies, policy_versions, audit_events.
@@ -233,7 +233,7 @@ flowchart TD
 The flowchart shows the upload checks, the three failure outcomes (NO_TEXT_LAYER rejection, retry exhaustion to the dead-letter queue, reconciliation failure) and the successful path to a profile build.
 
 **Steps and system responses:**
-1. Arjun uploads a statement PDF. The API checks consent, type, size and duplicate hash, streams the file to GridFS, inserts the document as QUEUED with an audit event, enqueues document.process with job id equal to the document id, and returns 202.
+1. Arjun uploads a statement PDF. The API checks consent, type, size and duplicate hash, streams the file to GridFS, inserts the document as QUEUED with an audit event, enqueues document.process with job id `doc_{documentId}_v{version}`, and returns 202.
 2. A worker takes the job and moves the document to PROCESSING only if it is still QUEUED.
 3. The worker sends the file to the intelligence service for extraction and transaction classification.
 4. The worker writes the extraction payload to Mongo, then in one Postgres transaction inserts the statement period and transactions, reconciles balances, sets PROCESSED and writes the audit event.
@@ -244,7 +244,7 @@ The flowchart shows the upload checks, the three failure outcomes (NO_TEXT_LAYER
 - **Reconciliation failure:** the document is PROCESSED with reconciled false. The resulting profile is UNRECONCILED and cannot produce an APPROVE recommendation.
 - **Intelligence service error or timeout:** retried 3 times with exponential backoff, then FAILED. The job moves to the dead-letter queue, an alert is raised and Arjun is notified. Arjun can reprocess (FAILED to QUEUED).
 - **Worker killed mid-job:** the job is retried; the guarded update stops a second worker processing it at the same time.
-- **Duplicate enqueue:** a no-op, because the job id equals the document id.
+- **Duplicate enqueue:** a no-op, because the job id `doc_{documentId}_v{version}` is the same for the same document version.
 - **Consent revoked while queued:** the worker re-checks consent and stops without processing (see J8).
 
 **Data written:** documents, GridFS files and chunks, document_extractions, bank_accounts, statement_periods, transactions, notifications, audit_events.

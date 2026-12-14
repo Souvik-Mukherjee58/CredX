@@ -79,4 +79,25 @@ Run `node scripts/docs/check-docs.js` from the repository root after changing an
 | [quality/baseline.md](quality/baseline.md) | Phase 0 quality baseline: measured size, tests, coverage, type escapes, structure, findings, CI | Draft |
 | [../scripts/docs/README.md](../scripts/docs/README.md) | How to run the docs checker and what each check means | Draft |
 
+## Phase A deliverables A1 to A14
+
+The master prompt's deliverable list, mapped to files (added 2026-12-15, closes PA-F-21).
+
+| Deliverable | Title | File |
+|---|---|---|
+| A1 | Product requirements | [product/01-prd.md](product/01-prd.md) |
+| A2 | Feature specification | [product/02-feature-specification.md](product/02-feature-specification.md) |
+| A3 | Roles and workflows | [product/03-roles-and-workflows.md](product/03-roles-and-workflows.md) |
+| A4 | Requirements catalogue | [product/04-requirements.md](product/04-requirements.md) |
+| A5 | System architecture | [architecture/05-system-architecture.md](architecture/05-system-architecture.md) |
+| A6 | Domain model | [architecture/06-domain-model.md](architecture/06-domain-model.md) |
+| A7 | Database architecture | [architecture/07-database-architecture.md](architecture/07-database-architecture.md) |
+| A8 | API architecture | [architecture/08-api-architecture.md](architecture/08-api-architecture.md) |
+| A9 | ML architecture | [architecture/09-ml-architecture.md](architecture/09-ml-architecture.md) |
+| A10 | Event architecture | [architecture/10-event-architecture.md](architecture/10-event-architecture.md) |
+| A11 | Security architecture | [architecture/11-security-architecture.md](architecture/11-security-architecture.md) |
+| A12 | Deployment architecture | [architecture/12-deployment-architecture.md](architecture/12-deployment-architecture.md) |
+| A13 | Testing strategy | [architecture/13-testing-strategy.md](architecture/13-testing-strategy.md) |
+| A14 | Engineering roadmap | [roadmap/14-engineering-roadmap.md](roadmap/14-engineering-roadmap.md) |
+
 **Status values:** "Draft" means written but not yet reviewed by the product owner. "Reviewed" means approved by the product owner.

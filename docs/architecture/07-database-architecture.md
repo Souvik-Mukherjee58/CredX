@@ -552,7 +552,11 @@ Full specifications are written in the prompts of the level that introduces each
 | risk_signals | loan_id, signal_type, severity, value, detected_on, acknowledged_by | Index (organization_id, severity, detected_on); unique (organization_id, loan_id, signal_type, detected_on) | SDE-3 |
 | model_versions, inference_records, model_metrics | name, version, artifact_sha256, training_data_sha256, git_commit, feature_list, metrics JSONB, status, approved_by; inference: model_version_id, feature_vector_sha256, output, top_reasons, latency_ms | model_versions unique (name, version); inference_records append-only | SDE-3 |
 | processed_events (added CX-A.04) | consumer_group, event_id, organization_id, topic, partition, kafka_offset, processed_at | PK (consumer_group, event_id); specified in [10 Event architecture](10-event-architecture.md) | SDE-3 |
-| outbox_events | id, organization_id, aggregate_type, aggregate_id, event_type, schema_version, payload, created_at, published_at | Index (created_at) WHERE published_at IS NULL | SDE-3 |
+| outbox_events | id, organization_id, aggregate_type, aggregate_id, event_type, schema_version, topic, payload, correlation_id, causation_id, traceparent, created_at, published_at, publish_attempts, last_error (as in [10 Event architecture](10-event-architecture.md), PA-F-15) | Index `idx_outbox_events_unpublished (created_at, id) WHERE published_at IS NULL` | SDE-3 |
+| dpd_snapshots (PA-F-12) | organization_id, loan_id, as_of, dpd_days, bucket, outstanding_minor | Unique (organization_id, loan_id, as_of); written by `portfolio.dpd` | SDE-3 |
+| batch_runs (PA-F-12) | organization_id, id, kind, status, total, done, failed, started_at, finished_at | Progress of batch jobs (re-scoring, imports); one row per run | SDE-2 |
+| segment_assignments (PA-F-12) | organization_id, borrower_id, segment, model_version_id, assigned_at | Unique (organization_id, borrower_id, model_version_id) | SDE-3 |
+| review_tasks (PA-F-12) | organization_id, id, kind, subject_type, subject_id, assignee_id, status, due_at | Index (organization_id, status, due_at); override and drift reviews (FR-ML-03) | SDE-3 |
 | platform_admins (added CX-A.05) | id, email, full_name, password_hash, mfa required, status, permissions (platform catalogue) | Separate from tenant users; no memberships (FR-ORG-04) | Staff |
 | break_glass_grants (added CX-A.03) | id, platform_user_id, approved_by, organization_id, reason, access_mode (READ_ONLY default), starts_at, ends_at | `CHECK (approved_by <> platform_user_id)`; `CHECK (ends_at <= starts_at + interval '4 hours')`; every use audited in the tenant chain (FR-ORG-04, FR-ORG-06) | Staff |
 
@@ -787,6 +791,7 @@ RLS is a second line of defence behind repository scoping (ADR-002, FR-ORG-01).
    - **Test:** a test runs two requests from different tenants on a single-connection pool and asserts isolation.
 5. **No tenant set:** `current_setting('app.org_id', true)` is NULL, so the policy matches no rows. A missing tenant fails closed.
 6. **Platform-level jobs** (the stuck-document sweep, the orphan sweeper) run as `credx_app` per tenant, or through narrowly scoped `SECURITY DEFINER` functions reviewed at SDE-2.
+7. **User-level session revocation (PA-F-34):** logout-all and password reset act on the user's own sessions in every organization. Under RLS they call one reviewed `SECURITY DEFINER` function, `revoke_user_sessions(user_id, reason)`, which updates only `refresh_tokens` rows of that user and nothing else. Test at SDE-2: a user with sessions in two organizations calls logout-all with RLS on, and both organizations' sessions are revoked.
 7. **Gate evidence:** RLS blocks a deliberately unscoped query (blueprint SDE-2 gate).
 
 ## Migration strategy
@@ -813,7 +818,7 @@ These are the expected high-frequency queries and the index each relies on. Meas
 | Permission load on cache miss | `uq_memberships_organization_id_user_id`, `role_permissions_pkey` | SDE-1 |
 | Underwriting case queue by product and priority | Planned: `(organization_id, status, product_id, priority, created_at)` on underwriting_cases | SDE-2 |
 | Transactions of a borrower over a date range | `(organization_id, borrower_id, txn_date)` on transactions | SDE-2 |
-| Unpublished outbox rows | `(created_at) WHERE published_at IS NULL` on outbox_events | SDE-3 |
+| Unpublished outbox rows | `(created_at, id) WHERE published_at IS NULL` on outbox_events | SDE-3 |
 
 ## Related ADRs
 

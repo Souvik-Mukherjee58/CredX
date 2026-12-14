@@ -100,7 +100,7 @@ Each route requires its own permission first (`users:invite` or `users:manage`).
 | Granting role | ORG_OWNER | ORG_ADMIN | CREDIT_ANALYST | UNDERWRITER | SENIOR_UNDERWRITER | RISK_MANAGER | AUDITOR |
 |---|---|---|---|---|---|---|---|
 | ORG_OWNER | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| ORG_ADMIN | No | No | Yes | Yes | Yes | No | Yes |
+| ORG_ADMIN | No | No | Yes | Yes | No | No | Yes |
 
 No other system role may grant any role (they do not hold `users:invite` or `users:manage`).
 
@@ -108,6 +108,7 @@ No other system role may grant any role (they do not hold `users:invite` or `use
 1. **Outside the table:** a grant of a role not marked Yes for the granter's role returns **403 FORBIDDEN** and writes nothing (no invitation, no role change).
 2. **Why ORG_ADMIN cannot grant RISK_MANAGER:** RISK_MANAGER holds `policies:publish` and `models:approve`. Keeping it out of the administrator's reach separates policy and model authority from user administration, so an administrator cannot grant those powers to a second account they control.
 3. **ORG_OWNER and ORG_ADMIN:** only an ORG_OWNER may grant either. This also means an ORG_ADMIN cannot create further administrators.
+   - **SENIOR_UNDERWRITER (changed 2026-12-15, PA-F-24):** only an ORG_OWNER may grant it. SENIOR_UNDERWRITER is the checker role from SDE-2, so an ORG_ADMIN could otherwise give a maker and a checker role to two accounts it controls. This is the safest option of the open owner decision (DECISIONS-PENDING item 16); the owner may relax it.
 4. **No self role change:** a user may not change their own role, whatever their role. The attempt returns **422 BUSINESS_RULE_VIOLATION** and changes nothing.
 5. **Last owner:** demoting or deactivating the last active ORG_OWNER still returns 422 BUSINESS_RULE_VIOLATION (FR-ORG-05).
 6. **Role version:** every accepted grant or role change bumps the membership's role_version (FR-IAM-11).

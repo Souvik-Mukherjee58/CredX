@@ -162,8 +162,8 @@ The diagram shows a single-use invitation being redeemed by a new user or by an 
 - **What closes it at SDE-2:** email delivery of invitation links and password reset (FR-IAM-10, OD-15). No email provider or dependency is added at SDE-1.
 
 **MFA at acceptance (SDE-2, FR-IAM-09, OD-11):**
-- **Who:** an existing user who is MFA-enrolled, or who holds an MFA-mandatory role.
-- **Response:** after the correct password, acceptance returns `200 { mfaRequired: true, mfaToken }` instead of a session.
+- **Who (corrected 2026-12-15, PA-F-28):** any accepting user, new or existing, who is MFA-enrolled, who holds an MFA-mandatory role in any organization, or whose **invited role** is MFA-mandatory. A new user invited to an MFA-mandatory role must enrol before the membership exists.
+- **Response:** after the correct password, acceptance returns `202 { mfaRequired: true, mfaToken }` instead of a session (for a new user, `mfaEnrollmentRequired: true`). `mfa_challenges` records `invitation_id`, so the challenge can complete only that invitation.
 - **When the membership is created:** only after `POST /auth/mfa/challenge` succeeds, together with `accepted_at`.
 - **If the challenge fails:** the invitation stays unused.
 
