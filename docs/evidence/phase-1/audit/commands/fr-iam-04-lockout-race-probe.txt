@@ -1,0 +1,41 @@
+$ cat /c/Users/KIIT/AppData/Local/Temp/claude/de82de02ee57adb6/1a7dd9a2-0aaa-4198-9d8f-7d7453c773d4/scratchpad/lockout-race.mjs; echo ====; node /c/Users/KIIT/AppData/Local/Temp/claude/de82de02ee57adb6/1a7dd9a2-0aaa-4198-9d8f-7d7453c773d4/scratchpad/lockout-race.mjs
+date: 2026-12-14T22:29:40Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+// Probe: do concurrent failed logins all count toward the FR-IAM-04 lockout?
+// Registers a synthetic organization on the local stack, sends N wrong-password logins at once,
+// then tries the correct password. Synthetic data only.
+const base = process.env.BASE ?? 'http://localhost:8080/api/v1';
+const tag = Math.random().toString(36).slice(2, 8);
+const email = `race-${tag}@example.com`;
+const password = 'correct-horse-battery-staple-9';
+const N = Number(process.env.N ?? 8);
+
+async function post(path, body) {
+  const r = await fetch(`${base}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return { status: r.status, body: await r.json().catch(() => null) };
+}
+
+const reg = await post('/auth/register-organization', {
+  organization: { name: `Race Lender ${tag}`, slug: `race-${tag}` },
+  owner: { email, fullName: 'Race Example', password },
+});
+console.log('register', reg.status, reg.body?.error?.code ?? 'ok');
+const results = await Promise.all(
+  Array.from({ length: N }, () => post('/auth/login', { email, password: 'wrong-password-123' })),
+);
+console.log('concurrent wrong logins', N, 'statuses', results.map((r) => r.status).join(','));
+const good = await post('/auth/login', { email, password });
+console.log('correct password after', N, 'concurrent failures:', good.status, good.body?.error?.code ?? 'session issued');
+console.log(good.status === 200 ? 'RESULT: not locked (lost updates)' : 'RESULT: locked');
+====
+register 201 ok
+concurrent wrong logins 8 statuses 401,401,401,401,401,401,401,401
+correct password after 8 concurrent failures: 200 session issued
+RESULT: not locked (lost updates)
+----
+exit code: 0

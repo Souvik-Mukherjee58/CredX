@@ -1,0 +1,15 @@
+$ npx vitest run --project web
+date: 2026-12-14T22:24:29Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+
+ RUN  v5.1.2 A:/CredX
+
+
+ Test Files  7 passed (7)
+      Tests  71 passed (71)
+   Start at  03:54:33
+   Duration  8.73s (environment 42%, tests 34%, setup 12%, import 11%, transform 1%)
+
+----
+exit code: 0

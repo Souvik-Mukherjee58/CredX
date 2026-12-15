@@ -9,7 +9,7 @@ import {
   validation,
 } from '@credx/contracts/errors';
 import { uuidv7, sha256 } from '../../platform/ids.js';
-import { inOrgTx, isUniqueViolation } from '../../platform/db.js';
+import { inOrgTx, isUniqueViolation, setTenant } from '../../platform/db.js';
 import { hashPassword, verifyPassword, needsRehash, passwordProblem } from '../../platform/passwords.js';
 import * as repo from './identity.repository.js';
 import * as audit from '../audit/index.js';
@@ -33,8 +33,13 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
     if (problem) throw validation('Password does not meet the policy.', [{ path, message: problem }]);
   }
 
-  /** Counts a failure toward lockout and audits it in each tenant of the user. @param {import('knex').Knex.Transaction} tx @param {UserRow} user */
-  async function recordFailure(tx, user) {
+  /**
+   * Counts a failure toward lockout and audits it in each tenant of the user. The user row is locked and re-read
+   * first, so parallel failures are counted one after another and none is lost (FR-IAM-04).
+   * @param {import('knex').Knex.Transaction} tx @param {UserRow} stale
+   */
+  async function recordFailure(tx, stale) {
+    const user = (await repo.lockUser(tx, stale.id)) ?? stale;
     const now = clock.now();
     const inWindow =
       user.first_failed_login_at && now.getTime() - user.first_failed_login_at.getTime() < WINDOW_MS;
@@ -118,7 +123,7 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
       try {
         return await db.transaction(async (tx) => {
           const org = await organizations.create(tx, organization);
-          await tx.raw("select set_config('app.org_id', ?, true)", [org.id]);
+          await setTenant(tx, org.id);
           const user = await repo.insertUser(tx, {
             id: uuidv7(),
             email: owner.email,

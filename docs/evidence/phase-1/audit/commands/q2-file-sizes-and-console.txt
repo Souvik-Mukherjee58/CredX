@@ -1,0 +1,15 @@
+$ find apps/*/src packages/*/src -type f \( -name '*.js' -o -name '*.jsx' \) -exec wc -l {} + | sort -n | tail -8; grep -rnE 'console\.' apps/*/src packages/*/src; echo console_grep_exit=$?
+date: 2026-12-14T22:29:17Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+   181 apps/api/src/modules/documents/documents.service.js
+   186 apps/api/src/modules/identity/identity.repository.js
+   191 packages/contracts/src/schemas.js
+   195 apps/web/src/components/ui.jsx
+   200 apps/api/src/modules/identity/members.service.js
+   208 apps/api/src/modules/borrowers/borrowers.service.js
+   236 apps/api/src/modules/identity/auth.service.js
+  6867 total
+console_grep_exit=1
+----
+exit code: 0

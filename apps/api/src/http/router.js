@@ -122,7 +122,7 @@ const NOTHING = z.strictObject({});
 
 /** @param {RouteDef} r @returns {RouteSchemas} */
 function strictSchemas(r) {
-  const write = r.method !== 'get' && r.method !== 'delete';
+  const write = r.method !== 'get';
   return { query: NOTHING, ...(write ? { body: NOTHING } : {}), ...r.schemas };
 }
 

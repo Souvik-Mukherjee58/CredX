@@ -47,6 +47,11 @@ export function createApp(deps) {
   app.use(createHealthRoutes(deps));
   const modules = createModules(deps);
   const api = express.Router();
+  // 11 Security architecture: no API response is cached by browsers or proxies.
+  api.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   api.use(express.json({ limit: '1mb' }));
   api.use(cookieParser());
   api.use(buildRouter(modules.routes, { redis: deps.redis, config, auth: modules.auth, clock: deps.clock }));

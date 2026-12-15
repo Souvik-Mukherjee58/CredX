@@ -9,6 +9,7 @@ import {
   refreshCookie,
   PASSWORD,
   PAN,
+  PHONE,
   unique,
 } from '../helpers/harness.js';
 
@@ -21,6 +22,7 @@ describe('NFR-SEC-11 log redaction', () => {
       const token = login.body.data.accessToken;
       await seedLending(t.api(), token);
       await t.api().post('/api/v1/borrowers/search').set(bearer(token)).send({ pan: PAN });
+      await t.api().post('/api/v1/borrowers/search').set(bearer(token)).send({ phone: PHONE });
       await t.api().get('/api/v1/borrowers?q=asha').set(bearer(token));
       const refreshed = await t
         .api()
@@ -37,7 +39,8 @@ describe('NFR-SEC-11 log redaction', () => {
       expect(t.logs.length).toBeGreaterThan(5);
       for (const secret of [
         PAN,
-        '9000000000',
+        PHONE,
+        PHONE.slice(-10),
         'Asha Example',
         'asha',
         '1990-01-01',

@@ -33,6 +33,11 @@ export async function inTenantTx(db, fn) {
   });
 }
 
+/** Sets the tenant of an open transaction (registration, where the tenant is created inside it). @param {Tx} tx @param {string} orgId */
+export async function setTenant(tx, orgId) {
+  await tx.raw("select set_config('app.org_id', ?, true)", [orgId]);
+}
+
 /**
  * Same as inTenantTx for an explicitly given tenant (registration, login, jobs that restore a context).
  * @template T

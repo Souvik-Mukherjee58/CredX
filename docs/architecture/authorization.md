@@ -131,7 +131,7 @@ Added 2026-12-15, closes PA-F-26. Role change, deactivation and reactivation che
 5. **Version:** If-Match differs from the membership version: 409 VERSION_MISMATCH.
 6. **State and last owner:** deactivating an inactive member or reactivating an active one: 409 INVALID_STATE_TRANSITION; removing the last active owner: 422 (rule 5).
 
-Code: `apps/api/src/modules/identity/members.service.js` (`loadTarget`). Test: `apps/api/tests/security/roles.test.js` ("PA-F-26 check order").
+Code: `apps/api/src/modules/identity/members.service.js` (`loadTarget`). Tests: `apps/api/tests/security/members.test.js` ("PA-F-26 check order") and `roles.test.js` (grant table).
 
 **Custom roles are a separate rule.** The subset rule under "Custom roles" (SDE-2) applies only to custom roles. System-role grants follow this table only.
 

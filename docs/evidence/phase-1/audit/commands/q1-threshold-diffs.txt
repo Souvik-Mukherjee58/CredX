@@ -1,0 +1,193 @@
+$ git diff 3c900c3..HEAD -- vitest.config.js eslint.config.js scripts/quality/architecture.js scripts/quality/type-escapes.js .jscpd.json
+date: 2026-12-14T22:29:16Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+diff --git a/.jscpd.json b/.jscpd.json
+new file mode 100644
+index 0000000..c36c04d
+--- /dev/null
++++ b/.jscpd.json
+@@ -0,0 +1,8 @@
++{
++  "threshold": 1,
++  "minTokens": 50,
++  "reporters": ["console"],
++  "path": ["apps/api/src", "apps/web/src", "packages/contracts/src"],
++  "ignore": ["**/node_modules/**", "**/dist/**"],
++  "absolute": false
++}
+diff --git a/eslint.config.js b/eslint.config.js
+index c890b9d..c11813d 100644
+--- a/eslint.config.js
++++ b/eslint.config.js
+@@ -38,6 +38,7 @@ export default [
+     rules: {
+       complexity: ['error', 10],
+       'max-lines': ['error', { max: 400, skipBlankLines: false, skipComments: false }],
++      'max-params': ['error', 4],
+       'max-depth': ['error', 4],
+       'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none' }],
+       eqeqeq: ['error', 'always'],
+@@ -46,7 +47,15 @@ export default [
+   },
+   { files: ['packages/**/*.js', 'apps/api/**/*.js'], rules: moneyRestrictions },
+   {
+-    files: ['**/tests/**/*.js', '**/*.test.js', 'apps/web/e2e/**/*.js'],
++    // Production source: 250-line files and no console (use the pino logger) (quality run 1.3).
++    files: ['apps/*/src/**/*.{js,jsx}', 'packages/*/src/**/*.js'],
++    rules: {
++      'max-lines': ['error', { max: 250, skipBlankLines: false, skipComments: false }],
++      'no-console': 'error',
++    },
++  },
++  {
++    files: ['**/tests/**/*.{js,jsx}', '**/*.test.{js,jsx}', 'apps/web/e2e/**/*.js'],
+     languageOptions: { globals: { ...globals.vitest } },
+   },
+   {
+diff --git a/scripts/quality/architecture.js b/scripts/quality/architecture.js
+index ffb5bc2..f5ae34a 100644
+--- a/scripts/quality/architecture.js
++++ b/scripts/quality/architecture.js
+@@ -5,6 +5,9 @@ import fs from 'node:fs';
+ import path from 'node:path';
+ 
+ export const MAX_LINES = 400;
++/** Stricter cap for production source (quality run 1.3); tests and scripts keep MAX_LINES. */
++export const MAX_SOURCE_LINES = 250;
++export const SOURCE_ROOTS = ['packages/contracts/src', 'apps/api/src', 'apps/web/src'];
+ const SOURCE_EXT = /\.(js|jsx)$/;
+ const SKIP_DIRS = new Set(['node_modules', 'coverage', 'dist', 'test-results', 'playwright-report']);
+ 
+@@ -32,11 +35,12 @@ export function relativeImports(source) {
+   return out;
+ }
+ 
+-/** @param {string[]} files @returns {{file: string, lines: number}[]} */
+-export function oversizedFiles(files) {
++/** @param {string[]} files @param {number} [max] @returns {{file: string, lines: number, max: number}[]} */
++export function oversizedFiles(files, max = MAX_LINES) {
+   return files
+     .map((file) => ({ file, lines: fs.readFileSync(file, 'utf8').split('\n').length }))
+-    .filter((f) => f.lines > MAX_LINES);
++    .filter((f) => f.lines > max)
++    .map((f) => ({ ...f, max }));
+ }
+ 
+ /** @param {string} from @param {string} spec */
+@@ -113,6 +117,10 @@ export function boundaryViolations(graph, modulesRoot) {
+ }
+ 
+ /** @param {string} repoRoot */
++/** @param {string} repoRoot @param {string} file */
++const isSource = (repoRoot, file) =>
++  SOURCE_ROOTS.some((r) => path.resolve(file).startsWith(path.join(repoRoot, r) + path.sep));
++
+ export function runChecks(repoRoot) {
+   const roots = [
+     'packages/contracts/src',
+@@ -127,7 +135,13 @@ export function runChecks(repoRoot) {
+   const graph = importGraph(files);
+   return {
+     files: files.length,
+-    oversized: oversizedFiles(files),
++    oversized: [
++      ...oversizedFiles(files.filter((f) => !isSource(repoRoot, f))),
++      ...oversizedFiles(
++        files.filter((f) => isSource(repoRoot, f)),
++        MAX_SOURCE_LINES,
++      ),
++    ],
+     cycles: findCycles(graph),
+     boundaries: boundaryViolations(graph, path.join(repoRoot, 'apps/api/src/modules')),
+   };
+diff --git a/scripts/quality/type-escapes.js b/scripts/quality/type-escapes.js
+new file mode 100644
+index 0000000..4062222
+--- /dev/null
++++ b/scripts/quality/type-escapes.js
+@@ -0,0 +1,33 @@
++// CI ratchet for type escapes in apps/*/src and packages/*/src (quality run 1.2).
++// Fails when a count rises above its ceiling. Ceilings only ever go down: lower one when the count falls.
++import fs from 'node:fs';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { listSourceFiles } from './architecture.js';
++import { scanTypeEscapes } from './type-escapes-core.js';
++
++/** @type {Record<import('./type-escapes-core.js').EscapeKind, number>} */
++export const CEILINGS = { looseType: 0, cast: 0, suppression: 0 };
++
++const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
++const dirs = ['apps', 'packages'].flatMap((top) =>
++  fs
++    .readdirSync(path.join(root, top), { withFileTypes: true })
++    .filter((d) => d.isDirectory())
++    .map((d) => path.join(root, top, d.name, 'src')),
++);
++const files = dirs.flatMap((d) => listSourceFiles(d));
++const { findings, counts } = scanTypeEscapes(
++  files.map((f) => ({
++    file: path.relative(root, f).split(path.sep).join('/'),
++    source: fs.readFileSync(f, 'utf8'),
++  })),
++);
++for (const e of findings)
++  console.log(`${e.file}:${e.line} ${e.kind} ${e.text.replace(/\s+/g, ' ').slice(0, 100)}`);
++const over = Object.entries(counts).filter(([k, n]) => n > CEILINGS[k]);
++console.log(
++  `files=${files.length} looseType=${counts.looseType} cast=${counts.cast} suppression=${counts.suppression}`,
++);
++for (const [k, n] of over) console.log(`ERROR ${k}=${n} is above its ceiling of ${CEILINGS[k]}`);
++process.exit(over.length > 0 ? 1 : 0);
+diff --git a/vitest.config.js b/vitest.config.js
+index c67ddca..e0fb127 100644
+--- a/vitest.config.js
++++ b/vitest.config.js
+@@ -1,4 +1,5 @@
+ import { defineConfig } from 'vitest/config';
++import react from '@vitejs/plugin-react';
+ 
+ const testEnv = {
+   NODE_ENV: 'test',
+@@ -31,13 +32,17 @@ export default defineConfig({
+     globals: true,
+     coverage: {
+       provider: 'v8',
+-      include: ['apps/api/src/**/*.js', 'packages/contracts/src/**/*.js'],
+-      exclude: ['apps/api/src/server.js', 'apps/api/src/worker.js'],
++      include: ['apps/api/src/**/*.js', 'packages/contracts/src/**/*.js', 'apps/web/src/**/*.{js,jsx}'],
++      exclude: ['apps/api/src/server.js', 'apps/api/src/worker.js', 'apps/web/src/main.jsx'],
+       reporter: ['text-summary', 'json-summary', 'text'],
+       thresholds: {
+-        'apps/api/src/**': { lines: 90 },
++        'apps/api/src/**': { lines: 95, branches: 90 },
+         'packages/contracts/src/money.js': { lines: 100, functions: 100 },
+         'packages/contracts/src/finance.js': { lines: 100, functions: 100 },
++        // Web data, hooks and form layers (quality run 1.6).
++        'apps/web/src/api/**': { lines: 90 },
++        'apps/web/src/hooks/**': { lines: 90 },
++        'apps/web/src/forms/**': { lines: 90 },
+       },
+     },
+     projects: [
+@@ -52,6 +57,17 @@ export default defineConfig({
+           ],
+         },
+       },
++      {
++        extends: true,
++        plugins: [react()],
++        test: {
++          name: 'web',
++          environment: 'jsdom',
++          include: ['apps/web/tests/**/*.test.{js,jsx}'],
++          setupFiles: ['apps/web/tests/setup.js'],
++          env: { VITE_API_BASE_PATH: 'http://localhost/api/v1' },
++        },
++      },
+       {
+         extends: true,
+         test: {
+----
+exit code: 0

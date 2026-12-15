@@ -21,10 +21,14 @@ module.exports = {
       to: { path: `${MOD}([^/]+)/`, pathNot: [`${MOD}$1/`, `${MOD}[^/]+/index[.]js$`] },
     },
     {
-      name: 'routes-not-to-repositories',
+      name: 'repositories-only-from-services',
       severity: 'error',
-      comment: 'Routes call services; only services and transitions call repositories.',
-      from: { path: `${MOD}[^/]+/(index|routes|[^/]+[.]routes)[.]js$` },
+      comment:
+        'Allow-list (QR1-F-09): only *.service.js, *.transitions.js and sessions.js may import a repository; routes, facades and anything else may not.',
+      from: {
+        path: MOD,
+        pathNot: ['[.]service[.]js$', '[.]transitions[.]js$', '/sessions[.]js$', '[.]repository[.]js$'],
+      },
       to: { path: '[.]repository[.]js$' },
     },
     {

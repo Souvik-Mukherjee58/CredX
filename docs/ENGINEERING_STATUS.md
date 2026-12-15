@@ -1,4 +1,15 @@
-Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: 08 logout-all is "session"; OpenAPI GET /borrowers/{id} lists NFR-SEC-04
+# CredX Engineering Status
+
+- **Current level:** SDE-1 (built; quality run Phase 1 gate audit round 1 FAIL on 2026-12-15, remediation in progress). Phase A gate PASS in round 4 on 2026-12-11 (subagent audit; see DECISIONS-PENDING item 12).
+- **Last gate passed:** none
+- **Gate commit:** n/a
+
+This is the living status document described in section 14 of the [Phase A blueprint](blueprint/CredX-Phase-A-Blueprint.md). Every prompt adds a row to the prompt log. A prompt may start only when every prompt it depends on has evidence recorded here.
+
+## Status legend
+
+These definitions come from the blueprint.
+
 | Status | Meaning |
 |---|---|
 | Designed | Specified in the blueprint or Phase A documents; nothing built yet. |
@@ -31,7 +42,7 @@ Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: 08 logout-
 | CX-1.04, CX-1.08 | 2026-12-11 | sde-1 | Done | 6b28c44; apps/web/e2e/sde1-journey.spec.js in CI run 48679594306 | Web app with every SDE-1 screen; axe on each journey screen. |
 | CX-1.13 | 2026-12-11 | sde-1 | Done | 2ffc33e, 6b28c44, 761aa4a; CI run 48679594306: static, integration (106+ tests, coverage 96.9% lines), e2e, security all green | Isolation, roles, contract (ajv), redaction, fault injection, persistence check, CI, ADR-0013 to ADR-0015. |
 | QR-0 (quality run, Phase 0) | 2026-12-15 | main | Done | [baseline.md](quality/baseline.md), [evidence/phase-0](evidence/phase-0/); CI run 49362370854 | `main` fast-forwarded to `sde-1` (owner decision, DECISIONS-PENDING item 4). Baseline measured, nothing changed. |
-| QR-1 (quality run, Phase 1) | 2026-12-15 | main | Done, gate audit pending | [evidence/phase-1](evidence/phase-1/README.md); CI run 49397056780 green | Typed route layer and layered modules; 0 type escapes; 250-line source cap, max-params 4, madge, dependency-cruiser, jscpd in CI; strict input on every route; endpoint matrix; forms on React Hook Form with shared schemas; 71 web component tests; axe on all 16 pages; member reactivation (PA-F-29); check order (PA-F-26); PA-F-24 safest option; Phase A document findings closed. API coverage 97.9% lines, 90.39% branches. |
+| QR-1 (quality run, Phase 1) | 2026-12-15 | main | Done; gate audit round 1 FAIL (3 S1), remediation in progress | [evidence/phase-1](evidence/phase-1/README.md), [audit round 1](evidence/phase-1/audit/audit-report.md); CI run 49397056780 green | Typed route layer and layered modules; 0 type escapes; 250-line source cap, max-params 4, madge, dependency-cruiser, jscpd in CI; strict input on every route; endpoint matrix; React Hook Form with shared schemas; 71 web component tests; axe on all 16 pages; reactivation (PA-F-29); check order (PA-F-26); PA-F-24 safest option; Phase A document findings closed. |
 
 ## Gate results
 
@@ -181,30 +192,30 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | PA-F-09 | S2 | PDF active-content byte scan limits not stated (object streams, escaped names) | User | Closed (round-2 audit 2026-12-09) |
 | PA-F-10 | S2 | SDE-1 DTI cap is tested on the exact ratio before rounding: ratios in [999.99995, 1000) round to "1000.0000", outside the DtiResult pattern and NUMERIC(7,4); `capped` not required in OpenAPI (financial-data-architecture.md "Ratios") | User | Closed (round-3 audit 2026-12-09) |
 | PA-F-11 | S2 | Log redaction does not cover borrower name or date of birth; body logging not ruled out | User | Closed (round-2 audit 2026-12-09) |
-| PA-F-12 | S2 | Later-level stores without tables in 07 (DPD snapshots, batch progress, segments, review tasks) | User | Open: fix or accept before SDE-3 |
+| PA-F-12 | S2 | Later-level stores without tables in 07 (DPD snapshots, batch progress, segments, review tasks) | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: 07 rows for dpd_snapshots, batch_runs, segment_assignments, review_tasks |
 | PA-F-13 | S2 | Unrecorded level refinements: PII masking at SDE-1 versus NFR-SEC-04 SDE-2; reporting module SDE-1 | User | Closed (round-2 audit 2026-12-09) |
-| PA-F-14 | S3 | 15 open decisions link to no ADR | User | Open |
-| PA-F-15 | S3 | outbox_events columns and index differ between 07 and 10 | User | Open |
-| PA-F-16 | S3 | user.password_reset missing from the audit event catalogue | User | Open |
-| PA-F-17 | S3 | loan.booked mapped to two topics without stating dual publication | User | Open |
-| PA-F-18 | S3 | No queue-specific failure modes or alerts: 10 of 12 queues (including consent.purge, portfolio.dpd, model.drift) are not named in observability or failure-mode documents | User | Open |
-| PA-F-19 | S3 | Priya's role differs between 01 and J1; the CX-A.R01 failure path now calls her ORG_ADMIN in the journey where she is ORG_OWNER | User | Open |
-| PA-F-20 | S3 | Blueprint plain-text export (same as F-A.01) | User | Open: see F-A.01 |
-| PA-F-21 | S3 | Master prompt deliverable list A1–A14 not in the repository; completeness judged by labels | User | Open |
+| PA-F-14 | S3 | 15 open decisions link to no ADR | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: every OD row states that the decision creates its ADR |
+| PA-F-15 | S3 | outbox_events columns and index differ between 07 and 10 | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: 07 outbox_events row and index match 10 |
+| PA-F-16 | S3 | user.password_reset missing from the audit event catalogue | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: user.password_reset (and user.reactivated) in the 02 catalogue |
+| PA-F-17 | S3 | loan.booked mapped to two topics without stating dual publication | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: dual publication of loan.booked stated in 10 |
+| PA-F-18 | S3 | No queue-specific failure modes or alerts: 10 of 12 queues (including consent.purge, portfolio.dpd, model.drift) are not named in observability or failure-mode documents | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: queue failure-mode table and queue alerts |
+| PA-F-19 | S3 | Priya's role differs between 01 and J1; the CX-A.R01 failure path now calls her ORG_ADMIN in the journey where she is ORG_OWNER | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: ORG_ADMIN failure paths no longer name Priya |
+| PA-F-20 | S3 | Blueprint plain-text export (same as F-A.01) | User | Open: owner decision (DECISIONS-PENDING item 17) |
+| PA-F-21 | S3 | Master prompt deliverable list A1–A14 not in the repository; completeness judged by labels | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: A1 to A14 table in docs/README.md |
 | PA-F-22 | S1 | Grant table covers only the role given: nothing stops an ORG_ADMIN demoting or deactivating an ORG_OWNER or ORG_ADMIN, and POST /users (creates an invitation with a role) is outside the grant rule (authorization.md "Granting system roles (SDE-1)"). Blocks CX-1.07 | User | Closed (round-3 audit 2026-12-09; check-order ambiguity raised as PA-F-26) |
 | PA-F-23 | S2 | Invitation acceptance: no email-ownership proof at SDE-1 (inviter can create a global account for an email it does not own); 400-versus-401 reveals account existence to the token holder; from SDE-2 acceptance skips MFA (authentication.md) | User | Closed (round-3 audit 2026-12-09; new-user MFA gap raised as PA-F-28) |
-| PA-F-24 | S2 | ORG_ADMIN may grant UNDERWRITER and SENIOR_UNDERWRITER to accounts it controls, so one person can hold maker and checker from SDE-2 (FR-UW-04); T-37 residual risk not accepted by an owner | User | Open: owner decision before SDE-2 (accept with dated note, or restrict the grant) |
+| PA-F-24 | S2 | ORG_ADMIN may grant UNDERWRITER and SENIOR_UNDERWRITER to accounts it controls, so one person can hold maker and checker from SDE-2 (FR-UW-04); T-37 residual risk not accepted by an owner | User | Safest option implemented 2026-12-15 (ORG_ADMIN cannot grant SENIOR_UNDERWRITER); owner decision DECISIONS-PENDING item 16 |
 | PA-F-25 | S3 | FR-IAM-12 missing from the 08 rows and the authorization.md Requirements line; rate-limit order test tagged NFR-SEC-09 (safe errors) | User | Closed (round-3 audit 2026-12-09) |
-| AP-01 | S3 | Noted by the autopilot during CX-A.R05 (outside R05 and R06 scope): 08 labels POST /auth/logout-all "bearer" while OpenAPI says "session"; GET /borrowers/{id} lists NFR-SEC-04 in 08 but not in OpenAPI x-credx-requirements | Autopilot | Open (confirmed by the round-3 audit 2026-12-09) |
+| AP-01 | S3 | Noted by the autopilot during CX-A.R05 (outside R05 and R06 scope): 08 labels POST /auth/logout-all "bearer" while OpenAPI says "session"; GET /borrowers/{id} lists NFR-SEC-04 in 08 but not in OpenAPI x-credx-requirements | Autopilot | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: 08 logout-all is "session"; OpenAPI GET /borrowers/{id} lists NFR-SEC-04 |
 | PA-F-32 | S3 | CX-A.R07 left T-26 verification and level, the acceptance-session users columns and the R07 evidence file open | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: T-26 row, multi-tenancy.md, docs/evidence/phase-a/remediation/CX-A.R07-verification.txt |
 | PA-F-33 | S2 | Platform permissions had no routes in 08 | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: /platform rows (SDE-2, Staff) in 08 |
 | PA-F-34 | S2 | User-level session revocation under SDE-2 RLS was unspecified | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: 07 RLS item 7 (reviewed SECURITY DEFINER function) and multi-tenancy.md |
-| PA-F-26 | S2 | Self role change or self-deactivation by an ORG_ADMIN: rules 4 and 8, FR-IAM-12 and 13 say 422, rule 7 gives 403; no check order stated (authorization.md "Granting system roles (SDE-1)") | User | Open: CX-A.R08 recommended before CX-1.07 |
+| PA-F-26 | S2 | Self role change or self-deactivation by an ORG_ADMIN: rules 4 and 8, FR-IAM-12 and 13 say 422, rule 7 gives 403; no check order stated (authorization.md "Granting system roles (SDE-1)") | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: authorization.md "Check order for member changes", OpenAPI, apps/api/tests/security/members.test.js |
 | PA-F-27 | S1 | Deactivation revokes all of a global user's refresh tokens, so tenant A's deactivation ends the user's tenant-B sessions (02 C30 rule 5, 06 `revokeUserSessions(userId, tx)`, 07 refresh_tokens index, 08 and OpenAPI deactivate). Tenant-isolation gap; blocks CX-1.07 | User | Fixed, pending re-audit (CX-A.R07) |
-| PA-F-28 | S2 | MFA at invitation acceptance (SDE-2) covers only existing users: a new user invited to an MFA-mandatory role gets a session; invited role not said to count; mfa_challenges has no invitation reference; OpenAPI names an undeclared 200 (authentication.md) | User | Open: CX-A.R08 recommended before SDE-2 |
-| PA-F-29 | S2 | A deactivated membership can never be restored: "separate admin action" is undefined; re-inviting the email is accepted but acceptance always returns 409 (authentication.md, 08, OpenAPI) | User | Open: CX-A.R08 recommended before CX-1.07 |
-| PA-F-30 | S3 | 02 C09 and 03 J3 still say the document.process job id equals the document id; the design uses `doc_{documentId}_v{version}` | User | Open |
-| PA-F-31 | S3 | Text defects: T-37 residual risk missing a sentence break; 06 `deactivateMember(userId)` has no expected version though deactivate requires If-Match; 04 records no CX-A.R06 changes | User | Open |
+| PA-F-28 | S2 | MFA at invitation acceptance (SDE-2) covers only existing users: a new user invited to an MFA-mandatory role gets a session; invited role not said to count; mfa_challenges has no invitation reference; OpenAPI names an undeclared 200 (authentication.md) | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit (documents only; MFA itself is SDE-2): acceptance MFA covers new users and the invited role, 202 declared, mfa_challenges.invitation_id |
+| PA-F-29 | S2 | A deactivated membership can never be restored: "separate admin action" is undefined; re-inviting the email is accepted but acceptance always returns 409 (authentication.md, 08, OpenAPI) | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: POST /users/{id}/reactivate, authorization.md rule 9, members.test.js |
+| PA-F-30 | S3 | 02 C09 and 03 J3 still say the document.process job id equals the document id; the design uses `doc_{documentId}_v{version}` | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: 02 and 03 use doc_{documentId}_v{version} |
+| PA-F-31 | S3 | Text defects: T-37 residual risk missing a sentence break; 06 `deactivateMember(userId)` has no expected version though deactivate requires If-Match; 04 records no CX-A.R06 changes | User | Fixed 2026-12-15 (quality run Phase 1); pending the SDE-1 gate audit: T-37 sentence break, 06 signatures with expectedVersion, 04 CX-A.R06 changes |
 
 ## Accepted risks and known limitations
 

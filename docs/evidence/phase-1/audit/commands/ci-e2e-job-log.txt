@@ -1,0 +1,66 @@
+$ gh run view 49397951111 --log --job 152040088732 | grep -E 'Browser journey|Data persists|passed|failed|ok [0-9]|persist|✓|✘|PASS|FAIL' | grep -v 'npm warn' | head -60
+date: 2026-12-14T22:24:56Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+e2e	Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-14T21:32:33.0402796Z   persist-credentials: true
+e2e	Build and start the full stack (non-root images, health checks)	2026-12-14T21:33:25.6390447Z #28 0.668 ✓ 269 modules transformed.
+e2e	Build and start the full stack (non-root images, health checks)	2026-12-14T21:33:25.8109173Z #28 0.767 ✓ built in 187ms
+e2e	Browser journey with axe (Playwright)	﻿2026-12-14T21:33:47.4221211Z ##[group]Run npx playwright test -c apps/web/playwright.config.js
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:47.4221492Z ^[[36;1mnpx playwright test -c apps/web/playwright.config.js^[[0m
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:47.4256308Z shell: /usr/bin/bash -e {0}
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:47.4256453Z env:
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:47.4256565Z   NODE_VERSION: 22.23.2
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:47.4256690Z ##[endgroup]
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:48.0332019Z 
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:48.0332745Z Running 2 tests using 1 worker
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:48.0332986Z 
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:54.0173979Z   ✓  1 [chromium] › apps/web/e2e/a11y.spec.js:71:1 › every page has no serious or critical axe violation (5.5s)
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:59.0209091Z   ✓  2 [chromium] › apps/web/e2e/sde1-journey.spec.js:5:1 › G1 register, log in, create a borrower and an application, retrieve, update and withdraw it (5.0s)
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:59.0689067Z 
+e2e	Browser journey with axe (Playwright)	2026-12-14T21:33:59.0691498Z   2 passed (11.2s)
+e2e	Data persists across a container restart	﻿2026-12-14T21:33:59.0870754Z ##[group]Run node scripts/quality/persistence-check.js
+e2e	Data persists across a container restart	2026-12-14T21:33:59.0871016Z ^[[36;1mnode scripts/quality/persistence-check.js^[[0m
+e2e	Data persists across a container restart	2026-12-14T21:33:59.0904384Z shell: /usr/bin/bash -e {0}
+e2e	Data persists across a container restart	2026-12-14T21:33:59.0904525Z env:
+e2e	Data persists across a container restart	2026-12-14T21:33:59.0904642Z   NODE_VERSION: 22.23.2
+e2e	Data persists across a container restart	2026-12-14T21:33:59.0904763Z ##[endgroup]
+e2e	Data persists across a container restart	2026-12-14T21:33:59.3768462Z created organization, product, borrower, application APP-202612-7BEAZ7AJ and document 01a2767a-0ab8-7f8a-a50e-342912cfd512
+e2e	Data persists across a container restart	2026-12-14T21:33:59.4526785Z  Container credx-mongo-1  Restarting
+e2e	Data persists across a container restart	2026-12-14T21:33:59.4527220Z  Container credx-redis-1  Restarting
+e2e	Data persists across a container restart	2026-12-14T21:33:59.4527504Z  Container credx-postgres-1  Restarting
+e2e	Data persists across a container restart	2026-12-14T21:33:59.7143525Z  Container credx-postgres-1  Started
+e2e	Data persists across a container restart	2026-12-14T21:33:59.7179865Z  Container credx-redis-1  Started
+e2e	Data persists across a container restart	2026-12-14T21:34:00.6256943Z  Container credx-mongo-1  Started
+e2e	Data persists across a container restart	2026-12-14T21:34:00.7028422Z  Container credx-mongo-1  Running
+e2e	Data persists across a container restart	2026-12-14T21:34:00.7034299Z  Container credx-redis-1  Running
+e2e	Data persists across a container restart	2026-12-14T21:34:00.7034681Z  Container credx-postgres-1  Running
+e2e	Data persists across a container restart	2026-12-14T21:34:00.7043146Z  Container credx-redis-1  Waiting
+e2e	Data persists across a container restart	2026-12-14T21:34:00.7043494Z  Container credx-postgres-1  Waiting
+e2e	Data persists across a container restart	2026-12-14T21:34:00.7043788Z  Container credx-mongo-1  Waiting
+e2e	Data persists across a container restart	2026-12-14T21:34:03.2049515Z  Container credx-redis-1  Healthy
+e2e	Data persists across a container restart	2026-12-14T21:34:03.2049847Z  Container credx-postgres-1  Healthy
+e2e	Data persists across a container restart	2026-12-14T21:34:04.2046123Z  Container credx-mongo-1  Healthy
+e2e	Data persists across a container restart	2026-12-14T21:34:04.2703643Z  Container credx-api-1  Restarting
+e2e	Data persists across a container restart	2026-12-14T21:34:04.4505967Z  Container credx-api-1  Started
+e2e	Data persists across a container restart	2026-12-14T21:34:04.5296513Z  Container credx-mongo-1  Running
+e2e	Data persists across a container restart	2026-12-14T21:34:04.5298289Z  Container credx-redis-1  Running
+e2e	Data persists across a container restart	2026-12-14T21:34:04.5298785Z  Container credx-postgres-1  Running
+e2e	Data persists across a container restart	2026-12-14T21:34:04.5299089Z  Container credx-migrate-1  Recreate
+e2e	Data persists across a container restart	2026-12-14T21:34:04.5719935Z  Container credx-migrate-1  Recreated
+e2e	Data persists across a container restart	2026-12-14T21:34:04.5720700Z  Container credx-api-1  Recreate
+e2e	Data persists across a container restart	2026-12-14T21:34:14.6973607Z  Container credx-api-1  Recreated
+e2e	Data persists across a container restart	2026-12-14T21:34:14.6973982Z  Container credx-web-1  Recreate
+e2e	Data persists across a container restart	2026-12-14T21:34:14.8073318Z  Container credx-web-1  Recreated
+e2e	Data persists across a container restart	2026-12-14T21:34:14.8113839Z  Container credx-postgres-1  Waiting
+e2e	Data persists across a container restart	2026-12-14T21:34:15.3128225Z  Container credx-postgres-1  Healthy
+e2e	Data persists across a container restart	2026-12-14T21:34:15.3128615Z  Container credx-migrate-1  Starting
+e2e	Data persists across a container restart	2026-12-14T21:34:15.3909186Z  Container credx-migrate-1  Started
+e2e	Data persists across a container restart	2026-12-14T21:34:15.3909529Z  Container credx-redis-1  Waiting
+e2e	Data persists across a container restart	2026-12-14T21:34:15.3909696Z  Container credx-migrate-1  Waiting
+e2e	Data persists across a container restart	2026-12-14T21:34:15.3909858Z  Container credx-mongo-1  Waiting
+e2e	Data persists across a container restart	2026-12-14T21:34:15.8931906Z  Container credx-redis-1  Healthy
+e2e	Data persists across a container restart	2026-12-14T21:34:15.8932431Z  Container credx-migrate-1  Exited
+e2e	Data persists across a container restart	2026-12-14T21:34:15.8932688Z  Container credx-mongo-1  Healthy
+e2e	Data persists across a container restart	2026-12-14T21:34:15.8932961Z  Container credx-api-1  Starting
+----
+exit code: 0

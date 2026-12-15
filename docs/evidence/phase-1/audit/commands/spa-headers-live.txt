@@ -1,0 +1,21 @@
+$ curl -sI http://localhost:8080/
+date: 2026-12-14T22:29:23Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+HTTP/1.1 200 OK
+Server: nginx
+Date: Mon, 14 Dec 2026 22:29:23 GMT
+Content-Type: text/html
+Content-Length: 425
+Last-Modified: Mon, 14 Dec 2026 21:19:08 GMT
+Connection: keep-alive
+ETag: "6b205d4c-1a9"
+Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+X-Frame-Options: DENY
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Accept-Ranges: bytes
+
+----
+exit code: 0

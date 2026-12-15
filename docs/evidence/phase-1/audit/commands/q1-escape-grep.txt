@@ -1,0 +1,7 @@
+$ grep -rnE 'eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|istanbul ignore|c8 ignore|v8 ignore|\{\*\}|\{any\}|\{Object\}|\{Function\}' apps/*/src packages/*/src; echo exit=$?
+date: 2026-12-14T22:29:16Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+exit=1
+----
+exit code: 0

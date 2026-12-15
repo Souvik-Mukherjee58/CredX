@@ -73,6 +73,21 @@ describe('FR-IAM-06 logout edges', () => {
   });
 });
 
+describe('FR-IAM-04 lockout under concurrency', () => {
+  it('QR1-F-02 eight parallel wrong passwords lock the account; the right password then gets 401', async () => {
+    const o = await registerOrg(t.api());
+    const wrong = () =>
+      t.api().post('/api/v1/auth/login').send({ email: o.email, password: 'wrong-password-123' });
+    const results = await Promise.all(Array.from({ length: 8 }, wrong));
+    expect(results.every((r) => r.status === 401)).toBe(true);
+    const user = await t.stores.db('users').where({ email: o.email }).first();
+    expect(user.failed_login_count).toBeGreaterThanOrEqual(5);
+    expect(user.locked_until).not.toBeNull();
+    const right = await t.api().post('/api/v1/auth/login').send({ email: o.email, password: PASSWORD });
+    expect(right.status).toBe(401);
+  });
+});
+
 describe('FR-IAM-02 login edges', () => {
   it('NFR-SEC-03 rehashes a password stored with a lower cost on the next login', async () => {
     const o = await registerOrg(t.api());

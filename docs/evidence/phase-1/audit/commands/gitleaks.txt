@@ -1,0 +1,9 @@
+$ MSYS_NO_PATHCONV=1 docker run --rm -v "A:/CredX:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 detect --source /repo --redact --no-banner --gitleaks-ignore-path /repo/.gitleaksignore
+date: 2026-12-14T22:22:07Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+[90m10:22PM[0m [32mINF[0m [1m84 commits scanned.[0m
+[90m10:22PM[0m [32mINF[0m [1mscanned ~3428104 bytes (3.43 MB) in 30.2s[0m
+[90m10:22PM[0m [32mINF[0m [1mno leaks found[0m
+----
+exit code: 0

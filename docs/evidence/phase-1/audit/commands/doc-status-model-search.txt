@@ -1,0 +1,8 @@
+$ grep -rn 'QUEUED\|PROCESSING\|UPLOADED' apps/api/src packages/contracts/src; grep -rn 'FR-DOC-02' apps/*/tests packages/*/tests; echo exit=$?
+date: 2026-12-14T22:29:24Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+apps/api/src/modules/documents/index.js:34:        sendData(res, doc.status === 'UPLOADED' ? 201 : 202, doc, doc.version);
+exit=1
+----
+exit code: 0

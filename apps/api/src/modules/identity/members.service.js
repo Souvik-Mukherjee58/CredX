@@ -13,7 +13,7 @@ const INVITE_TTL_MS = 72 * 60 * 60 * 1000;
 /** @typedef {import('knex').Knex.Transaction} Tx */
 /** @typedef {import('./identity.repository.js').MemberView} MemberView */
 /** @typedef {{ userId: string, role: string }} Actor */
-/** @typedef {{ targetId: string, version: number }} MemberChange */
+/** @typedef {{ targetId: string, version: number, role?: string }} MemberChange */
 
 /** @param {MemberView} row */
 export function toMemberDto(row) {
@@ -57,6 +57,8 @@ export function createMembersService({ db, clock, webBaseUrl }) {
     if (change.targetId === actor.userId) throw businessRule('You cannot change your own membership.');
     if (!canGrant(actor.role, target.role_name))
       throw forbidden('Your role cannot manage a member with this role.');
+    if (change.role !== undefined && !canGrant(actor.role, change.role))
+      throw forbidden('Your role cannot grant this role.');
     if (target.version !== change.version)
       throw new AppError('VERSION_MISMATCH', 'Member was changed by someone else.');
     return target;
@@ -153,7 +155,6 @@ export function createMembersService({ db, clock, webBaseUrl }) {
     changeRole(actor, change) {
       return inTenantTx(db, async (tx, orgId) => {
         const target = await loadTarget(tx, orgId, actor, change);
-        if (!canGrant(actor.role, change.role)) throw forbidden('Your role cannot grant this role.');
         if (change.role !== 'ORG_OWNER') await assertNotLastOwner(tx, orgId, target);
         const role = await systemRole(tx, change.role);
         await repo.updateMembership(tx, orgId, target.id, {

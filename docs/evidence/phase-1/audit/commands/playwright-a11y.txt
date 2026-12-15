@@ -1,0 +1,12 @@
+$ npx playwright test -c apps/web/playwright.config.js e2e/a11y.spec.js
+date: 2026-12-14T22:21:20Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › apps\web\e2e\a11y.spec.js:71:1 › every page has no serious or critical axe violation (12.2s)
+
+  1 passed (13.8s)
+----
+exit code: 0

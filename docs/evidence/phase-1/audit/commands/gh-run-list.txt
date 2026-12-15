@@ -1,0 +1,11 @@
+$ gh run list --branch main --limit 5
+date: 2026-12-14T22:21:47Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+completed	success	docs(evidence): phase 1 gate evidence and status rows	ci	main	push	49397951111	2m52s	2026-12-14T21:31:45Z
+completed	success	fix(e2e): persistence check honours Retry-After and restarts stores b…	ci	main	push	49397056780	3m18s	2026-12-14T21:27:21Z
+completed	cancelled	fix(docs,auth): close Phase A findings PA-F-12 to PA-F-34 and AP-01; …	ci	main	push	49396704896	2m4s	2026-12-14T21:25:36Z
+completed	failure	test(api): endpoint matrix, error envelope and edge suites; strict in…	ci	main	push	49395721529	3m7s	2026-12-14T21:20:44Z
+completed	success	feat(web,quality): forms on React Hook Form with shared Zod schemas; …	ci	main	push	49393095300	3m1s	2026-12-14T21:07:50Z
+----
+exit code: 0

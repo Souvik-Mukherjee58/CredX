@@ -1,0 +1,23 @@
+$ grep -n 'PHONE' apps/api/tests/helpers/harness.js; sed -n 36,48p apps/api/tests/security/hardening.test.js; git show b93bcab -- apps/api/tests/helpers/harness.js | grep -E '^[-+].*PHONE'
+date: 2026-12-14T22:29:23Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+70:export const PHONE = '+910000000000';
+100:      phone: PHONE,
+      const out = t.logs.join('\n');
+      expect(t.logs.length).toBeGreaterThan(5);
+      for (const secret of [
+        PAN,
+        '9000000000',
+        'Asha Example',
+        'asha',
+        '1990-01-01',
+        PASSWORD,
+        token,
+        refreshCookie(login),
+        refreshed.body.data.accessToken,
+      ]) {
+-export const PHONE = '+919000000000';
++export const PHONE = '+910000000000';
+----
+exit code: 0

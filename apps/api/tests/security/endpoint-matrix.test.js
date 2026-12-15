@@ -57,8 +57,8 @@ describe('endpoint matrix: strict input on every route', () => {
     }
   });
 
-  it('an unknown body field is 400 on every write route with a JSON body', async () => {
-    const writes = t.routes.filter((r) => r.method === 'post' || r.method === 'patch');
+  it('an unknown body field is 400 on every write route, DELETE included', async () => {
+    const writes = t.routes.filter((r) => r.method !== 'get');
     for (const r of writes.filter((x) => x.path !== '/borrowers/{id}/documents')) {
       const res = await call(r, { body: { unexpected: true } });
       expect({ route: `${r.method} ${r.path}`, ...outcome(res) }).toEqual({
@@ -69,7 +69,7 @@ describe('endpoint matrix: strict input on every route', () => {
   });
 
   it('a body of the wrong JSON type is 400 on every write route', async () => {
-    const writes = t.routes.filter((r) => r.method === 'post' || r.method === 'patch');
+    const writes = t.routes.filter((r) => r.method !== 'get');
     for (const r of writes.filter((x) => x.path !== '/borrowers/{id}/documents')) {
       const res = await call(r, { body: ['not', 'an', 'object'] });
       expect({ route: `${r.method} ${r.path}`, ...outcome(res) }).toEqual({

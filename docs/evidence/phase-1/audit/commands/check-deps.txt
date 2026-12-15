@@ -1,0 +1,13 @@
+$ npm run check:deps
+date: 2026-12-14T22:19:29Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+
+> check:deps
+> depcruise --config .dependency-cruiser.cjs apps/api/src apps/web/src packages/contracts/src
+
+
+✔ no dependency violations found (115 modules, 338 dependencies cruised)
+
+----
+exit code: 0

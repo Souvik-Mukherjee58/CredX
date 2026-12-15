@@ -1,0 +1,7 @@
+$ git log -p 3c900c3..HEAD -- '*test*' '*spec*' | grep -nE '^-.*expect\(|^-\s*(it|test|describe)\('
+date: 2026-12-14T22:29:16Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+619:-    expect(res.body.data.phone).toBe('+919000000000');
+----
+exit code: 0

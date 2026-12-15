@@ -1,0 +1,28 @@
+$ cd /c/Users/KIIT/AppData/Local/Temp/claude/de82de02ee57adb6/1a7dd9a2-0aaa-4198-9d8f-7d7453c773d4/scratchpad/dc && head -1 apps/api/src/modules/a/*.js apps/api/src/http/h.js && /a/CredX/node_modules/.bin/depcruise --config .dependency-cruiser.cjs apps/api/src
+date: 2026-12-14T22:29:37Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+==> apps/api/src/modules/a/a.handlers.js <==
+import { r } from './a.repository.js'; export const y2 = r;
+
+==> apps/api/src/modules/a/a.repository.js <==
+import { s } from './a.service.js'; export const r = s;
+
+==> apps/api/src/modules/a/a.service.js <==
+import { r } from '../b/b.repository.js'; export const x = r;
+
+==> apps/api/src/modules/a/routes.js <==
+import { r } from './a.repository.js'; export const y = r;
+
+==> apps/api/src/http/h.js <==
+import { x } from '../modules/a/a.service.js'; export const h = x;
+
+  error routes-not-to-repositories: apps/api/src/modules/a/routes.js → apps/api/src/modules/a/a.repository.js
+  error repositories-are-leaves: apps/api/src/modules/a/a.repository.js → apps/api/src/modules/a/a.service.js
+  error modules-only-through-index: apps/api/src/modules/a/a.service.js → apps/api/src/modules/b/b.repository.js
+  error http-not-to-modules: apps/api/src/http/h.js → apps/api/src/modules/a/a.service.js
+
+x 4 dependency violations (4 errors, 0 warnings). 8 modules, 6 dependencies cruised.
+
+----
+exit code: 4

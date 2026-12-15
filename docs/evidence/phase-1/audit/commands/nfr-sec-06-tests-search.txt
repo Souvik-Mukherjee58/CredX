@@ -1,0 +1,11 @@
+$ grep -rn -i 'strict-transport\|localStorage\|sessionStorage\|cross-origin-opener' apps/web/e2e apps/web/tests apps/api/tests; echo exit=$?; grep -n 'NFR-SEC-06' -r apps/api/tests apps/web/tests apps/web/e2e
+date: 2026-12-14T22:29:25Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+exit=1
+apps/api/tests/integration/lending.test.js:333:  it('NFR-SEC-06 sets security headers and the health endpoints answer', async () => {
+apps/api/tests/integration/platform.test.js:14:describe('NFR-SEC-06 CORS and pipeline', () => {
+apps/api/tests/integration/platform.test.js:15:  it('NFR-SEC-06 answers preflight only for allowed origins', async () => {
+apps/web/tests/client.test.js:1:// API client: bearer token in memory only, one silent refresh on TOKEN_EXPIRED, error envelope (NFR-SEC-06).
+----
+exit code: 0

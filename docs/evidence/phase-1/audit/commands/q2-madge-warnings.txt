@@ -1,0 +1,22 @@
+$ npx madge --circular --warning --extensions js,jsx apps/api/src apps/web/src packages/contracts/src
+date: 2026-12-14T22:29:17Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+- Finding files
+Processed 90 files (1.7s) (8 warnings)
+
+✔ No circular dependency found!
+
+✖ Skipped 8 files
+
+@credx/contracts/errors
+@credx/contracts/schemas
+@credx/contracts/permissions
+@credx/contracts
+@credx/contracts/finance
+react-router
+@credx/contracts/money
+tailwindcss
+
+----
+exit code: 0

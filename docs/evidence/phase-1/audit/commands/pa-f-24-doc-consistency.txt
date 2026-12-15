@@ -1,0 +1,10 @@
+$ grep -n 'ORG_ADMIN may grant only' docs/product/04-requirements.md | cut -c1-260; grep -n 'An ORG_ADMIN may invite only' docs/api/openapi.v1.json | cut -c1-200; grep -n 'ORG_ADMIN:' packages/contracts/src/permissions.js; grep -n '^| ORG_ADMIN' docs/architecture/authorization.md
+date: 2026-12-14T22:29:24Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+36:| FR-IAM-12 | (added CX-A.R01; extended CX-A.R05) System-role grants follow the "Granting system roles (SDE-1)" table: ORG_OWNER may grant every system role; ORG_ADMIN may grant only CREDIT_ANALYST, UNDERWRITER, SENIOR_UNDERWRITER and AUDITOR; a role change
+349:        "description": "An ORG_ADMIN may invite only CREDIT_ANALYST, UNDERWRITER, SENIOR_UNDERWRITER or AUDITOR; inviting ORG_OWNER, ORG_ADMIN or RISK_MANAGER returns 403 FORBIDDEN and creates not
+82:  ORG_ADMIN: [C, U, X],
+103:| ORG_ADMIN | No | No | Yes | Yes | No | No | Yes |
+----
+exit code: 0

@@ -1,0 +1,8 @@
+$ grep -rnE '\.(skip|only|todo)\(|\bxit\(|xdescribe|test\.fixme|it\.fails|skipIf|runIf' apps/*/tests apps/*/e2e packages/*/tests scripts/quality/tests; echo matches=$?; git log -p 3c900c3..HEAD -- '*test*' '*spec*' | grep -nE '^\+.*(\.skip|\.only|\.todo|xit\()' ; echo added=$?
+date: 2026-12-14T22:29:15Z
+commit: 52464156a1fa04a7fdd256d3c10a96fc467b6a3d
+----
+matches=1
+added=1
+----
+exit code: 0
