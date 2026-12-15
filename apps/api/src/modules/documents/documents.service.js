@@ -6,6 +6,7 @@ import { uuidv7 } from '../../platform/ids.js';
 import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
 import { requireOrgId } from '../../platform/context.js';
 import { readLimited, sniffContentType } from './multipart.js';
+import { scanPdf, MAX_PAGES } from './pdf-scan.js';
 import { createDocumentStorage } from './documents.storage.js';
 import * as repo from './documents.repository.js';
 import * as audit from '../audit/index.js';
@@ -53,7 +54,21 @@ function checkFile(file) {
   const contentType = sniffContentType(file.data, file.filename);
   if (!contentType)
     throw validation('Only PDF and CSV files are accepted.', [{ path: 'file', message: 'unsupported type' }]);
+  if (contentType === 'application/pdf') assertSafePdf(file.data);
   return { filename: (file.filename || 'upload').slice(0, 255), data: file.data, contentType };
+}
+
+/** Active content and the page limit (11 Security architecture rule 3; data-processing "Limits"). @param {Buffer} data */
+function assertSafePdf(data) {
+  const scan = scanPdf(data);
+  if (scan.activeContent.length > 0)
+    throw validation('PDFs with JavaScript, embedded files or launch actions are not accepted.', [
+      { path: 'file', message: `active content: ${scan.activeContent.join(', ')}` },
+    ]);
+  if (scan.pages > MAX_PAGES)
+    throw validation(`PDFs may have at most ${MAX_PAGES} pages.`, [
+      { path: 'file', message: 'too many pages' },
+    ]);
 }
 
 /**
