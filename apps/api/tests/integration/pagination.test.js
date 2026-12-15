@@ -1,0 +1,117 @@
+// Cursor pagination (08 "Pagination", quality run 2.7): every list rejects a tampered cursor with 400, and paging
+// with limit 1 visits every row exactly once in a stable order, even when rows share a creation time.
+import { createTestApp, registerOrg, bearer, seedLending, createApplication } from '../helpers/harness.js';
+
+/** @type {Awaited<ReturnType<typeof createTestApp>>} */
+let t;
+/** @type {Awaited<ReturnType<typeof registerOrg>>} */
+let o;
+/** @type {Awaited<ReturnType<typeof seedLending>>} */
+let seed;
+/** @type {{ id: string }} */
+let app;
+
+beforeAll(async () => {
+  t = await createTestApp();
+  o = await registerOrg(t.api());
+  seed = await seedLending(t.api(), o.token, 'PAGEA1234F');
+  for (let i = 0; i < 4; i += 1) app = await createApplication(t.api(), o.token, seed);
+});
+afterAll(() => t.close());
+
+const b64 = (/** @type {unknown} */ v) => Buffer.from(JSON.stringify(v)).toString('base64url');
+
+describe('08 cursor pagination', () => {
+  /** Every list route that takes a cursor, with the URL to call. */
+  const lists = () => [
+    '/borrowers',
+    '/loan-products',
+    '/loan-applications',
+    '/users',
+    `/borrowers/${seed.borrower.id}/documents`,
+    `/loan-applications/${app.id}/history`,
+  ];
+
+  it('every cursor list route is in this test (no list is missed)', () => {
+    const withCursor = t.routes
+      .filter((r) => r.method === 'get' && r.schemas?.query && 'cursor' in (r.schemas.query.shape ?? {}))
+      .map((r) => r.path)
+      .sort();
+    expect(withCursor).toEqual(
+      [
+        '/borrowers',
+        '/borrowers/{id}/documents',
+        '/loan-applications',
+        '/loan-applications/{id}/history',
+        '/loan-products',
+        '/users',
+      ].sort(),
+    );
+  });
+
+  const ID = '00000000-0000-7000-8000-000000000000';
+  const DATE = '2026-01-01T00:00:00.000Z';
+  /** History sorts ascending ('createdAt'); every other list newest first ('-createdAt'). @param {string} path */
+  const sortOf = (path) => (path.endsWith('/history') ? 'createdAt' : '-createdAt');
+  const otherSort = (/** @type {string} */ path) =>
+    sortOf(path) === 'createdAt' ? '-createdAt' : 'createdAt';
+
+  it.each([
+    ['not base64 JSON', () => 'not-a-cursor!!'],
+    ['JSON but not an array', () => b64({ createdAt: DATE })],
+    ['a bad date', (/** @type {string} */ path) => b64(['yesterday', ID, sortOf(path)])],
+    [
+      'a cursor made for the other sort order',
+      (/** @type {string} */ path) => b64([DATE, ID, otherSort(path)]),
+    ],
+    ['an id that is not a string', (/** @type {string} */ path) => b64([DATE, 42, sortOf(path)])],
+    ['over 200 characters', () => 'a'.repeat(201)],
+  ])('a tampered cursor (%s) is 400 on every list', async (_name, make) => {
+    for (const path of lists()) {
+      const res = await t
+        .api()
+        .get(`/api/v1${path}?cursor=${encodeURIComponent(make(path))}`)
+        .set(bearer(o.token));
+      expect({ path, status: res.status, code: res.body.error?.code }).toEqual({
+        path,
+        status: 400,
+        code: 'VALIDATION_FAILED',
+      });
+    }
+  });
+
+  it('a well-formed cursor for the right sort is accepted on every list', async () => {
+    for (const path of lists()) {
+      const res = await t
+        .api()
+        .get(`/api/v1${path}?cursor=${b64([DATE, ID, sortOf(path)])}`)
+        .set(bearer(o.token));
+      expect({ path, status: res.status }).toEqual({ path, status: 200 });
+    }
+  });
+
+  it('paging with limit 1 visits every application once, newest first, even with equal creation times', async () => {
+    await t.stores
+      .db('loan_applications')
+      .where({ organization_id: o.orgId })
+      .update({ created_at: new Date('2026-12-01T00:00:00.000Z') });
+    const all = (await t.api().get('/api/v1/loan-applications?limit=100').set(bearer(o.token))).body.data.map(
+      (a) => a.id,
+    );
+    const seen = [];
+    let cursor = '';
+    for (let i = 0; i < 20; i += 1) {
+      const res = await t
+        .api()
+        .get(`/api/v1/loan-applications?limit=1${cursor ? `&cursor=${cursor}` : ''}`)
+        .set(bearer(o.token));
+      expect(res.status).toBe(200);
+      seen.push(...res.body.data.map((/** @type {{ id: string }} */ a) => a.id));
+      cursor = res.body.meta.nextCursor;
+      if (!cursor) break;
+    }
+    expect(seen).toEqual(all);
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(seen.length).toBe(4);
+  });
+});
