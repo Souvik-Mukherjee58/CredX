@@ -1,7 +1,8 @@
 // Runs the k6 load test (load-tests/credx.js) in the pinned grafana/k6 image on the compose network, against the
 // running stack (npm run stack:up first). Usage: node scripts/quality/load.js smoke|strict
-// The k6 end-of-test summary is written to reports/load/<mode>-summary.json; the exit code is k6's (non-zero when a
-// threshold fails).
+// The k6 end-of-test summary is written to reports/load/<mode>-summary.json without k6's `setup_data` (it holds the
+// synthetic users' access tokens, which must never be stored: hard rule on tokens, incident of 2026-12-15 in
+// docs/evidence/phase-2/load/README.md). The exit code is k6's (non-zero when a threshold fails).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,31 +12,43 @@ export const K6_IMAGE =
   'grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276';
 const NETWORK = 'credx_default';
 
-const mode = process.argv[2] === 'strict' ? 'strict' : 'smoke';
-const root = path.resolve(import.meta.dirname, '..', '..');
-const out = path.join(root, 'reports', 'load');
-fs.mkdirSync(out, { recursive: true });
+/** Removes setup data (tokens) from a k6 summary export in place. @param {string} file */
+export function scrubSummary(file) {
+  if (!fs.existsSync(file)) return;
+  const summary = JSON.parse(fs.readFileSync(file, 'utf8'));
+  delete summary.setup_data;
+  fs.writeFileSync(file, `${JSON.stringify(summary, null, 2)}\n`);
+}
 
-const result = spawnSync(
-  'docker',
-  [
-    'run',
-    '--rm',
-    '--network',
-    NETWORK,
-    '-v',
-    `${path.join(root, 'load-tests')}:/scripts:ro`,
-    '-v',
-    `${out}:/out`,
-    '-e',
-    `MODE=${mode}`,
-    K6_IMAGE,
-    'run',
-    '--quiet',
-    '--summary-export',
-    `/out/${mode}-summary.json`,
-    '/scripts/credx.js',
-  ],
-  { stdio: 'inherit' },
-);
-process.exit(result.status ?? 1);
+function main() {
+  const mode = process.argv[2] === 'strict' ? 'strict' : 'smoke';
+  const root = path.resolve(import.meta.dirname, '..', '..');
+  const out = path.join(root, 'reports', 'load');
+  fs.mkdirSync(out, { recursive: true });
+  const result = spawnSync(
+    'docker',
+    [
+      'run',
+      '--rm',
+      '--network',
+      NETWORK,
+      '-v',
+      `${path.join(root, 'load-tests')}:/scripts:ro`,
+      '-v',
+      `${out}:/out`,
+      '-e',
+      `MODE=${mode}`,
+      K6_IMAGE,
+      'run',
+      '--quiet',
+      '--summary-export',
+      `/out/${mode}-summary.json`,
+      '/scripts/credx.js',
+    ],
+    { stdio: 'inherit' },
+  );
+  scrubSummary(path.join(out, `${mode}-summary.json`));
+  process.exit(result.status ?? 1);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) main();

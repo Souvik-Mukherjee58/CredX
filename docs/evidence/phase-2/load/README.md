@@ -44,3 +44,12 @@ The latency limits in `thresholds.json` stay provisional (100000 ms) until the f
 on `main` is measured. Local numbers on a 16-CPU desktop do not predict a 4-vCPU runner. After that run, the
 limits are set from the CI measurement and then only ever tightened. The error-rate and dropped-iteration limits
 are enforced from the start.
+
+## Incident: tokens in the first evidence commit (2026-12-15)
+
+Commit a16bd3f stored the k6 summary exports as they came out of k6. They included `setup_data`, the synthetic
+users' access tokens. The CI gitleaks job failed on it (run 49579898996). The tokens were for synthetic users on
+the local stack, signed with a random key from `scripts/dev/make-env.js` that is not in the repository, and they
+expired 15 minutes after issue. The next commit removed `setup_data` from the three files. `scripts/quality/load.js`
+now strips it from every summary (unit-tested), and `.gitleaksignore` lists only the 12 fingerprints of that one
+commit, because main's history is never rewritten. See DECISIONS-PENDING item 23.

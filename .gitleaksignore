@@ -1,5 +1,21 @@
-# Reviewed false positives only. Each entry is one commit:file:rule:line fingerprint (see docs/autopilot/DECISIONS-PENDING.md).
+# Reviewed false positives, plus findings in pushed history that cannot be rewritten (main is never force-pushed). Each entry is one commit:file:rule:line fingerprint (see docs/autopilot/DECISIONS-PENDING.md).
 # 07 database doc row describing the dek_wrapped column (prose, no key material), commit c23e15c.
 c23e15cf79504065f33738a2629b9294168e49df:docs/architecture/07-database-architecture.md:generic-api-key:83
 # Audit probe script (QR1 round 1) setting a synthetic test password literal, not a secret; reviewed 2026-12-15.
 4a2f5b28b6ada3bd5a4c746551ad728159341f89:docs/evidence/phase-1/audit/commands/fr-iam-04-lockout-race-probe.txt:generic-api-key:11
+# NOT a false positive (incident 2026-12-15, DECISIONS-PENDING 23): commit a16bd3f stored the k6 setup data of a load test,
+# 12 access tokens of synthetic users on a local stack, signed with a random key from scripts/dev/make-env.js that
+# never left the machine, and expired 15 minutes after issue. The files were scrubbed in the next commit and
+# scripts/quality/load.js now strips setup_data. These entries cover that one commit only.
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-1-summary.json:jwt:173
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-1-summary.json:jwt:181
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-1-summary.json:jwt:188
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-1-summary.json:jwt:193
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-2-summary.json:jwt:205
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-2-summary.json:jwt:211
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-2-summary.json:jwt:217
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-2-summary.json:jwt:222
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-3-summary.json:jwt:205
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-3-summary.json:jwt:211
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-3-summary.json:jwt:217
+a16bd3f9c3d26a613dd1f2a664e96c0532b0a453:docs/evidence/phase-2/load/baseline-run-3-summary.json:jwt:220
