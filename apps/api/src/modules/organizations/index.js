@@ -5,6 +5,7 @@ import { sendData } from '../../http/respond.js';
 import { createOrganizationsService, toOrganizationDto } from './organizations.service.js';
 
 export { toOrganizationDto };
+export { rotateMasterKey } from './key-rotation.service.js';
 /** @typedef {import('./organizations.service.js').OrganizationsService} OrganizationsService */
 
 /** @param {{ db: import('knex').Knex, keyRing: import('../../platform/crypto.js').KeyRing }} deps */

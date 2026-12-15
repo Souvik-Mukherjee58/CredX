@@ -5,6 +5,21 @@ import { createDb } from './db.js';
 import { createKeyRing } from './crypto.js';
 import { createTokenService } from './tokens.js';
 
+/**
+ * The retiring master key during a rotation, or undefined. Both variables or neither (a half-set pair is refused).
+ * @param {import('../config/index.js').Config} config
+ */
+export function previousKey(config) {
+  const key = config.FIELD_ENCRYPTION_PREVIOUS_MASTER_KEY;
+  const keyId = config.FIELD_ENCRYPTION_PREVIOUS_MASTER_KEY_ID;
+  if (!key && !keyId) return undefined;
+  if (!key || !keyId)
+    throw new Error('Set both FIELD_ENCRYPTION_PREVIOUS_MASTER_KEY and its _ID, or neither');
+  if (keyId === config.FIELD_ENCRYPTION_MASTER_KEY_ID)
+    throw new Error('The previous master key id equals the current one');
+  return { key: Buffer.from(key, 'base64').subarray(0, 32), keyId };
+}
+
 /** @param {import('../config/index.js').Config} config */
 export async function connectStores(config) {
   const db = createDb(config.DATABASE_URL);
@@ -15,6 +30,7 @@ export async function connectStores(config) {
     masterKey: Buffer.from(config.FIELD_ENCRYPTION_MASTER_KEY, 'base64').subarray(0, 32),
     masterKeyId: config.FIELD_ENCRYPTION_MASTER_KEY_ID,
     blindIndexKey: Buffer.from(config.BLIND_INDEX_MASTER_KEY, 'base64'),
+    previous: previousKey(config),
   });
   const tokens = createTokenService({
     key: config.JWT_SIGNING_KEY,

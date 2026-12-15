@@ -37,3 +37,18 @@ export async function lockFinancialSettings(tx, orgId) {
     .whereNull('financial_settings_locked_at')
     .update({ financial_settings_locked_at: tx.fn.now() });
 }
+
+/**
+ * Organizations whose data key is wrapped with another master key: platform-wide, or only `orgIds` (a canary run).
+ * @param {Q} q @param {string} keyId @param {string[]} [orgIds]
+ */
+export function wrappedWithOtherKey(q, keyId, orgIds) {
+  const query = q('organizations').whereNot({ dek_key_id: keyId });
+  if (orgIds) query.whereIn('id', orgIds);
+  return query.orderBy('id').select('id', 'dek_wrapped', 'dek_key_id');
+}
+
+/** @param {Q} q @param {string} orgId @param {{ wrapped: Buffer, keyId: string }} key */
+export async function replaceDataKeyWrap(q, orgId, key) {
+  await q('organizations').where({ id: orgId }).update({ dek_wrapped: key.wrapped, dek_key_id: key.keyId });
+}

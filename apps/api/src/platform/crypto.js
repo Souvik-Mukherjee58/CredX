@@ -38,19 +38,38 @@ export function open(sealed, key) {
   return Buffer.concat([decipher.update(ct), decipher.final()]);
 }
 
+export class UnknownKeyError extends Error {
+  /** @param {string} keyId */
+  constructor(keyId) {
+    super(`No master key with id ${keyId} is configured`);
+    this.name = 'UnknownKeyError';
+  }
+}
+
 /**
- * Key ring for one process: master key (wraps tenant DEKs), blind-index master key, and a short-lived DEK cache.
- * @param {{ masterKey: Buffer, masterKeyId: string, blindIndexKey: Buffer, cacheMs?: number, now?: () => number }} opts
+ * Key ring for one process: master key (wraps tenant DEKs), an optional previous master key (still opens DEKs wrapped
+ * before a rotation), blind-index master key, and a short-lived DEK cache. New DEKs are always wrapped with the
+ * current master key; a wrapped DEK is opened with the key its key id names (key rotation runbook).
+ * @param {{ masterKey: Buffer, masterKeyId: string, blindIndexKey: Buffer, previous?: { key: Buffer, keyId: string },
+ *   cacheMs?: number, now?: () => number }} opts
  */
 export function createKeyRing({
   masterKey,
   masterKeyId,
   blindIndexKey,
+  previous,
   cacheMs = 5 * 60 * 1000,
   now = Date.now,
 }) {
   /** @type {Map<string, { dek: Buffer, expires: number }>} */
   const cache = new Map();
+  /** @param {Buffer} wrapped */
+  const masterFor = (wrapped) => {
+    const { keyId } = parseSealed(wrapped);
+    if (keyId === masterKeyId) return masterKey;
+    if (previous && keyId === previous.keyId) return previous.key;
+    throw new UnknownKeyError(keyId);
+  };
   return {
     masterKeyId,
     /** @returns {{ dek: Buffer, wrapped: Buffer, keyId: string }} */
@@ -62,7 +81,7 @@ export function createKeyRing({
     unwrap(orgId, wrapped) {
       const hit = cache.get(orgId);
       if (hit && hit.expires > now()) return hit.dek;
-      const dek = open(wrapped, masterKey);
+      const dek = open(wrapped, masterFor(wrapped));
       cache.set(orgId, { dek, expires: now() + cacheMs });
       return dek;
     },
@@ -72,6 +91,14 @@ export function createKeyRing({
         hkdfSync('sha256', blindIndexKey, Buffer.from(orgId), 'credx-blind-index-v1', 32),
       );
       return createHmac('sha256', key).update(normalized, 'utf8').digest();
+    },
+    /** Opens a wrapped DEK without caching it (key rotation). @param {Buffer} wrapped @returns {Buffer} */
+    openDek(wrapped) {
+      return open(wrapped, masterFor(wrapped));
+    },
+    /** Wraps a DEK with the current master key (key rotation). @param {Buffer} dek */
+    wrapDek(dek) {
+      return { wrapped: seal(dek, masterKey, masterKeyId), keyId: masterKeyId };
     },
     clearCache() {
       cache.clear();
