@@ -30,6 +30,8 @@ function main() {
     [
       'run',
       '--rm',
+      // Run as the caller's user where there is one (Linux CI), so k6 can write the summary into the mounted folder.
+      ...(process.getuid && process.getgid ? ['--user', `${process.getuid()}:${process.getgid()}`] : []),
       '--network',
       NETWORK,
       '-v',

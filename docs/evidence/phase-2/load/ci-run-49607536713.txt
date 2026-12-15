@@ -1,0 +1,137 @@
+^[[36;1msleep 61 && npm run load:smoke^[[0m
+shell: /usr/bin/bash -e {0}
+env:
+  NODE_VERSION: 22.23.2
+
+> load:smoke
+> node scripts/quality/load.js smoke
+
+Unable to find image 'grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276' locally
+docker.io/grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276: Pulling from grafana/k6
+e2de96513ba9: Already exists
+b46f6d67c0bc: Pulling fs layer
+2fdc73d4d0db: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+b46f6d67c0bc: Verifying Checksum
+b46f6d67c0bc: Download complete
+4f4fb700ef54: Verifying Checksum
+4f4fb700ef54: Download complete
+b46f6d67c0bc: Pull complete
+2fdc73d4d0db: Verifying Checksum
+2fdc73d4d0db: Download complete
+2fdc73d4d0db: Pull complete
+4f4fb700ef54: Pull complete
+Digest: sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+Status: Downloaded newer image for grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+time="2026-12-15T17:55:55Z" level=error msg="failed to handle the end-of-test summary" error="Could not save some summary information:\n\t- could not open '/out/smoke-summary.json': open /out/smoke-summary.json: permission denied"
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 32      1.975235/s
+    checks_succeeded...: 100.00% 32 out of 32
+    checks_failed......: 0.00%   0 out of 32
+
+    ✓ list 200
+    ✓ create 201
+    ✓ login 200
+
+    HTTP
+    http_req_duration..............: avg=35.42ms med=6.62ms  p(95)=219.67ms p(99)=223.01ms max=224.05ms
+      { expected_response:true }...: avg=35.42ms med=6.62ms  p(95)=219.67ms p(99)=223.01ms max=224.05ms
+    http_req_failed................: 0.00% 0 out of 44
+    http_reqs......................: 44    2.715948/s
+
+    EXECUTION
+    iteration_duration.............: avg=37.01ms med=13.03ms p(95)=218.03ms p(99)=221.28ms max=222.09ms
+    iterations.....................: 17    1.049343/s
+    vus............................: 1     min=1       max=2 
+    vus_max........................: 40    min=40      max=40
+
+    NETWORK
+    data_received..................: 73 kB 4.5 kB/s
+    data_sent......................: 26 kB 1.6 kB/s
+
+
+
+^[[36;1msleep 61 && npm run load:strict^[[0m
+shell: /usr/bin/bash -e {0}
+env:
+  NODE_VERSION: 22.23.2
+
+> load:strict
+> node scripts/quality/load.js strict
+
+time="2026-12-15T17:58:18Z" level=error msg="failed to handle the end-of-test summary" error="Could not save some summary information:\n\t- could not open '/out/strict-summary.json': open /out/strict-summary.json: permission denied"
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:steady}
+    ✓ 'rate>0.99' rate=100.00%
+
+    dropped_iterations{scenario:steady}
+    ✓ 'count<1' count=0
+
+    http_req_duration{scenario:login,op:login}
+    ✓ 'p(95)<100000' p(95)=221.11ms
+
+    http_req_duration{scenario:steady,op:create}
+    ✓ 'p(95)<100000' p(95)=8.11ms
+    ✓ 'p(99)<100000' p(99)=12.51ms
+
+    http_req_duration{scenario:steady,op:list}
+    ✓ 'p(95)<100000' p(95)=5.41ms
+    ✓ 'p(99)<100000' p(99)=7.55ms
+
+    http_req_failed{scenario:login}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_req_failed{scenario:steady}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 967     11.91809/s
+    checks_succeeded...: 100.00% 967 out of 967
+    checks_failed......: 0.00%   0 out of 967
+
+    ✓ list 200
+    ✓ create 201
+    ✓ login 200
+
+    HTTP
+    http_req_duration.................: avg=7.06ms   med=4.64ms   p(95)=7.91ms   p(99)=14.9ms   max=221.25ms
+      { expected_response:true }......: avg=7.06ms   med=4.64ms   p(95)=7.91ms   p(99)=14.9ms   max=221.25ms
+      { scenario:login,op:login }.....: avg=218.67ms med=220.25ms p(95)=221.11ms p(99)=221.22ms max=221.25ms
+      { scenario:steady,op:create }...: avg=5.86ms   med=5.65ms   p(95)=8.11ms   p(99)=12.51ms  max=15.29ms 
+      { scenario:steady,op:list }.....: avg=4.17ms   med=3.99ms   p(95)=5.41ms   p(99)=7.55ms   max=10.03ms 
+    http_req_failed...................: 0.00%  0 out of 979
+      { scenario:login }..............: 0.00%  0 out of 5
+      { scenario:steady }.............: 0.00%  0 out of 722
+    http_reqs.........................: 979    12.065987/s
+
+    EXECUTION
+    dropped_iterations................: 0      0/s
+      { scenario:steady }.............: 0      0/s
+    iteration_duration................: avg=12.77ms  med=10.22ms  p(95)=15.19ms  p(99)=56.17ms  max=221.93ms
+    iterations........................: 486    5.989857/s
+    vus...............................: 1      min=0        max=1 
+    vus_max...........................: 60     min=60       max=60
+
+    NETWORK
+    data_received.....................: 6.1 MB 75 kB/s
+    data_sent.........................: 593 kB 7.3 kB/s
+
+
+

@@ -38,12 +38,25 @@ Run 1 failed its login error-rate threshold. The cause was the 429 described abo
 15:31:57Z), not a slow or wrong response. Create has single outliers of about 1.5 s, which are below p99 and not
 explained yet. Login is about 180-190 ms, which is the cost of the password hash, as designed.
 
-## Thresholds
+## CI measurement and thresholds
 
-The latency limits in `thresholds.json` stay provisional (100000 ms) until the first strict run on a CI runner
-on `main` is measured. Local numbers on a 16-CPU desktop do not predict a 4-vCPU runner. After that run, the
-limits are set from the CI measurement and then only ever tightened. The error-rate and dropped-iteration limits
-are enforced from the start.
+The first strict run on a CI runner (ubuntu-24.04, run 49607536713, output in `ci-run-49607536713.txt`) gave these
+steady-scenario values: list p95 5.41 ms and p99 7.55 ms, create p95 8.11 ms and p99 12.51 ms, login p95 221.11 ms.
+There were 0 % errors and 0 dropped iterations. That run could not write its summary file (k6's container user had
+no write permission on the mounted folder), so `scripts/quality/load.js` now runs k6 as the runner's user.
+
+The limits in `thresholds.json` were set on 2026-12-16 from these measurements and the local baseline: about three
+times the worst measured value, to allow for variance between runners.
+
+| Limit | Value | Worst measured (CI, local) |
+|---|---|---|
+| list p95 / p99 | 30 / 50 ms | 5.41 / 7.55 (CI); 8.90 / 10.35 (local) |
+| create p95 / p99 | 50 / 80 ms | 8.11 / 12.51 (CI); 16.10 / 19.83 (local) |
+| login p95 | 600 ms | 221.11 (CI); 190.48 (local) |
+| error rate | under 1 % | 0 % |
+| dropped iterations | 0 | 0 |
+
+The limits are only ever tightened.
 
 ## Incident: tokens in the first evidence commit (2026-12-15)
 
