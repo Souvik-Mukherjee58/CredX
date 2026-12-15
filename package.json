@@ -31,7 +31,8 @@
     "check:dup": "jscpd --config .jscpd.json",
     "test:web": "vitest run --project web",
     "openapi:check": "node scripts/openapi/generate.js",
-    "openapi:write": "node scripts/openapi/generate.js --write"
+    "openapi:write": "node scripts/openapi/generate.js --write",
+    "test:mutation": "stryker run --force"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

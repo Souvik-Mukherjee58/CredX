@@ -22,6 +22,8 @@ export default [
       '**/dist/**',
       'docs/**',
       'intelligence/**',
+      '.stryker-tmp/**',
+      'reports/**',
       '**/test-results/**',
       '**/playwright-report/**',
     ],

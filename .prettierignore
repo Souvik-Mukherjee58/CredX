@@ -7,3 +7,5 @@ package-lock.json
 apps/web/test-results
 apps/web/playwright-report
 intelligence
+.stryker-tmp
+reports

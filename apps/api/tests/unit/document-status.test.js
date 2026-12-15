@@ -32,6 +32,18 @@ describe('FR-DOC-02 document status machine', () => {
       }
   });
 
+  it('status lists are exactly those of 06 Domain model', () => {
+    expect(DOCUMENT_STATUSES).toEqual([
+      'UPLOADED',
+      'QUEUED',
+      'PROCESSING',
+      'PROCESSED',
+      'FAILED',
+      'REJECTED',
+    ]);
+    expect(DOCUMENT_TERMINAL).toEqual(['PROCESSED', 'REJECTED']);
+  });
+
   it('terminal statuses have no way out', () => {
     for (const s of DOCUMENT_TERMINAL) for (const a of ACTIONS) expect(nextDocumentStatus(s, a)).toBeNull();
   });
