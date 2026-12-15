@@ -4,7 +4,8 @@ import express from 'express';
 import { z } from 'zod';
 import { AppError } from '@credx/contracts/errors';
 import { PERMISSIONS } from '@credx/contracts/permissions';
-import { rateLimit, validate } from './middleware.js';
+import { validate } from './middleware.js';
+import { rateLimit } from './rate-limit.js';
 import { idempotency } from './idempotency.js';
 import { stateOf, claimsOf, authOf, validOf } from './request-state.js';
 import { extendContext } from '../platform/context.js';
@@ -86,11 +87,11 @@ function terminal(r) {
 
 /**
  * @typedef {{ db: import('knex').Knex, redis: import('ioredis').Redis, config: import('../config/index.js').Config, auth: AuthPort,
- *   clock: { now: () => Date } }} RouterDeps
+ *   clock: { now: () => Date }, logger: import('pino').Logger }} RouterDeps
  */
 
 /** @param {RouterDeps} deps */
-function limiters({ redis, config, clock }) {
+function limiters({ redis, config, clock, logger }) {
   /** @param {import('express').Request} r */
   const byUser = (r) => claimsOf(r).userId;
   return {
@@ -98,6 +99,7 @@ function limiters({ redis, config, clock }) {
       redis,
       group: 'auth',
       now: clock.now,
+      failClosed: true,
       limit: config.AUTH_RATE_LIMIT_PER_MINUTE,
       key: (r) => r.ip ?? 'unknown',
     }),
@@ -105,6 +107,7 @@ function limiters({ redis, config, clock }) {
       redis,
       group: 'user',
       now: clock.now,
+      logger,
       limit: config.USER_RATE_LIMIT_PER_MINUTE,
       key: byUser,
     }),
@@ -112,6 +115,7 @@ function limiters({ redis, config, clock }) {
       redis,
       group: 'upload',
       now: clock.now,
+      logger,
       limit: config.UPLOAD_RATE_LIMIT_PER_MINUTE,
       key: byUser,
     }),

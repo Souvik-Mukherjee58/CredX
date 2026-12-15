@@ -58,6 +58,7 @@ export function createApp(deps) {
     buildRouter(modules.routes, {
       db: deps.db,
       redis: deps.redis,
+      logger,
       config,
       auth: modules.auth,
       clock: deps.clock,

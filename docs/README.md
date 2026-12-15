@@ -26,6 +26,8 @@ Run `node scripts/docs/check-docs.js` from the repository root after changing an
 | [adr/0014-test-tooling-vitest-playwright.md](adr/0014-test-tooling-vitest-playwright.md) | ADR-0014: Vitest, ajv and Playwright as the test toolchain | Draft |
 | [adr/0015-internal-helpers-for-unapproved-packages.md](adr/0015-internal-helpers-for-unapproved-packages.md) | ADR-0015: Internal helpers instead of packages outside the approved list | Draft |
 | [adr/0016-quality-toolchain.md](adr/0016-quality-toolchain.md) | ADR-0016: Quality toolchain for the 2026-12-15 quality run | Draft |
+| [adr/0020-outbox-relay-to-redis-streams-until-kafka.md](adr/0020-outbox-relay-to-redis-streams-until-kafka.md) | ADR-0020: Outbox relay publishes to Redis Streams until Kafka exists | Draft |
+| [adr/0021-store-outages-return-503.md](adr/0021-store-outages-return-503.md) | ADR-0021: Store outages return 503 on business routes | Draft |
 | [glossary.md](glossary.md) | Domain glossary | Draft |
 | [product/README.md](product/README.md) | Product documents folder index | Draft |
 | [product/01-prd.md](product/01-prd.md) | A1 Product requirements document | Draft |

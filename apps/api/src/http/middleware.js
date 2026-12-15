@@ -5,6 +5,7 @@ import { ZodError } from 'zod';
 import { isUuid, uuidv7 } from '../platform/ids.js';
 import { runWithContext, currentContext } from '../platform/context.js';
 import { sanitizeUrl } from '../platform/logger.js';
+import { isUnavailable } from '../platform/db.js';
 import { stateOf } from './request-state.js';
 
 /** @typedef {import('express').Request} Req */
@@ -41,27 +42,6 @@ export function httpLogger(logger) {
         'request',
       );
     });
-    next();
-  };
-}
-
-/**
- * Steps 4 and 6: fixed one-minute window in Redis. Global keys hold no tenant data.
- * @param {{ redis: import('ioredis').Redis, group: string, limit: number, key: (req: Req) => string, now?: () => Date }} opts
- */
-export function rateLimit({ redis, group, limit, key, now = () => new Date() }) {
-  /** @param {Req} req @param {Res} res @param {Next} next */
-  return async (req, res, next) => {
-    const windowSec = 60;
-    const nowSec = Math.floor(now().getTime() / 1000);
-    const window = nowSec - (nowSec % windowSec);
-    const redisKey = `rl:${group}:${key(req)}:${window}`;
-    const count = await redis.incr(redisKey);
-    if (count === 1) await redis.expire(redisKey, windowSec + 1);
-    if (count > limit) {
-      res.setHeader('Retry-After', String(window + windowSec - nowSec));
-      throw new AppError('RATE_LIMITED', 'Too many requests; retry later.');
-    }
     next();
   };
 }
@@ -124,6 +104,8 @@ function toAppError(err) {
   const type = bodyParserType(err);
   if (type === 'entity.too.large') return new AppError('PAYLOAD_TOO_LARGE', 'Request body is too large.');
   if (type === 'entity.parse.failed') return new AppError('VALIDATION_FAILED', 'Malformed JSON body.');
+  if (isUnavailable(err))
+    return new AppError('SERVICE_UNAVAILABLE', 'The service is temporarily unavailable; retry shortly.');
   return null;
 }
 
@@ -139,6 +121,7 @@ export function errorHandler(logger) {
       res.status(500).json(errorEnvelope('INTERNAL_ERROR', 'An unexpected error occurred.', [], requestId));
       return;
     }
+    if (appErr.code === 'SERVICE_UNAVAILABLE') res.setHeader('Retry-After', '5');
     if (appErr.status >= 500) logger.error({ code: appErr.code }, 'server error');
     res.status(appErr.status).json(errorEnvelope(appErr.code, appErr.message, appErr.details, requestId));
   };

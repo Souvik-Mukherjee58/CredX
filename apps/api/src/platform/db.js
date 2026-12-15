@@ -110,3 +110,28 @@ export async function paginate(query, page, { table, timeColumn = 'created_at', 
   const last = pageRows[pageRows.length - 1];
   return { rows: pageRows, nextCursor: more && last ? encodeCursor(timeOf(last), last.id, page.sort) : null };
 }
+
+/** Connection-level failure codes: the store is down or restarting, not a bug in the request (ADR-0021). */
+const UNAVAILABLE_CODES = new Set([
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'EPIPE',
+  '57P01',
+  '57P02',
+  '57P03',
+  '08000',
+  '08001',
+  '08003',
+  '08006',
+]);
+const UNAVAILABLE_MESSAGES = /Connection terminated|Timeout acquiring a connection|connect ECONNREFUSED/;
+
+/** @param {unknown} err @returns {boolean} true when the database could not be reached or dropped the connection */
+export function isUnavailable(err) {
+  if (!(err instanceof Error)) return false;
+  if (err.name === 'KnexTimeoutError') return true;
+  if ('code' in err && typeof err.code === 'string' && UNAVAILABLE_CODES.has(err.code)) return true;
+  if (err instanceof AggregateError && err.errors.some(isUnavailable)) return true;
+  return UNAVAILABLE_MESSAGES.test(err.message);
+}

@@ -29,7 +29,9 @@ export async function connectStores(config) {
     keyRing,
     tokens,
     async close() {
-      await Promise.allSettled([db.destroy(), mongoClient.close(), redis.quit()]);
+      // quit() waits for a reply that never comes when Redis is unreachable; disconnect() then.
+      const redisDone = redis.status === 'ready' ? redis.quit() : Promise.resolve(redis.disconnect());
+      await Promise.allSettled([db.destroy(), mongoClient.close(), redisDone]);
     },
   };
 }

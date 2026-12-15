@@ -7,6 +7,7 @@ import { AppError } from '@credx/contracts/errors';
 import { IdempotencyHeaders } from '@credx/contracts/schemas';
 import { requestHash, findRecord, LOCK_TTL_MS } from '../platform/idempotency.js';
 import { extendContext } from '../platform/context.js';
+import { withTimeout } from '../platform/timeout.js';
 import { reqId } from './middleware.js';
 import { claimsOf, validOf } from './request-state.js';
 
@@ -36,7 +37,13 @@ export function idempotency({ db, redis, status, now }) {
     const { orgId } = claimsOf(req);
     const hash = requestHash(req.method, req.originalUrl.split('?')[0], validOf(req).body);
     const lock = `lock:idem:${orgId}:${key}`;
-    if ((await redis.set(lock, reqId(), 'PX', LOCK_TTL_MS, 'NX')) !== 'OK')
+    // Without Redis the in-flight lock cannot be taken, so an idempotent request fails closed (ADR-0021).
+    const acquired = await withTimeout(redis.set(lock, reqId(), 'PX', LOCK_TTL_MS, 'NX'), 250, 'redis').catch(
+      () => {
+        throw new AppError('SERVICE_UNAVAILABLE', 'The service is temporarily unavailable; retry shortly.');
+      },
+    );
+    if (acquired !== 'OK')
       throw new AppError('CONFLICT', 'A request with this Idempotency-Key is still in progress.');
     res.on('close', () => {
       redis.del(lock).catch(() => undefined);
