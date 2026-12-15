@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { AppError } from '@credx/contracts/errors';
 import { PERMISSIONS } from '@credx/contracts/permissions';
 import { rateLimit, validate } from './middleware.js';
+import { idempotency } from './idempotency.js';
 import { stateOf, claimsOf, authOf, validOf } from './request-state.js';
 import { extendContext } from '../platform/context.js';
 
@@ -84,7 +85,7 @@ function terminal(r) {
 }
 
 /**
- * @typedef {{ redis: import('ioredis').Redis, config: import('../config/index.js').Config, auth: AuthPort,
+ * @typedef {{ db: import('knex').Knex, redis: import('ioredis').Redis, config: import('../config/index.js').Config, auth: AuthPort,
  *   clock: { now: () => Date } }} RouterDeps
  */
 
@@ -142,6 +143,8 @@ export function buildRouter(routes, deps) {
       );
     if (r.kind === 'secured' && r.access !== 'session') chain.push(authorize(r.access));
     chain.push(validate(strictSchemas(r)));
+    if (r.kind === 'secured' && r.idempotent !== undefined)
+      chain.push(idempotency({ db: deps.db, redis: deps.redis, status: r.idempotent, now: deps.clock.now }));
     router[r.method](r.path.replace(/\{(\w+)\}/g, ':$1'), ...chain, terminal(r));
   }
   return router;

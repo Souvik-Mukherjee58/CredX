@@ -2,6 +2,7 @@
 // exact-match search through blind indexes, soft delete with guards registered by loan-applications.
 import { notFound, duplicate, forbidden, businessRule } from '@credx/contracts/errors';
 import { uuidv7 } from '../../platform/ids.js';
+import { recordResponse } from '../../platform/idempotency.js';
 import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
 import { seal, open } from '../../platform/crypto.js';
 import { assertVersion } from '../../platform/concurrency.js';
@@ -82,6 +83,7 @@ export function createBorrowersService({ db, keyRing, organizations }) {
           entityId: dto.id,
           after: auditView(dto),
         });
+        await recordResponse(tx, orgId, dto);
         return dto;
       } catch (err) {
         if (isUniqueViolation(err, 'uq_borrowers_organization_id_pan_bidx'))

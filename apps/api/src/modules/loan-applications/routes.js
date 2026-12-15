@@ -30,6 +30,7 @@ export function applicationRoutes(s) {
       path: `/loan-applications/{id}/actions/${verb}`,
       access: 'applications:submit',
       tenantScoped: true,
+      idempotent: 200,
       schemas: { ...Versioned, body: schemas.StateActionRequest },
       handler: async (req, res) => {
         const request = {
@@ -58,6 +59,7 @@ export function applicationRoutes(s) {
       path: '/loan-applications',
       access: 'applications:write',
       tenantScoped: true,
+      idempotent: 201,
       schemas: { body: schemas.LoanApplicationCreate },
       handler: async (req, res) => {
         const a = await s.create(req.valid.body, req.auth);

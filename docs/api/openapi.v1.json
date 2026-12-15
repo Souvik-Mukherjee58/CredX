@@ -2317,6 +2317,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "422": {
             "$ref": "#/components/responses/UnprocessableEntity"
           },
@@ -2962,6 +2965,83 @@
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/DashboardSummary"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/audit-events/verify": {
+      "get": {
+        "operationId": "verifyAuditChain",
+        "tags": [
+          "Audit"
+        ],
+        "summary": "Verify the organization's audit hash chain",
+        "description": "Recomputes every event hash of the caller's organization in sequence order (FR-AUD-02). valid is false and brokenAtSeq names the first event whose sequence, previous hash or hash does not match. Permission: audit:read. Level: SDE-2 (built in the quality run, 2.5).",
+        "x-credx-permission": "audit:read",
+        "x-credx-requirements": [
+          "FR-AUD-02"
+        ],
+        "x-credx-level": "SDE-2",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verification result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "valid",
+                            "checked",
+                            "brokenAtSeq"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "valid": {
+                              "type": "boolean"
+                            },
+                            "checked": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "brokenAtSeq": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
                         }
                       }
                     }
@@ -4675,7 +4755,7 @@
           "type": "string",
           "format": "uuid"
         },
-        "description": "Accepted from SDE-1, enforced from SDE-2 (NFR-FIN-03)."
+        "description": "Optional client-generated key (8-128 URL-safe characters). Same key and same request: the stored response is replayed with header Idempotent-Replayed: true. Same key, different request: 409 IDEMPOTENCY_KEY_REUSED. Same key still in flight: 409 CONFLICT. Records last 24 hours (NFR-FIN-03)."
       },
       "XCsrf": {
         "name": "X-CSRF",

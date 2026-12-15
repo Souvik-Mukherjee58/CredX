@@ -37,6 +37,7 @@ export function createBorrowersModule(deps) {
       path: '/borrowers',
       access: 'borrowers:write',
       tenantScoped: true,
+      idempotent: 201,
       schemas: { body: schemas.BorrowerCreate },
       handler: async (req, res) => {
         const b = await service.create(req.valid.body, req.auth.userId);

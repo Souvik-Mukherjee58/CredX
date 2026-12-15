@@ -1,0 +1,181 @@
+// Idempotency-Key (NFR-FIN-03, 08 "Idempotency and concurrency", quality run 2.1). Data is SYNTHETIC.
+import { createTestApp, registerOrg, bearer, seedLending, inr, unique } from '../helpers/harness.js';
+import { recordResponse, requestHash } from '../../src/platform/idempotency.js';
+import { runWithContext } from '../../src/platform/context.js';
+
+/** @type {Awaited<ReturnType<typeof createTestApp>>} */
+let t;
+/** @type {Awaited<ReturnType<typeof registerOrg>>} */
+let o;
+/** @type {Awaited<ReturnType<typeof seedLending>>} */
+let seed;
+
+beforeAll(async () => {
+  t = await createTestApp();
+  o = await registerOrg(t.api());
+  seed = await seedLending(t.api(), o.token, 'IDEMA1234F');
+});
+afterAll(() => t.close());
+
+const body = (amountMinor = '50000000') => ({
+  borrowerId: seed.borrower.id,
+  productId: seed.product.id,
+  amount: inr(amountMinor),
+  tenureMonths: 36,
+  purpose: 'Idempotency check',
+});
+/** @param {string} key @param {unknown} payload @param {string} [token] */
+const create = (key, payload, token = o.token) =>
+  t.api().post('/api/v1/loan-applications').set(bearer(token)).set('Idempotency-Key', key).send(payload);
+const applicationsCount = async () =>
+  Number(
+    (await t.stores.db('loan_applications').where({ organization_id: o.orgId }).count({ n: '*' }).first())?.n,
+  );
+
+describe('NFR-FIN-03 Idempotency-Key', () => {
+  it('replays the stored response for the same key and request, with no second side effect', async () => {
+    const key = `key-${unique()}`;
+    const before = await applicationsCount();
+    const first = await create(key, body());
+    const second = await create(key, body());
+    expect(first.status).toBe(201);
+    expect([second.status, second.headers['idempotent-replayed'], second.headers.etag]).toEqual([
+      201,
+      'true',
+      '"1"',
+    ]);
+    expect(second.body.data).toEqual(first.body.data);
+    expect(await applicationsCount()).toBe(before + 1);
+  });
+
+  it('refuses the same key with a different request: 409 IDEMPOTENCY_KEY_REUSED', async () => {
+    const key = `key-${unique()}`;
+    expect((await create(key, body('50000000'))).status).toBe(201);
+    const reused = await create(key, body('60000000'));
+    expect([reused.status, reused.body.error.code]).toEqual([409, 'IDEMPOTENCY_KEY_REUSED']);
+  });
+
+  it('race: ten parallel requests with one key create exactly one application', async () => {
+    const key = `key-${unique()}`;
+    const before = await applicationsCount();
+    const results = await Promise.all(Array.from({ length: 10 }, () => create(key, body())));
+    const statuses = results.map((r) => r.status);
+    expect(statuses.every((s) => s === 201 || s === 409)).toBe(true);
+    expect(results.filter((r) => r.status === 409).every((r) => r.body.error.code === 'CONFLICT')).toBe(true);
+    const ids = new Set(results.filter((r) => r.status === 201).map((r) => r.body.data.id));
+    expect(ids.size).toBe(1);
+    expect(await applicationsCount()).toBe(before + 1);
+  });
+
+  it('keys are scoped to the organization', async () => {
+    const other = await registerOrg(t.api());
+    const otherSeed = await seedLending(t.api(), other.token, 'IDEMB1234F');
+    const key = `key-${unique()}`;
+    expect((await create(key, body())).status).toBe(201);
+    const theirs = await t
+      .api()
+      .post('/api/v1/loan-applications')
+      .set(bearer(other.token))
+      .set('Idempotency-Key', key)
+      .send({ ...body(), borrowerId: otherSeed.borrower.id, productId: otherSeed.product.id });
+    expect([theirs.status, theirs.headers['idempotent-replayed']]).toEqual([201, undefined]);
+  });
+
+  it('a failed request records nothing, so the same key can be used again', async () => {
+    const key = `key-${unique()}`;
+    const bad = await create(key, body('1'));
+    expect(bad.status).toBe(422);
+    expect(await t.stores.db('idempotency_keys').where({ organization_id: o.orgId, key })).toHaveLength(0);
+    expect((await create(key, body())).status).toBe(201);
+  });
+
+  it('an expired record is replaced by the next request', async () => {
+    const key = `key-${unique()}`;
+    expect((await create(key, body('50000000'))).status).toBe(201);
+    await t.stores
+      .db('idempotency_keys')
+      .where({ organization_id: o.orgId, key })
+      .update({
+        created_at: new Date(Date.now() - 49 * 3600e3),
+        expires_at: new Date(Date.now() - 25 * 3600e3),
+      });
+    const again = await create(key, body('60000000'));
+    expect([again.status, again.headers['idempotent-replayed']]).toEqual([201, undefined]);
+  });
+
+  it('rejects a malformed key with 400 and works without a key', async () => {
+    expect((await create('short', body())).status).toBe(400);
+    const plain = await t.api().post('/api/v1/loan-applications').set(bearer(o.token)).send(body());
+    expect(plain.status).toBe(201);
+  });
+
+  it('replays a state action (submit) without a second transition', async () => {
+    const app = (await create(`key-${unique()}`, body())).body.data;
+    const key = `key-${unique()}`;
+    const submit = () =>
+      t
+        .api()
+        .post(`/api/v1/loan-applications/${app.id}/actions/submit`)
+        .set(bearer(o.token))
+        .set('If-Match', '"1"')
+        .set('Idempotency-Key', key)
+        .send({});
+    const first = await submit();
+    const replay = await submit();
+    expect([first.status, replay.status, replay.headers['idempotent-replayed']]).toEqual([200, 200, 'true']);
+    const history = await t.stores
+      .db('application_state_history')
+      .where({ application_id: app.id, action: 'submit' });
+    expect(history).toHaveLength(1);
+  });
+
+  it('borrower and product creation are idempotent too', async () => {
+    const key = `key-${unique()}`;
+    const borrower = () =>
+      t.api().post('/api/v1/borrowers').set(bearer(o.token)).set('Idempotency-Key', key).send({
+        type: 'INDIVIDUAL',
+        fullName: 'Idem Example',
+        dateOfBirth: '1990-02-02',
+        pan: 'IDEMC1234F',
+        employmentType: 'SALARIED',
+      });
+    const a = await borrower();
+    const b = await borrower();
+    expect([a.status, b.status, b.body.data.id]).toEqual([201, 201, a.body.data.id]);
+  });
+
+  it('recordResponse is a no-op without a key, once stored, and refuses a live record that appeared meanwhile', async () => {
+    const key = `key-${unique()}`;
+    const pending = { key, hash: requestHash('POST', '/x', {}), status: 201, stored: false };
+    await t.stores.db.transaction((tx) => recordResponse(tx, o.orgId, { a: 1 }));
+    await runWithContext({ requestId: 'r1', idempotency: pending }, () =>
+      t.stores.db.transaction((tx) => recordResponse(tx, o.orgId, { version: 3 })),
+    );
+    expect(pending.stored).toBe(true);
+    await runWithContext({ requestId: 'r1', idempotency: pending }, () =>
+      t.stores.db.transaction((tx) => recordResponse(tx, o.orgId, { version: 4 })),
+    );
+    const second = { ...pending, stored: false };
+    await expect(
+      runWithContext({ requestId: 'r2', idempotency: second }, () =>
+        t.stores.db.transaction((tx) => recordResponse(tx, o.orgId, { version: 5 })),
+      ),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    const row = await t.stores.db('idempotency_keys').where({ organization_id: o.orgId, key }).first();
+    expect(row.response_body).toEqual({ version: 3 });
+  });
+
+  it('a replayed body without a version sends no ETag', async () => {
+    const key = `key-${unique()}`;
+    await t.stores.db('idempotency_keys').insert({
+      organization_id: o.orgId,
+      key,
+      request_hash: requestHash('POST', '/api/v1/loan-applications', body()),
+      response_status: 201,
+      response_body: JSON.stringify(['no-version']),
+      expires_at: new Date(Date.now() + 3600e3),
+    });
+    const res = await create(key, body());
+    expect([res.status, res.headers.etag, res.body.data]).toEqual([201, undefined, ['no-version']]);
+  });
+});

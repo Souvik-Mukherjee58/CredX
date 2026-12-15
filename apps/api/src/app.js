@@ -54,7 +54,15 @@ export function createApp(deps) {
   });
   api.use(express.json({ limit: '1mb' }));
   api.use(cookieParser());
-  api.use(buildRouter(modules.routes, { redis: deps.redis, config, auth: modules.auth, clock: deps.clock }));
+  api.use(
+    buildRouter(modules.routes, {
+      db: deps.db,
+      redis: deps.redis,
+      config,
+      auth: modules.auth,
+      clock: deps.clock,
+    }),
+  );
   app.use('/api/v1', api);
   app.use(notFoundHandler());
   app.use(errorHandler(logger));

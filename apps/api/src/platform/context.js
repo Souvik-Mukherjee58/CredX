@@ -1,7 +1,11 @@
 // Request and tenant context through AsyncLocalStorage (multi-tenancy layer 2).
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-/** @typedef {{ requestId: string, orgId?: string, userId?: string, familyId?: string | null, ip?: string | null, userAgent?: string | null }} RequestContext */
+/** @typedef {{ key: string, hash: Buffer, status: number, stored: boolean }} PendingIdempotency */
+/**
+ * @typedef {{ requestId: string, orgId?: string, userId?: string, familyId?: string | null, ip?: string | null,
+ *   userAgent?: string | null, idempotency?: PendingIdempotency }} RequestContext
+ */
 
 const storage = new AsyncLocalStorage();
 

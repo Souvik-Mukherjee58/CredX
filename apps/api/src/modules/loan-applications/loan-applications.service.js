@@ -2,6 +2,7 @@
 // one state-history row and one audit event per transition, in the same transaction.
 import { AppError, businessRule, notFound } from '@credx/contracts/errors';
 import { uuidv7 } from '../../platform/ids.js';
+import { recordResponse } from '../../platform/idempotency.js';
 import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
 import { assertVersion } from '../../platform/concurrency.js';
 import { referenceNo, toApplicationDto, toHistoryDto, assertWithinProduct } from './model.js';
@@ -92,6 +93,7 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
         entityId: row.id,
         after: dto,
       });
+      await recordResponse(tx, orgId, dto);
       return dto;
     });
   }

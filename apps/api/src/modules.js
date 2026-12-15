@@ -8,6 +8,7 @@ import { createLoanApplicationsModule } from './modules/loan-applications/index.
 import { createDocumentsModule } from './modules/documents/index.js';
 import { createCalculationsModule } from './modules/calculations/index.js';
 import { createDashboardModule } from './modules/dashboard/index.js';
+import { createAuditModule } from './modules/audit/index.js';
 
 /** @param {import('./deps.js').AppDeps} deps */
 export function createModules(deps) {
@@ -32,6 +33,7 @@ export function createModules(deps) {
     borrowers: borrowers.service,
     applications: applications.service,
   });
+  const auditModule = createAuditModule(deps);
   const routes = [
     ...identity.routes,
     ...organizations.routes,
@@ -41,6 +43,7 @@ export function createModules(deps) {
     ...documents.routes,
     ...calculations.routes,
     ...dashboard.routes,
+    ...auditModule.routes,
   ];
   return {
     routes,

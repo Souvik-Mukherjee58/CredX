@@ -27,6 +27,7 @@ export function createLoanProductsModule(deps) {
       path: '/loan-products',
       access: 'products:manage',
       tenantScoped: true,
+      idempotent: 201,
       schemas: { body: schemas.LoanProductCreate },
       handler: async (req, res) => {
         const p = await service.create(req.valid.body, req.auth.userId);

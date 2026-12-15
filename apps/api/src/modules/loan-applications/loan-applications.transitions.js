@@ -3,6 +3,7 @@
 import { notFound } from '@credx/contracts/errors';
 import { inTenantTx } from '../../platform/db.js';
 import { uuidv7 } from '../../platform/ids.js';
+import { recordResponse } from '../../platform/idempotency.js';
 import { currentContext } from '../../platform/context.js';
 import { toApplicationDto, assertWithinProduct, checkTransition } from './model.js';
 import * as repo from './loan-applications.repository.js';
@@ -77,7 +78,9 @@ export function createTransitions({ db, products, clock }) {
         ...(to === 'SUBMITTED' && !row.submitted_at ? { submitted_at: clock.now() } : {}),
       });
       await recordTransition(tx, { orgId, row, saved, request, actor });
-      return { dto: toApplicationDto(saved, actor.permissions), row: saved };
+      const dto = toApplicationDto(saved, actor.permissions);
+      await recordResponse(tx, orgId, dto);
+      return { dto, row: saved };
     });
   }
 

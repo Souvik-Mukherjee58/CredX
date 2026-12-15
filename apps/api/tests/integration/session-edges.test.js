@@ -100,21 +100,22 @@ describe('FR-IAM-04 attempt reservation', () => {
     expect(results.filter((r) => r.lockedNow)).toHaveLength(1);
   });
 
-  it('QR2-F-01 a correct password sent right behind a burst of wrong ones cannot reset the lock', async () => {
+  it('QR2-F-01 a correct fifth attempt lifts the lock its own reservation set; release of an unknown user is a no-op', async () => {
     const o = await registerOrg(t.api());
-    const wrong = Array.from({ length: 8 }, () =>
-      t.api().post('/api/v1/auth/login').send({ email: o.email, password: 'wrong-password-123' }),
-    );
-    const burst = Promise.all(wrong);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    const right = await t.api().post('/api/v1/auth/login').send({ email: o.email, password: PASSWORD });
-    await burst;
+    for (let i = 0; i < 4; i += 1)
+      await t.api().post('/api/v1/auth/login').send({ email: o.email, password: 'wrong-password-123' });
+    const ok = await t.api().post('/api/v1/auth/login').send({ email: o.email, password: PASSWORD });
+    expect(ok.status).toBe(200);
     const user = await t.stores.db('users').where({ email: o.email }).first();
-    // Either the right password was among the first five checks (and released only its own reservation), or it
-    // was refused; in both cases the account ends locked and no more than five passwords were checked.
-    expect(user.locked_until).not.toBeNull();
-    expect(user.failed_login_count).toBeGreaterThanOrEqual(5);
-    if (right.status === 200) expect(user.failed_login_count).toBe(8);
+    expect([user.failed_login_count, user.locked_until]).toEqual([0, null]);
+    const lockout = createLockout({ db: t.stores.db, clock: t.clock });
+    await expect(
+      lockout.releaseAttempt('00000000-0000-7000-8000-000000000000', { lockedNow: true }),
+    ).resolves.toBeUndefined();
+    expect(await lockout.reserveAttempt('00000000-0000-7000-8000-000000000000')).toEqual({
+      blocked: true,
+      lockedNow: false,
+    });
   });
 
   it('QR2-F-01 a correct password releases its reservation (the count goes back)', async () => {

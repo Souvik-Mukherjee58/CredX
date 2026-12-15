@@ -1,0 +1,74 @@
+// FR-AUD-02 tamper evidence (quality run 2.5): the per-tenant hash chain verifies after normal activity, and a
+// change made behind the application's back (trigger disabled by the table owner) is detected by both the API
+// route and the verify command, at the exact event changed.
+import knex from 'knex';
+import { createTestApp, registerOrg, bearer, seedLending, addMember } from '../helpers/harness.js';
+import { verifyAll } from '../../scripts/verify-audit.js';
+
+/** @type {Awaited<ReturnType<typeof createTestApp>>} */
+let t;
+/** The table owner (migration role): the only role able to disable the append-only trigger. */
+let owner;
+
+beforeAll(async () => {
+  t = await createTestApp();
+  owner = knex({ client: 'pg', connection: process.env.MIGRATION_DATABASE_URL, pool: { min: 0, max: 1 } });
+});
+afterAll(async () => {
+  await owner.destroy();
+  await t.close();
+});
+
+/** Rewrites one event's `after` with the trigger off, as an attacker with owner rights could. @param {string} orgId @param {number} seq */
+async function tamper(orgId, seq) {
+  await owner.transaction(async (tx) => {
+    await tx.raw('ALTER TABLE audit_events DISABLE TRIGGER USER');
+    await tx('audit_events')
+      .where({ organization_id: orgId, seq })
+      .update({ after: JSON.stringify({ forged: true }) });
+    await tx.raw('ALTER TABLE audit_events ENABLE TRIGGER USER');
+  });
+}
+
+describe('FR-AUD-02 audit hash chain', () => {
+  it('verifies an untouched chain through the API and the command', async () => {
+    const o = await registerOrg(t.api());
+    await seedLending(t.api(), o.token, 'AUDTA1234F');
+    const res = await t.api().get('/api/v1/audit-events/verify').set(bearer(o.token));
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ valid: true, brokenAtSeq: null });
+    expect(res.body.data.checked).toBeGreaterThanOrEqual(3);
+    const [cli] = await verifyAll(t.stores.db, o.orgId);
+    expect(cli).toEqual({ orgId: o.orgId, valid: true, checked: res.body.data.checked, brokenAtSeq: null });
+  });
+
+  it('detects a rewritten event and names its sequence; other tenants stay valid', async () => {
+    const victim = await registerOrg(t.api());
+    await seedLending(t.api(), victim.token, 'AUDTB1234F');
+    const bystander = await registerOrg(t.api());
+    await tamper(victim.orgId, 2);
+    const res = await t.api().get('/api/v1/audit-events/verify').set(bearer(victim.token));
+    expect(res.body.data).toMatchObject({ valid: false, brokenAtSeq: '2', checked: 1 });
+    const results = await verifyAll(t.stores.db, null);
+    expect(results.find((r) => r.orgId === victim.orgId)).toMatchObject({ valid: false, brokenAtSeq: '2' });
+    expect(results.find((r) => r.orgId === bystander.orgId)).toMatchObject({ valid: true });
+  });
+
+  it('a deleted event breaks the chain at the gap', async () => {
+    const o = await registerOrg(t.api());
+    await seedLending(t.api(), o.token, 'AUDTC1234F');
+    await owner.transaction(async (tx) => {
+      await tx.raw('ALTER TABLE audit_events DISABLE TRIGGER USER');
+      await tx('audit_events').where({ organization_id: o.orgId, seq: 2 }).delete();
+      await tx.raw('ALTER TABLE audit_events ENABLE TRIGGER USER');
+    });
+    const [r] = await verifyAll(t.stores.db, o.orgId);
+    expect(r).toMatchObject({ valid: false, brokenAtSeq: '3' });
+  });
+
+  it('only audit:read roles may verify (an analyst gets 403)', async () => {
+    const o = await registerOrg(t.api());
+    const analyst = await addMember(t.api(), o.token, 'CREDIT_ANALYST');
+    expect((await t.api().get('/api/v1/audit-events/verify').set(bearer(analyst.token))).status).toBe(403);
+  });
+});

@@ -2,6 +2,7 @@
 import { notFound, duplicate, businessRule } from '@credx/contracts/errors';
 import { parseRate, formatRate } from '@credx/contracts/finance';
 import { uuidv7 } from '../../platform/ids.js';
+import { recordResponse } from '../../platform/idempotency.js';
 import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
 import { assertVersion } from '../../platform/concurrency.js';
 import * as repo from './loan-products.repository.js';
@@ -115,6 +116,7 @@ export function createLoanProductsService({ db, organizations }) {
           entityId: row.id,
           after: dto,
         });
+        await recordResponse(tx, orgId, dto);
         return dto;
       } catch (err) {
         if (isUniqueViolation(err, 'uq_loan_products_organization_id_code'))

@@ -117,7 +117,7 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 - **Same key, same hash, completed:** the stored response is returned with header `Idempotent-Replayed: true`, and no side effects run.
 - **Same key, different hash:** 409 IDEMPOTENCY_KEY_REUSED.
 - **Same key still in flight** (Redis lock `lock:idem:{orgId}:{key}`, 30 seconds): 409 CONFLICT, and the client retries later.
-- **At SDE-1** the header is accepted and ignored. Clients can send it from day one.
+- **At SDE-1** the header was accepted and ignored. **Built on 2026-12-15** (quality run 2.1) for POST /borrowers, /loan-products, /loan-applications and the application actions: `apps/api/src/http/idempotency.js`, `apps/api/src/platform/idempotency.js`; tests in `apps/api/tests/integration/idempotency.test.js`, including a ten-request race.
 
 **Optimistic concurrency (FR-APP-04):**
 - **ETag:** every versioned resource returns `ETag: "<version>"`.

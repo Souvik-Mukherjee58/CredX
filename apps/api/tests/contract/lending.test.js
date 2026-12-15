@@ -238,6 +238,7 @@ describe('API contracts: lending (OpenAPI 3.1, ajv)', () => {
         .send({ monthlyIncome: inr('100000'), monthlyObligations: inr('99999996') }),
     );
     c('get', '/dashboard/summary', await t.api().get('/api/v1/dashboard/summary').set(bearer(tk)));
+    c('get', '/audit-events/verify', await t.api().get('/api/v1/audit-events/verify').set(bearer(tk)));
     const auditor = await addMember(t.api(), tk, 'AUDITOR');
     c(
       'post',

@@ -33,7 +33,7 @@
  * A secured route as written in a module: access is 'session' or a catalogue permission.
  * @template {RouteSchemas} S
  * @typedef {{ method: Method, path: string, access: string, limit?: LimitGroup, tenantScoped?: boolean,
- *   schemas?: S, handler: (req: ApiRequest<S>, res: ApiResponse) => HandlerResult }} SecuredSpec
+ *   idempotent?: number, schemas?: S, handler: (req: ApiRequest<S>, res: ApiResponse) => HandlerResult }} SecuredSpec
  */
 
 /**
@@ -46,7 +46,8 @@
 /**
  * A route in the route table. `kind` tells the router which pipeline to build.
  * @typedef {{ kind: 'secured', method: Method, path: string, access: string, limit?: LimitGroup,
- *   tenantScoped?: boolean, schemas?: RouteSchemas, handler(req: ApiRequest, res: ApiResponse): HandlerResult }} SecuredRoute
+ *   tenantScoped?: boolean, idempotent?: number, schemas?: RouteSchemas,
+ *   handler(req: ApiRequest, res: ApiResponse): HandlerResult }} SecuredRoute
  * @typedef {{ kind: 'public', method: Method, path: string, access: 'public', limit?: LimitGroup,
  *   tenantScoped?: boolean, schemas?: RouteSchemas, handler(req: PublicRequest, res: ApiResponse): HandlerResult }} PublicRoute
  * @typedef {SecuredRoute | PublicRoute} RouteDef
