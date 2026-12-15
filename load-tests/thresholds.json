@@ -1,0 +1,8 @@
+{
+  "basis": "Provisional: latency limits are not set until the first CI measurement on main (docs/evidence/phase-2/load/README.md); the error rate is enforced now",
+  "iterationsPerSecond": 6,
+  "steadyDuration": "60s",
+  "errorRate": 0.01,
+  "p95Ms": { "list": 100000, "create": 100000, "login": 100000 },
+  "p99Ms": { "list": 100000, "create": 100000 }
+}

@@ -61,6 +61,11 @@ export default [
     languageOptions: { globals: { ...globals.vitest } },
   },
   {
+    // k6 scripts run in the k6 runtime, which provides these globals.
+    files: ['load-tests/**/*.js'],
+    languageOptions: { globals: { __ENV: 'readonly', open: 'readonly' } },
+  },
+  {
     files: ['apps/web/**/*.{js,jsx}'],
     languageOptions: { globals: { ...globals.browser } },
     rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^_' }] },

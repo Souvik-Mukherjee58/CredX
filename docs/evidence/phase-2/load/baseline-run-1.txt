@@ -1,0 +1,65 @@
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:steady}
+    ✓ 'rate>0.99' rate=100.00%
+
+    dropped_iterations{scenario:steady}
+    ✓ 'count<1' count=0
+
+    http_req_duration{scenario:login,op:login}
+    ✓ 'p(95)<100000' p(95)=190.45ms
+
+    http_req_duration{scenario:steady,op:create}
+    ✓ 'p(95)<100000' p(95)=16.09ms
+    ✓ 'p(99)<100000' p(99)=19.83ms
+
+    http_req_duration{scenario:steady,op:list}
+    ✓ 'p(95)<100000' p(95)=8.9ms
+    ✓ 'p(99)<100000' p(99)=10.34ms
+
+    http_req_failed{scenario:login}
+    ✗ 'rate<0.01' rate=20.00%
+
+    http_req_failed{scenario:steady}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 967    11.204307/s
+    checks_succeeded...: 99.89% 966 out of 967
+    checks_failed......: 0.10%  1 out of 967
+
+    ✓ list 200
+    ✓ create 201
+    ✗ login 200
+      ↳  80% — ✓ 4 / ✗ 1
+
+    HTTP
+    http_req_duration.................: avg=14.54ms  med=9.23ms   p(95)=15.31ms  p(99)=166.03ms max=1.57s   
+      { expected_response:true }......: avg=14.55ms  med=9.23ms   p(95)=15.31ms  p(99)=166.03ms max=1.57s   
+      { scenario:login,op:login }.....: avg=140.32ms med=168.47ms p(95)=190.45ms p(99)=194.83ms max=195.93ms
+      { scenario:steady,op:create }...: avg=17.3ms   med=11.79ms  p(95)=16.09ms  p(99)=19.83ms  max=1.57s   
+      { scenario:steady,op:list }.....: avg=6.53ms   med=6.36ms   p(95)=8.9ms    p(99)=10.34ms  max=11.35ms 
+    http_req_failed...................: 0.10%  1 out of 979
+      { scenario:login }..............: 20.00% 1 out of 5
+      { scenario:steady }.............: 0.00%  0 out of 722
+    http_reqs.........................: 979    11.343347/s
+
+    EXECUTION
+    dropped_iterations................: 0      0/s
+      { scenario:steady }.............: 0      0/s
+    iteration_duration................: avg=20.56ms  med=18.98ms  p(95)=24.07ms  p(99)=26.94ms  max=197.09ms
+    iterations........................: 486    5.63112/s
+    vus...............................: 0      min=0        max=0 
+    vus_max...........................: 60     min=60       max=60
+
+    NETWORK
+    data_received.....................: 6.1 MB 71 kB/s
+    data_sent.........................: 593 kB 6.9 kB/s
+
+
+
+time="2026-12-15T15:33:01Z" level=error msg="thresholds on metrics 'http_req_failed{scenario:login}' have been crossed"

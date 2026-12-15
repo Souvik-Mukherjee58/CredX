@@ -82,6 +82,13 @@ jobs:
         run: npx playwright test -c apps/web/playwright.config.js
       - name: Data persists across a container restart
         run: node scripts/quality/persistence-check.js
+      # Quality run 2.11 (k6, load-tests/). The API limits auth to 10 requests per IP per minute and the browser
+      # journey above logs in, so each load run starts after a full window.
+      - name: Load smoke (k6, every push)
+        run: sleep 61 && npm run load:smoke
+      - name: Load strict (k6, pushes to main; thresholds in load-tests/thresholds.json)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: sleep 61 && npm run load:strict
       - name: Upload screenshots and traces
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -90,6 +97,7 @@ jobs:
           path: |
             docs/evidence/sde-1/screenshots
             apps/web/test-results
+            reports/load
 
   mutation:
     # Quality run 2.10: Stryker on pushes to main; the break threshold lives in stryker.config.mjs and is only raised.

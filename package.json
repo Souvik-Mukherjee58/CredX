@@ -32,7 +32,9 @@
     "test:web": "vitest run --project web",
     "openapi:check": "node scripts/openapi/generate.js",
     "openapi:write": "node scripts/openapi/generate.js --write",
-    "test:mutation": "stryker run --force"
+    "test:mutation": "stryker run --force",
+    "load:smoke": "node scripts/quality/load.js smoke",
+    "load:strict": "node scripts/quality/load.js strict"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

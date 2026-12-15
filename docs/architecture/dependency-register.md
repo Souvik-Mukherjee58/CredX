@@ -103,6 +103,7 @@ Proposed by [ADR-0016](../adr/0016-quality-toolchain.md) on 2026-12-15; each ver
 | @testing-library/react 16.3.3 | Web (dev) | Component tests | Approved support; installed by ADR-0016 | SDE-1 | MIT | NFR-ACC-01 |
 | @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, jsdom 31.0.1, msw 3.0.8 | Web (dev) | Component tests with mocked HTTP | Proposed ADR-0016 | SDE-1 | MIT | ADR-0016 |
 | prom-client 15.1.3 | Node | `/metrics`: RED per route, outbox depth and lag, model drift | Proposed ADR-0016 (OD-06d) | SDE-2 | Apache-2.0 | ADR-0016 |
+| k6 2.4.0 (image `grafana/k6:2.4.0`, pinned by digest in `scripts/quality/load.js`; published 2026-11-12) | Container (CI tool, not shipped) | Load tests in `load-tests/` | Proposed ADR-0016 (OD-06c) | SDE-2 | AGPL-3.0 (run as a separate tool, never linked or distributed) | NFR-PERF-01 |
 
 ## Observability services
 

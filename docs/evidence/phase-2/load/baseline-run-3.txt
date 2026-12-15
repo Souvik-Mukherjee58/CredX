@@ -1,0 +1,63 @@
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:steady}
+    ✓ 'rate>0.99' rate=100.00%
+
+    dropped_iterations{scenario:steady}
+    ✓ 'count<1' count=0
+
+    http_req_duration{scenario:login,op:login}
+    ✓ 'p(95)<100000' p(95)=179.79ms
+
+    http_req_duration{scenario:steady,op:create}
+    ✓ 'p(95)<100000' p(95)=13.07ms
+    ✓ 'p(99)<100000' p(99)=19.78ms
+
+    http_req_duration{scenario:steady,op:list}
+    ✓ 'p(95)<100000' p(95)=7.74ms
+    ✓ 'p(99)<100000' p(99)=9.24ms
+
+    http_req_failed{scenario:login}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_req_failed{scenario:steady}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 968     11.430691/s
+    checks_succeeded...: 100.00% 968 out of 968
+    checks_failed......: 0.00%   0 out of 968
+
+    ✓ list 200
+    ✓ create 201
+    ✓ login 200
+
+    HTTP
+    http_req_duration.................: avg=12.15ms  med=8.27ms   p(95)=12.64ms  p(99)=162.19ms max=1.53s   
+      { expected_response:true }......: avg=12.15ms  med=8.27ms   p(95)=12.64ms  p(99)=162.19ms max=1.53s   
+      { scenario:login,op:login }.....: avg=172.17ms med=169.36ms p(95)=179.79ms p(99)=181.19ms max=181.55ms
+      { scenario:steady,op:create }...: avg=16.55ms  med=10.86ms  p(95)=13.07ms  p(99)=19.78ms  max=1.53s   
+      { scenario:steady,op:list }.....: avg=6.88ms   med=5.9ms    p(95)=7.74ms   p(99)=9.24ms   max=357.42ms
+    http_req_failed...................: 0.00%  0 out of 980
+      { scenario:login }..............: 0.00%  0 out of 4
+      { scenario:steady }.............: 0.00%  0 out of 722
+    http_reqs.........................: 980    11.572393/s
+
+    EXECUTION
+    dropped_iterations................: 0      0/s
+      { scenario:steady }.............: 0      0/s
+    iteration_duration................: avg=18.7ms   med=17.41ms  p(95)=20.7ms   p(99)=36.5ms   max=182.51ms
+    iterations........................: 486    5.738962/s
+    vus...............................: 0      min=0        max=0 
+    vus_max...........................: 60     min=60       max=60
+
+    NETWORK
+    data_received.....................: 6.1 MB 72 kB/s
+    data_sent.........................: 594 kB 7.0 kB/s
+
+
+
