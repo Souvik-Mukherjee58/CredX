@@ -9,8 +9,9 @@ import { createDocumentsModule } from './modules/documents/index.js';
 import { createCalculationsModule } from './modules/calculations/index.js';
 import { createDashboardModule } from './modules/dashboard/index.js';
 import { createAuditModule } from './modules/audit/index.js';
+import { createScoringModule } from './modules/scoring/index.js';
 
-/** @param {import('./deps.js').AppDeps} deps */
+/** @param {import('./deps.js').AppDeps & { metrics?: import('./platform/metrics.js').Metrics }} deps */
 export function createModules(deps) {
   const organizations = createOrganizationsModule(deps);
   const identity = createIdentityModule({ ...deps, organizations: organizations.service });
@@ -34,6 +35,12 @@ export function createModules(deps) {
     applications: applications.service,
   });
   const auditModule = createAuditModule(deps);
+  const scoring = createScoringModule({
+    ...deps,
+    applications: applications.service,
+    borrowers: borrowers.service,
+    products: products.service,
+  });
   const routes = [
     ...identity.routes,
     ...organizations.routes,
@@ -44,6 +51,7 @@ export function createModules(deps) {
     ...calculations.routes,
     ...dashboard.routes,
     ...auditModule.routes,
+    ...scoring.routes,
   ];
   return {
     routes,
@@ -55,6 +63,7 @@ export function createModules(deps) {
       applications: applications.service,
       documents: documents.service,
       dashboard: dashboard.service,
+      scoring: scoring.service,
     },
   };
 }

@@ -1,0 +1,264 @@
+{
+  "basePoints": 532.1245523735046,
+  "featureVersion": "1",
+  "features": [
+    {
+      "bins": [
+        {
+          "category": null,
+          "lower": null,
+          "points": 44.92176484121527,
+          "trainCount": 2520,
+          "upper": 0.4987083265917347,
+          "woe": 1.4846279715017263
+        },
+        {
+          "category": null,
+          "lower": 0.4987083265917347,
+          "points": 26.65613635320935,
+          "trainCount": 2520,
+          "upper": 0.6708938772334174,
+          "woe": 0.8809637328814265
+        },
+        {
+          "category": null,
+          "lower": 0.6708938772334174,
+          "points": 18.172623934161326,
+          "trainCount": 2520,
+          "upper": 0.855531992567405,
+          "woe": 0.6005905133870465
+        },
+        {
+          "category": null,
+          "lower": 0.855531992567405,
+          "points": 1.8938721636269125,
+          "trainCount": 2520,
+          "upper": 1.1547765739021365,
+          "woe": 0.06259094224163932
+        },
+        {
+          "category": null,
+          "lower": 1.1547765739021365,
+          "points": -44.283452897327564,
+          "trainCount": 2521,
+          "upper": null,
+          "woe": -1.4635322783607956
+        }
+      ],
+      "coefficient": -1.048659840820904,
+      "kind": "numeric",
+      "name": "dti",
+      "reason": "HIGH_DTI",
+      "reasonText": "Existing and proposed EMIs take a high share of monthly income"
+    },
+    {
+      "bins": [
+        {
+          "category": null,
+          "lower": null,
+          "points": 8.468808223103375,
+          "trainCount": 2520,
+          "upper": 0.14126490884514048,
+          "woe": 0.23575539112600258
+        },
+        {
+          "category": null,
+          "lower": 0.14126490884514048,
+          "points": 5.320151108832314,
+          "trainCount": 2520,
+          "upper": 0.225655703255977,
+          "woe": 0.14810281121852822
+        },
+        {
+          "category": null,
+          "lower": 0.225655703255977,
+          "points": 0.12902432107876427,
+          "trainCount": 2520,
+          "upper": 0.31149243078877176,
+          "woe": 0.003591789833864527
+        },
+        {
+          "category": null,
+          "lower": 0.31149243078877176,
+          "points": -2.4816647828782905,
+          "trainCount": 2520,
+          "upper": 0.42298535592322756,
+          "woe": -0.06908479163986803
+        },
+        {
+          "category": null,
+          "lower": 0.42298535592322756,
+          "points": -9.743412958810598,
+          "trainCount": 2521,
+          "upper": null,
+          "woe": -0.27123794428831705
+        }
+      ],
+      "coefficient": -1.244962101292864,
+      "kind": "numeric",
+      "name": "utilization",
+      "reason": "HIGH_UTILIZATION",
+      "reasonText": "Revolving credit lines are heavily used"
+    },
+    {
+      "bins": [
+        {
+          "category": null,
+          "lower": null,
+          "points": 7.9566745506486765,
+          "trainCount": 9414,
+          "upper": 1.0,
+          "woe": 0.21563884672443964
+        },
+        {
+          "category": null,
+          "lower": 1.0,
+          "points": -18.754793761126173,
+          "trainCount": 3187,
+          "upper": null,
+          "woe": -0.508285474221671
+        }
+      ],
+      "coefficient": -1.2787924381878395,
+      "kind": "numeric",
+      "name": "delinquencies_24m",
+      "reason": "RECENT_DELINQUENCIES",
+      "reasonText": "Payments were missed in the last 24 months"
+    },
+    {
+      "bins": [
+        {
+          "category": null,
+          "lower": null,
+          "points": 4.280159421879131,
+          "trainCount": 4565,
+          "upper": 1.0,
+          "woe": 0.14635515858939235
+        },
+        {
+          "category": null,
+          "lower": 1.0,
+          "points": 0.16917780052468742,
+          "trainCount": 4668,
+          "upper": 2.0,
+          "woe": 0.005784841494227507
+        },
+        {
+          "category": null,
+          "lower": 2.0,
+          "points": -5.465480769032229,
+          "trainCount": 3368,
+          "upper": null,
+          "woe": -0.18688586706141963
+        }
+      ],
+      "coefficient": -1.013555129937741,
+      "kind": "numeric",
+      "name": "inquiries_6m",
+      "reason": "MANY_INQUIRIES",
+      "reasonText": "Several recent applications for credit"
+    },
+    {
+      "bins": [
+        {
+          "category": null,
+          "lower": null,
+          "points": 0.5476009331027242,
+          "trainCount": 2520,
+          "upper": 10.544226680843462,
+          "woe": 0.02300449788936205
+        },
+        {
+          "category": null,
+          "lower": 10.544226680843462,
+          "points": 1.7637764128988183,
+          "trainCount": 2520,
+          "upper": 10.84295347978408,
+          "woe": 0.07409554716778766
+        },
+        {
+          "category": null,
+          "lower": 10.84295347978408,
+          "points": -0.7575252923408915,
+          "trainCount": 2520,
+          "upper": 11.097855723822533,
+          "woe": -0.03182333691444858
+        },
+        {
+          "category": null,
+          "lower": 11.097855723822533,
+          "points": 1.5581865607098933,
+          "trainCount": 2520,
+          "upper": 11.392392016020983,
+          "woe": 0.06545879906373142
+        },
+        {
+          "category": null,
+          "lower": 11.392392016020983,
+          "points": -2.9859912109983053,
+          "trainCount": 2521,
+          "upper": null,
+          "woe": -0.1254403058114921
+        }
+      ],
+      "coefficient": -0.8249865845315228,
+      "kind": "numeric",
+      "name": "log_income",
+      "reason": "LOW_INCOME",
+      "reasonText": "Monthly income is low for the requested loan"
+    },
+    {
+      "bins": [
+        {
+          "category": "SALARIED",
+          "lower": null,
+          "points": 1.8685997235559748,
+          "trainCount": 7543,
+          "upper": null,
+          "woe": 0.0557569078962933
+        },
+        {
+          "category": "SELF_EMPLOYED",
+          "lower": null,
+          "points": -5.344330945204401,
+          "trainCount": 3744,
+          "upper": null,
+          "woe": -0.15946880678757933
+        },
+        {
+          "category": "OTHER",
+          "lower": null,
+          "points": 5.684840167291082,
+          "trainCount": 1314,
+          "upper": null,
+          "woe": 0.1696292178667351
+        }
+      ],
+      "coefficient": -1.1614835532011474,
+      "kind": "categorical",
+      "name": "employment_type",
+      "reason": "EMPLOYMENT_TYPE",
+      "reasonText": "Employment type carries higher observed risk"
+    }
+  ],
+  "intercept": -1.5596392478506702,
+  "label": "SYNTHETIC",
+  "name": "credx-pd-scorecard",
+  "reasonDictionaryVersion": "1",
+  "scaling": {
+    "baseOdds": 50.0,
+    "baseScore": 600.0,
+    "factor": 28.85390081777927,
+    "offset": 487.1228762045055,
+    "pdo": 20.0
+  },
+  "schemaVersion": 1,
+  "threshold": 0.15,
+  "trainedOn": {
+    "dataSha256": "39cde161408fd771391217133e5c7428672db1b798e29eb8c78b75bf1cc852b2",
+    "n": 20000,
+    "seed": 20261215,
+    "source": "synthetic"
+  },
+  "version": "1.1.0"
+}

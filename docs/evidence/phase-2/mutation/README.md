@@ -17,6 +17,14 @@ After the exact-value tests in `packages/contracts/tests/exact.test.js`,
 0 without coverage). `stryker-run.txt` has the per-file table; contracts are 96.20 % or more per package and the
 policies (`permissions.js`) are 98.44 %.
 
+**Phase 3 addition (2026-12-16).** The pure scoring files (`modules/scoring/scorer.js`, `drift.js`, `records.js`)
+were added to the mutated set. The first full run with them scored 94.72 %, under the break threshold. The threshold
+stayed at 95, and tests were added instead (bin bounds, the 1e-9 reason cut-off, schema versions and names, the timer
+cleanup, REFER without a result, and an observable `counted` in drift). The full run after them
+(`stryker-run.txt`, run locally with `--concurrency 2` because of memory) scores **97.29 %**: 717 killed, 2 timeouts,
+19 survived, 1 without coverage. An assertion for the `EXTERNAL` model label was added after that run; the next forced
+run in CI measures it.
+
 The break threshold is **95** (high 97, low 95). It is set from this measurement and is only ever raised. CI job
 `mutation` runs it on every push to `main`.
 
@@ -38,4 +46,7 @@ would need the integration stack. They are covered by `tests/integration/idempot
 | `money.js:65` `<=` | Equality has already returned 0 on the line above |
 | `money.js:76-78` (4 mutants) | They differ only for 0, and `-0n === 0n`; a zero denominator has already thrown |
 | `money.js:102` (4 mutants) | `BigInt(x)` of a BigInt is `x`, so converting always or never gives the same value |
+| `scoring/drift.js:41` `live[b] -= 1` | Every count changes sign together, so the shares, and the PSI, are the same |
+| `scoring/scorer.js:66` `a.i + b.i` | Same reason as the canonical-JSON comparator: V8's sort reads only `order < 0`, and ties keep feature order |
+| `scoring/scorer.js:27` label `"EXTERNAL"` to `""` | Not equivalent: an assertion was added after the run (see above) |
 | `permissions.js:87` | The fallback `[]` mutated to `["Stryker was here"]` only matters for a role named "Stryker was here" |

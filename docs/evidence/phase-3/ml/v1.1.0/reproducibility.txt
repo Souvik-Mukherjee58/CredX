@@ -1,0 +1,6 @@
+Reproducibility check, 2026-12-16: second training run of 1.1.0 into a temporary directory with the same command, seed and code.
+
+model credx-pd-scorecard 1.1.0 sha256 a5450b8e1ff08c15d3cdb833814c5f2a7ffd1199b1becaf87db3a33426f1dffd
+a5450b8e1ff08c15d3cdb833814c5f2a7ffd1199b1becaf87db3a33426f1dffd (second run)
+a5450b8e1ff08c15d3cdb833814c5f2a7ffd1199b1becaf87db3a33426f1dffd (committed artifact)
+golden file: byte-identical

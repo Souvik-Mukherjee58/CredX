@@ -1,5 +1,6 @@
 // Cursor pagination (08 "Pagination", quality run 2.7): every list rejects a tampered cursor with 400, and paging
 // with limit 1 visits every row exactly once in a stable order, even when rows share a creation time.
+import knex from 'knex';
 import { createTestApp, registerOrg, bearer, seedLending, createApplication } from '../helpers/harness.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
@@ -30,6 +31,7 @@ describe('08 cursor pagination', () => {
     '/users',
     `/borrowers/${seed.borrower.id}/documents`,
     `/loan-applications/${app.id}/history`,
+    `/loan-applications/${app.id}/scores`,
   ];
 
   it('every cursor list route is in this test (no list is missed)', () => {
@@ -43,6 +45,7 @@ describe('08 cursor pagination', () => {
         '/borrowers/{id}/documents',
         '/loan-applications',
         '/loan-applications/{id}/history',
+        '/loan-applications/{id}/scores',
         '/loan-products',
         '/users',
       ].sort(),
@@ -113,5 +116,53 @@ describe('08 cursor pagination', () => {
     expect(seen).toEqual(all);
     expect(new Set(seen).size).toBe(seen.length);
     expect(seen.length).toBe(4);
+  });
+
+  it('paging the scores of an application with limit 1 visits each once, newest first, with equal times', async () => {
+    await t
+      .api()
+      .post(`/api/v1/loan-applications/${app.id}/actions/submit`)
+      .set(bearer(o.token))
+      .set('If-Match', '"1"')
+      .send({});
+    const body = {
+      monthlyObligations: { amountMinor: '100000', currency: 'INR' },
+      bureau: { historyMonths: 24, delinquencies24m: 0, utilization: '0.2000', inquiries6m: 0 },
+    };
+    for (let i = 0; i < 3; i += 1)
+      expect(
+        (await t.api().post(`/api/v1/loan-applications/${app.id}/scores`).set(bearer(o.token)).send(body))
+          .status,
+      ).toBe(201);
+    // credit_scores is append-only for the application role, so the test backdates through the owner connection.
+    const owner = knex({
+      client: 'pg',
+      connection: process.env.MIGRATION_DATABASE_URL,
+      pool: { min: 0, max: 1 },
+    });
+    try {
+      await owner('credit_scores')
+        .where({ organization_id: o.orgId, application_id: app.id })
+        .update({ created_at: new Date('2026-12-01T00:00:00.000Z') });
+    } finally {
+      await owner.destroy();
+    }
+    const path = `/api/v1/loan-applications/${app.id}/scores`;
+    const all = (await t.api().get(`${path}?limit=100`).set(bearer(o.token))).body.data.map(
+      (/** @type {{ id: string }} */ x) => x.id,
+    );
+    const seen = [];
+    let cursor = '';
+    for (let i = 0; i < 10; i += 1) {
+      const res = await t
+        .api()
+        .get(`${path}?limit=1${cursor ? `&cursor=${cursor}` : ''}`)
+        .set(bearer(o.token));
+      seen.push(...res.body.data.map((/** @type {{ id: string }} */ x) => x.id));
+      cursor = res.body.meta.nextCursor;
+      if (!cursor) break;
+    }
+    expect(seen).toEqual(all);
+    expect(new Set(seen).size).toBe(3);
   });
 });

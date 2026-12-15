@@ -164,6 +164,19 @@ export const DtiRequest = z.strictObject({
   proposedEmi: Money.optional(),
 });
 
+/** A model ratio such as utilization: a decimal string with up to 4 places, 0 to 9.9999 (09 "Feature definitions"). */
+export const Ratio = z.string().regex(/^[0-9](\.[0-9]{1,4})?$/, 'must be a decimal such as 0.3500');
+/** FR-ASM-02: inputs for a PD score that the application does not hold (bureau-like fields, SYNTHETIC in tests). */
+export const ScoreRequest = z.strictObject({
+  monthlyObligations: Money,
+  bureau: z.strictObject({
+    historyMonths: z.int().min(0).max(1200),
+    delinquencies24m: z.int().min(0).max(99),
+    utilization: Ratio,
+    inquiries6m: z.int().min(0).max(99),
+  }),
+});
+
 export const ListQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(25),
   cursor: z.string().max(200).optional(),

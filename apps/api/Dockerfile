@@ -16,6 +16,8 @@ COPY apps/api/package.json ./apps/api/package.json
 COPY apps/api/src ./apps/api/src
 COPY apps/api/migrations ./apps/api/migrations
 COPY apps/api/scripts ./apps/api/scripts
+# Exported scorecards and their SHA-256 registry (ADR-0019); checked at start-up, refused on mismatch.
+COPY apps/api/models ./apps/api/models
 WORKDIR /app/apps/api
 USER node
 EXPOSE 3000

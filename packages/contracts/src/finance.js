@@ -81,6 +81,16 @@ export function amortize(principal, rateMicro, tenureMonths) {
   return { emi: instalmentAmount, totalInterest, totalPayable: principal + totalInterest, schedule };
 }
 
+/**
+ * Natural log of an amount in major units, floored at 1 (ML feature `log_income`, 09 "Feature definitions"). A model
+ * input, never money: the one place minor units become a float, and the result is never stored or returned.
+ * @param {bigint} amountMinor minor units of a two-decimal currency
+ */
+export function logMajorUnits(amountMinor) {
+  const major = Number(amountMinor / 100n) + Number(amountMinor % 100n) / 100;
+  return Math.log(Math.max(major, 1));
+}
+
 export const DTI_CAP = '999.9999';
 const DTI_SCALE = 10_000n;
 const DTI_CAP_SCALED = 10_000_000n; // 1000.0000

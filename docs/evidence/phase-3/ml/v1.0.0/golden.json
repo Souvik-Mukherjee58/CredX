@@ -1,0 +1,4132 @@
+{
+  "cases": [
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.5819348760436465,
+        "employment_type": "SALARIED",
+        "history_months": 149.163838432815,
+        "inquiries_6m": 1.0,
+        "log_income": 10.410816172415204,
+        "utilization": 0.19148758896202192
+      },
+      "logit": 0.15489402141737496,
+      "pd": 0.5386462689513686,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 482.6535794732616
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8642530856970811,
+        "employment_type": "SALARIED",
+        "history_months": 47.098193538149076,
+        "inquiries_6m": 0.0,
+        "log_income": 11.220556146572754,
+        "utilization": 0.23165333622348142
+      },
+      "logit": -2.079841017798291,
+      "pd": 0.11107166280854912,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 547.1344026488065
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.28895739053475245,
+        "employment_type": "OTHER",
+        "history_months": 176.17085447916276,
+        "inquiries_6m": 1.0,
+        "log_income": 10.948498961027166,
+        "utilization": 0.31730091578973857
+      },
+      "logit": -2.782739330595579,
+      "pd": 0.05826406820310046,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "LOW_INCOME",
+        "SHORT_HISTORY"
+      ],
+      "score": 567.4157608512437
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7104620164640248,
+        "employment_type": "SALARIED",
+        "history_months": 204.05329876384562,
+        "inquiries_6m": 0.0,
+        "log_income": 10.79650732659335,
+        "utilization": 0.5703735551742408
+      },
+      "logit": -2.714383233517449,
+      "pd": 0.062129950415731654,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 565.4434208058609
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5267303713265126,
+        "employment_type": "SALARIED",
+        "history_months": 119.51028987757815,
+        "inquiries_6m": 2.0,
+        "log_income": 11.287720415630645,
+        "utilization": 0.15509693082620718
+      },
+      "logit": -1.9278951017159809,
+      "pd": 0.1269837436155431,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 542.750170256501
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5986097967265652,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 139.5898972750739,
+        "inquiries_6m": 1.0,
+        "log_income": 10.426145722724213,
+        "utilization": 0.13140165345998603
+      },
+      "logit": -2.8875226711159288,
+      "pd": 0.052773819878880975,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "LOW_INCOME"
+      ],
+      "score": 570.4391689659735
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6221876352797886,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 108.74069761932401,
+        "inquiries_6m": 2.0,
+        "log_income": 10.267796084951016,
+        "utilization": 0.03982949871716289
+      },
+      "logit": -2.691817498331361,
+      "pd": 0.06345791683468843,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 564.7923113209213
+    },
+    {
+      "input": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.8814717473293769,
+        "employment_type": "SALARIED",
+        "history_months": 189.9712964630577,
+        "inquiries_6m": 0.0,
+        "log_income": 10.874994834638716,
+        "utilization": 0.2263099750043443
+      },
+      "logit": -1.377349207719483,
+      "pd": 0.2014350660408477,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 526.8647736354903
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5981350438345632,
+        "employment_type": "OTHER",
+        "history_months": 16.542382904396938,
+        "inquiries_6m": 1.0,
+        "log_income": 10.79264357160497,
+        "utilization": 0.3753102611660956
+      },
+      "logit": -1.6869053722646177,
+      "pd": 0.15618324743846543,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES"
+      ],
+      "score": 535.7966765048078
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7341460961017853,
+        "employment_type": "SALARIED",
+        "history_months": 204.09150018479414,
+        "inquiries_6m": 1.0,
+        "log_income": 11.235878778449122,
+        "utilization": 0.09141107197538414
+      },
+      "logit": -3.1944085145185497,
+      "pd": 0.03937668332904601,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 579.2940226538932
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.384561258030038,
+        "employment_type": "SALARIED",
+        "history_months": 220.08561440585987,
+        "inquiries_6m": 1.0,
+        "log_income": 10.489345361110564,
+        "utilization": 0.14630438933746392
+      },
+      "logit": 0.08066300736367567,
+      "pd": 0.5201548248769379,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 484.7954337903702
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5074328001599298,
+        "employment_type": "SALARIED",
+        "history_months": 119.04207550026038,
+        "inquiries_6m": 1.0,
+        "log_income": 10.436956614689354,
+        "utilization": 0.0802236294552062
+      },
+      "logit": -2.1949768341860314,
+      "pd": 0.10020247884644351,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 550.4565200754324
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.2007495979779727,
+        "employment_type": "SALARIED",
+        "history_months": 18.14762603829837,
+        "inquiries_6m": 1.0,
+        "log_income": 10.504915777542777,
+        "utilization": 0.43063018644996154
+      },
+      "logit": -2.8394167587171553,
+      "pd": 0.05523096371365515,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 569.0511257408706
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.2104256286853423,
+        "employment_type": "SALARIED",
+        "history_months": 86.16781563028756,
+        "inquiries_6m": 0.0,
+        "log_income": 11.236414127095706,
+        "utilization": 0.20971365216172067
+      },
+      "logit": -0.6417944020517099,
+      "pd": 0.3448410250740171,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 505.6411482267115
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.20855612204519247,
+        "employment_type": "OTHER",
+        "history_months": 62.503456514166956,
+        "inquiries_6m": 1.0,
+        "log_income": 11.07257385559982,
+        "utilization": 0.32485301482423745
+      },
+      "logit": -3.3990211552644505,
+      "pd": 0.03232607002087355,
+      "reasons": [
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "LOW_INCOME"
+      ],
+      "score": 585.1978954960393
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.376176261625596,
+        "employment_type": "SALARIED",
+        "history_months": 59.29396759250834,
+        "inquiries_6m": 0.0,
+        "log_income": 11.19287580192027,
+        "utilization": 0.4167096239279466
+      },
+      "logit": -0.37171431246917747,
+      "pd": 0.4081268482754882,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 497.8482841090402
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5704100627773138,
+        "employment_type": "SALARIED",
+        "history_months": 201.3011777471894,
+        "inquiries_6m": 0.0,
+        "log_income": 11.293227336739196,
+        "utilization": 0.06660229146521628
+      },
+      "logit": -3.6343994355799225,
+      "pd": 0.02572076183175091,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 591.9894770509214
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8255379832062085,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 112.83837931843584,
+        "inquiries_6m": 1.0,
+        "log_income": 10.704969145482425,
+        "utilization": 0.5190044594051217
+      },
+      "logit": -2.005128840807837,
+      "pd": 0.11866547746965159,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES"
+      ],
+      "score": 544.9786649040435
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8490839301216561,
+        "employment_type": "OTHER",
+        "history_months": 117.83926666596426,
+        "inquiries_6m": 1.0,
+        "log_income": 10.39987027105808,
+        "utilization": 0.30097583392362176
+      },
+      "logit": -2.6806000392913276,
+      "pd": 0.06412785534309633,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "LOW_INCOME"
+      ],
+      "score": 564.4686438703526
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0698020313330172,
+        "employment_type": "SALARIED",
+        "history_months": 41.693616180044934,
+        "inquiries_6m": 1.0,
+        "log_income": 10.810507827526953,
+        "utilization": 0.1941075095073486
+      },
+      "logit": -1.8987417681097745,
+      "pd": 0.13025094766415013,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 541.9089828601199
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5001940688414329,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 222.75594490006577,
+        "inquiries_6m": 2.0,
+        "log_income": 10.358298904661304,
+        "utilization": 0.05348111698986949
+      },
+      "logit": -2.070036545071528,
+      "pd": 0.11204340264802148,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "LOW_INCOME"
+      ],
+      "score": 546.8515053651778
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5867000416963056,
+        "employment_type": "SALARIED",
+        "history_months": 23.036437301180143,
+        "inquiries_6m": 1.0,
+        "log_income": 11.073265054735423,
+        "utilization": 0.15742019749025613
+      },
+      "logit": -2.6723855277791815,
+      "pd": 0.06462262185901643,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 564.2316231699147
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3571366349353895,
+        "employment_type": "OTHER",
+        "history_months": 29.79962777967751,
+        "inquiries_6m": 0.0,
+        "log_income": 11.025152245616344,
+        "utilization": 0.22901112242451552
+      },
+      "logit": -3.4065080593642754,
+      "pd": 0.03209268971576182,
+      "reasons": [
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 585.4139218843679
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.5207722939135704,
+        "employment_type": "SALARIED",
+        "history_months": 79.14996850127486,
+        "inquiries_6m": 0.0,
+        "log_income": 9.705453793047925,
+        "utilization": 0.3504103805060542
+      },
+      "logit": -0.33409194071479553,
+      "pd": 0.4172453253189419,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 496.7627319259097
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6996119933207835,
+        "employment_type": "SALARIED",
+        "history_months": 182.99081321032563,
+        "inquiries_6m": 0.0,
+        "log_income": 11.039843283221424,
+        "utilization": 0.37250219680845925
+      },
+      "logit": -2.7976727210783494,
+      "pd": 0.057450067304603,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME",
+        "SHORT_HISTORY"
+      ],
+      "score": 567.8466474191067
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8996397439168129,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 28.920040675201992,
+        "inquiries_6m": 0.0,
+        "log_income": 10.601928921980985,
+        "utilization": 0.28573538083472294
+      },
+      "logit": -0.6735705602969794,
+      "pd": 0.33769779423714485,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 506.5580143450906
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5872601924975075,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 209.13158818247626,
+        "inquiries_6m": 0.0,
+        "log_income": 10.528870718010523,
+        "utilization": 0.31825815829007426
+      },
+      "logit": -2.9698454018062863,
+      "pd": 0.048806899686280235,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 572.8145008723618
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 2.221552164637988,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 2.5165322437583892,
+        "inquiries_6m": 3.0,
+        "log_income": 10.73041813735713,
+        "utilization": 0.13219286375997497
+      },
+      "logit": 0.9939665238401366,
+      "pd": 0.7298706727782176,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES"
+      ],
+      "score": 458.4430647094294
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.6591549429651671,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 15.560677561117977,
+        "inquiries_6m": 2.0,
+        "log_income": 11.638292409591315,
+        "utilization": 0.14248602117542836
+      },
+      "logit": -1.2054672673438032,
+      "pd": 0.2305040482231104,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES"
+      ],
+      "score": 521.905309175523
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8852489134860156,
+        "employment_type": "SALARIED",
+        "history_months": 5.891567974098564,
+        "inquiries_6m": 0.0,
+        "log_income": 11.300331329972462,
+        "utilization": 0.3437374634671223
+      },
+      "logit": -1.763792147557244,
+      "pd": 0.14631603596970785,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 538.0151598933002
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3972457101159338,
+        "employment_type": "SALARIED",
+        "history_months": 162.92340316050112,
+        "inquiries_6m": 0.0,
+        "log_income": 10.496023936826768,
+        "utilization": 0.2661865548615655
+      },
+      "logit": -3.8737507543022813,
+      "pd": 0.020357251920243923,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 598.8956962619411
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.4582812605460704,
+        "employment_type": "SALARIED",
+        "history_months": 54.79590160915486,
+        "inquiries_6m": 0.0,
+        "log_income": 11.329378738163271,
+        "utilization": 0.21296251914394146
+      },
+      "logit": -0.6417944020517099,
+      "pd": 0.3448410250740171,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 505.6411482267115
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4348352105508374,
+        "employment_type": "SALARIED",
+        "history_months": 95.76913707130319,
+        "inquiries_6m": 1.0,
+        "log_income": 11.583062493179042,
+        "utilization": 0.5079865093070831
+      },
+      "logit": -3.0132704155725922,
+      "pd": 0.04682994790995473,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "LOW_INCOME",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 574.0674819125855
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6189908342314733,
+        "employment_type": "SALARIED",
+        "history_months": 74.33840470963679,
+        "inquiries_6m": 3.0,
+        "log_income": 11.233720368982231,
+        "utilization": 0.13872040982343065
+      },
+      "logit": -2.89756236843794,
+      "pd": 0.052274195539150116,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 570.7288533967434
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.4544154242291223,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 224.0911870264283,
+        "inquiries_6m": 1.0,
+        "log_income": 11.017522182639127,
+        "utilization": 0.3893093295786244
+      },
+      "logit": -0.29321512632813473,
+      "pd": 0.42721693374559144,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "LOW_INCOME"
+      ],
+      "score": 495.5832763778502
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8898666527092995,
+        "employment_type": "SALARIED",
+        "history_months": 117.49447150614402,
+        "inquiries_6m": 0.0,
+        "log_income": 10.823521507605783,
+        "utilization": 0.39492561090008754
+      },
+      "logit": -2.0768491448112605,
+      "pd": 0.11136740855184639,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 547.0480754423794
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.48357351705766904,
+        "employment_type": "SALARIED",
+        "history_months": 207.58251328534604,
+        "inquiries_6m": 2.0,
+        "log_income": 10.819665585015366,
+        "utilization": 0.13168438706685132
+      },
+      "logit": -3.943471745670669,
+      "pd": 0.019012338000266138,
+      "reasons": [
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 600.9074188318018
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7114698239679491,
+        "employment_type": "SALARIED",
+        "history_months": 198.78452523203927,
+        "inquiries_6m": 1.0,
+        "log_income": 10.20862806905502,
+        "utilization": 0.14330468191166593
+      },
+      "logit": -3.047787211324304,
+      "pd": 0.045313102080411255,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 575.0634261137529
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8967534323154217,
+        "employment_type": "SALARIED",
+        "history_months": 9.679305386791794,
+        "inquiries_6m": 2.0,
+        "log_income": 10.77941468823206,
+        "utilization": 0.09829956747718593
+      },
+      "logit": -1.8120355267650707,
+      "pd": 0.14039229382528648,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 539.4071695720774
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5674327457714375,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 43.91539539043531,
+        "inquiries_6m": 0.0,
+        "log_income": 10.398086561261508,
+        "utilization": 0.35156387340870165
+      },
+      "logit": -1.4054261599744207,
+      "pd": 0.19695647345807613,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 527.6749032311199
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8038737180877333,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 59.055913401898664,
+        "inquiries_6m": 2.0,
+        "log_income": 11.4196469665384,
+        "utilization": 0.2484805498701763
+      },
+      "logit": -1.8946278319135317,
+      "pd": 0.1307177068924183,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 541.7902797531426
+    },
+    {
+      "input": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.935331012135017,
+        "employment_type": "SALARIED",
+        "history_months": 57.9733185661178,
+        "inquiries_6m": 1.0,
+        "log_income": 11.59802478825817,
+        "utilization": 0.49322297728041276
+      },
+      "logit": -0.48572634000068715,
+      "pd": 0.38090084823702053,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 501.1379758434683
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6259589770427876,
+        "employment_type": "SALARIED",
+        "history_months": 29.428622522419037,
+        "inquiries_6m": 0.0,
+        "log_income": 10.981227381366883,
+        "utilization": 0.3920544047359564
+      },
+      "logit": -2.5450896652424806,
+      "pd": 0.07275705940426493,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 560.558640977767
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.893591347094879,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 9.412962387522104,
+        "inquiries_6m": 4.0,
+        "log_income": 11.38210580389408,
+        "utilization": 0.33036937958877005
+      },
+      "logit": -1.1774501067299863,
+      "pd": 0.23551098353506,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES"
+      ],
+      "score": 521.0969048019762
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7715920758378129,
+        "employment_type": "SALARIED",
+        "history_months": 37.427397924377956,
+        "inquiries_6m": 0.0,
+        "log_income": 11.05724716749879,
+        "utilization": 0.2763121819846129
+      },
+      "logit": -2.3382587448744587,
+      "pd": 0.08800356589727283,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 554.5907621154181
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6060485876871223,
+        "employment_type": "SALARIED",
+        "history_months": 200.4240078191835,
+        "inquiries_6m": 1.0,
+        "log_income": 10.704637238056785,
+        "utilization": 0.3468133744547217
+      },
+      "logit": -3.120189945527524,
+      "pd": 0.04228207946110373,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 577.1525274253887
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9985746807188194,
+        "employment_type": "SALARIED",
+        "history_months": 70.36826148959611,
+        "inquiries_6m": 0.0,
+        "log_income": 11.585410086500412,
+        "utilization": 0.10372261618471783
+      },
+      "logit": -1.2589738331092795,
+      "pd": 0.22115059171427667,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "LOW_INCOME",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 523.4491823172201
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.7205795495697396,
+        "employment_type": "SALARIED",
+        "history_months": 162.138057323069,
+        "inquiries_6m": 2.0,
+        "log_income": 10.705203395352331,
+        "utilization": 0.13579693762208192
+      },
+      "logit": -1.9917276077693562,
+      "pd": 0.12007420981970587,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY"
+      ],
+      "score": 544.5919870551153
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.1916466592338559,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 71.46205310524594,
+        "inquiries_6m": 0.0,
+        "log_income": 10.95530661836814,
+        "utilization": 0.13214092260668778
+      },
+      "logit": -3.541897093766861,
+      "pd": 0.028143353505722286,
+      "reasons": [
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 589.320423654835
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1891689684006985,
+        "employment_type": "OTHER",
+        "history_months": 184.00702584189628,
+        "inquiries_6m": 0.0,
+        "log_income": 10.726405180867959,
+        "utilization": 0.05206962238120044
+      },
+      "logit": -1.2136984133342459,
+      "pd": 0.22904731359800715,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY"
+      ],
+      "score": 522.142809845548
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.823754170759331,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 36.83023065661323,
+        "inquiries_6m": 0.0,
+        "log_income": 10.738022917245901,
+        "utilization": 0.7004501132041185
+      },
+      "logit": -0.9021113506887255,
+      "pd": 0.2886168074811025,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 513.1523076438709
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.825912845344794,
+        "employment_type": "SALARIED",
+        "history_months": 213.30384599913754,
+        "inquiries_6m": 0.0,
+        "log_income": 10.998255433979002,
+        "utilization": 0.21623519812168587
+      },
+      "logit": -3.141983824714581,
+      "pd": 0.04140830236908414,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 577.7813658538867
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5688242873130386,
+        "employment_type": "SALARIED",
+        "history_months": 204.33916125934567,
+        "inquiries_6m": 3.0,
+        "log_income": 10.753540843333514,
+        "utilization": 0.33338101151384225
+      },
+      "logit": -2.9244847727429564,
+      "pd": 0.05095638079065856,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 571.5056697803365
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.0524969293601922,
+        "employment_type": "SALARIED",
+        "history_months": 57.640313024240974,
+        "inquiries_6m": 0.0,
+        "log_income": 10.507770175809146,
+        "utilization": 0.6352425093958185
+      },
+      "logit": -0.7600601494292686,
+      "pd": 0.31863320726132366,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 509.0535763716842
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6224081859744555,
+        "employment_type": "OTHER",
+        "history_months": 99.20009066483732,
+        "inquiries_6m": 3.0,
+        "log_income": 11.603754775505822,
+        "utilization": 0.13134223071541284
+      },
+      "logit": -2.9392552255144277,
+      "pd": 0.05024680346156534,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 571.9318549596381
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5227199963937232,
+        "employment_type": "SALARIED",
+        "history_months": 181.43374910778653,
+        "inquiries_6m": 2.0,
+        "log_income": 11.082733188135306,
+        "utilization": 0.16416401722534782
+      },
+      "logit": -3.026470104846024,
+      "pd": 0.04624426652477603,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 574.4483444377066
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5121080573750934,
+        "employment_type": "SALARIED",
+        "history_months": 61.87400551861822,
+        "inquiries_6m": 0.0,
+        "log_income": 10.650621330517362,
+        "utilization": 0.1813198027028604
+      },
+      "logit": -3.134706594844304,
+      "pd": 0.041698128169907756,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 577.5713893849817
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.49617120745447885,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 205.2500001371696,
+        "inquiries_6m": 0.0,
+        "log_income": 10.848424846305802,
+        "utilization": 0.4899721599550617
+      },
+      "logit": -3.3097814950156836,
+      "pd": 0.035237146635652423,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 582.6229831902091
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.579553549722031,
+        "employment_type": "SALARIED",
+        "history_months": 21.43861023333975,
+        "inquiries_6m": 1.0,
+        "log_income": 10.70935983928168,
+        "utilization": 0.16538696337572728
+      },
+      "logit": -2.7662492712049467,
+      "pd": 0.05917548565780078,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 566.9399583131072
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.0053400757252353,
+        "employment_type": "SALARIED",
+        "history_months": 88.66068421527592,
+        "inquiries_6m": 1.0,
+        "log_income": 11.166452047879854,
+        "utilization": 0.32655111275597365
+      },
+      "logit": -0.22893008542334609,
+      "pd": 0.44301613374071724,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 493.7284021835165
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.331972554680992,
+        "employment_type": "SALARIED",
+        "history_months": 99.96659226527454,
+        "inquiries_6m": 0.0,
+        "log_income": 11.352905812336102,
+        "utilization": 0.28323252324446097
+      },
+      "logit": -0.5418202287613583,
+      "pd": 0.36776425234859206,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 502.7565033462522
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.47228471892410956,
+        "employment_type": "SALARIED",
+        "history_months": 10.620266483767908,
+        "inquiries_6m": 0.0,
+        "log_income": 10.48777305987524,
+        "utilization": 0.11805852909716173
+      },
+      "logit": -3.6126642518257475,
+      "pd": 0.026271079551602784,
+      "reasons": [
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 591.3623322146224
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.585331407331243,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 17.893895106671323,
+        "inquiries_6m": 1.0,
+        "log_income": 10.42487956025189,
+        "utilization": 0.2862266604390108
+      },
+      "logit": -2.293416184502865,
+      "pd": 0.09166969959292671,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES"
+      ],
+      "score": 553.2968793260409
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.620985343783851,
+        "employment_type": "OTHER",
+        "history_months": 165.61029612867037,
+        "inquiries_6m": 1.0,
+        "log_income": 11.224900827657535,
+        "utilization": 0.3300333032774317
+      },
+      "logit": -0.6841814072501888,
+      "pd": 0.33532869569684093,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 506.8641786706711
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6615224253475706,
+        "employment_type": "SALARIED",
+        "history_months": 143.96247489806277,
+        "inquiries_6m": 2.0,
+        "log_income": 11.997496830264254,
+        "utilization": 0.18507839157784892
+      },
+      "logit": -2.9435081361188282,
+      "pd": 0.0500442335700977,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "LOW_INCOME",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 572.0545680204044
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.0127283586440137,
+        "employment_type": "OTHER",
+        "history_months": 133.15223965228893,
+        "inquiries_6m": 0.0,
+        "log_income": 10.276050274907222,
+        "utilization": 0.3253226549169665
+      },
+      "logit": -0.5449567519284151,
+      "pd": 0.36703527067021824,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 502.8470042746272
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3577976285962751,
+        "employment_type": "SALARIED",
+        "history_months": 183.55119247000394,
+        "inquiries_6m": 1.0,
+        "log_income": 11.251845457118295,
+        "utilization": 0.4233050347707152
+      },
+      "logit": -3.4268288803229474,
+      "pd": 0.03146743574857486,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 586.0002568368453
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0955132036706436,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 31.996575161383795,
+        "inquiries_6m": 0.0,
+        "log_income": 10.369255506923166,
+        "utilization": 0.25002838932100907
+      },
+      "logit": -1.5686929084535242,
+      "pd": 0.17240280781004874,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 532.3857857985772
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8293872879788897,
+        "employment_type": "SALARIED",
+        "history_months": 184.98463657680122,
+        "inquiries_6m": 3.0,
+        "log_income": 10.797714342192702,
+        "utilization": 0.23787671930711826
+      },
+      "logit": -1.7030243603944797,
+      "pd": 0.15407067888696946,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 536.2617721895898
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.305689500031406,
+        "employment_type": "SALARIED",
+        "history_months": 158.27411081278973,
+        "inquiries_6m": 2.0,
+        "log_income": 11.140860020530713,
+        "utilization": 0.3054405755088974
+      },
+      "logit": -0.44771733954418236,
+      "pd": 0.3899036258910996,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY"
+      ],
+      "score": 500.0412679141133
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3621375556992991,
+        "employment_type": "SALARIED",
+        "history_months": 147.01961588982635,
+        "inquiries_6m": 1.0,
+        "log_income": 10.84223689585481,
+        "utilization": 0.2433849748369922
+      },
+      "logit": -3.776242657026661,
+      "pd": 0.022395554486806794,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY"
+      ],
+      "score": 596.08220729422
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.003870408165322,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 189.529702430751,
+        "inquiries_6m": 0.0,
+        "log_income": 11.37408990488071,
+        "utilization": 0.24837003201083363
+      },
+      "logit": -2.1561050300593165,
+      "pd": 0.10376210764883942,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 549.334916894552
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.187907988892568,
+        "employment_type": "SALARIED",
+        "history_months": 234.90036066018854,
+        "inquiries_6m": 3.0,
+        "log_income": 10.959193325951981,
+        "utilization": 0.4431573545032539
+      },
+      "logit": -0.09397834950006087,
+      "pd": 0.47652268924615243,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 489.83451817999884
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8951558324876826,
+        "employment_type": "OTHER",
+        "history_months": 183.21012359352167,
+        "inquiries_6m": 1.0,
+        "log_income": 11.008487426409062,
+        "utilization": 0.14946685347572705
+      },
+      "logit": -2.485802443104378,
+      "pd": 0.07685949439842167,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME",
+        "SHORT_HISTORY"
+      ],
+      "score": 558.8479733504325
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.678154763016746,
+        "employment_type": "OTHER",
+        "history_months": 166.51387557823884,
+        "inquiries_6m": 1.0,
+        "log_income": 10.787391189554675,
+        "utilization": 0.3608884449731245
+      },
+      "logit": -2.879886906027242,
+      "pd": 0.05315682826350307,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY"
+      ],
+      "score": 570.2188473574366
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6247976528085359,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 137.30186171027876,
+        "inquiries_6m": 1.0,
+        "log_income": 11.560668314826437,
+        "utilization": 0.17483929961041297
+      },
+      "logit": -2.6469741572933145,
+      "pd": 0.06617575076816018,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY",
+        "LOW_INCOME",
+        "MANY_INQUIRIES"
+      ],
+      "score": 563.4984060062716
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1033094510405297,
+        "employment_type": "OTHER",
+        "history_months": 226.39931105918248,
+        "inquiries_6m": 2.0,
+        "log_income": 11.11988524109894,
+        "utilization": 0.2352295748650041
+      },
+      "logit": -2.2708339538484332,
+      "pd": 0.09356745847498255,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 552.6452938824937
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.37311641996125217,
+        "employment_type": "SALARIED",
+        "history_months": 213.12644409058828,
+        "inquiries_6m": 0.0,
+        "log_income": 10.818858891915546,
+        "utilization": 0.15521561780602608
+      },
+      "logit": -4.172962214061205,
+      "pd": 0.015172794457819347,
+      "reasons": [
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 607.529114045368
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9589036316698986,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 74.19515236095236,
+        "inquiries_6m": 1.0,
+        "log_income": 11.794300348024265,
+        "utilization": 0.07349649893134079
+      },
+      "logit": -1.808735442993345,
+      "pd": 0.14079102834789325,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME",
+        "MANY_INQUIRIES"
+      ],
+      "score": 539.3119492822375
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.40960335960532135,
+        "employment_type": "SALARIED",
+        "history_months": 152.12828947283677,
+        "inquiries_6m": 1.0,
+        "log_income": 10.03628584873071,
+        "utilization": 0.2424384188327389
+      },
+      "logit": -3.73096652725645,
+      "pd": 0.023408562098436055,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 594.7758143364174
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.033518470745593,
+        "employment_type": "SALARIED",
+        "history_months": 82.26197126386774,
+        "inquiries_6m": 1.0,
+        "log_income": 10.84166965861914,
+        "utilization": 0.2826116703486337
+      },
+      "logit": -0.3269596170866953,
+      "pd": 0.4189805785238947,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 496.55693656734417
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5450082588301762,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 158.91070696642115,
+        "inquiries_6m": 0.0,
+        "log_income": 11.048478199377929,
+        "utilization": 0.849662929178611
+      },
+      "logit": -2.595642529056668,
+      "pd": 0.0694193868226362,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME",
+        "SHORT_HISTORY"
+      ],
+      "score": 562.0172882963162
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.753782339031224,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 150.18078096497482,
+        "inquiries_6m": 0.0,
+        "log_income": 10.151601095823137,
+        "utilization": 0.20340328082373843
+      },
+      "logit": -1.928089305392822,
+      "pd": 0.12696221597445267,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY"
+      ],
+      "score": 542.7557737901309
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.3062211043981962,
+        "employment_type": "SALARIED",
+        "history_months": 39.45305126756489,
+        "inquiries_6m": 1.0,
+        "log_income": 11.546030962223856,
+        "utilization": 0.14517759146422593
+      },
+      "logit": -0.10416512427522003,
+      "pd": 0.473982239878419,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "LOW_INCOME",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 490.12844636901434
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9667825091239165,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 230.8827387763989,
+        "inquiries_6m": 1.0,
+        "log_income": 10.694123012220382,
+        "utilization": 0.15164243332266664
+      },
+      "logit": -2.2749098910180257,
+      "pd": 0.09322233988925786,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 552.7629005693246
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7359755909150152,
+        "employment_type": "SALARIED",
+        "history_months": 108.42404126544837,
+        "inquiries_6m": 0.0,
+        "log_income": 10.980402677297661,
+        "utilization": 0.16043828813427835
+      },
+      "logit": -2.8233663000476583,
+      "pd": 0.05607448834240044,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 568.588007398341
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7263510871194593,
+        "employment_type": "SALARIED",
+        "history_months": 79.82007443458666,
+        "inquiries_6m": 2.0,
+        "log_income": 10.917724586974618,
+        "utilization": 0.4370532050486078
+      },
+      "logit": -1.8836824229497016,
+      "pd": 0.13196647513525356,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 541.4744620084903
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8625618822659309,
+        "employment_type": "SALARIED",
+        "history_months": 13.731465487065186,
+        "inquiries_6m": 0.0,
+        "log_income": 11.3599212805552,
+        "utilization": 0.44920752351452886
+      },
+      "logit": -1.5124079025168795,
+      "pd": 0.18058221624749363,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 530.7617438197532
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7611938638333317,
+        "employment_type": "SALARIED",
+        "history_months": 182.65731368454118,
+        "inquiries_6m": 0.0,
+        "log_income": 10.278275022263008,
+        "utilization": 0.24356049826713416
+      },
+      "logit": -2.9366361083814234,
+      "pd": 0.05037194046669432,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 571.8562832136523
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4223370544606661,
+        "employment_type": "SALARIED",
+        "history_months": 215.2082221426532,
+        "inquiries_6m": 2.0,
+        "log_income": 10.94937765077102,
+        "utilization": 0.4585879586767606
+      },
+      "logit": -3.219144736182143,
+      "pd": 0.03845159475069908,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 580.0077591403812
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.6717906541113199,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 66.15974003784063,
+        "inquiries_6m": 1.0,
+        "log_income": 9.481701459717678,
+        "utilization": 0.27690057627296694
+      },
+      "logit": -0.03383084631962571,
+      "pd": 0.4915430950004602,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES"
+      ],
+      "score": 488.0990280887936
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.2895908959566478,
+        "employment_type": "SALARIED",
+        "history_months": 79.2363836972546,
+        "inquiries_6m": 1.0,
+        "log_income": 10.93410549332531,
+        "utilization": 0.22517987305547107
+      },
+      "logit": -3.537966576278024,
+      "pd": 0.028251057903303057,
+      "reasons": [
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 589.2070128930496
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8009144945410283,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 67.75239391599065,
+        "inquiries_6m": 2.0,
+        "log_income": 11.490927232549405,
+        "utilization": 0.45280309053172046
+      },
+      "logit": -1.5528678132256473,
+      "pd": 0.17467245271378887,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES"
+      ],
+      "score": 531.92917007044
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.4153073262386238,
+        "employment_type": "SALARIED",
+        "history_months": 102.99586221236633,
+        "inquiries_6m": 5.0,
+        "log_income": 10.351641943249753,
+        "utilization": 0.2969130930990929
+      },
+      "logit": -0.16570845717657717,
+      "pd": 0.4586674227273994,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 491.90421159254566
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.760062869681861,
+        "employment_type": "SALARIED",
+        "history_months": 111.68315811489006,
+        "inquiries_6m": 2.0,
+        "log_income": 10.693361312435007,
+        "utilization": 0.4164321709459602
+      },
+      "logit": -2.3086605540604923,
+      "pd": 0.09040823306936283,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 553.7367388532863
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.660509619780396,
+        "employment_type": "OTHER",
+        "history_months": 44.12464765562539,
+        "inquiries_6m": 1.0,
+        "log_income": 10.644336846940288,
+        "utilization": 0.6543713952656526
+      },
+      "logit": -2.3759196051510085,
+      "pd": 0.08502747443955383,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES"
+      ],
+      "score": 555.67742484255
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.4990421158464014,
+        "employment_type": "SALARIED",
+        "history_months": 139.8309262801125,
+        "inquiries_6m": 1.0,
+        "log_income": 10.866192065749605,
+        "utilization": 0.5029557479446211
+      },
+      "logit": -1.5159259544677162,
+      "pd": 0.1800622269442387,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES"
+      ],
+      "score": 530.8632533418144
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8237223783241986,
+        "employment_type": "SALARIED",
+        "history_months": 94.22097399919576,
+        "inquiries_6m": 2.0,
+        "log_income": 11.177736562178575,
+        "utilization": 0.33443077467593374
+      },
+      "logit": -2.221276653400002,
+      "pd": 0.09785604315551186,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 551.2153724505578
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4996358877374101,
+        "employment_type": "SALARIED",
+        "history_months": 116.77003863182145,
+        "inquiries_6m": 0.0,
+        "log_income": 11.41382382671796,
+        "utilization": 0.12971952079960436
+      },
+      "logit": -3.146609956775868,
+      "pd": 0.04122506334911652,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "LOW_INCOME",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 577.9148478095531
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.3192414389580596,
+        "employment_type": "OTHER",
+        "history_months": 73.71283405878029,
+        "inquiries_6m": 0.0,
+        "log_income": 10.865074990597355,
+        "utilization": 0.5849704788355738
+      },
+      "logit": -0.1652547505878354,
+      "pd": 0.45878007638108675,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 491.8911203876338
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.1958301473652687,
+        "employment_type": "SALARIED",
+        "history_months": 123.74553273244514,
+        "inquiries_6m": 0.0,
+        "log_income": 10.233002183406963,
+        "utilization": 0.15114772939958088
+      },
+      "logit": -3.8090685596240705,
+      "pd": 0.021688020490803425,
+      "reasons": [
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 597.0293626320198
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.3653891984469229,
+        "employment_type": "SALARIED",
+        "history_months": 16.045840253743116,
+        "inquiries_6m": 1.0,
+        "log_income": 11.334658755483094,
+        "utilization": 0.3154966252820705
+      },
+      "logit": -0.0032569888298196042,
+      "pd": 0.49918575351233724,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 487.2168530371657
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9996824433215403,
+        "employment_type": "SALARIED",
+        "history_months": 8.627869724991148,
+        "inquiries_6m": 1.0,
+        "log_income": 11.203421765386775,
+        "utilization": 0.23851132096131486
+      },
+      "logit": -1.7113836941589329,
+      "pd": 0.1529843303972456,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 536.502971576932
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.426707935923828,
+        "employment_type": "SALARIED",
+        "history_months": 235.34086348916802,
+        "inquiries_6m": 1.0,
+        "log_income": 10.271339048198408,
+        "utilization": 0.21840959753665254
+      },
+      "logit": -0.8597354705630799,
+      "pd": 0.2973946163985642,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 511.9295982016594
+    },
+    {
+      "input": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.3921699293930063,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 93.23667030761965,
+        "inquiries_6m": 4.0,
+        "log_income": 11.771054793916154,
+        "utilization": 0.341818218159654
+      },
+      "logit": -1.8009682262601143,
+      "pd": 0.14173324422238257,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES"
+      ],
+      "score": 539.0878347809867
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.582184004114739,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 190.9611305752059,
+        "inquiries_6m": 0.0,
+        "log_income": 11.595416340385155,
+        "utilization": 0.12732787072491744
+      },
+      "logit": -2.2027453484654775,
+      "pd": 0.09950422667800259,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME",
+        "SHORT_HISTORY"
+      ],
+      "score": 550.680672015953
+    },
+    {
+      "input": {
+        "delinquencies_24m": 3.0,
+        "dti": 0.5565413317582963,
+        "employment_type": "SALARIED",
+        "history_months": 236.01521671102702,
+        "inquiries_6m": 1.0,
+        "log_income": 10.587757601336031,
+        "utilization": 0.3452688902881449
+      },
+      "logit": -2.1797914676007686,
+      "pd": 0.10157995728974557,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 550.0183630140996
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5676878982063426,
+        "employment_type": "SALARIED",
+        "history_months": 175.54049897813874,
+        "inquiries_6m": 0.0,
+        "log_income": 10.767037491338765,
+        "utilization": 0.29796795429342676
+      },
+      "logit": -3.279118932167176,
+      "pd": 0.036294521098410734,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY"
+      ],
+      "score": 581.7382486429594
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.2143097570515704,
+        "employment_type": "SALARIED",
+        "history_months": 88.88096978240442,
+        "inquiries_6m": 0.0,
+        "log_income": 10.944100098362911,
+        "utilization": 0.05502657666186378
+      },
+      "logit": -0.6645833480816377,
+      "pd": 0.33971077877243033,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 506.29869821520083
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.9816122236264055,
+        "employment_type": "OTHER",
+        "history_months": 45.867837832237996,
+        "inquiries_6m": 0.0,
+        "log_income": 11.506475799895561,
+        "utilization": 0.19405012224906415
+      },
+      "logit": -0.37808401989001006,
+      "pd": 0.4065890911594885,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "LOW_INCOME",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 498.03207501519915
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9096167157754096,
+        "employment_type": "SALARIED",
+        "history_months": 49.34334263316933,
+        "inquiries_6m": 2.0,
+        "log_income": 10.881868889761135,
+        "utilization": 0.43695513917303724
+      },
+      "logit": -1.3133816138700707,
+      "pd": 0.2119215279298846,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 525.0190590270074
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9487998197091526,
+        "employment_type": "SALARIED",
+        "history_months": 31.680912941851744,
+        "inquiries_6m": 1.0,
+        "log_income": 10.971467835847774,
+        "utilization": 0.543841377181985
+      },
+      "logit": -1.2834136900611122,
+      "pd": 0.21696969830858534,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 524.154367525709
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6436747681931348,
+        "employment_type": "SALARIED",
+        "history_months": 36.85970632708699,
+        "inquiries_6m": 1.0,
+        "log_income": 11.254327462353821,
+        "utilization": 0.2586774223599159
+      },
+      "logit": -2.578891197254105,
+      "pd": 0.07050936478187139,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 561.5339470299194
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6105075917891924,
+        "employment_type": "SALARIED",
+        "history_months": 65.2032224865165,
+        "inquiries_6m": 2.0,
+        "log_income": 10.982804678017288,
+        "utilization": 0.27438546200926106
+      },
+      "logit": -2.5226491356531273,
+      "pd": 0.07428556589401121,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 559.9111441626974
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.18922788110860178,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 200.71275299566815,
+        "inquiries_6m": 0.0,
+        "log_income": 11.599643462248693,
+        "utilization": 0.24252431998698806
+      },
+      "logit": -3.568579544976372,
+      "pd": 0.027422670013106314,
+      "reasons": [
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 590.0903164556095
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7037684407717145,
+        "employment_type": "SALARIED",
+        "history_months": 227.74233859462657,
+        "inquiries_6m": 0.0,
+        "log_income": 11.918794754323303,
+        "utilization": 0.5648075135867971
+      },
+      "logit": -2.537557521364488,
+      "pd": 0.07326684206329422,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 560.3413092453661
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9265369065288313,
+        "employment_type": "SALARIED",
+        "history_months": 234.66069328200805,
+        "inquiries_6m": 0.0,
+        "log_income": 10.944738529289886,
+        "utilization": 0.42034651067342915
+      },
+      "logit": -2.301602926052418,
+      "pd": 0.09099029435136842,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 553.5330987547325
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0352510516255236,
+        "employment_type": "OTHER",
+        "history_months": 73.01313966031552,
+        "inquiries_6m": 0.0,
+        "log_income": 11.40215007708463,
+        "utilization": 0.3233173254732818
+      },
+      "logit": -1.9514279585825973,
+      "pd": 0.12439773730007837,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 543.4291849744892
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.2966391644727502,
+        "employment_type": "SALARIED",
+        "history_months": 121.82457608576543,
+        "inquiries_6m": 1.0,
+        "log_income": 10.617737629963502,
+        "utilization": 0.37648745456200805
+      },
+      "logit": -2.5010818948391624,
+      "pd": 0.07578236996698051,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 559.2888451353382
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9817960289325931,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 177.08096978538586,
+        "inquiries_6m": 1.0,
+        "log_income": 11.936028676644433,
+        "utilization": 0.09927614035828293
+      },
+      "logit": -2.1328520962512294,
+      "pd": 0.1059445365093924,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME",
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY"
+      ],
+      "score": 548.663979048731
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.9943664609708287,
+        "employment_type": "SALARIED",
+        "history_months": 85.87300007088257,
+        "inquiries_6m": 1.0,
+        "log_income": 11.977149003520061,
+        "utilization": 0.6306549218001523
+      },
+      "logit": 0.1916261137541504,
+      "pd": 0.5477604685129446,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "LOW_INCOME",
+        "MANY_INQUIRIES"
+      ],
+      "score": 481.5937153241468
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.24464317538503563,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 82.0345665818661,
+        "inquiries_6m": 1.0,
+        "log_income": 10.943068643012541,
+        "utilization": 0.4443767050073107
+      },
+      "logit": -2.768649600658269,
+      "pd": 0.0590419916390963,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "LOW_INCOME"
+      ],
+      "score": 567.0092171810833
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3256885593678695,
+        "employment_type": "SALARIED",
+        "history_months": 228.924885270479,
+        "inquiries_6m": 1.0,
+        "log_income": 11.444826380497982,
+        "utilization": 0.3403594608171553
+      },
+      "logit": -3.5832721852798795,
+      "pd": 0.027033516545761162,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "LOW_INCOME",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 590.5142564416782
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6478364621327413,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 228.48372430412422,
+        "inquiries_6m": 3.0,
+        "log_income": 10.736854499769686,
+        "utilization": 0.19957440747542976
+      },
+      "logit": -2.9467122213286303,
+      "pd": 0.04989213138891169,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 572.1470183772598
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5719794536599632,
+        "employment_type": "SALARIED",
+        "history_months": 120.29122321330564,
+        "inquiries_6m": 0.0,
+        "log_income": 11.181283533059249,
+        "utilization": 0.17985110099267848
+      },
+      "logit": -3.206782979473136,
+      "pd": 0.03891126365190749,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 579.651074238366
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.1134203941795815,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 239.49213658741743,
+        "inquiries_6m": 0.0,
+        "log_income": 11.258758131977476,
+        "utilization": 0.305329391557327
+      },
+      "logit": -0.6125851124314223,
+      "pd": 0.35146972459398373,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 504.79834628105
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.15331394328125328,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 232.82231015216925,
+        "inquiries_6m": 1.0,
+        "log_income": 11.448241760288184,
+        "utilization": 0.44766641692451836
+      },
+      "logit": -3.0840352992426565,
+      "pd": 0.04377060770354641,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME",
+        "MANY_INQUIRIES"
+      ],
+      "score": 576.1093248473832
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6139261491035226,
+        "employment_type": "OTHER",
+        "history_months": 232.74150592497037,
+        "inquiries_6m": 0.0,
+        "log_income": 10.342875519764162,
+        "utilization": 0.291179895765706
+      },
+      "logit": -3.439208485019623,
+      "pd": 0.031092320165780438,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 586.3574567229265
+    },
+    {
+      "input": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.536823557266459,
+        "employment_type": "SALARIED",
+        "history_months": 44.981560593283106,
+        "inquiries_6m": 3.0,
+        "log_income": 10.867395426034065,
+        "utilization": 0.395954138019208
+      },
+      "logit": -1.2662017874853255,
+      "pd": 0.21990813670513393,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES"
+      ],
+      "score": 523.6577369959019
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.3796056084494748,
+        "employment_type": "SALARIED",
+        "history_months": 62.78411605565758,
+        "inquiries_6m": 1.0,
+        "log_income": 10.550688532505088,
+        "utilization": 0.20454389378985835
+      },
+      "logit": -2.691431841777033,
+      "pd": 0.0634808406521433,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 564.7811836249531
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.1678205470754397,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 223.5541376400016,
+        "inquiries_6m": 3.0,
+        "log_income": 11.081693704823882,
+        "utilization": 0.09957307815297557
+      },
+      "logit": 0.4638095033607922,
+      "pd": 0.613917506224198,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "LOW_INCOME"
+      ],
+      "score": 473.7401627961898
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.3494521214503805,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 168.66051323187602,
+        "inquiries_6m": 1.0,
+        "log_income": 11.295876889043688,
+        "utilization": 0.601859381226133
+      },
+      "logit": -0.05380985264400717,
+      "pd": 0.4865507818669313,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY"
+      ],
+      "score": 488.675500355715
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.0149558979803657,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 120.18379720193212,
+        "inquiries_6m": 1.0,
+        "log_income": 10.693252424540773,
+        "utilization": 0.3555204542225757
+      },
+      "logit": -0.7458137988418152,
+      "pd": 0.3217341364647927,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY"
+      ],
+      "score": 508.6425135848185
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 2.1572288057530558,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 159.70002473500494,
+        "inquiries_6m": 2.0,
+        "log_income": 11.290830336949243,
+        "utilization": 0.23432216013939672
+      },
+      "logit": 0.7405337793794318,
+      "pd": 0.6771125680628665,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 465.7555879820761
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.42309700362627967,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 97.95529431161142,
+        "inquiries_6m": 2.0,
+        "log_income": 10.678522762212681,
+        "utilization": 0.2576877478584701
+      },
+      "logit": -2.1478998547052557,
+      "pd": 0.10452763689632641,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 549.0981655786935
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9003754431124766,
+        "employment_type": "SALARIED",
+        "history_months": 105.6351085621838,
+        "inquiries_6m": 1.0,
+        "log_income": 10.671640608282736,
+        "utilization": 0.16000395336523085
+      },
+      "logit": -2.2041450073479614,
+      "pd": 0.099378883136151,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 550.721057634527
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4883699395833812,
+        "employment_type": "SALARIED",
+        "history_months": 44.510164472800994,
+        "inquiries_6m": 0.0,
+        "log_income": 10.166785717090955,
+        "utilization": 0.20812113960016684
+      },
+      "logit": -3.5036653203858834,
+      "pd": 0.029208121031769767,
+      "reasons": [
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 588.2172878576126
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9153378386201014,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 215.2845084865789,
+        "inquiries_6m": 1.0,
+        "log_income": 11.719978642730219,
+        "utilization": 0.31269348711747563
+      },
+      "logit": -1.8280040892825324,
+      "pd": 0.1384762146538524,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME",
+        "MANY_INQUIRIES"
+      ],
+      "score": 539.8679248911585
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8723146691097197,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 148.09445856007548,
+        "inquiries_6m": 0.0,
+        "log_income": 10.62353841133444,
+        "utilization": 0.5203605494893684
+      },
+      "logit": -1.8219987693872608,
+      "pd": 0.1391942092920015,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY"
+      ],
+      "score": 539.6946479865214
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5063573193098478,
+        "employment_type": "SALARIED",
+        "history_months": 142.78234819292894,
+        "inquiries_6m": 1.0,
+        "log_income": 10.288345051981588,
+        "utilization": 0.616185163947324
+      },
+      "logit": -2.504912046050026,
+      "pd": 0.07551454396103337,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 559.3993599384935
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.4247083415762569,
+        "employment_type": "SALARIED",
+        "history_months": 184.33910154589262,
+        "inquiries_6m": 2.0,
+        "log_income": 11.35751706721345,
+        "utilization": 0.2771268408423484
+      },
+      "logit": -2.632485248299508,
+      "pd": 0.0670767626076893,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY"
+      ],
+      "score": 563.0803444632065
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.2316574474977153,
+        "employment_type": "SALARIED",
+        "history_months": 41.39373191556579,
+        "inquiries_6m": 1.0,
+        "log_income": 11.293324955898695,
+        "utilization": 0.15180609753857396
+      },
+      "logit": -0.273337078412352,
+      "pd": 0.4320880312932167,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 495.009717154837
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7102799605482859,
+        "employment_type": "SALARIED",
+        "history_months": 13.280448122003987,
+        "inquiries_6m": 0.0,
+        "log_income": 10.054240268015038,
+        "utilization": 0.358824216480442
+      },
+      "logit": -2.2964705848824933,
+      "pd": 0.09141568777580224,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 553.3850106916525
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.625146316451035,
+        "employment_type": "SALARIED",
+        "history_months": 149.82211969370297,
+        "inquiries_6m": 1.0,
+        "log_income": 10.891796482074858,
+        "utilization": 0.532158252695857
+      },
+      "logit": -2.700710943007695,
+      "pd": 0.06293141796838002,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 565.0489218915405
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1868503642646173,
+        "employment_type": "SALARIED",
+        "history_months": 98.37147547353887,
+        "inquiries_6m": 1.0,
+        "log_income": 11.025452034180024,
+        "utilization": 0.08593050222943577
+      },
+      "logit": -0.6015292636804671,
+      "pd": 0.35399390032818656,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 504.4793419177335
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.29063657599364545,
+        "employment_type": "SALARIED",
+        "history_months": 219.03348148590678,
+        "inquiries_6m": 3.0,
+        "log_income": 11.308678396416697,
+        "utilization": 0.14851601972370038
+      },
+      "logit": -3.8268190562149758,
+      "pd": 0.021314577104668515,
+      "reasons": [
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 597.54153370012
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.1963796620087246,
+        "employment_type": "SALARIED",
+        "history_months": 175.56105443326686,
+        "inquiries_6m": 0.0,
+        "log_income": 11.653179607518716,
+        "utilization": 0.4646648811615616
+      },
+      "logit": 0.6651237113771906,
+      "pd": 0.6604104181944865,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 467.9314626048748
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8545964204573995,
+        "employment_type": "SALARIED",
+        "history_months": 218.36968166399762,
+        "inquiries_6m": 2.0,
+        "log_income": 12.026597539921148,
+        "utilization": 0.3741325341363418
+      },
+      "logit": -2.4504523665744538,
+      "pd": 0.07940547478412648,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "LOW_INCOME",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 557.8279857483371
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5338148521705608,
+        "employment_type": "OTHER",
+        "history_months": 212.53400231927517,
+        "inquiries_6m": 1.0,
+        "log_income": 10.913121358265505,
+        "utilization": 0.3729480469935676
+      },
+      "logit": -3.1574608706707177,
+      "pd": 0.04079830357979981,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "LOW_INCOME"
+      ],
+      "score": 578.2279390028572
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.533173737097864,
+        "employment_type": "SALARIED",
+        "history_months": 235.94755639096863,
+        "inquiries_6m": 0.0,
+        "log_income": 11.588801495999087,
+        "utilization": 0.4741500038099688
+      },
+      "logit": -2.8347642153800297,
+      "pd": 0.05547423874349149,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 568.9168817168706
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.110961345297097,
+        "employment_type": "SALARIED",
+        "history_months": 214.34149801642337,
+        "inquiries_6m": 2.0,
+        "log_income": 10.194520716753502,
+        "utilization": 0.09187065114879794
+      },
+      "logit": -2.3907801608999693,
+      "pd": 0.08387846263246934,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 556.1062098442276
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.3957283252194221,
+        "employment_type": "SALARIED",
+        "history_months": 222.195953103794,
+        "inquiries_6m": 2.0,
+        "log_income": 10.745151559327256,
+        "utilization": 0.24651026022623715
+      },
+      "logit": -0.5296021116137108,
+      "pd": 0.37060969396183874,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 502.403963005894
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1024962680142247,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 222.4145892513624,
+        "inquiries_6m": 1.0,
+        "log_income": 10.921211541681416,
+        "utilization": 0.16544602958393237
+      },
+      "logit": -2.1810461475922605,
+      "pd": 0.10146551057562825,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 550.0545654261321
+    },
+    {
+      "input": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.7232492112829467,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 145.14722097198904,
+        "inquiries_6m": 2.0,
+        "log_income": 10.617039759484888,
+        "utilization": 0.25336052252807434
+      },
+      "logit": -1.4551717193976212,
+      "pd": 0.18920690916352195,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 529.1102566688418
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4960621791007914,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 170.90891296719565,
+        "inquiries_6m": 1.0,
+        "log_income": 10.84289467169619,
+        "utilization": 0.36054700032117926
+      },
+      "logit": -3.438014242382283,
+      "pd": 0.03112831758109501,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY"
+      ],
+      "score": 586.3229981643163
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9255412202268206,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 167.89051997375734,
+        "inquiries_6m": 2.0,
+        "log_income": 11.17124316625421,
+        "utilization": 0.24069430121079557
+      },
+      "logit": -0.8772171523021615,
+      "pd": 0.29375478504707286,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 512.4340129126869
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8237000058033657,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 182.16558500670098,
+        "inquiries_6m": 2.0,
+        "log_income": 10.715131004607775,
+        "utilization": 0.16134237147679967
+      },
+      "logit": -2.5752745132593895,
+      "pd": 0.07074676277252187,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY"
+      ],
+      "score": 561.4295915886466
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.2625273869589944,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 26.641082539706595,
+        "inquiries_6m": 0.0,
+        "log_income": 11.319910194260009,
+        "utilization": 0.3695424666225197
+      },
+      "logit": 1.0422099030479632,
+      "pd": 0.7392761832433248,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 457.05105503065226
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3529957476853484,
+        "employment_type": "SALARIED",
+        "history_months": 87.94004345782197,
+        "inquiries_6m": 1.0,
+        "log_income": 10.167695327521335,
+        "utilization": 0.2773313588899458
+      },
+      "logit": -3.4068498739985658,
+      "pd": 0.03208207371157952,
+      "reasons": [
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 585.4237845699239
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.7935968449461595,
+        "employment_type": "SALARIED",
+        "history_months": 185.20677919972056,
+        "inquiries_6m": 1.0,
+        "log_income": 11.875799761421572,
+        "utilization": 0.15414565122877782
+      },
+      "logit": -0.6539548741266306,
+      "pd": 0.3420988697073547,
+      "reasons": [
+        "HIGH_DTI",
+        "LOW_INCOME",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 505.9920252818586
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4160137873281012,
+        "employment_type": "SALARIED",
+        "history_months": 120.49173625385292,
+        "inquiries_6m": 1.0,
+        "log_income": 11.520594788210934,
+        "utilization": 0.18345576928922078
+      },
+      "logit": -3.534734750195489,
+      "pd": 0.028339916413996205,
+      "reasons": [
+        "SHORT_HISTORY",
+        "LOW_INCOME",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 589.1137621038039
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.42179327270894035,
+        "employment_type": "SALARIED",
+        "history_months": 228.52341333668343,
+        "inquiries_6m": 2.0,
+        "log_income": 10.95036238606067,
+        "utilization": 0.5007562736334507
+      },
+      "logit": -3.219144736182143,
+      "pd": 0.03845159475069908,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 580.0077591403812
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0126109666042056,
+        "employment_type": "SALARIED",
+        "history_months": 189.46721540723914,
+        "inquiries_6m": 2.0,
+        "log_income": 10.558212574705848,
+        "utilization": 0.39869475357738265
+      },
+      "logit": -1.9827462555940847,
+      "pd": 0.12102638977630029,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY"
+      ],
+      "score": 544.3328400102405
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8705839633789769,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 6.075474822849802,
+        "inquiries_6m": 1.0,
+        "log_income": 10.937742769016454,
+        "utilization": 0.39236675611178173
+      },
+      "logit": -1.2869452941046182,
+      "pd": 0.21637030025875625,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES"
+      ],
+      "score": 524.2562680785079
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1071381470548989,
+        "employment_type": "SALARIED",
+        "history_months": 187.99837171222504,
+        "inquiries_6m": 2.0,
+        "log_income": 10.357563291505413,
+        "utilization": 0.724345094597639
+      },
+      "logit": -1.686085880783509,
+      "pd": 0.15629127868636725,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY"
+      ],
+      "score": 535.7730309788909
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5681336791392734,
+        "employment_type": "SALARIED",
+        "history_months": 56.73454371266417,
+        "inquiries_6m": 2.0,
+        "log_income": 10.569601533065136,
+        "utilization": 0.716704270034944
+      },
+      "logit": -2.274752860391008,
+      "pd": 0.09323561483998159,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 552.7583696231874
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5114106411350996,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 156.69068729197838,
+        "inquiries_6m": 0.0,
+        "log_income": 11.62708608965108,
+        "utilization": 0.0378292837771099
+      },
+      "logit": -3.143143826392233,
+      "pd": 0.041362282149254824,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME",
+        "SHORT_HISTORY"
+      ],
+      "score": 577.8148364272421
+    },
+    {
+      "input": {
+        "delinquencies_24m": 2.0,
+        "dti": 1.358307031374858,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 2.9064486224201325,
+        "inquiries_6m": 1.0,
+        "log_income": 11.573055616467432,
+        "utilization": 0.20470141441120662
+      },
+      "logit": 1.084085994648394,
+      "pd": 0.7472664408181285,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 455.8427664369772
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.2726314249342237,
+        "employment_type": "SALARIED",
+        "history_months": 70.06561912698533,
+        "inquiries_6m": 2.0,
+        "log_income": 10.672140950779275,
+        "utilization": 0.37767455170716563
+      },
+      "logit": -3.166045057336689,
+      "pd": 0.04046369276653644,
+      "reasons": [
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 578.4756262735186
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.0954448457852024,
+        "employment_type": "SALARIED",
+        "history_months": 36.865141957795224,
+        "inquiries_6m": 3.0,
+        "log_income": 10.774298095913004,
+        "utilization": 0.4514611137797307
+      },
+      "logit": -0.241173782775554,
+      "pd": 0.43999711072581754,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES"
+      ],
+      "score": 494.08168061256
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.802467612146295,
+        "employment_type": "SALARIED",
+        "history_months": 237.3217092915563,
+        "inquiries_6m": 0.0,
+        "log_income": 11.334828028072648,
+        "utilization": 0.2620654127697799
+      },
+      "logit": -3.0484894941895044,
+      "pd": 0.04528273114591946,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 575.0836897138914
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7867921718421067,
+        "employment_type": "SALARIED",
+        "history_months": 0.2782058670877863,
+        "inquiries_6m": 0.0,
+        "log_income": 11.285625099882136,
+        "utilization": 0.08825239461526099
+      },
+      "logit": -2.7131719776592713,
+      "pd": 0.062200567520918806,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 565.4084713494641
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8183372625404182,
+        "employment_type": "SALARIED",
+        "history_months": 59.02075469863087,
+        "inquiries_6m": 0.0,
+        "log_income": 9.99192971743391,
+        "utilization": 0.26335604530011913
+      },
+      "logit": -2.612519455123539,
+      "pd": 0.06833702283248669,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 562.5042534471588
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.1538151098524017,
+        "employment_type": "SALARIED",
+        "history_months": 1.98860113072719,
+        "inquiries_6m": 1.0,
+        "log_income": 10.301990861072712,
+        "utilization": 0.5883917401106259
+      },
+      "logit": -0.39160282578991074,
+      "pd": 0.40333151264401396,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES"
+      ],
+      "score": 498.4221452998097
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.6637191275903354,
+        "employment_type": "SALARIED",
+        "history_months": 21.62735824698678,
+        "inquiries_6m": 0.0,
+        "log_income": 10.872439338801787,
+        "utilization": 0.428007058569156
+      },
+      "logit": 0.19155301457464974,
+      "pd": 0.5477423603986439,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 481.59582452062193
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8854143180886137,
+        "employment_type": "SALARIED",
+        "history_months": 235.06012909692757,
+        "inquiries_6m": 0.0,
+        "log_income": 10.198907397153512,
+        "utilization": 0.11079992713795236
+      },
+      "logit": -1.788871082803613,
+      "pd": 0.14321118780227288,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 538.7387850035144
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.45144831579555117,
+        "employment_type": "SALARIED",
+        "history_months": 83.54251769821657,
+        "inquiries_6m": 0.0,
+        "log_income": 11.560219268829355,
+        "utilization": 0.5533792078748219
+      },
+      "logit": -3.0763244999737624,
+      "pd": 0.044094478954320226,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "LOW_INCOME",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 575.8868382100528
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.856795852196938,
+        "employment_type": "SALARIED",
+        "history_months": 81.04523292865493,
+        "inquiries_6m": 0.0,
+        "log_income": 10.852553549247496,
+        "utilization": 0.30056484708144726
+      },
+      "logit": -1.0532325544615988,
+      "pd": 0.25860484493072505,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 517.5127438689968
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.39892686082541545,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 131.47609986998071,
+        "inquiries_6m": 1.0,
+        "log_income": 11.794168458269818,
+        "utilization": 0.41181422736844203
+      },
+      "logit": -3.0168020196160987,
+      "pd": 0.0466725600894463,
+      "reasons": [
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "SHORT_HISTORY",
+        "LOW_INCOME",
+        "MANY_INQUIRIES"
+      ],
+      "score": 574.1693824653845
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.28945116579846775,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 90.06604140716158,
+        "inquiries_6m": 0.0,
+        "log_income": 10.160300396015987,
+        "utilization": 0.22094074011323694
+      },
+      "logit": -2.5410872980557953,
+      "pd": 0.0730275351296018,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 560.4431570719262
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8146291485344632,
+        "employment_type": "SALARIED",
+        "history_months": 36.92906909934722,
+        "inquiries_6m": 0.0,
+        "log_income": 11.594161693461439,
+        "utilization": 0.5520275166250195
+      },
+      "logit": -1.9135367574593785,
+      "pd": 0.128584036981744,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "LOW_INCOME",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 542.3358760154133
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 2.2891855479997454,
+        "employment_type": "SALARIED",
+        "history_months": 90.71424203037984,
+        "inquiries_6m": 1.0,
+        "log_income": 11.402328535127555,
+        "utilization": 0.4178680221742642
+      },
+      "logit": 0.8806403466405416,
+      "pd": 0.7069548990739473,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 461.71296698640464
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.768923809422617,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 183.70305812056264,
+        "inquiries_6m": 0.0,
+        "log_income": 11.431876957984638,
+        "utilization": 0.43399243796305825
+      },
+      "logit": -2.2154738663139306,
+      "pd": 0.09836951134622794,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME",
+        "SHORT_HISTORY"
+      ],
+      "score": 551.0479394075095
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.4859766157052158,
+        "employment_type": "SALARIED",
+        "history_months": 124.41708540073081,
+        "inquiries_6m": 1.0,
+        "log_income": 10.747307328908317,
+        "utilization": 0.157600684997705
+      },
+      "logit": -2.771161984421694,
+      "pd": 0.05890256809366054,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 567.0817092530095
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.787291458815016,
+        "employment_type": "SALARIED",
+        "history_months": 235.8354788699274,
+        "inquiries_6m": 1.0,
+        "log_income": 10.847062052675634,
+        "utilization": 0.3045877440345554
+      },
+      "logit": -2.819495281733737,
+      "pd": 0.05627973433148148,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 568.4763134198472
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3167191413585939,
+        "employment_type": "SALARIED",
+        "history_months": 98.67851179424335,
+        "inquiries_6m": 2.0,
+        "log_income": 11.164761487248818,
+        "utilization": 0.24300522409062122
+      },
+      "logit": -3.328497215613041,
+      "pd": 0.03460640140844986,
+      "reasons": [
+        "MANY_INQUIRIES",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 583.1630047360586
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1315376806811848,
+        "employment_type": "SALARIED",
+        "history_months": 192.8533029554077,
+        "inquiries_6m": 0.0,
+        "log_income": 11.776133282840727,
+        "utilization": 0.2852456272567131
+      },
+      "logit": -2.309016730972742,
+      "pd": 0.09037894728171793,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 553.7470159465859
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8480752252373869,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 75.25377975609415,
+        "inquiries_6m": 0.0,
+        "log_income": 11.053499301031662,
+        "utilization": 0.12381862393638712
+      },
+      "logit": -2.604782447846003,
+      "pd": 0.06883126363834015,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 562.2810106065463
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9323564826882129,
+        "employment_type": "SALARIED",
+        "history_months": 18.530772519137216,
+        "inquiries_6m": 1.0,
+        "log_income": 10.649519268744372,
+        "utilization": 0.4078136074894964
+      },
+      "logit": -1.628661678527242,
+      "pd": 0.16401378034051114,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 534.1161187424485
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5337820619538813,
+        "employment_type": "SALARIED",
+        "history_months": 97.98538303189505,
+        "inquiries_6m": 1.0,
+        "log_income": 10.595461256415064,
+        "utilization": 0.4798144210209744
+      },
+      "logit": -2.550188175820237,
+      "pd": 0.07241384455962036,
+      "reasons": [
+        "HIGH_DTI",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 560.7057528962961
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9317198909059068,
+        "employment_type": "SALARIED",
+        "history_months": 33.422777001926704,
+        "inquiries_6m": 1.0,
+        "log_income": 11.22385791080679,
+        "utilization": 0.18642132393998057
+      },
+      "logit": -1.8910880100939451,
+      "pd": 0.13112046498939942,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 541.6881420854478
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7155505742273031,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 210.88105508622206,
+        "inquiries_6m": 0.0,
+        "log_income": 11.446672988280728,
+        "utilization": 0.17704032579799653
+      },
+      "logit": -2.8111692149905267,
+      "pd": 0.05672358833114121,
+      "reasons": [
+        "HIGH_DTI",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME",
+        "HIGH_UTILIZATION"
+      ],
+      "score": 568.2360739158364
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.35649008921921416,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 89.54088620162554,
+        "inquiries_6m": 1.0,
+        "log_income": 11.015914633843956,
+        "utilization": 0.34115994433322283
+      },
+      "logit": -3.0200338456986335,
+      "pd": 0.046528972960176176,
+      "reasons": [
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "MANY_INQUIRIES",
+        "LOW_INCOME"
+      ],
+      "score": 574.2626332546303
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5017828974590052,
+        "employment_type": "SALARIED",
+        "history_months": 51.570306274538595,
+        "inquiries_6m": 0.0,
+        "log_income": 10.900449816347162,
+        "utilization": 0.24818771744766188
+      },
+      "logit": -1.920740057556771,
+      "pd": 0.12777906301647604,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 542.5437193219842
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.3194522961592201,
+        "employment_type": "SALARIED",
+        "history_months": 89.05432964508846,
+        "inquiries_6m": 2.0,
+        "log_income": 10.414314912048198,
+        "utilization": 0.40844244770893784
+      },
+      "logit": -2.1803704496397227,
+      "pd": 0.10152713072542234,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 550.0350689044269
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.7379839382216824,
+        "employment_type": "SALARIED",
+        "history_months": 5.946310869651992,
+        "inquiries_6m": 1.0,
+        "log_income": 11.457857612836143,
+        "utilization": 0.4947166962697757
+      },
+      "logit": 1.3576976882744325,
+      "pd": 0.795385256934212,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "LOW_INCOME"
+      ],
+      "score": 447.9480017665068
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.2375974862253505,
+        "employment_type": "SALARIED",
+        "history_months": 89.08442398672732,
+        "inquiries_6m": 2.0,
+        "log_income": 10.70213292556578,
+        "utilization": 0.1190552120608309
+      },
+      "logit": 0.5204407862497518,
+      "pd": 0.62725083110278,
+      "reasons": [
+        "HIGH_DTI",
+        "RECENT_DELINQUENCIES",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 472.10612937652814
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8209477851279524,
+        "employment_type": "SALARIED",
+        "history_months": 204.370550262264,
+        "inquiries_6m": 2.0,
+        "log_income": 11.006926549527211,
+        "utilization": 0.1587314000953922
+      },
+      "logit": -2.8034944248841818,
+      "pd": 0.057135635610310334,
+      "reasons": [
+        "HIGH_DTI",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE",
+        "HIGH_UTILIZATION",
+        "LOW_INCOME"
+      ],
+      "score": 568.0146262833107
+    },
+    {
+      "input": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.2430206894674992,
+        "employment_type": "SALARIED",
+        "history_months": 121.25587941712583,
+        "inquiries_6m": 1.0,
+        "log_income": 11.246034685490534,
+        "utilization": 0.599615098027054
+      },
+      "logit": -2.2420438917829686,
+      "pd": 0.0960379553640253,
+      "reasons": [
+        "RECENT_DELINQUENCIES",
+        "HIGH_UTILIZATION",
+        "SHORT_HISTORY",
+        "MANY_INQUIRIES",
+        "EMPLOYMENT_TYPE"
+      ],
+      "score": 551.8145882871191
+    },
+    {
+      "input": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5870114476906565,
+        "employment_type": "SALARIED",
+        "history_months": 51.950814790184545,
+        "inquiries_6m": 0.0,
+        "log_income": 11.242277768164556,
+        "utilization": 0.3044332304414784
+      },
+      "logit": -2.9473485208934624,
+      "pd": 0.04986197757723398,
+      "reasons": [
+        "HIGH_DTI",
+        "SHORT_HISTORY",
+        "HIGH_UTILIZATION",
+        "EMPLOYMENT_TYPE",
+        "LOW_INCOME"
+      ],
+      "score": 572.1653781017939
+    }
+  ],
+  "model": "credx-pd-scorecard/1.0.0.json",
+  "modelSha256": "e04c01831ff02bf3b5c3d59415756c029b376e8f279ff0741556c827bfbc6d7c"
+}

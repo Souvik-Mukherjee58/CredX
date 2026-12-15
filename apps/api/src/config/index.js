@@ -22,6 +22,9 @@ const schema = z.object({
   ACCESS_TOKEN_TTL_SECONDS: int(900),
   FIELD_ENCRYPTION_MASTER_KEY: base64Key,
   FIELD_ENCRYPTION_MASTER_KEY_ID: z.string().min(1),
+  // Only during a master-key rotation: the key being retired, so DEKs it wrapped still open (key rotation runbook).
+  FIELD_ENCRYPTION_PREVIOUS_MASTER_KEY: base64Key.optional(),
+  FIELD_ENCRYPTION_PREVIOUS_MASTER_KEY_ID: z.string().min(1).optional(),
   BLIND_INDEX_MASTER_KEY: base64Key,
   CORS_ALLOWED_ORIGINS: z.string().min(1),
   REFRESH_COOKIE_NAME: z.string().default('credx_refresh'),
@@ -31,6 +34,9 @@ const schema = z.object({
   AUTH_RATE_LIMIT_PER_MINUTE: int(10),
   USER_RATE_LIMIT_PER_MINUTE: int(300),
   UPLOAD_RATE_LIMIT_PER_MINUTE: int(20),
+  // Scoring (ADR-0019): the model registry directory (default apps/api/models) and the scorer time budget.
+  MODEL_DIR: z.string().min(1).optional(),
+  SCORE_BUDGET_MS: int(200),
 });
 
 /** @typedef {z.infer<typeof schema>} Config */

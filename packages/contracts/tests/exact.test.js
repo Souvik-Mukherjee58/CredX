@@ -1,7 +1,8 @@
 // Exact values of constants, error messages and boundaries (quality run 2.10): each assertion pins a behaviour that a
 // mutation-testing survivor showed was not checked. All values are synthetic.
 import { money, add, subtract, compare, roundHalfEven, format, CurrencyMismatchError } from '../src/money.js';
-import { amortize, dti, parseRate, ROUNDING_POLICY, DTI_CAP } from '../src/finance.js';
+import { amortize, dti, parseRate, logMajorUnits, ROUNDING_POLICY, DTI_CAP } from '../src/finance.js';
+import { ScoreRequest, Ratio } from '../src/schemas.js';
 import {
   ROLES,
   PERMISSIONS,
@@ -155,5 +156,40 @@ describe('permissions: exact catalogue', () => {
     expect(canGrant('ORG_ADMIN', 'SENIOR_UNDERWRITER')).toBe(false);
     expect(canGrant('AUDITOR', 'AUDITOR')).toBe(false);
     expect(MFA_MANDATORY_ROLES).toEqual(['ORG_OWNER', 'ORG_ADMIN', 'SENIOR_UNDERWRITER', 'RISK_MANAGER']);
+  });
+});
+
+describe('model inputs from money (ML feature log_income) and the score request', () => {
+  it('logMajorUnits is the natural log of major units, floored at 1', () => {
+    expect(logMajorUnits(7500000n)).toBe(Math.log(75000));
+    expect(logMajorUnits(12345n)).toBe(Math.log(123.45));
+    expect(logMajorUnits(199n)).toBe(Math.log(1.99));
+    expect(logMajorUnits(100n)).toBe(0);
+    expect(logMajorUnits(99n)).toBe(0);
+    expect(logMajorUnits(0n)).toBe(0);
+  });
+
+  it('Ratio accepts 0 to 9.9999 with at most four places; ScoreRequest is strict', () => {
+    expect(['0', '1', '0.3', '0.3500', '9.9999'].every((v) => Ratio.safeParse(v).success)).toBe(true);
+    expect(['10', '0.35000', '.3', '-0.1', '0.'].some((v) => Ratio.safeParse(v).success)).toBe(false);
+    const ok = {
+      monthlyObligations: { amountMinor: '1', currency: 'INR' },
+      bureau: { historyMonths: 0, delinquencies24m: 0, utilization: '0', inquiries6m: 0 },
+    };
+    expect(ScoreRequest.safeParse(ok).success).toBe(true);
+    expect(ScoreRequest.safeParse({ ...ok, extra: 1 }).success).toBe(false);
+    for (const bad of [
+      { historyMonths: 1201 },
+      { delinquencies24m: 100 },
+      { inquiries6m: -1 },
+      { historyMonths: 1.5 },
+    ])
+      expect(ScoreRequest.safeParse({ ...ok, bureau: { ...ok.bureau, ...bad } }).success).toBe(false);
+    expect(
+      ScoreRequest.safeParse({
+        ...ok,
+        bureau: { ...ok.bureau, historyMonths: 1200, delinquencies24m: 99, inquiries6m: 99 },
+      }).success,
+    ).toBe(true);
   });
 });

@@ -192,6 +192,13 @@ export function createBorrowersService({ db, keyRing, organizations }) {
     return { id: row.id, type: row.type, currency: row.currency };
   }
 
+  /** Scoring inputs of an active borrower (FR-ASM-02), inside the caller's transaction. @param {Tx} tx @param {string} orgId @param {string} id */
+  async function scoringProfile(tx, orgId, id) {
+    const row = await repo.findActive(tx, orgId, id);
+    if (!row) throw notFound('Borrower');
+    return { employmentType: row.employment_type, monthlyIncomeMinor: row.declared_monthly_income_minor };
+  }
+
   return {
     create,
     get,
@@ -200,6 +207,7 @@ export function createBorrowersService({ db, keyRing, organizations }) {
     list,
     search,
     requireActive,
+    scoringProfile,
     count: repo.countActive,
     /** @param {DeletionGuard} guard */
     registerDeletionGuard: (guard) => {

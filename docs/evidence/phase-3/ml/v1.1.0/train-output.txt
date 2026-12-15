@@ -1,0 +1,1 @@
+model credx-pd-scorecard 1.1.0 sha256 a5450b8e1ff08c15d3cdb833814c5f2a7ffd1199b1becaf87db3a33426f1dffd

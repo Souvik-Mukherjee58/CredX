@@ -167,6 +167,8 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
     history,
     ...transitions,
     belongsToBorrower: repo.belongsToBorrower,
+    /** The application row inside the caller's transaction (scoring module). */
+    findInTx: repo.find,
     countsByStatus: repo.countsByStatus,
   };
 }

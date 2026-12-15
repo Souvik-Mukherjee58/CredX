@@ -9,3 +9,6 @@ apps/web/playwright-report
 intelligence
 .stryker-tmp
 reports
+# Exported model files are hashed (SHA-256 in the registry): never reformat them.
+apps/api/models/credx-pd-scorecard
+apps/api/tests/fixtures/scorer-golden.json

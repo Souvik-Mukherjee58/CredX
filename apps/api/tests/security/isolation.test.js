@@ -29,6 +29,7 @@ async function snapshotA() {
     'memberships',
     'invitations',
     'application_state_history',
+    'credit_scores',
   ];
   /** @type {Record<string, unknown>} */
   const out = {};
@@ -219,6 +220,11 @@ function bodyFor(path) {
   if (path.startsWith('/borrowers/{id}')) return { fullName: 'Y Example' };
   if (path.startsWith('/loan-products/{id}')) return { name: 'Y' };
   if (path.includes('/actions/')) return { reason: 'test' };
+  if (path === '/loan-applications/{id}/scores')
+    return {
+      monthlyObligations: inr('100000'),
+      bureau: { historyMonths: 12, delinquencies24m: 0, utilization: '0.1000', inquiries6m: 0 },
+    };
   if (path.startsWith('/loan-applications/{id}')) return { purpose: 'y' };
   return {};
 }

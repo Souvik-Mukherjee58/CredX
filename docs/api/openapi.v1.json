@@ -39,6 +39,10 @@
     },
     {
       "name": "Dashboard"
+    },
+    {
+      "name": "Scoring",
+      "description": "PD scorecard, model registry and drift (ADR-0019, classic ML only)."
     }
   ],
   "security": [
@@ -3064,6 +3068,226 @@
           }
         }
       }
+    },
+    "/loan-applications/{id}/scores": {
+      "get": {
+        "operationId": "listCreditScores",
+        "tags": [
+          "Scoring"
+        ],
+        "summary": "List the scores of an application, newest first",
+        "description": "Permission: assessments:read. Level: SDE-3.",
+        "x-credx-permission": "assessments:read",
+        "x-credx-requirements": [
+          "FR-ASM-02"
+        ],
+        "x-credx-level": "SDE-3",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scores, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/CreditScore"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "scoreLoanApplication",
+        "tags": [
+          "Scoring"
+        ],
+        "summary": "Score a submitted application with the active PD scorecard",
+        "description": "422 BUSINESS_RULE_VIOLATION for an application that is not submitted and undecided, obligations in another currency, or a borrower with no declared income. Permission: assessments:run. Level: SDE-3.",
+        "x-credx-permission": "assessments:run",
+        "x-credx-requirements": [
+          "FR-ASM-02",
+          "FR-ML-02"
+        ],
+        "x-credx-level": "SDE-3",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Score recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CreditScore"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/models/drift": {
+      "get": {
+        "operationId": "getModelDrift",
+        "tags": [
+          "Scoring"
+        ],
+        "summary": "Feature drift (PSI) of the organization's recent scores, for the active and the shadow model",
+        "description": "Below 0.10 normal, 0.10 to 0.25 warning, above 0.25 alert (FR-ML-03). Permission: models:read. Level: SDE-3.",
+        "x-credx-permission": "models:read",
+        "x-credx-requirements": [
+          "FR-ML-03"
+        ],
+        "x-credx-level": "SDE-3",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One entry per loaded model.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ModelDrift"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4888,6 +5112,246 @@
           "generatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ScoreRequest": {
+        "type": "object",
+        "properties": {
+          "monthlyObligations": {
+            "type": "object",
+            "properties": {
+              "amountMinor": {
+                "type": "string",
+                "pattern": "^[0-9]{1,18}$"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            },
+            "required": [
+              "amountMinor",
+              "currency"
+            ],
+            "additionalProperties": false
+          },
+          "bureau": {
+            "type": "object",
+            "properties": {
+              "historyMonths": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1200
+              },
+              "delinquencies24m": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              "utilization": {
+                "type": "string",
+                "pattern": "^[0-9](\\.[0-9]{1,4})?$"
+              },
+              "inquiries6m": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              }
+            },
+            "required": [
+              "historyMonths",
+              "delinquencies24m",
+              "utilization",
+              "inquiries6m"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "monthlyObligations",
+          "bureau"
+        ],
+        "additionalProperties": false
+      },
+      "ReasonCode": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "text"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "CreditScore": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "applicationId",
+          "model",
+          "pd",
+          "score",
+          "recommendation",
+          "flags",
+          "reasons",
+          "latencyMs",
+          "createdAt"
+        ],
+        "description": "A PD score: a recommendation to a human, never a decision (ADR-0009). REFER with flag POLICY_ONLY means no model scored it (NO_ACTIVE_MODEL, MODEL_INTEGRITY or SCORER_TIMEOUT); model, pd and score are then null. A shadow model result is stored but never returned.",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "applicationId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "model": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "version",
+                  "featureVersion"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "featureVersion": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[01]\\.[0-9]{10}$",
+            "description": "Probability of default, 10 places."
+          },
+          "score": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^-?[0-9]{1,6}\\.[0-9]{4}$",
+            "description": "Scorecard points, 4 places."
+          },
+          "recommendation": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "DECLINE",
+              "REFER"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "POLICY_ONLY",
+                "NO_ACTIVE_MODEL",
+                "MODEL_INTEGRITY",
+                "SCORER_TIMEOUT"
+              ]
+            }
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/ReasonCode"
+            }
+          },
+          "latencyMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ModelDrift": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "version",
+          "sample",
+          "features"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "active",
+              "shadow"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "sample": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of the organization's recent scores used (at most 500)."
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "feature",
+                "psi",
+                "level",
+                "counted"
+              ],
+              "properties": {
+                "feature": {
+                  "type": "string"
+                },
+                "psi": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "normal",
+                    "warning",
+                    "alert"
+                  ]
+                },
+                "counted": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Scores whose bin for this feature is valid for the model."
+                }
+              }
+            }
           }
         }
       }

@@ -1,30 +1,34 @@
-Ran 5.44 tests per mutant on average.
+Ran 5.30 tests per mutant on average.
 -------------------------|------------------|----------|-----------|------------|----------|----------|
                          | % Mutation score |          |           |            |          |          |
 File                     |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
 -------------------------|--------|---------|----------|-----------|------------|----------|----------|
-All files                |  97.01 |   97.01 |      518 |         1 |         16 |        0 |        4 |
- apps                    |  97.72 |   97.72 |      214 |         0 |          5 |        0 |        3 |
-  api                    |  97.72 |   97.72 |      214 |         0 |          5 |        0 |        3 |
-   src                   |  97.72 |   97.72 |      214 |         0 |          5 |        0 |        3 |
-    modules              | 100.00 |  100.00 |      162 |         0 |          0 |        0 |        3 |
+All files                |  97.29 |   97.43 |      717 |         2 |         19 |        1 |        4 |
+ apps                    |  97.84 |   98.08 |      407 |         1 |          8 |        1 |        3 |
+  api                    |  97.84 |   98.08 |      407 |         1 |          8 |        1 |        3 |
+   src                   |  97.84 |   98.08 |      407 |         1 |          8 |        1 |        3 |
+    modules              |  98.89 |   99.16 |      355 |         1 |          3 |        1 |        3 |
      documents           | 100.00 |  100.00 |       27 |         0 |          0 |        0 |        3 |
       document-status.js | 100.00 |  100.00 |       27 |         0 |          0 |        0 |        3 |
      loan-applications   | 100.00 |  100.00 |      135 |         0 |          0 |        0 |        0 |
       model.js           | 100.00 |  100.00 |       64 |         0 |          0 |        0 |        0 |
       state-machine.js   | 100.00 |  100.00 |       71 |         0 |          0 |        0 |        0 |
+     scoring             |  97.98 |   98.48 |      193 |         1 |          3 |        1 |        0 |
+      drift.js           |  98.25 |   98.25 |       55 |         1 |          1 |        0 |        0 |
+      records.js         |  97.22 |  100.00 |       35 |         0 |          0 |        1 |        0 |
+      scorer.js          |  98.10 |   98.10 |      103 |         0 |          2 |        0 |        0 |
     platform             |  91.23 |   91.23 |       52 |         0 |          5 |        0 |        0 |
      canonical-json.js   |  85.29 |   85.29 |       29 |         0 |          5 |        0 |        0 |
      concurrency.js      | 100.00 |  100.00 |        6 |         0 |          0 |        0 |        0 |
      idempotency.js      | 100.00 |  100.00 |        7 |         0 |          0 |        0 |        0 |
      outbox.js           | 100.00 |  100.00 |       10 |         0 |          0 |        0 |        0 |
- packages                |  96.52 |   96.52 |      304 |         1 |         11 |        0 |        1 |
-  contracts              |  96.52 |   96.52 |      304 |         1 |         11 |        0 |        1 |
-   src                   |  96.52 |   96.52 |      304 |         1 |         11 |        0 |        1 |
-    finance.js           |  99.09 |   99.09 |      108 |         1 |          1 |        0 |        0 |
+ packages                |  96.58 |   96.58 |      310 |         1 |         11 |        0 |        1 |
+  contracts              |  96.58 |   96.58 |      310 |         1 |         11 |        0 |        1 |
+   src                   |  96.58 |   96.58 |      310 |         1 |         11 |        0 |        1 |
+    finance.js           |  99.14 |   99.14 |      114 |         1 |          1 |        0 |        0 |
     money.js             |  93.66 |   93.66 |      133 |         0 |          9 |        0 |        0 |
     permissions.js       |  98.44 |   98.44 |       63 |         0 |          1 |        0 |        1 |
 -------------------------|--------|---------|----------|-----------|------------|----------|----------|
-15:48:06 (36328) INFO JsonReporter Your report can be found at: file:///A:/CredX/reports/mutation/mutation.json
-15:48:06 (36328) INFO MutationTestReportHelper Final mutation score of 97.01 is greater than or equal to break threshold 80
-15:48:06 (36328) INFO MutationTestExecutor Done in 1 minute and 47 seconds.
+00:48:33 (31428) INFO JsonReporter Your report can be found at: file:///A:/CredX/reports/mutation/mutation.json
+00:48:33 (31428) INFO MutationTestReportHelper Final mutation score of 97.29 is greater than or equal to break threshold 95
+00:48:33 (31428) INFO MutationTestExecutor Done in 6 minutes and 39 seconds.

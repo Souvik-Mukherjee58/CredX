@@ -1,3 +1,6 @@
+apps/api/src/modules/scoring/drift.js:41 AssignmentOperator "live[b] -= 1"
+apps/api/src/modules/scoring/scorer.js:66 ArithmeticOperator "a.i + b.i"
+apps/api/src/modules/scoring/scorer.js:27 StringLiteral "\"\""
 apps/api/src/platform/canonical-json.js:9 EqualityOperator "a <= b"
 apps/api/src/platform/canonical-json.js:9 ConditionalExpression "true"
 apps/api/src/platform/canonical-json.js:9 ConditionalExpression "false"

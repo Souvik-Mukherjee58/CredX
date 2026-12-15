@@ -1,6 +1,6 @@
 // Prometheus metrics (observability strategy "Metrics"; ADR-0016 proposes prom-client; quality run 2.12).
 // RED per route (rate, errors, duration) with the route pattern as label, never the raw URL (no ids, no PII);
-// outbox depth and lag read from PostgreSQL at scrape time; drift gauges set by the scoring module.
+// outbox depth and lag read from PostgreSQL at scrape time; model drift read at scrape time from the scoring module.
 import client from 'prom-client';
 
 /** @typedef {{ db: import('knex').Knex }} MetricsDeps */
@@ -50,11 +50,17 @@ export function createMetrics({ db }) {
       this.set(oldest === null ? 0 : Math.max((Date.now() - oldest) / 1000, 0));
     },
   });
-  const featurePsi = new client.Gauge({
+  /** @type {() => Promise<{ model: string, feature: string, psi: number }[]>} */
+  let driftSource = async () => [];
+  new client.Gauge({
     name: 'credx_model_feature_psi',
     help: 'Population stability index of a scorecard feature on recent live inputs; alert above 0.25',
     labelNames: ['model', 'feature'],
     registers: [registry],
+    async collect() {
+      this.reset();
+      for (const d of await driftSource()) this.set({ model: d.model, feature: d.feature }, d.psi);
+    },
   });
 
   /** @returns {import('express').RequestHandler} */
@@ -70,6 +76,11 @@ export function createMetrics({ db }) {
     };
   }
 
-  return { registry, middleware, featurePsi };
+  /** The scoring module supplies the drift values read at scrape time. @param {typeof driftSource} source */
+  const useDriftSource = (source) => {
+    driftSource = source;
+  };
+
+  return { registry, middleware, useDriftSource };
 }
 /** @typedef {ReturnType<typeof createMetrics>} Metrics */

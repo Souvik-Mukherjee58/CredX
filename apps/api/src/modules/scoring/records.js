@@ -1,0 +1,106 @@
+// Pure parts of scoring (FR-ASM-02, ADR-0019): model inputs, the scorer time budget, and the stored and returned
+// shapes of a score. No I/O.
+import { dti, emi, parseRate, logMajorUnits } from '@credx/contracts/finance';
+import { recommend } from './scorer.js';
+
+/** @typedef {import('./scorer.js').Model} Model */
+/** @typedef {import('./scorer.js').ScoreResult} ScoreResult */
+/** @typedef {import('./scoring.repository.js').ScoreRow} ScoreRow */
+/** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').ScoreRequest>} ScoreRequest */
+
+/** Statuses in which an application may be scored: submitted and not yet decided. */
+export const SCORABLE = Object.freeze([
+  'SUBMITTED',
+  'IN_ASSESSMENT',
+  'ASSESSED',
+  'IN_UNDERWRITING',
+  'PENDING_APPROVAL',
+]);
+export const DRIFT_SAMPLE = 500;
+
+/** Resolves with the scorer's result, or null when it takes longer than `ms`. @param {() => Promise<ScoreResult>} fn @param {number} ms */
+export async function within(fn, ms) {
+  /** @type {NodeJS.Timeout | undefined} */
+  let timer;
+  /** @type {Promise<null>} */
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  try {
+    return await Promise.race([fn(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** @param {number} value @param {number} upper */
+const clip = (value, upper) => Math.min(Math.max(value, 0), upper);
+
+/**
+ * Model inputs (09 "Feature definitions", FEATURE_VERSION 1). DTI is the contract DTI (4 places) with the EMI at the
+ * product's maximum rate, the conservative choice before pricing; ratios are clipped as in training.
+ * @param {{ amountMinor: string, tenureMonths: number, maxAnnualRate: string, incomeMinor: string, employmentType: string }} app
+ * @param {ScoreRequest} body
+ */
+export function featuresOf(app, body) {
+  const proposed = emi(BigInt(app.amountMinor), parseRate(app.maxAnnualRate), app.tenureMonths);
+  const ratio = dti(BigInt(app.incomeMinor), BigInt(body.monthlyObligations.amountMinor), proposed);
+  return {
+    dti: clip(Number(ratio.dti), 5),
+    utilization: clip(Number(body.bureau.utilization), 1.5),
+    delinquencies_24m: body.bureau.delinquencies24m,
+    inquiries_6m: body.bureau.inquiries6m,
+    history_months: body.bureau.historyMonths,
+    log_income: logMajorUnits(BigInt(app.incomeMinor)),
+    employment_type: app.employmentType,
+  };
+}
+
+/** SQL NULL when there is no shadow model, JSON otherwise. @param {unknown} shadow */
+export const shadowJson = (shadow) => (shadow === null ? null : JSON.stringify(shadow));
+
+/**
+ * Columns of the served outcome: the model's result, or REFER with its flags and no model.
+ * @param {{ model: Model | null, result: ScoreResult | null, flags: string[] }} outcome
+ */
+export function outcomeFields({ model, result, flags }) {
+  if (!model || !result)
+    return {
+      model_name: null,
+      model_version: null,
+      feature_version: null,
+      pd: null,
+      score: null,
+      recommendation: 'REFER',
+      flags,
+      reasons: '[]',
+      bins: [],
+    };
+  return {
+    model_name: model.name,
+    model_version: model.version,
+    feature_version: model.featureVersion,
+    pd: String(result.pd),
+    score: String(result.score),
+    recommendation: recommend(model, result.pd),
+    flags,
+    reasons: JSON.stringify(result.reasons),
+    bins: result.bins,
+  };
+}
+
+/** @param {ScoreRow} r */
+export const toScoreDto = (r) => ({
+  id: r.id,
+  applicationId: r.application_id,
+  model: r.model_version
+    ? { name: r.model_name, version: r.model_version, featureVersion: r.feature_version }
+    : null,
+  pd: r.pd,
+  score: r.score,
+  recommendation: r.recommendation,
+  flags: r.flags,
+  reasons: r.reasons,
+  latencyMs: r.latency_ms,
+  createdAt: r.created_at.toISOString(),
+});

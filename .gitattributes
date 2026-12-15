@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.pdf binary
+apps/api/models/credx-pd-scorecard/*.json -text
+apps/api/tests/fixtures/scorer-golden.json -text

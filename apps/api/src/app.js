@@ -53,7 +53,7 @@ export function createApp(deps) {
     res.setHeader('Content-Type', metrics.registry.contentType);
     res.send(await metrics.registry.metrics());
   });
-  const modules = createModules(deps);
+  const modules = createModules({ ...deps, metrics });
   const api = express.Router();
   // 11 Security architecture: no API response is cached by browsers or proxies.
   api.use((_req, res, next) => {

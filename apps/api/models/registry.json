@@ -1,0 +1,22 @@
+{
+  "name": "credx-pd-scorecard",
+  "active": null,
+  "previous": null,
+  "shadow": "1.1.0",
+  "models": [
+    {
+      "version": "1.0.0",
+      "file": "credx-pd-scorecard/1.0.0.json",
+      "sha256": "e04c01831ff02bf3b5c3d59415756c029b376e8f279ff0741556c827bfbc6d7c",
+      "status": "REJECTED",
+      "note": "Failed the fairness gate on SYNTHETIC data (docs/evidence/phase-3/ml/v1.0.0/metrics.json)"
+    },
+    {
+      "version": "1.1.0",
+      "file": "credx-pd-scorecard/1.1.0.json",
+      "sha256": "a5450b8e1ff08c15d3cdb833814c5f2a7ffd1199b1becaf87db3a33426f1dffd",
+      "status": "CANDIDATE",
+      "note": "history_months removed as a proxy; passes the fairness gate; runs in shadow until the owner approves it (DECISIONS-PENDING 24)"
+    }
+  ]
+}

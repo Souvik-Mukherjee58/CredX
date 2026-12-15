@@ -1,0 +1,645 @@
+{
+  "challenger": {
+    "outOfTime": {
+      "auc": 0.8054510879720866,
+      "bootstrap95": {
+        "auc": {
+          "high": 0.8203662471029592,
+          "low": 0.7892806236773852
+        },
+        "brier": {
+          "high": 0.12601759441175522,
+          "low": 0.11274461328876918
+        },
+        "ks": {
+          "high": 0.4998725679572248,
+          "low": 0.4383901468316019
+        }
+      },
+      "brier": 0.11910154175628745,
+      "calibration": {
+        "intercept": 0.19766904258944928,
+        "slope": 0.9660439367533428
+      },
+      "count": 4873,
+      "defaultRate": 0.201518571721732,
+      "expectedCalibrationError": 0.02712753284026398,
+      "gini": 0.6109021759441733,
+      "ks": 0.46481671369670774,
+      "prAuc": 0.5960985644643986,
+      "reliability": [
+        {
+          "count": 488.0,
+          "meanPredicted": 0.024246130845140473,
+          "observedRate": 0.03483606557377049
+        },
+        {
+          "count": 488.0,
+          "meanPredicted": 0.03805663130421091,
+          "observedRate": 0.04918032786885246
+        },
+        {
+          "count": 488.0,
+          "meanPredicted": 0.050444710653383254,
+          "observedRate": 0.07581967213114754
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.06672838250454607,
+          "observedRate": 0.0944558521560575
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.08520982792989097,
+          "observedRate": 0.09856262833675565
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.1076692368287897,
+          "observedRate": 0.1375770020533881
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.14070152360585092,
+          "observedRate": 0.1868583162217659
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.2058358092370703,
+          "observedRate": 0.22587268993839835
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.3355373245180836,
+          "observedRate": 0.3860369609856263
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.6903235745167523,
+          "observedRate": 0.7268993839835729
+        }
+      ],
+      "riskBands": [
+        {
+          "band": "A",
+          "count": 1212,
+          "defaultRate": 0.04702970297029703,
+          "meanPd": 0.03419115143965729,
+          "pdRange": [
+            0.0,
+            0.05
+          ]
+        },
+        {
+          "band": "B",
+          "count": 1317,
+          "defaultRate": 0.09339407744874716,
+          "meanPd": 0.07326724086149014,
+          "pdRange": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "band": "C",
+          "count": 1107,
+          "defaultRate": 0.17253839205058719,
+          "meanPd": 0.13812841580713456,
+          "pdRange": [
+            0.1,
+            0.2
+          ]
+        },
+        {
+          "band": "D",
+          "count": 556,
+          "defaultRate": 0.2931654676258993,
+          "meanPd": 0.2621856256159546,
+          "pdRange": [
+            0.2,
+            0.35
+          ]
+        },
+        {
+          "band": "E",
+          "count": 681,
+          "defaultRate": 0.657856093979442,
+          "meanPd": 0.6067423444478383,
+          "pdRange": [
+            0.35,
+            1.0
+          ]
+        }
+      ]
+    }
+  },
+  "costs": {
+    "approveBad": 0.6,
+    "declineGood": 0.08
+  },
+  "counts": {
+    "outOfTime": 4873,
+    "train": 12601,
+    "validation": 2526
+  },
+  "excludedFeatures": [],
+  "fairness": {
+    "attributes": {
+      "age_band": {
+        "adverseImpactRatio": 0.7177777777777777,
+        "equalOpportunityDifference": -0.11237078960425884,
+        "groups": {
+          "18-25": {
+            "approvalRate": 0.5066666666666667,
+            "count": 300,
+            "truePositiveRateGood": 0.6200873362445415
+          },
+          "26-35": {
+            "approvalRate": 0.5864611260053619,
+            "count": 1492,
+            "truePositiveRateGood": 0.6873905429071804
+          },
+          "36-50": {
+            "approvalRate": 0.652752124122645,
+            "count": 2707,
+            "truePositiveRateGood": 0.7324581258488003
+          },
+          "51+": {
+            "approvalRate": 0.7058823529411765,
+            "count": 374,
+            "truePositiveRateGood": 0.797427652733119
+          }
+        },
+        "proxies": [
+          {
+            "feature": "history_months",
+            "mutualInformation": 0.2670315438532098
+          },
+          {
+            "feature": "inquiries_6m",
+            "mutualInformation": 0.00921161624193978
+          },
+          {
+            "feature": "utilization",
+            "mutualInformation": 0.002728850156185292
+          },
+          {
+            "feature": "delinquencies_24m",
+            "mutualInformation": 0.0
+          },
+          {
+            "feature": "dti",
+            "mutualInformation": 0.0
+          },
+          {
+            "feature": "log_income",
+            "mutualInformation": 0.0
+          }
+        ],
+        "reference": "36-50",
+        "withinLimits": false
+      },
+      "gender": {
+        "adverseImpactRatio": 0.983800293089189,
+        "equalOpportunityDifference": -0.01102744715731585,
+        "groups": {
+          "F": {
+            "approvalRate": 0.6219512195121951,
+            "count": 2214,
+            "truePositiveRateGood": 0.7117680500284252
+          },
+          "M": {
+            "approvalRate": 0.6321925535915758,
+            "count": 2659,
+            "truePositiveRateGood": 0.7227954971857411
+          }
+        },
+        "proxies": [
+          {
+            "feature": "utilization",
+            "mutualInformation": 0.013204797938182411
+          },
+          {
+            "feature": "delinquencies_24m",
+            "mutualInformation": 0.0034313889185511037
+          },
+          {
+            "feature": "inquiries_6m",
+            "mutualInformation": 0.0012379746193413865
+          },
+          {
+            "feature": "dti",
+            "mutualInformation": 0.0009602055129458442
+          },
+          {
+            "feature": "history_months",
+            "mutualInformation": 0.0
+          },
+          {
+            "feature": "log_income",
+            "mutualInformation": 0.0
+          }
+        ],
+        "reference": "M",
+        "withinLimits": true
+      },
+      "region": {
+        "adverseImpactRatio": 0.9750562803047795,
+        "equalOpportunityDifference": -0.021001970817367988,
+        "groups": {
+          "EAST": {
+            "approvalRate": 0.6303972366148531,
+            "count": 1158,
+            "truePositiveRateGood": 0.7228915662650602
+          },
+          "NORTH": {
+            "approvalRate": 0.6179577464788732,
+            "count": 1136,
+            "truePositiveRateGood": 0.7009750812567714
+          },
+          "SOUTH": {
+            "approvalRate": 0.6337662337662338,
+            "count": 1155,
+            "truePositiveRateGood": 0.7245119305856833
+          },
+          "WEST": {
+            "approvalRate": 0.6278089887640449,
+            "count": 1424,
+            "truePositiveRateGood": 0.7219770520741394
+          }
+        },
+        "proxies": [
+          {
+            "feature": "utilization",
+            "mutualInformation": 0.00737916462389121
+          },
+          {
+            "feature": "delinquencies_24m",
+            "mutualInformation": 0.004872474635616797
+          },
+          {
+            "feature": "dti",
+            "mutualInformation": 0.0039566792909089266
+          },
+          {
+            "feature": "history_months",
+            "mutualInformation": 0.0
+          },
+          {
+            "feature": "inquiries_6m",
+            "mutualInformation": 0.0
+          },
+          {
+            "feature": "log_income",
+            "mutualInformation": 0.0
+          }
+        ],
+        "reference": "WEST",
+        "withinLimits": true
+      }
+    },
+    "limits": {
+      "adverseImpactRatioMin": 0.8,
+      "equalOpportunityDifferenceMax": 0.1
+    },
+    "withinLimits": false
+  },
+  "featureVersion": "1",
+  "label": "SYNTHETIC",
+  "model": {
+    "file": "credx-pd-scorecard/1.0.0.json",
+    "sha256": "e04c01831ff02bf3b5c3d59415756c029b376e8f279ff0741556c827bfbc6d7c"
+  },
+  "psiTrainVsOutOfTime": {
+    "delinquencies_24m": 1.3516049228353307e-06,
+    "dti": 0.001146152667623421,
+    "history_months": 0.0023594034382499103,
+    "inquiries_6m": 0.0005680437582124176,
+    "log_income": 0.0025113397799380057,
+    "pd": 0.002626246948865061,
+    "utilization": 0.0030579025700462866
+  },
+  "scorecard": {
+    "outOfTime": {
+      "auc": 0.7996138145315237,
+      "bootstrap95": {
+        "auc": {
+          "high": 0.8136447680565361,
+          "low": 0.7840952440680433
+        },
+        "brier": {
+          "high": 0.13332428940966756,
+          "low": 0.12047222568947258
+        },
+        "ks": {
+          "high": 0.5008032597947925,
+          "low": 0.443102906884451
+        }
+      },
+      "brier": 0.12684390268530357,
+      "calibration": {
+        "intercept": 0.1845951694149499,
+        "slope": 0.9789795274629113
+      },
+      "count": 4873,
+      "defaultRate": 0.201518571721732,
+      "expectedCalibrationError": 0.02530147943303767,
+      "gini": 0.5992276290630474,
+      "ks": 0.4686919158054961,
+      "prAuc": 0.5250221826014653,
+      "reliability": [
+        {
+          "count": 488.0,
+          "meanPredicted": 0.02489703950623664,
+          "observedRate": 0.02459016393442623
+        },
+        {
+          "count": 488.0,
+          "meanPredicted": 0.04024390073073768,
+          "observedRate": 0.0471311475409836
+        },
+        {
+          "count": 488.0,
+          "meanPredicted": 0.0540921073671617,
+          "observedRate": 0.0860655737704918
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.06911305256175934,
+          "observedRate": 0.06981519507186858
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.08927021161191044,
+          "observedRate": 0.09856262833675565
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.11437898235584794,
+          "observedRate": 0.16837782340862423
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.1518392997211786,
+          "observedRate": 0.16837782340862423
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.2380874196752076,
+          "observedRate": 0.2997946611909651
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.3891461531619027,
+          "observedRate": 0.42505133470225875
+        },
+        {
+          "count": 487.0,
+          "meanPredicted": 0.5925584621238484,
+          "observedRate": 0.6283367556468172
+        }
+      ],
+      "riskBands": [
+        {
+          "band": "A",
+          "count": 1060,
+          "defaultRate": 0.040566037735849055,
+          "meanPd": 0.033842334346629394,
+          "pdRange": [
+            0.0,
+            0.05
+          ]
+        },
+        {
+          "band": "B",
+          "count": 1362,
+          "defaultRate": 0.08443465491923642,
+          "meanPd": 0.07183138101094312,
+          "pdRange": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "band": "C",
+          "count": 1097,
+          "defaultRate": 0.1731996353691887,
+          "meanPd": 0.13830345206335046,
+          "pdRange": [
+            0.1,
+            0.2
+          ]
+        },
+        {
+          "band": "D",
+          "count": 489,
+          "defaultRate": 0.3312883435582822,
+          "meanPd": 0.2689162513490752,
+          "pdRange": [
+            0.2,
+            0.35
+          ]
+        },
+        {
+          "band": "E",
+          "count": 865,
+          "defaultRate": 0.545664739884393,
+          "meanPd": 0.5110742798998491,
+          "pdRange": [
+            0.35,
+            1.0
+          ]
+        }
+      ]
+    },
+    "train": {
+      "auc": 0.8043345786407299,
+      "bootstrap95": {
+        "auc": {
+          "high": 0.815616517768915,
+          "low": 0.794622830200415
+        },
+        "brier": {
+          "high": 0.11753004478670512,
+          "low": 0.11018451512222585
+        },
+        "ks": {
+          "high": 0.5085168300664301,
+          "low": 0.46743194103633323
+        }
+      },
+      "brier": 0.11404863961051116,
+      "calibration": {
+        "intercept": 0.006550211802985689,
+        "slope": 1.0048128217701715
+      },
+      "count": 12601,
+      "defaultRate": 0.17482739465121816,
+      "expectedCalibrationError": 0.008060098566316835,
+      "gini": 0.6086691572814598,
+      "ks": 0.4848854449033767,
+      "prAuc": 0.48850116079759426,
+      "reliability": [
+        {
+          "count": 1261.0,
+          "meanPredicted": 0.025287454512929818,
+          "observedRate": 0.02458366375892149
+        },
+        {
+          "count": 1260.0,
+          "meanPredicted": 0.04092730628271933,
+          "observedRate": 0.044444444444444446
+        },
+        {
+          "count": 1260.0,
+          "meanPredicted": 0.055323110748851545,
+          "observedRate": 0.05396825396825397
+        },
+        {
+          "count": 1260.0,
+          "meanPredicted": 0.07024344110426418,
+          "observedRate": 0.06111111111111111
+        },
+        {
+          "count": 1260.0,
+          "meanPredicted": 0.0886488684231458,
+          "observedRate": 0.0865079365079365
+        },
+        {
+          "count": 1260.0,
+          "meanPredicted": 0.11338406124361097,
+          "observedRate": 0.10396825396825397
+        },
+        {
+          "count": 1260.0,
+          "meanPredicted": 0.15177164292195341,
+          "observedRate": 0.15793650793650793
+        },
+        {
+          "count": 1260.0,
+          "meanPredicted": 0.23557275674213277,
+          "observedRate": 0.24682539682539684
+        },
+        {
+          "count": 1260.0,
+          "meanPredicted": 0.3834751922925006,
+          "observedRate": 0.4031746031746032
+        },
+        {
+          "count": 1260.0,
+          "meanPredicted": 0.5830980690157462,
+          "observedRate": 0.5658730158730159
+        }
+      ],
+      "riskBands": [
+        {
+          "band": "A",
+          "count": 2678,
+          "defaultRate": 0.035847647498132934,
+          "meanPd": 0.034038383739743584,
+          "pdRange": [
+            0.0,
+            0.05
+          ]
+        },
+        {
+          "band": "B",
+          "count": 3662,
+          "defaultRate": 0.06772255598033862,
+          "meanPd": 0.07266470780347228,
+          "pdRange": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "band": "C",
+          "count": 2794,
+          "defaultRate": 0.13743736578382248,
+          "meanPd": 0.1394650037105954,
+          "pdRange": [
+            0.1,
+            0.2
+          ]
+        },
+        {
+          "band": "D",
+          "count": 1295,
+          "defaultRate": 0.2864864864864865,
+          "meanPd": 0.27191617938991036,
+          "pdRange": [
+            0.2,
+            0.35
+          ]
+        },
+        {
+          "band": "E",
+          "count": 2172,
+          "defaultRate": 0.5082872928176796,
+          "meanPd": 0.5078811516061343,
+          "pdRange": [
+            0.35,
+            1.0
+          ]
+        }
+      ]
+    }
+  },
+  "source": {
+    "dataSha256": "39cde161408fd771391217133e5c7428672db1b798e29eb8c78b75bf1cc852b2",
+    "n": 20000,
+    "seed": 20261215,
+    "source": "synthetic"
+  },
+  "splits": {
+    "outOfTimeFrom": 18,
+    "trainMonthsBefore": 15,
+    "validationMonths": [
+      15,
+      17
+    ]
+  },
+  "threshold": {
+    "approvalRate": 0.6278701504354711,
+    "expectedCost": 0.04115597783056216,
+    "threshold": 0.14
+  },
+  "walkForward": [
+    {
+      "challengerAuc": 0.8307007205123642,
+      "scorecardAuc": 0.8159924835438533,
+      "testMonths": [
+        12,
+        14
+      ],
+      "trainBeforeMonth": 12
+    },
+    {
+      "challengerAuc": 0.8227549850766104,
+      "scorecardAuc": 0.8152224111103112,
+      "testMonths": [
+        15,
+        17
+      ],
+      "trainBeforeMonth": 15
+    },
+    {
+      "challengerAuc": 0.7945988471724568,
+      "scorecardAuc": 0.7887277353689568,
+      "testMonths": [
+        18,
+        20
+      ],
+      "trainBeforeMonth": 18
+    },
+    {
+      "challengerAuc": 0.8226757929573065,
+      "scorecardAuc": 0.8107218085420729,
+      "testMonths": [
+        21,
+        23
+      ],
+      "trainBeforeMonth": 21
+    }
+  ]
+}
