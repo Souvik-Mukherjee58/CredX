@@ -68,6 +68,9 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
   /**
    * Claims unpublished, due, unleased (or lease-expired) rows in order and leases them to this relay. Due and lease
    * checks use the later of the relay's clock and the database clock, so clock skew between the two never hides a row.
+   * Per-aggregate order (10 Event architecture, G2-F-02): a row is not claimed while an earlier event of the same
+   * aggregate waits for a retry, is leased by another relay, or sits in the dead letters unreplayed; a replay puts the
+   * dead event back with its original time and id, so it is published first.
    * @returns {Promise<OutboxRow[]>}
    */
   async function claim() {
@@ -75,12 +78,22 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
     const { rows } = await db.raw(
       `UPDATE outbox_events SET lease_owner = ?, lease_until = ?
        WHERE id IN (
-         SELECT id FROM outbox_events
-         WHERE published_at IS NULL AND next_attempt_at <= GREATEST(?::timestamptz, now())
-           AND (lease_until IS NULL OR lease_until < GREATEST(?::timestamptz, now()))
-         ORDER BY created_at, id LIMIT ? FOR UPDATE SKIP LOCKED)
+         SELECT o.id FROM outbox_events o
+         WHERE o.published_at IS NULL AND o.next_attempt_at <= GREATEST(?::timestamptz, now())
+           AND (o.lease_until IS NULL OR o.lease_until < GREATEST(?::timestamptz, now()))
+           AND NOT EXISTS (
+             SELECT 1 FROM outbox_events e
+             WHERE e.aggregate_type = o.aggregate_type AND e.aggregate_id = o.aggregate_id
+               AND e.published_at IS NULL AND (e.created_at, e.id) < (o.created_at, o.id)
+               AND (e.next_attempt_at > GREATEST(?::timestamptz, now())
+                    OR e.lease_until >= GREATEST(?::timestamptz, now())))
+           AND NOT EXISTS (
+             SELECT 1 FROM outbox_dead_letters d
+             WHERE d.aggregate_type = o.aggregate_type AND d.aggregate_id = o.aggregate_id
+               AND d.replayed_at IS NULL AND (d.created_at, d.id) < (o.created_at, o.id))
+         ORDER BY o.created_at, o.id LIMIT ? FOR UPDATE OF o SKIP LOCKED)
        RETURNING *`,
-      [owner, new Date(at.getTime() + leaseMs), at, at, batch],
+      [owner, new Date(at.getTime() + leaseMs), at, at, at, at, batch],
     );
     return rows.sort(
       (/** @type {OutboxRow} */ a, /** @type {OutboxRow} */ b) =>

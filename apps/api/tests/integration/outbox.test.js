@@ -232,3 +232,63 @@ describe('NFR-FIN-07 transactional outbox', () => {
     ]);
   });
 });
+
+describe('G2-F-02 per-aggregate order across retries and dead letters', () => {
+  /** Event types of one aggregate in the order the sink received them. @param {ReturnType<typeof recordingSink>} sink @param {string} id */
+  const typesFor = (sink, id) => sink.published.filter((p) => p.key === id).map((p) => p.eventType);
+
+  /** A submitted then withdrawn application: two events of one aggregate. @param {string} pan */
+  async function twoEvents(pan) {
+    const app = await submittedApplication(pan);
+    const res = await t
+      .api()
+      .post(`/api/v1/loan-applications/${app.id}/actions/withdraw`)
+      .set(bearer(o.token))
+      .set('If-Match', '"2"')
+      .send({ reason: 'Changed plans' });
+    expect(res.status).toBe(200);
+    return app;
+  }
+
+  it('a later event is never published while an earlier one waits for its retry', async () => {
+    await drain();
+    const app = await twoEvents('ORDRA0000Z');
+    const sink = recordingSink();
+    sink.setFail(true);
+    await createRelay({ db: t.stores.db, sink, owner: 'relay-o1', now }).tick();
+    sink.setFail(false);
+    // The first event is in backoff; the second is due, but must wait behind it.
+    expect(await createRelay({ db: t.stores.db, sink, owner: 'relay-o2', now }).tick()).toBe(0);
+    expect(typesFor(sink, app.id)).toEqual([]);
+    offsetMs = backoffMs(1) + 1000;
+    await createRelay({ db: t.stores.db, sink, owner: 'relay-o3', now }).tick();
+    expect(typesFor(sink, app.id)).toEqual(['loan_application.submitted', 'loan_application.withdrawn']);
+  });
+
+  it('a later event waits while an earlier one is dead-lettered, and follows it after the replay', async () => {
+    await drain();
+    const app = await twoEvents('ORDRB0000Z');
+    const first = await t.stores
+      .db('outbox_events')
+      .where({ aggregate_id: app.id })
+      .orderBy([{ column: 'created_at' }, { column: 'id' }])
+      .first();
+    await t.stores
+      .db('outbox_events')
+      .where({ id: first.id })
+      .update({ publish_attempts: MAX_ATTEMPTS - 1 });
+    const sink = recordingSink();
+    sink.setFail(true);
+    await createRelay({ db: t.stores.db, sink, owner: 'relay-d1', now }).tick();
+    expect(
+      await t.stores.db('outbox_dead_letters').where({ id: first.id }).whereNull('replayed_at'),
+    ).toHaveLength(1);
+    sink.setFail(false);
+    offsetMs = backoffMs(MAX_ATTEMPTS) + 1000;
+    await createRelay({ db: t.stores.db, sink, owner: 'relay-d2', now }).tick();
+    expect(typesFor(sink, app.id)).toEqual([]);
+    await replayDeadLetters(t.stores.db, o.orgId, { execute: true });
+    await createRelay({ db: t.stores.db, sink, owner: 'relay-d3', now }).tick();
+    expect(typesFor(sink, app.id)).toEqual(['loan_application.submitted', 'loan_application.withdrawn']);
+  });
+});
