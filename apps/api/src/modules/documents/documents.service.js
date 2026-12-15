@@ -61,6 +61,10 @@ function checkFile(file) {
 /** Active content and the page limit (11 Security architecture rule 3; data-processing "Limits"). @param {Buffer} data */
 function assertSafePdf(data) {
   const scan = scanPdf(data);
+  if (scan.refused)
+    throw validation('The PDF could not be checked for active content.', [
+      { path: 'file', message: `compressed content ${scan.refused}` },
+    ]);
   if (scan.activeContent.length > 0)
     throw validation('PDFs with JavaScript, embedded files or launch actions are not accepted.', [
       { path: 'file', message: `active content: ${scan.activeContent.join(', ')}` },

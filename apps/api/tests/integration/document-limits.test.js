@@ -1,7 +1,8 @@
 // FR-DOC-01 upload limits (11 Security architecture "File uploads", quality run 2.8): one test per limit. All files
 // are SYNTHETIC byte strings built here.
 import { createTestApp, registerOrg, bearer, seedLending, unique } from '../helpers/harness.js';
-import { scanPdf, decodeName, MAX_PAGES } from '../../src/modules/documents/pdf-scan.js';
+import { deflateSync } from 'node:zlib';
+import { scanPdf, decodeName, MAX_PAGES, MAX_INFLATED_BYTES } from '../../src/modules/documents/pdf-scan.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -94,7 +95,70 @@ describe('PDF scan (pure)', () => {
     expect(scanPdf(Buffer.from('/Type /Pages /Type /Page /Type/Page /Page'))).toEqual({
       activeContent: [],
       pages: 2,
+      refused: null,
     });
-    expect(scanPdf(Buffer.from('/Launch /JS /JS'))).toEqual({ activeContent: ['JS', 'Launch'], pages: 0 });
+    expect(scanPdf(Buffer.from('/Launch /JS /JS'))).toEqual({
+      activeContent: ['JS', 'Launch'],
+      pages: 0,
+      refused: null,
+    });
+  });
+});
+
+describe('G2-F-04 compressed content is scanned', () => {
+  /** A PDF whose object 1 is a Flate-compressed stream holding `inner`. @param {string} inner @param {string} [filter] */
+  const compressed = (inner, filter = '/FlateDecode') => {
+    const body = deflateSync(Buffer.from(inner, 'latin1'));
+    return Buffer.concat([
+      Buffer.from(
+        `%PDF-1.5\n% synthetic ${unique()}\n1 0 obj << /Type /ObjStm /N 1 /First 4 /Filter ${filter} /Length ${body.length} >>\nstream\n`,
+        'latin1',
+      ),
+      body,
+      Buffer.from('\nendstream\nendobj\n%%EOF\n', 'latin1'),
+    ]);
+  };
+
+  it('active content inside an object stream is found and refused', async () => {
+    expect(scanPdf(compressed('2 0 << /S /JavaScript /JS (app.alert(1)) >>'))).toEqual({
+      activeContent: ['JS', 'JavaScript'],
+      pages: 0,
+      refused: null,
+    });
+    const res = await upload(compressed('2 0 << /S /J#61vaScript >>'));
+    expect([res.status, res.body.error.details[0].message]).toEqual([400, 'active content: JavaScript']);
+  });
+
+  it('pages inside object streams count against the limit', async () => {
+    const pagesText = Array.from({ length: MAX_PAGES + 1 }, () => '<< /Type /Page >>').join('\n');
+    expect(scanPdf(compressed(pagesText)).pages).toBe(MAX_PAGES + 1);
+    const res = await upload(compressed(pagesText));
+    expect([res.status, res.body.error.details[0].message]).toEqual([400, 'too many pages']);
+  });
+
+  it('a decompression bomb and an unreadable compressed stream are refused', async () => {
+    const bomb = scanPdf(compressed(' '.repeat(MAX_INFLATED_BYTES + 1)));
+    expect(bomb.refused).toBe('too large');
+    const broken = Buffer.from(
+      `%PDF-1.5\n1 0 obj << /Filter /FlateDecode >>\nstream\nnot zlib at all\nendstream\nendobj\n%%EOF\n`,
+      'latin1',
+    );
+    expect(scanPdf(broken).refused).toBe('unreadable');
+    const res = await upload(broken);
+    expect([res.status, res.body.error.details[0].message]).toEqual([400, 'compressed content unreadable']);
+  });
+
+  it('a clean compressed PDF still uploads, and uncompressed streams are not inflated', async () => {
+    expect(scanPdf(compressed('2 0 << /Type /Pages >> << /Type /Page >>'))).toEqual({
+      activeContent: [],
+      pages: 1,
+      refused: null,
+    });
+    expect((await upload(compressed('<< /Type /Page >>'))).status).toBe(201);
+    const plain = Buffer.from(
+      '%PDF-1.4\n1 0 obj << /Length 4 >>\nstream\nabcd\nendstream\nendobj\n%%EOF\n',
+      'latin1',
+    );
+    expect(scanPdf(plain).refused).toBeNull();
   });
 });
