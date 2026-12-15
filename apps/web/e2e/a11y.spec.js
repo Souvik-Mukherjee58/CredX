@@ -2,7 +2,7 @@
 // Data is SYNTHETIC and created through the API of the running stack.
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
-import { unique, PASSWORD } from './helpers.js';
+import { unique, PASSWORD, postPolitely } from './helpers.js';
 
 /**
  * Opens a page and runs axe. Signed-in pages are opened by in-app navigation (history push), as a user
@@ -75,7 +75,7 @@ test('every page has no serious or critical axe violation', async ({ page, reque
   await scan(page, '/register', 'Register your organization');
   await scan(page, '/login', 'Log in');
   await scan(page, '/invitations/accept', 'Accept invitation');
-  const reg = await request.post('/api/v1/auth/register-organization', {
+  const reg = await postPolitely(request, '/api/v1/auth/register-organization', {
     data: {
       organization: { name: `A11y Lender ${tag}`, slug: `a11y-${tag}` },
       owner: { fullName: 'Owner Example', email, password: PASSWORD },

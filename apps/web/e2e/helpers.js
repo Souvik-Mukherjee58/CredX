@@ -14,3 +14,16 @@ export async function checkpoint(page, name, shotsDir = SHOTS) {
 
 export const unique = () => Math.random().toString(36).slice(2, 8);
 export const PASSWORD = 'correct-horse-battery-staple';
+
+/**
+ * POST through the API context; on 429 it waits for Retry-After once, as a client should. The public auth routes
+ * share one IP budget of 10 calls a minute, and the specs run back to back from one IP.
+ * @param {import('@playwright/test').APIRequestContext} request @param {string} url @param {Record<string, unknown>} options
+ */
+export async function postPolitely(request, url, options) {
+  const res = await request.post(url, options);
+  if (res.status() !== 429) return res;
+  const wait = Math.min(Number(res.headers()['retry-after'] ?? '60'), 61);
+  await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+  return request.post(url, options);
+}
