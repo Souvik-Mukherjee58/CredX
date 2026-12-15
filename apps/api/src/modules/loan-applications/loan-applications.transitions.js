@@ -8,6 +8,21 @@ import { currentContext } from '../../platform/context.js';
 import { toApplicationDto, assertWithinProduct, checkTransition } from './model.js';
 import * as repo from './loan-applications.repository.js';
 import * as audit from '../audit/index.js';
+import { enqueue } from '../../platform/outbox.js';
+
+export const APPLICATION_TOPIC = 'credx.loan-applications.v1';
+/**
+ * Domain events published per action (10 Event architecture, topic catalogue). Others stay unpublished.
+ * @type {Record<string, string>}
+ */
+const EVENTS = {
+  submit: 'loan_application.submitted',
+  withdraw: 'loan_application.withdrawn',
+  approve: 'loan_application.approved',
+  approve_with_conditions: 'loan_application.conditionally_approved',
+  reject: 'loan_application.rejected',
+  expire: 'loan_application.expired',
+};
 
 /** @typedef {import('knex').Knex.Transaction} Tx */
 /** @typedef {import('./loan-applications.repository.js').ApplicationRow} ApplicationRow */
@@ -51,6 +66,21 @@ async function recordTransition(tx, { orgId, row, saved, request, actor }) {
     before: { status: row.status },
     after: { status: saved.status, action: request.action, reason },
   });
+  const eventType = EVENTS[request.action];
+  if (eventType)
+    await enqueue(tx, orgId, {
+      aggregateType: 'loan_application',
+      aggregateId: row.id,
+      eventType,
+      topic: APPLICATION_TOPIC,
+      payload: {
+        applicationId: row.id,
+        fromStatus: row.status,
+        toStatus: saved.status,
+        applicationVersion: saved.version,
+        amount: { amountMinor: saved.amount_minor, currency: saved.currency },
+      },
+    });
 }
 
 /**

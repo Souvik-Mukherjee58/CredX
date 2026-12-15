@@ -67,6 +67,16 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+  worker:
+    # Outbox relay (10 Event architecture, ADR-0020): same image as the api, no HTTP port.
+    image: credx-api:local
+    env_file: .env
+    command: ['node', 'src/worker.js']
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck: { disable: true }
+    depends_on:
+      api: { condition: service_healthy }
   web:
     build: { context: ../.., dockerfile: apps/web/Dockerfile }
     image: credx-web:local

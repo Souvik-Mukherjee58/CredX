@@ -64,7 +64,10 @@ export function amortize(principal, rateMicro, tenureMonths) {
   let totalInterest = 0n;
   for (let k = 1; k <= tenureMonths; k += 1) {
     const interest = roundHalfEven(balance * rateMicro, d);
-    const principalPart = k === tenureMonths ? balance : instalmentAmount - interest;
+    // Never repay more than is owed: for tiny principals the rounded EMI can exceed the balance before the last
+    // month, which would leave a negative balance and a negative final instalment (found by fast-check).
+    const due = instalmentAmount - interest;
+    const principalPart = k === tenureMonths || due > balance ? balance : due;
     balance -= principalPart;
     totalInterest += interest;
     schedule.push({
