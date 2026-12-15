@@ -15,6 +15,9 @@ afterAll(() => t.close());
 
 const doc = JSON.parse(fs.readFileSync(DOC, 'utf8'));
 
+/** The $ref of an operation's JSON request body, if any. @param {any} op @returns {string | undefined} */
+const jsonBodyRef = (op) => op?.requestBody?.content?.['application/json']?.schema?.$ref;
+
 describe('NFR-FIN-01 OpenAPI generated from the Zod schemas', () => {
   it('is not stale: regenerating changes nothing', () => {
     const { doc: next, missing } = regenerate(doc);
@@ -26,8 +29,7 @@ describe('NFR-FIN-01 OpenAPI generated from the Zod schemas', () => {
     const exported = /** @type {Record<string, unknown>} */ (schemas);
     const mismatches = [];
     for (const r of t.routes) {
-      const op = doc.paths[r.path]?.[r.method];
-      const ref = op?.requestBody?.content?.['application/json']?.schema?.$ref;
+      const ref = jsonBodyRef(doc.paths[r.path]?.[r.method]);
       if (!ref) continue;
       const name = ref.split('/').pop();
       if (r.schemas?.body !== exported[name]) mismatches.push(`${r.method} ${r.path} -> ${name}`);

@@ -25,7 +25,8 @@ export function requestComponents(doc) {
 
 /** JSON Schema of one contract schema, as it appears in the document. @param {z.ZodType} schema */
 export function generated(schema) {
-  const { $schema: _ignored, ...json } = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' });
+  const json = { ...z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }) };
+  delete json.$schema;
   return json;
 }
 
