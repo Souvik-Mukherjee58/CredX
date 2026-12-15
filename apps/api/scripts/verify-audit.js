@@ -1,9 +1,11 @@
 // Verifies the audit hash chain of every organization, or of one (FR-AUD-02, quality run 2.5).
 // Usage: DATABASE_URL=... node scripts/verify-audit.js [--org <organization id>]
-// Prints one line per organization and exits 1 if any chain is broken.
+// Prints one line per organization (and one for the platform chain when all are checked) and exits 1 if any chain is
+// broken. A chain is broken when an event was changed, removed from the middle, or removed from the end (the walk must
+// end at the chain head's sequence number and hash).
 import { fileURLToPath } from 'node:url';
 import { createDb, inOrgTx } from '../src/platform/db.js';
-import { verifyChain } from '../src/modules/audit/index.js';
+import { verifyChain, verifyPlatformChain } from '../src/modules/audit/index.js';
 
 /**
  * @param {import('knex').Knex} db @param {string | null} only
@@ -15,6 +17,7 @@ export async function verifyAll(db, only) {
   const results = [];
   for (const { id } of orgs)
     results.push({ orgId: id, ...(await inOrgTx(db, id, (tx) => verifyChain(tx, id))) });
+  if (!only) results.push({ orgId: 'platform', ...(await db.transaction((tx) => verifyPlatformChain(tx))) });
   return results;
 }
 

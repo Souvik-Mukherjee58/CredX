@@ -5,7 +5,7 @@ import { route } from '../../http/router.js';
 import { sendData } from '../../http/respond.js';
 import { verifyChain } from './audit.service.js';
 
-export { record, createChain, verifyChain, eventsFor } from './audit.service.js';
+export { record, createChain, verifyChain, verifyPlatformChain, eventsFor } from './audit.service.js';
 /** @typedef {import('./audit.service.js').AuditEvent} AuditEvent */
 
 /** @param {{ db: import('knex').Knex }} deps */

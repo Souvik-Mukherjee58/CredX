@@ -34,24 +34,43 @@ export function eventHash(e, prevHash) {
 }
 
 /**
- * Walks events in seq order and reports the first break.
+ * One event has the expected sequence number, points at the previous hash, and hashes to its stored hash.
+ * @param {ChainFields & { prev_hash: Buffer | null, hash: Buffer | null }} e @param {Buffer | null} prev @param {bigint} expectedSeq
+ */
+function linksTo(e, prev, expectedSeq) {
+  const seqOk = BigInt(e.seq) === expectedSeq;
+  const prevOk =
+    (prev === null && e.prev_hash === null) ||
+    (prev !== null && e.prev_hash !== null && prev.equals(e.prev_hash));
+  return seqOk && prevOk && e.hash !== null && eventHash(e, prev).equals(e.hash);
+}
+
+/** The walk ended at the head's sequence number and hash. @param {{ last_seq: string, last_hash: Buffer | null }} head @param {bigint} lastSeq @param {Buffer | null} lastHash */
+function endsAt(head, lastSeq, lastHash) {
+  if (BigInt(head.last_seq) !== lastSeq) return false;
+  if (head.last_hash === null || lastHash === null) return head.last_hash === lastHash;
+  return lastHash.equals(head.last_hash);
+}
+
+/**
+ * Walks events in seq order and reports the first break. With the chain head, the walk must also end exactly at the
+ * head's sequence number and hash, so deleting the newest events is a break too (G2-F-03); the first missing seq is
+ * reported.
  * @param {(ChainFields & { prev_hash: Buffer | null, hash: Buffer | null })[]} events
+ * @param {{ last_seq: string, last_hash: Buffer | null }} [head]
  * @returns {{ valid: boolean, checked: number, brokenAtSeq: string | null }}
  */
-export function verifyEvents(events) {
+export function verifyEvents(events, head) {
   /** @type {Buffer | null} */
   let prev = null;
   let expectedSeq = 1n;
   for (const e of events) {
-    const seqOk = BigInt(e.seq) === expectedSeq;
-    const prevOk =
-      (prev === null && e.prev_hash === null) ||
-      (prev !== null && e.prev_hash !== null && prev.equals(e.prev_hash));
-    const hashOk = e.hash !== null && eventHash(e, prev).equals(e.hash);
-    if (!seqOk || !prevOk || !hashOk)
+    if (!linksTo(e, prev, expectedSeq))
       return { valid: false, checked: Number(expectedSeq) - 1, brokenAtSeq: String(e.seq) };
     prev = e.hash;
     expectedSeq += 1n;
   }
+  if (head && !endsAt(head, expectedSeq - 1n, prev))
+    return { valid: false, checked: events.length, brokenAtSeq: String(expectedSeq) };
   return { valid: true, checked: events.length, brokenAtSeq: null };
 }

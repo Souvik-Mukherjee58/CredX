@@ -30,9 +30,21 @@ export async function createHead(tx, orgId) {
   await tx('audit_chain_heads').insert({ chain_key: orgId, organization_id: orgId });
 }
 
-/** The tenant's whole chain in sequence order. @param {Tx} tx @param {string} orgId @returns {Promise<EventRow[]>} */
-export const chain = (tx, orgId) =>
-  tx('audit_events').where({ organization_id: orgId }).orderBy('seq', 'asc');
+/** The head of a chain: a tenant's (key = organization id) or the platform's (key 'platform'). @param {Tx} tx @param {string} chainKey @returns {Promise<{ last_seq: string, last_hash: Buffer | null } | undefined>} */
+export const head = (tx, chainKey) =>
+  tx('audit_chain_heads').where({ chain_key: chainKey }).first('last_seq', 'last_hash');
+
+/**
+ * A chain in sequence order up to `throughSeq` (events after the head read are ignored, so a commit in between never
+ * looks like a break). The platform chain is the events with no organization.
+ * @param {Tx} tx @param {string} chainKey @param {string} throughSeq @returns {Promise<EventRow[]>}
+ */
+export function chain(tx, chainKey, throughSeq) {
+  const q = tx('audit_events');
+  if (chainKey === 'platform') q.whereNull('organization_id');
+  else q.where({ organization_id: chainKey });
+  return q.where('seq', '<=', throughSeq).orderBy('seq', 'asc');
+}
 
 /** @param {Tx} tx @param {string} orgId @param {{ entityType: string, entityId: string }} entity */
 export const eventsFor = (tx, orgId, entity) =>

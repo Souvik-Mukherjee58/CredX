@@ -66,6 +66,32 @@ describe('FR-AUD-02 audit hash chain', () => {
     expect(r).toMatchObject({ valid: false, brokenAtSeq: '3' });
   });
 
+  it('G2-F-03 deleting the newest events is a break at the first missing seq (the walk must reach the head)', async () => {
+    const o = await registerOrg(t.api());
+    await seedLending(t.api(), o.token, 'AUDTD1234F');
+    const head = await owner('audit_chain_heads').where({ chain_key: o.orgId }).first('last_seq');
+    const last = Number(head.last_seq);
+    await owner.transaction(async (tx) => {
+      await tx.raw('ALTER TABLE audit_events DISABLE TRIGGER USER');
+      await tx('audit_events')
+        .where({ organization_id: o.orgId })
+        .where('seq', '>=', last - 1)
+        .delete();
+      await tx.raw('ALTER TABLE audit_events ENABLE TRIGGER USER');
+    });
+    const [r] = await verifyAll(t.stores.db, o.orgId);
+    expect(r).toMatchObject({ valid: false, brokenAtSeq: String(last - 1), checked: last - 2 });
+    const res = await t.api().get('/api/v1/audit-events/verify').set(bearer(o.token));
+    expect(res.body.data).toMatchObject({ valid: false, brokenAtSeq: String(last - 1) });
+  });
+
+  it('G2-F-03 the platform chain is verified when every chain is checked', async () => {
+    const results = await verifyAll(t.stores.db, null);
+    const platform = results.find((r) => r.orgId === 'platform');
+    expect(platform).toBeDefined();
+    expect(platform?.valid).toBe(true);
+  });
+
   it('only audit:read roles may verify (an analyst gets 403)', async () => {
     const o = await registerOrg(t.api());
     const analyst = await addMember(t.api(), o.token, 'CREDIT_ANALYST');

@@ -79,7 +79,19 @@ export async function createChain(tx, orgId) {
  * @param {import('knex').Knex.Transaction} tx @param {string} orgId
  */
 export async function verifyChain(tx, orgId) {
-  return verifyEvents(await repo.chain(tx, orgId));
+  return verifyKey(tx, orgId);
+}
+
+/** The platform chain (events with no tenant, FR-AUD-02). @param {import('knex').Knex.Transaction} tx */
+export function verifyPlatformChain(tx) {
+  return verifyKey(tx, 'platform');
+}
+
+/** @param {import('knex').Knex.Transaction} tx @param {string} chainKey */
+async function verifyKey(tx, chainKey) {
+  const h = await repo.head(tx, chainKey);
+  if (!h) return { valid: false, checked: 0, brokenAtSeq: '1' };
+  return verifyEvents(await repo.chain(tx, chainKey, h.last_seq), h);
 }
 
 /**
