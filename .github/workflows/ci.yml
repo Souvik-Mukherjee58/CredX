@@ -36,6 +36,8 @@ jobs:
         run: npm run check:deps
       - name: Duplication under 1% (jscpd)
         run: npm run check:dup
+      - name: OpenAPI request schemas generated from Zod are current
+        run: npm run openapi:check
       - name: Unit tests
         run: npm run test:unit
       - name: Web component tests (Testing Library, MSW)

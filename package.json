@@ -29,7 +29,9 @@
     "check:cycles": "madge --circular --extensions js,jsx apps/api/src apps/web/src packages/contracts/src",
     "check:deps": "depcruise --config .dependency-cruiser.cjs apps/api/src apps/web/src packages/contracts/src",
     "check:dup": "jscpd --config .jscpd.json",
-    "test:web": "vitest run --project web"
+    "test:web": "vitest run --project web",
+    "openapi:check": "node scripts/openapi/generate.js",
+    "openapi:write": "node scripts/openapi/generate.js --write"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
