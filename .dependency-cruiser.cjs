@@ -24,9 +24,9 @@ module.exports = {
       name: 'repositories-only-from-services',
       severity: 'error',
       comment:
-        'Allow-list (QR1-F-09): only *.service.js, *.transitions.js and sessions.js may import a repository; routes, facades and anything else may not.',
+        'Allow-list (QR1-F-09, QR2-F-04): anywhere in apps/api/src, only *.service.js, *.transitions.js and sessions.js may import a repository; routes, facades, the composition root and anything else may not.',
       from: {
-        path: MOD,
+        path: API,
         pathNot: ['[.]service[.]js$', '[.]transitions[.]js$', '/sessions[.]js$', '[.]repository[.]js$'],
       },
       to: { path: '[.]repository[.]js$' },

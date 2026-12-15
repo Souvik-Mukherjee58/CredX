@@ -9,6 +9,7 @@ import {
   PASSWORD,
   unique,
 } from '../helpers/harness.js';
+import { createLockout } from '../../src/modules/identity/lockout.service.js';
 
 /** Mutable clock so a test can move time forward. */
 let offsetMs = 0;
@@ -85,6 +86,43 @@ describe('FR-IAM-04 lockout under concurrency', () => {
     expect(user.locked_until).not.toBeNull();
     const right = await t.api().post('/api/v1/auth/login').send({ email: o.email, password: PASSWORD });
     expect(right.status).toBe(401);
+  });
+});
+
+describe('FR-IAM-04 attempt reservation', () => {
+  it('QR2-F-01 eight parallel reservations allow exactly five password checks and refuse three', async () => {
+    const o = await registerOrg(t.api());
+    const user = await t.stores.db('users').where({ email: o.email }).first();
+    const lockout = createLockout({ db: t.stores.db, clock: t.clock });
+    const results = await Promise.all(Array.from({ length: 8 }, () => lockout.reserveAttempt(user.id)));
+    expect(results.filter((r) => !r.blocked)).toHaveLength(5);
+    expect(results.filter((r) => r.blocked)).toHaveLength(3);
+    expect(results.filter((r) => r.lockedNow)).toHaveLength(1);
+  });
+
+  it('QR2-F-01 a correct password sent right behind a burst of wrong ones cannot reset the lock', async () => {
+    const o = await registerOrg(t.api());
+    const wrong = Array.from({ length: 8 }, () =>
+      t.api().post('/api/v1/auth/login').send({ email: o.email, password: 'wrong-password-123' }),
+    );
+    const burst = Promise.all(wrong);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const right = await t.api().post('/api/v1/auth/login').send({ email: o.email, password: PASSWORD });
+    await burst;
+    const user = await t.stores.db('users').where({ email: o.email }).first();
+    // Either the right password was among the first five checks (and released only its own reservation), or it
+    // was refused; in both cases the account ends locked and no more than five passwords were checked.
+    expect(user.locked_until).not.toBeNull();
+    expect(user.failed_login_count).toBeGreaterThanOrEqual(5);
+    if (right.status === 200) expect(user.failed_login_count).toBe(8);
+  });
+
+  it('QR2-F-01 a correct password releases its reservation (the count goes back)', async () => {
+    const o = await registerOrg(t.api());
+    await t.api().post('/api/v1/auth/login').send({ email: o.email, password: 'wrong-password-123' });
+    await t.api().post('/api/v1/auth/login').send({ email: o.email, password: PASSWORD });
+    const user = await t.stores.db('users').where({ email: o.email }).first();
+    expect([user.failed_login_count, user.locked_until]).toEqual([0, null]);
   });
 });
 

@@ -1,0 +1,13 @@
+$ git diff 3c900c3..HEAD -- "*.test.js" "*.spec.js" "*.test.jsx" | grep -nE "^\+.*\.(skip|only|todo)\b|^\+.*\b(xit|xdescribe|fit)\(" ; git diff 3c900c3..HEAD -- "*.test.js" "*.spec.js" "*.test.jsx" | grep -E "^-.*expect" ; git diff 3c900c3..HEAD -- vitest.config.js apps/*/vitest.config.* | grep -E "^[-+].*(lines|branches|functions|statements)"
+Tue Dec 15 08:55:01 UTC 2026
+commit b0e432b05564d3ec1f3ae6e6f340806bf56fbd70
+--- skip/only/todo added:
+--- removed expect lines:
+-    expect(res.body.data.phone).toBe('+919000000000');
+--- threshold lines:
+-        'apps/api/src/**': { lines: 90 },
++        'apps/api/src/**': { lines: 95, branches: 90 },
++        'apps/web/src/api/**': { lines: 90 },
++        'apps/web/src/hooks/**': { lines: 90 },
++        'apps/web/src/forms/**': { lines: 90 },
+--- skip anywhere now:

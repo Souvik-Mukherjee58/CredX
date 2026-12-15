@@ -1,0 +1,9 @@
+$ npm run check:types
+Tue Dec 15 08:50:44 UTC 2026
+commit 4a2f5b28b6ada3bd5a4c746551ad728159341f89
+
+> check:types
+> node scripts/quality/type-escapes.js
+
+files=92 looseType=0 cast=0 suppression=0
+exit=0

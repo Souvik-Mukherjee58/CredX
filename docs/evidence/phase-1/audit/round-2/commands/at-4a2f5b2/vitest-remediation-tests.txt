@@ -1,0 +1,42 @@
+$ npx vitest run --reporter=verbose apps/api/tests/integration/session-edges.test.js apps/api/tests/unit/document-status.test.js apps/api/tests/unit/fitness.test.js apps/api/tests/security/hardening.test.js apps/api/tests/security/endpoint-matrix.test.js
+Tue Dec 15 08:52:18 UTC 2026
+commit 4a2f5b28b6ada3bd5a4c746551ad728159341f89
+
+ RUN  v5.1.2 A:/CredX
+
+ ✓ |unit| apps/api/tests/unit/fitness.test.js > NFR-MNT-01 architecture fitness > only *.repository.js files build SQL (table calls, raw SQL, now()) 4ms
+ ✓ |unit| apps/api/tests/unit/fitness.test.js > NFR-MNT-01 architecture fitness > the scan sees the repositories it allows (guards against a pattern that matches nothing) 1ms
+ ✓ |unit| apps/api/tests/unit/document-status.test.js > FR-DOC-02 document status machine > has exactly the transitions of 06 Domain model 3ms
+ ✓ |unit| apps/api/tests/unit/document-status.test.js > FR-DOC-02 document status machine > refuses every other (status, action) pair, including any move back to UPLOADED 2ms
+ ✓ |unit| apps/api/tests/unit/document-status.test.js > FR-DOC-02 document status machine > terminal statuses have no way out 0ms
+ ✓ |integration| apps/api/tests/security/endpoint-matrix.test.js > endpoint matrix: strict input on every route > an unknown query parameter is 400 on every route 309ms
+ ✓ |integration| apps/api/tests/security/endpoint-matrix.test.js > endpoint matrix: strict input on every route > an unknown body field is 400 on every write route, DELETE included 180ms
+ ✓ |integration| apps/api/tests/security/endpoint-matrix.test.js > endpoint matrix: strict input on every route > a body of the wrong JSON type is 400 on every write route 161ms
+ ✓ |integration| apps/api/tests/security/endpoint-matrix.test.js > endpoint matrix: strict input on every route > a malformed id is 400 on every route with an id 113ms
+ ✓ |integration| apps/api/tests/security/endpoint-matrix.test.js > endpoint matrix: strict input on every route > malformed JSON is 400 and an over-limit JSON body is 413, both in the error envelope 14ms
+ ✓ |integration| apps/api/tests/security/endpoint-matrix.test.js > endpoint matrix: strict input on every route > an unknown route is 404 in the error envelope 3ms
+ ✓ |integration| apps/api/tests/security/endpoint-matrix.test.js > endpoint matrix: strict input on every route > no response of the sweep contains a stack trace, a file path or a "stack" field 1ms
+ ✓ |integration| apps/api/tests/security/hardening.test.js > NFR-SEC-11 log redaction > NFR-SEC-11 the borrower journey never logs PAN, phone, name, date of birth, password or tokens 496ms
+ ✓ |integration| apps/api/tests/security/hardening.test.js > FR-IAM-04 rate-limit order (SC-28, T-29) > FR-IAM-04 the 11th login per minute from one IP returns 429 before any password check 283ms
+ ✓ |integration| apps/api/tests/security/hardening.test.js > FR-IAM-04 rate-limit order (SC-28, T-29) > FR-IAM-04 the authenticated limit is keyed by user id even when the IP changes 152ms
+ ✓ |integration| apps/api/tests/security/hardening.test.js > NFR-AUD-02 append-only tables and NFR-FIN-07 atomic writes > NFR-AUD-02 the app role cannot update or delete audit events or state history, and the trigger stops the owner too 227ms
+ ✓ |integration| apps/api/tests/security/hardening.test.js > NFR-AUD-02 append-only tables and NFR-FIN-07 atomic writes > NFR-FIN-07 a failure after the business write and before commit leaves nothing behind 82ms
+ ✓ |integration| apps/api/tests/security/hardening.test.js > NFR-AUD-02 append-only tables and NFR-FIN-07 atomic writes > NFR-FIN-01 money columns are BIGINT and rates NUMERIC(9,6) 29ms
+ ✓ |integration| apps/api/tests/security/hardening.test.js > NFR-AUD-02 append-only tables and NFR-FIN-07 atomic writes > FR-APP-03 composite keys make a cross-tenant reference impossible in the database itself 232ms
+ ✓ |integration| apps/api/tests/security/hardening.test.js > NFR-AUD-02 append-only tables and NFR-FIN-07 atomic writes > NFR-SEC-09 errors never leak SQL or stack traces 17ms
+ ✓ |integration| apps/api/tests/integration/session-edges.test.js > FR-IAM-03 refresh edges > no cookie and an unknown cookie are both 401 87ms
+ ✓ |integration| apps/api/tests/integration/session-edges.test.js > FR-IAM-03 refresh edges > a refresh token stops working after its 7-day lifetime 109ms
+ ✓ |integration| apps/api/tests/integration/session-edges.test.js > FR-IAM-03 refresh edges > a deactivated member cannot refresh in that organization 227ms
+ ✓ |integration| apps/api/tests/integration/session-edges.test.js > FR-IAM-06 logout edges > logout without a refresh cookie still succeeds and is audited 77ms
+ ✓ |integration| apps/api/tests/integration/session-edges.test.js > FR-IAM-04 lockout under concurrency > QR1-F-02 eight parallel wrong passwords lock the account; the right password then gets 401 314ms
+ ✓ |integration| apps/api/tests/integration/session-edges.test.js > FR-IAM-02 login edges > NFR-SEC-03 rehashes a password stored with a lower cost on the next login 167ms
+ ✓ |integration| apps/api/tests/integration/session-edges.test.js > FR-IAM-05 invitation edges > a new account needs fullName and a policy-compliant password 150ms
+ ✓ |integration| apps/api/tests/integration/session-edges.test.js > FR-IAM-05 invitation edges > an expired invitation is 404 86ms
+ ✓ |integration| apps/api/tests/integration/session-edges.test.js > FR-IAM-05 invitation edges > inviting an existing member of this organization is 409 129ms
+
+ Test Files  5 passed (5)
+      Tests  29 passed (29)
+   Start at  14:22:22
+   Duration  11.54s (import 53%, tests 44%, transform 2%, worker 1%)
+
+exit=0

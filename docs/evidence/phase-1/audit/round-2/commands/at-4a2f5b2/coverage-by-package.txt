@@ -1,0 +1,9 @@
+$ node scripts/quality/coverage-by-package.js
+Tue Dec 15 08:52:10 UTC 2026
+commit 4a2f5b28b6ada3bd5a4c746551ad728159341f89
+apps/api/src                       lines 97.85%  branches 90.29%  functions 96.32%
+packages/contracts/src             lines 95.18%  branches 93.05%  functions 74.35%
+packages/contracts money+finance   lines 100%  branches 100%  functions 100%
+apps/web/src                       lines 95.48%  branches 87.31%  functions 93.2%
+apps/web/src api+hooks+forms       lines 99.48%  branches 89.61%  functions 98.07%
+exit=0

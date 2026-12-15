@@ -1,0 +1,12 @@
+$ npx playwright test -c apps/web/playwright.config.js e2e/a11y.spec.js e2e/security.spec.js
+Tue Dec 15 08:54:34 UTC 2026
+commit b0e432b05564d3ec1f3ae6e6f340806bf56fbd70
+
+Running 3 tests using 1 worker
+
+  ok 1 [chromium] › apps\web\e2e\a11y.spec.js:71:1 › every page has no serious or critical axe violation (10.3s)
+  ok 2 [chromium] › apps\web\e2e\security.spec.js:16:1 › the SPA and the API send the documented security headers (230ms)
+  ok 3 [chromium] › apps\web\e2e\security.spec.js:29:1 › after login no token is stored where page scripts can read it (928ms)
+
+  3 passed (12.7s)
+exit=0

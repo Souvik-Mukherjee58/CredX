@@ -12,13 +12,12 @@ import { uuidv7, sha256 } from '../../platform/ids.js';
 import { inOrgTx, isUniqueViolation, setTenant } from '../../platform/db.js';
 import { hashPassword, verifyPassword, needsRehash, passwordProblem } from '../../platform/passwords.js';
 import * as repo from './identity.repository.js';
+import { createLockout } from './lockout.service.js';
 import * as audit from '../audit/index.js';
 
-const LOCK_THRESHOLD = 5;
 /** @typedef {import('./identity.repository.js').UserRow} UserRow */
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').RegisterOrganizationRequest>} RegisterInput */
 /** @typedef {{ ip?: string | null, userAgent?: string | null }} Client */
-const WINDOW_MS = 15 * 60 * 1000;
 
 /**
  * @param {{ db: import('knex').Knex, organizations: import('../organizations/index.js').OrganizationsService,
@@ -26,49 +25,12 @@ const WINDOW_MS = 15 * 60 * 1000;
  */
 export function createAuthService({ db, organizations, sessions, clock, hashCost }) {
   const dummyHash = hashPassword('credx-dummy-password-for-timing', hashCost);
+  const { reserveAttempt, releaseAttempt, auditFailure, recordFailure } = createLockout({ db, clock });
 
   /** @param {string} password @param {string} email @param {string} path */
   function assertPolicy(password, email, path) {
     const problem = passwordProblem(password, email);
     if (problem) throw validation('Password does not meet the policy.', [{ path, message: problem }]);
-  }
-
-  /**
-   * Counts a failure toward lockout and audits it in each tenant of the user. The user row is locked and re-read
-   * first, so parallel failures are counted one after another and none is lost (FR-IAM-04).
-   * @param {import('knex').Knex.Transaction} tx @param {UserRow} stale
-   */
-  async function recordFailure(tx, stale) {
-    const user = (await repo.lockUser(tx, stale.id)) ?? stale;
-    const now = clock.now();
-    const inWindow =
-      user.first_failed_login_at && now.getTime() - user.first_failed_login_at.getTime() < WINDOW_MS;
-    const count = inWindow ? user.failed_login_count + 1 : 1;
-    const alreadyLocked = Boolean(user.locked_until && user.locked_until > now);
-    const locked = !alreadyLocked && count >= LOCK_THRESHOLD;
-    await repo.updateUser(tx, user.id, {
-      failed_login_count: count,
-      first_failed_login_at: inWindow ? user.first_failed_login_at : now,
-      locked_until: locked ? new Date(now.getTime() + WINDOW_MS) : user.locked_until,
-    });
-    const orgs = await repo.activeMemberships(tx, user.id);
-    for (const { organization_id: orgId } of orgs) {
-      await audit.record(tx, {
-        orgId,
-        actorType: 'ANONYMOUS',
-        action: 'user.login_failed',
-        entityType: 'user',
-        entityId: user.id,
-      });
-      if (locked)
-        await audit.record(tx, {
-          orgId,
-          actorType: 'SYSTEM',
-          action: 'user.locked',
-          entityType: 'user',
-          entityId: user.id,
-        });
-    }
   }
 
   /**
@@ -89,14 +51,15 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
       );
       throw unauthenticated();
     }
-    const locked = user.locked_until && user.locked_until > clock.now();
-    const ok = locked
+    const reservation = await reserveAttempt(user.id);
+    const ok = reservation.blocked
       ? await verifyPassword(password, await dummyHash).then(() => false)
       : await verifyPassword(password, user.password_hash);
     if (!ok || user.status !== 'ACTIVE') {
-      await db.transaction((tx) => recordFailure(tx, user));
+      await auditFailure(user, reservation.lockedNow);
       throw unauthenticated();
     }
+    await releaseAttempt(user.id, reservation);
     return user;
   }
 
@@ -160,7 +123,7 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
       const orgs = await repo.activeMemberships(db, user.id);
       const chosen = input.organizationSlug ? orgs.filter((o) => o.slug === input.organizationSlug) : orgs;
       if (chosen.length === 0) {
-        await db.transaction((tx) => recordFailure(tx, user));
+        await recordFailure(user);
         throw unauthenticated();
       }
       if (chosen.length > 1) {

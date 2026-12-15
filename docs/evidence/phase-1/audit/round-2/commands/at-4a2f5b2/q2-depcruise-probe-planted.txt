@@ -1,0 +1,13 @@
+$ printf "import * as repo from './borrowers.repository.js'..." > apps/api/src/modules/borrowers/zz-planted.handlers.js; npm run check:deps; rm apps/api/src/modules/borrowers/zz-planted.handlers.js
+Tue Dec 15 08:50:16 UTC 2026
+commit 4a2f5b28b6ada3bd5a4c746551ad728159341f89
+
+> check:deps
+> depcruise --config .dependency-cruiser.cjs apps/api/src apps/web/src packages/contracts/src
+
+
+  error repositories-only-from-services: apps/api/src/modules/borrowers/zz-planted.handlers.js → apps/api/src/modules/borrowers/borrowers.repository.js
+
+x 1 dependency violations (1 errors, 0 warnings). 119 modules, 341 dependencies cruised.
+
+exit=1

@@ -1,6 +1,6 @@
 # CredX Engineering Status
 
-- **Current level:** SDE-1 (built; quality run Phase 1 gate audit round 1 FAIL on 2026-12-15, remediation in progress). Phase A gate PASS in round 4 on 2026-12-11 (subagent audit; see DECISIONS-PENDING item 12).
+- **Current level:** SDE-1 quality gate passed on 2026-12-15 (round 2, subagent audit; see DECISIONS-PENDING item 22). SDE-2 work in progress. Phase A gate PASS in round 4 on 2026-12-11 (subagent audit; see DECISIONS-PENDING item 12).
 - **Last gate passed:** none
 - **Gate commit:** n/a
 
@@ -42,13 +42,14 @@ These definitions come from the blueprint.
 | CX-1.04, CX-1.08 | 2026-12-11 | sde-1 | Done | 6b28c44; apps/web/e2e/sde1-journey.spec.js in CI run 48679594306 | Web app with every SDE-1 screen; axe on each journey screen. |
 | CX-1.13 | 2026-12-11 | sde-1 | Done | 2ffc33e, 6b28c44, 761aa4a; CI run 48679594306: static, integration (106+ tests, coverage 96.9% lines), e2e, security all green | Isolation, roles, contract (ajv), redaction, fault injection, persistence check, CI, ADR-0013 to ADR-0015. |
 | QR-0 (quality run, Phase 0) | 2026-12-15 | main | Done | [baseline.md](quality/baseline.md), [evidence/phase-0](evidence/phase-0/); CI run 49362370854 | `main` fast-forwarded to `sde-1` (owner decision, DECISIONS-PENDING item 4). Baseline measured, nothing changed. |
-| QR-1 (quality run, Phase 1) | 2026-12-15 | main | Done; gate audit round 1 FAIL (3 S1), remediation in progress | [evidence/phase-1](evidence/phase-1/README.md), [audit round 1](evidence/phase-1/audit/audit-report.md); CI run 49397056780 green | Typed route layer and layered modules; 0 type escapes; 250-line source cap, max-params 4, madge, dependency-cruiser, jscpd in CI; strict input on every route; endpoint matrix; React Hook Form with shared schemas; 71 web component tests; axe on all 16 pages; reactivation (PA-F-29); check order (PA-F-26); PA-F-24 safest option; Phase A document findings closed. |
+| QR-1 (quality run, Phase 1) | 2026-12-15 | main | Done; gate audit round 1 FAIL (3 S1), round 2 PASS | [evidence/phase-1](evidence/phase-1/README.md), [audit round 1](evidence/phase-1/audit/audit-report.md), [round 2](evidence/phase-1/audit/round-2/audit-report.md); CI runs 49397056780 and 49501706056 green | Typed route layer and layered modules; 0 type escapes; 250-line source cap, max-params 4, madge, dependency-cruiser, jscpd in CI; strict input on every route; endpoint matrix; React Hook Form with shared schemas; 71 web component tests; axe on all 16 pages; reactivation (PA-F-29); check order (PA-F-26); PA-F-24 safest option; Phase A document findings closed. |
 
 ## Gate results
 
 | Gate | Date | Commit audited | Verdict | Blocking findings | Evidence |
 |---|---|---|---|---|---|
 | Phase A | 2026-12-11 (round 4; round 3 at 21d928b FAIL, blocked by PA-F-27; round 2 at 630dccf FAIL, blocked by PA-F-22; round 1 at 58a6098 FAIL, blocked by PA-F-01 to PA-F-03) | 75581ce | PASS (CX-A.07 section 7.8), pending fresh-session confirmation required by engineering-gates.md | None (0 S0, 0 S1) | [audit-report.md](evidence/phase-a/audit-report.md) (round 3: [audit-report-round-3.md](evidence/phase-a/audit-report-round-3.md); round 2: [audit-report-round-2.md](evidence/phase-a/audit-report-round-2.md); round 1: [audit-report-round-1.md](evidence/phase-a/audit-report-round-1.md)) |
+| SDE-1 quality (quality run Phase 1) | 2026-12-15 (round 2; round 1 FAIL with 3 S1, remediated) | b0e432b | PASS, pending fresh-session confirmation required by engineering-gates.md | None (0 S0, 0 S1) | [round 2](evidence/phase-1/audit/round-2/audit-report.md), [round 1](evidence/phase-1/audit/audit-report.md), [evidence](evidence/phase-1/README.md); CI run 49501706056 |
 
 ## Requirement coverage
 

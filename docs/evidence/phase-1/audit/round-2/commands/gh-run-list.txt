@@ -1,0 +1,8 @@
+$ gh run list --branch main --limit 5
+Tue Dec 15 08:54:54 UTC 2026
+commit b0e432b05564d3ec1f3ae6e6f340806bf56fbd70
+in_progress		fix(ci): reviewed gitleaks false positive; e2e calls honour the auth …	ci	main	push	49501706056	2m27s	2026-12-15T08:52:26Z
+completed	failure	fix: remediate Phase 1 audit round 1 (QR1-F-01 to F-13, F-19)	ci	main	push	49500779036	2m50s	2026-12-15T08:46:55Z
+completed	success	docs(evidence): phase 1 gate evidence and status rows	ci	main	push	49397951111	2m52s	2026-12-14T21:31:45Z
+completed	success	fix(e2e): persistence check honours Retry-After and restarts stores b…	ci	main	push	49397056780	3m18s	2026-12-14T21:27:21Z
+completed	cancelled	fix(docs,auth): close Phase A findings PA-F-12 to PA-F-34 and AP-01; …	ci	main	push	49396704896	2m4s	2026-12-14T21:25:36Z

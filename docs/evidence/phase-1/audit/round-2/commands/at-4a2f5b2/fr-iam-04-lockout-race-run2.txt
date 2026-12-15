@@ -1,0 +1,16 @@
+$ bash race.sh  (register org, 8 parallel wrong logins via curl &, psql users row, right password)
+Tue Dec 15 08:49:03 UTC 2026
+commit 4a2f5b28b6ada3bd5a4c746551ad728159341f89
+register owner-r2179732454319910@example.com
+register 201
+wrong 1 401
+wrong 3 401
+wrong 2 401
+wrong 4 401
+wrong 5 401
+wrong 7 401
+wrong 6 401
+wrong 8 401
+owner-r2179732454319910@example.com|8|t
+{"error":{"code":"UNAUTHENTICATED","message":"Authentication failed.","details":[],"requestId":"01a278e4-1d08-78cd-8f65-3baafb8bc0f1"}}
+right 401
