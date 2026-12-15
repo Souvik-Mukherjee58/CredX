@@ -14,11 +14,16 @@ export const REDIS_TIMEOUT_MS = 250;
  * @returns {import('express').RequestHandler}
  */
 export function rateLimit({ redis, group, limit, key, now = () => new Date(), failClosed = false, logger }) {
-  /** @param {string} redisKey @param {number} ttl */
+  /** Increments and sets the expiry in one transaction, so a key can never be left without one (G2-F-08). @param {string} redisKey @param {number} ttl */
   async function count(redisKey, ttl) {
-    const n = await withTimeout(redis.incr(redisKey), REDIS_TIMEOUT_MS, 'redis');
-    if (n === 1) await withTimeout(redis.expire(redisKey, ttl), REDIS_TIMEOUT_MS, 'redis');
-    return n;
+    const result = await withTimeout(
+      redis.multi().incr(redisKey).expire(redisKey, ttl, 'NX').exec(),
+      REDIS_TIMEOUT_MS,
+      'redis',
+    );
+    const [incrError, n] = result?.[0] ?? [new Error('no reply'), 0];
+    if (incrError) throw incrError;
+    return Number(n);
   }
   return async (req, res, next) => {
     const windowSec = 60;

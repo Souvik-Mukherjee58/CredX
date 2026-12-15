@@ -29,7 +29,7 @@ async function main() {
   logger.info('outbox relay started');
   while (running) {
     const published = await relay.tick().catch((err) => {
-      logger.error({ err: { name: err?.name, message: err?.message } }, 'outbox relay pass failed');
+      logger.error({ err: { name: err?.name, code: err?.code } }, 'outbox relay pass failed');
       return 0;
     });
     if (published > 0) logger.info({ published }, 'outbox events published');

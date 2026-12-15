@@ -13,7 +13,7 @@ const ALLOWED = {
   status: 'HTTP status code',
   durationMs: 'number',
   code: 'error code from the closed ErrorCode list',
-  err: 'error name and message only (never a request body)',
+  err: 'error name and code; for an unhandled error also its message and stack, which a driver could fill with a value the client sent (G3-F-08, open: inputs are validated before the database)',
   group: 'rate-limit group name',
   active: 'model version',
   shadow: 'model version',

@@ -48,7 +48,8 @@ export function createApp(deps) {
   const metrics = createMetrics({ db: deps.db });
   app.use(metrics.middleware());
   app.use(createHealthRoutes(deps));
-  // Prometheus scrape endpoint on the API port; the edge (nginx) proxies /api/ only, so it is not public.
+  // Prometheus scrape endpoint on the API port; the edge (nginx) proxies /api/ only and compose publishes the API port on
+  // localhost only, so it is not public. A deployment must keep the port private or put the endpoint behind auth.
   app.get('/metrics', async (_req, res) => {
     res.setHeader('Content-Type', metrics.registry.contentType);
     res.send(await metrics.registry.metrics());

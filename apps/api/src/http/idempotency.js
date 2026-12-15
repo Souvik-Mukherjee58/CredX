@@ -11,6 +11,10 @@ import { withTimeout } from '../platform/timeout.js';
 import { reqId } from './middleware.js';
 import { claimsOf, validOf } from './request-state.js';
 
+/** Deletes the lock only when it still holds this request's id (compare and delete in one Redis step). */
+export const RELEASE_IF_OWNER =
+  "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
+
 /** @param {unknown} body @returns {number | undefined} */
 function versionOf(body) {
   return body && typeof body === 'object' && 'version' in body && typeof body.version === 'number'
@@ -38,7 +42,8 @@ export function idempotency({ db, redis, status, now }) {
     const hash = requestHash(req.method, req.originalUrl.split('?')[0], validOf(req).body);
     const lock = `lock:idem:${orgId}:${key}`;
     // Without Redis the in-flight lock cannot be taken, so an idempotent request fails closed (ADR-0021).
-    const acquired = await withTimeout(redis.set(lock, reqId(), 'PX', LOCK_TTL_MS, 'NX'), 250, 'redis').catch(
+    const owner = reqId();
+    const acquired = await withTimeout(redis.set(lock, owner, 'PX', LOCK_TTL_MS, 'NX'), 250, 'redis').catch(
       () => {
         throw new AppError('SERVICE_UNAVAILABLE', 'The service is temporarily unavailable; retry shortly.');
       },
@@ -46,7 +51,8 @@ export function idempotency({ db, redis, status, now }) {
     if (acquired !== 'OK')
       throw new AppError('CONFLICT', 'A request with this Idempotency-Key is still in progress.');
     res.on('close', () => {
-      redis.del(lock).catch(() => undefined);
+      // Release only our own lock: a request that outlived the TTL must not delete a newer request's lock (G2-F-07).
+      redis.eval(RELEASE_IF_OWNER, 1, lock, owner).catch(() => undefined);
     });
     const record = await findRecord(db, orgId, key, now());
     if (record && !record.request_hash.equals(hash))
