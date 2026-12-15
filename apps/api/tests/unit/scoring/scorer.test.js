@@ -146,3 +146,27 @@ describe('mutation-testing gaps (quality run 2.10)', () => {
     expect(ModelDocument.safeParse({ ...doc, label: '' }).success).toBe(false);
   });
 });
+
+describe('G3-F-01 feature parity with Python', () => {
+  it('transformFeatures reproduces features.build on the Python golden file, edge rows included', async () => {
+    const { transformFeatures, FEATURE_VERSION } = await import('../../../src/modules/scoring/records.js');
+    const file = path.resolve(import.meta.dirname, '..', '..', 'fixtures', 'feature-golden.json');
+    const featureGolden = JSON.parse(fs.readFileSync(file, 'utf8'));
+    expect(featureGolden.featureVersion).toBe(FEATURE_VERSION);
+    expect(featureGolden.cases).toHaveLength(205);
+    let worst = 0;
+    for (const c of featureGolden.cases) {
+      const got = /** @type {Record<string, number | string>} */ (transformFeatures(c.raw));
+      for (const [name, want] of Object.entries(c.features)) {
+        if (typeof want === 'string') expect(got[name]).toBe(want);
+        else worst = Math.max(worst, Math.abs(Number(got[name]) - want));
+      }
+    }
+    expect(worst).toBeLessThan(1e-12);
+  });
+
+  it('every model in the registry uses the feature version this API implements', async () => {
+    const { FEATURE_VERSION } = await import('../../../src/modules/scoring/records.js');
+    expect(model.featureVersion).toBe(FEATURE_VERSION);
+  });
+});

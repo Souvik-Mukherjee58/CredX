@@ -1,7 +1,15 @@
 // Exact values of constants, error messages and boundaries (quality run 2.10): each assertion pins a behaviour that a
 // mutation-testing survivor showed was not checked. All values are synthetic.
 import { money, add, subtract, compare, roundHalfEven, format, CurrencyMismatchError } from '../src/money.js';
-import { amortize, dti, parseRate, logMajorUnits, ROUNDING_POLICY, DTI_CAP } from '../src/finance.js';
+import {
+  amortize,
+  dti,
+  parseRate,
+  logMajorUnits,
+  majorUnits,
+  ROUNDING_POLICY,
+  DTI_CAP,
+} from '../src/finance.js';
 import { ScoreRequest, Ratio } from '../src/schemas.js';
 import {
   ROLES,
@@ -167,6 +175,9 @@ describe('model inputs from money (ML feature log_income) and the score request'
     expect(logMajorUnits(100n)).toBe(0);
     expect(logMajorUnits(99n)).toBe(0);
     expect(logMajorUnits(0n)).toBe(0);
+    expect([majorUnits(7500000n), majorUnits(12345n), majorUnits(99n), majorUnits(0n)]).toEqual([
+      75000, 123.45, 0.99, 0,
+    ]);
   });
 
   it('Ratio accepts 0 to 9.9999 with at most four places; ScoreRequest is strict', () => {

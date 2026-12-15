@@ -117,3 +117,28 @@ def test_training_run_end_to_end(tmp_path: Path) -> None:
     assert report["scorecard"]["outOfTime"]["gini"] == pytest.approx(2 * report["scorecard"]["outOfTime"]["auc"] - 1)
     assert all(c["reasons"] == [r for r in c["reasons"] if r.isupper()] for c in golden["cases"])
     assert model["featureVersion"] == "1" and model["reasonDictionaryVersion"] == "1"
+
+
+def test_training_on_a_csv_without_protected_attributes_is_refused(tmp_path: Path) -> None:
+    """G3-F-02: the fairness gate cannot be skipped by leaving out --protected."""
+    src = generate(300, 3)
+    csv = tmp_path / "external.csv"
+    src.to_csv(csv, index=False)
+    cmap = tmp_path / "map.json"
+    cmap.write_text(json.dumps({name: name for name in REQUIRED}), encoding="utf-8")
+    code = train.main(
+        [
+            "--out",
+            str(tmp_path),
+            "--model-dir",
+            str(tmp_path / "m"),
+            "--golden",
+            str(tmp_path / "g.json"),
+            "--csv",
+            str(csv),
+            "--column-map",
+            str(cmap),
+        ]
+    )
+    assert code == 2
+    assert not (tmp_path / "m").exists()

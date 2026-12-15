@@ -94,3 +94,30 @@ def data_sha256(df: pd.DataFrame) -> str:
     """Content hash of the training frame (row hashes in order), recorded in the model and the registry."""
     hashes = pd.util.hash_pandas_object(df, index=False).to_numpy(dtype=np.uint64)
     return hashlib.sha256(hashes.tobytes()).hexdigest()
+
+
+#: Raw fields the feature transform reads, in the units the Node API sees them (income in major units).
+RAW_FEATURE_FIELDS = (
+    "dti",
+    "utilization",
+    "delinquencies_24m",
+    "inquiries_6m",
+    "history_months",
+    "monthly_income",
+    "employment_type",
+)
+
+
+def feature_cases(raw: pd.DataFrame, built: pd.DataFrame, n: int) -> list[dict[str, object]]:
+    """The first n rows: raw fields and the features `features.build` made from them (Node parity, G3-F-01)."""
+    cases: list[dict[str, object]] = []
+    for i in range(min(n, len(raw))):
+        r = raw.iloc[i]
+        b = built.iloc[i]
+        cases.append(
+            {
+                "raw": {k: (str(r[k]) if k == "employment_type" else float(r[k])) for k in RAW_FEATURE_FIELDS},
+                "features": {k: (str(b[k]) if k == "employment_type" else float(b[k])) for k in built.columns},
+            }
+        )
+    return cases

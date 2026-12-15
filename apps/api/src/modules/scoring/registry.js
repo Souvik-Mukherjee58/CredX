@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { ModelDocument } from './scorer.js';
+import { FEATURE_VERSION } from './records.js';
 
 const Entry = z.strictObject({
   version: z.string().regex(/^\d+\.\d+\.\d+$/),
@@ -51,6 +52,10 @@ export function loadVerified(dir, entry) {
   const model = ModelDocument.parse(JSON.parse(bytes.toString('utf8')));
   if (model.version !== entry.version)
     throw new ModelIntegrityError(`model file says ${model.version}, registry says ${entry.version}`);
+  if (model.featureVersion !== FEATURE_VERSION)
+    throw new ModelIntegrityError(
+      `model ${entry.version} uses feature version ${model.featureVersion}; this API implements ${FEATURE_VERSION}`,
+    );
   return model;
 }
 

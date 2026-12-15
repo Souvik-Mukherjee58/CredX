@@ -10,13 +10,21 @@ import {
   rollback,
   activate,
   writeRegistry,
-  loadRegistry,
+  loadVerified,
+  ModelIntegrityError,
 } from '../src/modules/scoring/registry.js';
 
 /** @param {string[]} args @param {string} defaultDir */
 function dirOf(args, defaultDir) {
   const i = args.indexOf('--dir');
   return i > -1 ? args[i + 1] : defaultDir;
+}
+
+/** @param {import('../src/modules/scoring/registry.js').Registry} reg @param {string} version */
+function entryFor(reg, version) {
+  const entry = reg.models.find((m) => m.version === version);
+  if (!entry) throw new ModelIntegrityError(`registry names version ${version}, which it does not list`);
+  return entry;
 }
 
 /** @param {import('../src/modules/scoring/registry.js').Registry} reg */
@@ -37,8 +45,10 @@ export function run(args, defaultDir = MODEL_DIR) {
   const next = command === 'rollback' ? rollback(reg) : activate(reg, version);
   if (!args.includes('--execute'))
     return [`dry run: would set active ${next.active}, previous ${next.previous}`];
+  // The models the new registry would serve must load (hash, schema, feature version) BEFORE it is written, so a
+  // refused change leaves the old registry in place (G3-F-07).
+  for (const v of [next.active, next.shadow]) if (v) loadVerified(dir, entryFor(next, v));
   writeRegistry(dir, next);
-  loadRegistry(dir); // the written registry and its models must load, or the change is reported as failed
   return [`set active ${next.active}, previous ${next.previous}; restart the API to serve it`];
 }
 

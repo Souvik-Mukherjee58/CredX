@@ -87,8 +87,15 @@ export function amortize(principal, rateMicro, tenureMonths) {
  * @param {bigint} amountMinor minor units of a two-decimal currency
  */
 export function logMajorUnits(amountMinor) {
-  const major = Number(amountMinor / 100n) + Number(amountMinor % 100n) / 100;
-  return Math.log(Math.max(major, 1));
+  return Math.log(Math.max(majorUnits(amountMinor), 1));
+}
+
+/**
+ * An amount in major units as a float (ML features only; never stored, returned or used in money maths).
+ * @param {bigint} amountMinor minor units of a two-decimal currency
+ */
+export function majorUnits(amountMinor) {
+  return Number(amountMinor / 100n) + Number(amountMinor % 100n) / 100;
 }
 
 export const DTI_CAP = '999.9999';

@@ -134,6 +134,9 @@ codes on 200 out-of-time rows (`tests/unit/scoring/scorer.test.js`).
 The relationships are those written into the generator, so the metrics measure how well the pipeline recovers them.
 DTI in the API uses the contract DTI rounded to 4 places with the EMI at the product's maximum rate. Bureau-like
 inputs come in the scoring request and are not verified. Explanations are not SHAP values.
+The remediation from 1.0.0 to 1.1.0 was chosen from the out-of-time fairness results, so that window also
+influenced model selection; its metrics are slightly optimistic as an unseen-data estimate. A fresh holdout (a later
+synthetic seed or real outcomes) should confirm them before approval.
 
 ## Approval
 

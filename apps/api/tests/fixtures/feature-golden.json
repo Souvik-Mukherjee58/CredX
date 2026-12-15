@@ -1,0 +1,4105 @@
+{
+  "cases": [
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4174240066440976,
+        "employment_type": "SALARIED",
+        "history_months": 29.601778113767708,
+        "inquiries_6m": 0.0,
+        "log_income": 11.028771525841922,
+        "utilization": 0.5080053940821669
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4174240066440976,
+        "employment_type": "SALARIED",
+        "history_months": 29.601778113767708,
+        "inquiries_6m": 0.0,
+        "monthly_income": 61621.833449731464,
+        "utilization": 0.5080053940821669
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3919923093339234,
+        "employment_type": "SALARIED",
+        "history_months": 203.27037631376916,
+        "inquiries_6m": 1.0,
+        "log_income": 11.209943011315268,
+        "utilization": 0.5326363168266394
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3919923093339234,
+        "employment_type": "SALARIED",
+        "history_months": 203.27037631376916,
+        "inquiries_6m": 1.0,
+        "monthly_income": 73861.20561987718,
+        "utilization": 0.5326363168266394
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8348604635776277,
+        "employment_type": "SALARIED",
+        "history_months": 94.74728166415001,
+        "inquiries_6m": 1.0,
+        "log_income": 11.41047057795755,
+        "utilization": 0.2020556843574739
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8348604635776277,
+        "employment_type": "SALARIED",
+        "history_months": 94.74728166415001,
+        "inquiries_6m": 1.0,
+        "monthly_income": 90261.88686680215,
+        "utilization": 0.2020556843574739
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6435200866450832,
+        "employment_type": "SALARIED",
+        "history_months": 93.73986974068626,
+        "inquiries_6m": 1.0,
+        "log_income": 10.815668530036415,
+        "utilization": 0.5477536058635527
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6435200866450832,
+        "employment_type": "SALARIED",
+        "history_months": 93.73986974068626,
+        "inquiries_6m": 1.0,
+        "monthly_income": 49794.93395547508,
+        "utilization": 0.5477536058635527
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.4105310528152775,
+        "employment_type": "SALARIED",
+        "history_months": 22.00879636444668,
+        "inquiries_6m": 3.0,
+        "log_income": 10.14939837164652,
+        "utilization": 0.06489639968049023
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.4105310528152775,
+        "employment_type": "SALARIED",
+        "history_months": 22.00879636444668,
+        "inquiries_6m": 3.0,
+        "monthly_income": 25575.710504511822,
+        "utilization": 0.06489639968049023
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5937155678788905,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 41.84582840688755,
+        "inquiries_6m": 3.0,
+        "log_income": 10.16702846015209,
+        "utilization": 0.5015361359436923
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5937155678788905,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 41.84582840688755,
+        "inquiries_6m": 3.0,
+        "monthly_income": 26030.610727279844,
+        "utilization": 0.5015361359436923
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.17055185317918456,
+        "employment_type": "SALARIED",
+        "history_months": 22.202779685714678,
+        "inquiries_6m": 2.0,
+        "log_income": 11.181154910594934,
+        "utilization": 0.7224989269063564
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.17055185317918456,
+        "employment_type": "SALARIED",
+        "history_months": 22.202779685714678,
+        "inquiries_6m": 2.0,
+        "monthly_income": 71765.19660690645,
+        "utilization": 0.7224989269063564
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.104641410962946,
+        "employment_type": "SALARIED",
+        "history_months": 100.35266392158441,
+        "inquiries_6m": 1.0,
+        "log_income": 10.816351647317036,
+        "utilization": 0.020513975854616326
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.104641410962946,
+        "employment_type": "SALARIED",
+        "history_months": 100.35266392158441,
+        "inquiries_6m": 1.0,
+        "monthly_income": 49828.961356377025,
+        "utilization": 0.020513975854616326
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 2.1451402229308303,
+        "employment_type": "SALARIED",
+        "history_months": 181.88570196631915,
+        "inquiries_6m": 2.0,
+        "log_income": 10.632481356129425,
+        "utilization": 0.37102106742095897
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 2.1451402229308303,
+        "employment_type": "SALARIED",
+        "history_months": 181.88570196631915,
+        "inquiries_6m": 2.0,
+        "monthly_income": 41459.874382180395,
+        "utilization": 0.37102106742095897
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.41590570421010226,
+        "employment_type": "SALARIED",
+        "history_months": 178.00090910641532,
+        "inquiries_6m": 3.0,
+        "log_income": 10.815945922090943,
+        "utilization": 0.2148813280747876
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.41590570421010226,
+        "employment_type": "SALARIED",
+        "history_months": 178.00090910641532,
+        "inquiries_6m": 3.0,
+        "monthly_income": 49808.74859045648,
+        "utilization": 0.2148813280747876
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8959310842737995,
+        "employment_type": "SALARIED",
+        "history_months": 207.03396624981033,
+        "inquiries_6m": 1.0,
+        "log_income": 11.103454670615829,
+        "utilization": 0.10501682609044158
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8959310842737995,
+        "employment_type": "SALARIED",
+        "history_months": 207.03396624981033,
+        "inquiries_6m": 1.0,
+        "monthly_income": 66400.1550542276,
+        "utilization": 0.10501682609044158
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.3246071701344352,
+        "employment_type": "OTHER",
+        "history_months": 149.48322115936293,
+        "inquiries_6m": 0.0,
+        "log_income": 10.09931352011216,
+        "utilization": 0.3232654326473985
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.3246071701344352,
+        "employment_type": "OTHER",
+        "history_months": 149.48322115936293,
+        "inquiries_6m": 0.0,
+        "monthly_income": 24326.304172594777,
+        "utilization": 0.3232654326473985
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.2221383564411967,
+        "employment_type": "SALARIED",
+        "history_months": 12.362435573936637,
+        "inquiries_6m": 1.0,
+        "log_income": 11.08363766749534,
+        "utilization": 0.2270595303273226
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.2221383564411967,
+        "employment_type": "SALARIED",
+        "history_months": 12.362435573936637,
+        "inquiries_6m": 1.0,
+        "monthly_income": 65097.25539620167,
+        "utilization": 0.2270595303273226
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1753942131947612,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 3.884224891814716,
+        "inquiries_6m": 1.0,
+        "log_income": 10.794795249682773,
+        "utilization": 0.2997816383424769
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1753942131947612,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 3.884224891814716,
+        "inquiries_6m": 1.0,
+        "monthly_income": 48766.32292835553,
+        "utilization": 0.2997816383424769
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.18152211354105616,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 239.87648768964596,
+        "inquiries_6m": 2.0,
+        "log_income": 11.335670308480777,
+        "utilization": 0.08395934869267649
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.18152211354105616,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 239.87648768964596,
+        "inquiries_6m": 2.0,
+        "monthly_income": 83756.60468436794,
+        "utilization": 0.08395934869267649
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.095711892735197,
+        "employment_type": "OTHER",
+        "history_months": 59.543809991269086,
+        "inquiries_6m": 0.0,
+        "log_income": 11.431203030034139,
+        "utilization": 0.1664004820835251
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.095711892735197,
+        "employment_type": "OTHER",
+        "history_months": 59.543809991269086,
+        "inquiries_6m": 0.0,
+        "monthly_income": 92152.77070982118,
+        "utilization": 0.1664004820835251
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9209915244799257,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 233.76668360388805,
+        "inquiries_6m": 0.0,
+        "log_income": 11.321491002605349,
+        "utilization": 0.09048833929072587
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9209915244799257,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 233.76668360388805,
+        "inquiries_6m": 0.0,
+        "monthly_income": 82577.37425913314,
+        "utilization": 0.09048833929072587
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7196906685577192,
+        "employment_type": "SALARIED",
+        "history_months": 233.39482617369003,
+        "inquiries_6m": 1.0,
+        "log_income": 11.94839789920189,
+        "utilization": 0.12285122266855339
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7196906685577192,
+        "employment_type": "SALARIED",
+        "history_months": 233.39482617369003,
+        "inquiries_6m": 1.0,
+        "monthly_income": 154569.3124827516,
+        "utilization": 0.12285122266855339
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7317182813336577,
+        "employment_type": "SALARIED",
+        "history_months": 33.31442564001808,
+        "inquiries_6m": 1.0,
+        "log_income": 10.574395089992047,
+        "utilization": 0.2006416970060766
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7317182813336577,
+        "employment_type": "SALARIED",
+        "history_months": 33.31442564001808,
+        "inquiries_6m": 1.0,
+        "monthly_income": 39120.23338448579,
+        "utilization": 0.2006416970060766
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.890441863320685,
+        "employment_type": "SALARIED",
+        "history_months": 223.76027421576143,
+        "inquiries_6m": 1.0,
+        "log_income": 10.61806482757528,
+        "utilization": 0.36571191425503313
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.890441863320685,
+        "employment_type": "SALARIED",
+        "history_months": 223.76027421576143,
+        "inquiries_6m": 1.0,
+        "monthly_income": 40866.454722839866,
+        "utilization": 0.36571191425503313
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.2586163528828058,
+        "employment_type": "SALARIED",
+        "history_months": 132.85068535824416,
+        "inquiries_6m": 0.0,
+        "log_income": 12.01158287601966,
+        "utilization": 0.3435440462179061
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.2586163528828058,
+        "employment_type": "SALARIED",
+        "history_months": 132.85068535824416,
+        "inquiries_6m": 0.0,
+        "monthly_income": 164650.92010219512,
+        "utilization": 0.3435440462179061
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3122524640217868,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 141.59477966885217,
+        "inquiries_6m": 1.0,
+        "log_income": 10.92080383052912,
+        "utilization": 0.20391762710609104
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3122524640217868,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 141.59477966885217,
+        "inquiries_6m": 1.0,
+        "monthly_income": 55315.24515994825,
+        "utilization": 0.20391762710609104
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.655533808737054,
+        "employment_type": "OTHER",
+        "history_months": 10.932122120523848,
+        "inquiries_6m": 1.0,
+        "log_income": 11.49094544643306,
+        "utilization": 0.3329230509708885
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.655533808737054,
+        "employment_type": "OTHER",
+        "history_months": 10.932122120523848,
+        "inquiries_6m": 1.0,
+        "monthly_income": 97825.97819173933,
+        "utilization": 0.3329230509708885
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.26571171249741005,
+        "employment_type": "SALARIED",
+        "history_months": 204.91748182821397,
+        "inquiries_6m": 2.0,
+        "log_income": 11.075831985664216,
+        "utilization": 0.21760442935717808
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.26571171249741005,
+        "employment_type": "SALARIED",
+        "history_months": 204.91748182821397,
+        "inquiries_6m": 2.0,
+        "monthly_income": 64591.10492717966,
+        "utilization": 0.21760442935717808
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7996783654268295,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 236.903788698156,
+        "inquiries_6m": 2.0,
+        "log_income": 10.74464637980076,
+        "utilization": 0.3380969649698132
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7996783654268295,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 236.903788698156,
+        "inquiries_6m": 2.0,
+        "monthly_income": 46381.05603783599,
+        "utilization": 0.3380969649698132
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5777586492736213,
+        "employment_type": "SALARIED",
+        "history_months": 146.53330721541323,
+        "inquiries_6m": 2.0,
+        "log_income": 11.238238979745713,
+        "utilization": 0.09171620859330985
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5777586492736213,
+        "employment_type": "SALARIED",
+        "history_months": 146.53330721541323,
+        "inquiries_6m": 2.0,
+        "monthly_income": 75981.02976422948,
+        "utilization": 0.09171620859330985
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.4640801259177776,
+        "employment_type": "SALARIED",
+        "history_months": 65.73762510285765,
+        "inquiries_6m": 0.0,
+        "log_income": 10.749012306392675,
+        "utilization": 0.058501694283423125
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.4640801259177776,
+        "employment_type": "SALARIED",
+        "history_months": 65.73762510285765,
+        "inquiries_6m": 0.0,
+        "monthly_income": 46583.99500972278,
+        "utilization": 0.058501694283423125
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.43996980893636056,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 203.53381976250375,
+        "inquiries_6m": 2.0,
+        "log_income": 10.94332068593311,
+        "utilization": 0.31131797915426196
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.43996980893636056,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 203.53381976250375,
+        "inquiries_6m": 2.0,
+        "monthly_income": 56574.89903811991,
+        "utilization": 0.31131797915426196
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.6220357042232763,
+        "employment_type": "SALARIED",
+        "history_months": 239.9973729055169,
+        "inquiries_6m": 0.0,
+        "log_income": 11.587467810606537,
+        "utilization": 0.18724713082770564
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.6220357042232763,
+        "employment_type": "SALARIED",
+        "history_months": 239.9973729055169,
+        "inquiries_6m": 0.0,
+        "monthly_income": 107739.09653622864,
+        "utilization": 0.18724713082770564
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7093339668915255,
+        "employment_type": "SALARIED",
+        "history_months": 122.93813563994709,
+        "inquiries_6m": 0.0,
+        "log_income": 10.97459253856799,
+        "utilization": 0.6201105879658315
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7093339668915255,
+        "employment_type": "SALARIED",
+        "history_months": 122.93813563994709,
+        "inquiries_6m": 0.0,
+        "monthly_income": 58372.05468176842,
+        "utilization": 0.6201105879658315
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.4146779056823026,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 195.04302446646068,
+        "inquiries_6m": 1.0,
+        "log_income": 11.212289972450257,
+        "utilization": 0.2579079471840293
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.4146779056823026,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 195.04302446646068,
+        "inquiries_6m": 1.0,
+        "monthly_income": 74034.75858021285,
+        "utilization": 0.2579079471840293
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 3.0,
+        "dti": 0.8040177154961542,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 202.28155205179596,
+        "inquiries_6m": 0.0,
+        "log_income": 10.510273398580638,
+        "utilization": 0.11545839737855411
+      },
+      "raw": {
+        "delinquencies_24m": 3.0,
+        "dti": 0.8040177154961542,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 202.28155205179596,
+        "inquiries_6m": 0.0,
+        "monthly_income": 36690.5093059117,
+        "utilization": 0.11545839737855411
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.41641450619422704,
+        "employment_type": "SALARIED",
+        "history_months": 38.104795253950144,
+        "inquiries_6m": 1.0,
+        "log_income": 11.447486137615243,
+        "utilization": 0.4167467551818981
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.41641450619422704,
+        "employment_type": "SALARIED",
+        "history_months": 38.104795253950144,
+        "inquiries_6m": 1.0,
+        "monthly_income": 93665.5874425038,
+        "utilization": 0.4167467551818981
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.910804927793771,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 45.24109995322565,
+        "inquiries_6m": 2.0,
+        "log_income": 11.40789076455199,
+        "utilization": 0.23317611693364648
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.910804927793771,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 45.24109995322565,
+        "inquiries_6m": 2.0,
+        "monthly_income": 90029.3281490824,
+        "utilization": 0.23317611693364648
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.458121160876743,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 229.83361635674385,
+        "inquiries_6m": 2.0,
+        "log_income": 10.471232845854818,
+        "utilization": 0.4926249724278526
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.458121160876743,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 229.83361635674385,
+        "inquiries_6m": 2.0,
+        "monthly_income": 35285.69238387882,
+        "utilization": 0.4926249724278526
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.4442744765173823,
+        "employment_type": "OTHER",
+        "history_months": 188.9573556640862,
+        "inquiries_6m": 5.0,
+        "log_income": 10.82970821115492,
+        "utilization": 0.4529769966179398
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.4442744765173823,
+        "employment_type": "OTHER",
+        "history_months": 188.9573556640862,
+        "inquiries_6m": 5.0,
+        "monthly_income": 50498.96960303137,
+        "utilization": 0.4529769966179398
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.9571193254210763,
+        "employment_type": "SALARIED",
+        "history_months": 109.17053394081707,
+        "inquiries_6m": 0.0,
+        "log_income": 10.456225829565923,
+        "utilization": 0.23239258290918977
+      },
+      "raw": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.9571193254210763,
+        "employment_type": "SALARIED",
+        "history_months": 109.17053394081707,
+        "inquiries_6m": 0.0,
+        "monthly_income": 34760.112976669654,
+        "utilization": 0.23239258290918977
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.0987023287862923,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 214.54367235814252,
+        "inquiries_6m": 1.0,
+        "log_income": 11.005810452606294,
+        "utilization": 0.32910658342898086
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.0987023287862923,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 214.54367235814252,
+        "inquiries_6m": 1.0,
+        "monthly_income": 60223.050254607595,
+        "utilization": 0.32910658342898086
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1015870937796193,
+        "employment_type": "SALARIED",
+        "history_months": 225.8331745531693,
+        "inquiries_6m": 1.0,
+        "log_income": 10.929046917187572,
+        "utilization": 0.0344584797789379
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1015870937796193,
+        "employment_type": "SALARIED",
+        "history_months": 225.8331745531693,
+        "inquiries_6m": 1.0,
+        "monthly_income": 55773.09798706993,
+        "utilization": 0.0344584797789379
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0842720332525646,
+        "employment_type": "SALARIED",
+        "history_months": 1.9319964091286135,
+        "inquiries_6m": 0.0,
+        "log_income": 10.689762317244194,
+        "utilization": 0.10679423817962931
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0842720332525646,
+        "employment_type": "SALARIED",
+        "history_months": 1.9319964091286135,
+        "inquiries_6m": 0.0,
+        "monthly_income": 43904.07051684541,
+        "utilization": 0.10679423817962931
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.407025250658557,
+        "employment_type": "SALARIED",
+        "history_months": 27.615766190019446,
+        "inquiries_6m": 1.0,
+        "log_income": 11.55139229834364,
+        "utilization": 0.5511124646767459
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.407025250658557,
+        "employment_type": "SALARIED",
+        "history_months": 27.615766190019446,
+        "inquiries_6m": 1.0,
+        "monthly_income": 103921.62604887389,
+        "utilization": 0.5511124646767459
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6876949836423639,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 56.55803740570066,
+        "inquiries_6m": 0.0,
+        "log_income": 11.532780359016636,
+        "utilization": 0.3332380543324908
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6876949836423639,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 56.55803740570066,
+        "inquiries_6m": 0.0,
+        "monthly_income": 102005.33134784811,
+        "utilization": 0.3332380543324908
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.48600897993313,
+        "employment_type": "SALARIED",
+        "history_months": 94.22189268026813,
+        "inquiries_6m": 3.0,
+        "log_income": 10.051591790111171,
+        "utilization": 0.29481813467553697
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.48600897993313,
+        "employment_type": "SALARIED",
+        "history_months": 94.22189268026813,
+        "inquiries_6m": 3.0,
+        "monthly_income": 23192.675349501384,
+        "utilization": 0.29481813467553697
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7110465803700423,
+        "employment_type": "OTHER",
+        "history_months": 42.28559470653366,
+        "inquiries_6m": 0.0,
+        "log_income": 11.082044977472092,
+        "utilization": 0.7756960936514592
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7110465803700423,
+        "employment_type": "OTHER",
+        "history_months": 42.28559470653366,
+        "inquiries_6m": 0.0,
+        "monthly_income": 64993.65816802648,
+        "utilization": 0.7756960936514592
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.255357956377802,
+        "employment_type": "SALARIED",
+        "history_months": 41.20616471417382,
+        "inquiries_6m": 0.0,
+        "log_income": 11.387793538531376,
+        "utilization": 0.18435320776955158
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.255357956377802,
+        "employment_type": "SALARIED",
+        "history_months": 41.20616471417382,
+        "inquiries_6m": 0.0,
+        "monthly_income": 88238.0485590348,
+        "utilization": 0.18435320776955158
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5920593630500677,
+        "employment_type": "SALARIED",
+        "history_months": 106.07146919984581,
+        "inquiries_6m": 2.0,
+        "log_income": 11.324223874557457,
+        "utilization": 0.06956441628418608
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5920593630500677,
+        "employment_type": "SALARIED",
+        "history_months": 106.07146919984581,
+        "inquiries_6m": 2.0,
+        "monthly_income": 82803.35629846597,
+        "utilization": 0.06956441628418608
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7709453081238146,
+        "employment_type": "SALARIED",
+        "history_months": 91.39817876299654,
+        "inquiries_6m": 1.0,
+        "log_income": 11.53412758351134,
+        "utilization": 0.21451447702424606
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7709453081238146,
+        "employment_type": "SALARIED",
+        "history_months": 91.39817876299654,
+        "inquiries_6m": 1.0,
+        "monthly_income": 102142.84804095954,
+        "utilization": 0.21451447702424606
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.7872209583194937,
+        "employment_type": "SALARIED",
+        "history_months": 27.01335078041449,
+        "inquiries_6m": 4.0,
+        "log_income": 11.772331186612815,
+        "utilization": 0.4653533297598463
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.7872209583194937,
+        "employment_type": "SALARIED",
+        "history_months": 27.01335078041449,
+        "inquiries_6m": 4.0,
+        "monthly_income": 129615.95781551317,
+        "utilization": 0.4653533297598463
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8782128445846967,
+        "employment_type": "SALARIED",
+        "history_months": 49.808528552797696,
+        "inquiries_6m": 3.0,
+        "log_income": 10.593198083534782,
+        "utilization": 0.19917932908175118
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8782128445846967,
+        "employment_type": "SALARIED",
+        "history_months": 49.808528552797696,
+        "inquiries_6m": 3.0,
+        "monthly_income": 39862.76995839312,
+        "utilization": 0.19917932908175118
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.531343341209617,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 194.63168985988244,
+        "inquiries_6m": 0.0,
+        "log_income": 10.457948531343721,
+        "utilization": 0.32870617341236996
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.531343341209617,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 194.63168985988244,
+        "inquiries_6m": 0.0,
+        "monthly_income": 34820.0458935403,
+        "utilization": 0.32870617341236996
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6662053080834527,
+        "employment_type": "OTHER",
+        "history_months": 80.47138540691817,
+        "inquiries_6m": 3.0,
+        "log_income": 10.783542130483465,
+        "utilization": 0.26155827808929627
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6662053080834527,
+        "employment_type": "OTHER",
+        "history_months": 80.47138540691817,
+        "inquiries_6m": 3.0,
+        "monthly_income": 48220.62583930445,
+        "utilization": 0.26155827808929627
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7288246608907807,
+        "employment_type": "SALARIED",
+        "history_months": 112.58544521688835,
+        "inquiries_6m": 2.0,
+        "log_income": 10.694045538577853,
+        "utilization": 0.1843952212200221
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7288246608907807,
+        "employment_type": "SALARIED",
+        "history_months": 112.58544521688835,
+        "inquiries_6m": 2.0,
+        "monthly_income": 44092.524675639674,
+        "utilization": 0.1843952212200221
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8142127171570691,
+        "employment_type": "SALARIED",
+        "history_months": 209.94915643680292,
+        "inquiries_6m": 0.0,
+        "log_income": 10.897586018824764,
+        "utilization": 0.2181743097516999
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8142127171570691,
+        "employment_type": "SALARIED",
+        "history_months": 209.94915643680292,
+        "inquiries_6m": 0.0,
+        "monthly_income": 54045.74079851182,
+        "utilization": 0.2181743097516999
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8779789698317503,
+        "employment_type": "SALARIED",
+        "history_months": 206.6952663046384,
+        "inquiries_6m": 0.0,
+        "log_income": 11.031918420972076,
+        "utilization": 0.3972496505740766
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8779789698317503,
+        "employment_type": "SALARIED",
+        "history_months": 206.6952663046384,
+        "inquiries_6m": 0.0,
+        "monthly_income": 61816.056336572365,
+        "utilization": 0.3972496505740766
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.2913612358975307,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 24.239506201389595,
+        "inquiries_6m": 1.0,
+        "log_income": 10.878036125773049,
+        "utilization": 0.11254405588088924
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.2913612358975307,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 24.239506201389595,
+        "inquiries_6m": 1.0,
+        "monthly_income": 52999.41346490139,
+        "utilization": 0.11254405588088924
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.755705649361348,
+        "employment_type": "SALARIED",
+        "history_months": 71.78718943131801,
+        "inquiries_6m": 1.0,
+        "log_income": 10.999063908209425,
+        "utilization": 0.3902603362367857
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.755705649361348,
+        "employment_type": "SALARIED",
+        "history_months": 71.78718943131801,
+        "inquiries_6m": 1.0,
+        "monthly_income": 59818.120247379404,
+        "utilization": 0.3902603362367857
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7338283349317531,
+        "employment_type": "SALARIED",
+        "history_months": 236.29321720611748,
+        "inquiries_6m": 0.0,
+        "log_income": 10.862442559271587,
+        "utilization": 0.37153115996322844
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7338283349317531,
+        "employment_type": "SALARIED",
+        "history_months": 236.29321720611748,
+        "inquiries_6m": 0.0,
+        "monthly_income": 52179.37387406625,
+        "utilization": 0.37153115996322844
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3372682273758035,
+        "employment_type": "SALARIED",
+        "history_months": 13.60302180535756,
+        "inquiries_6m": 0.0,
+        "log_income": 10.614695302969654,
+        "utilization": 0.653007972382205
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3372682273758035,
+        "employment_type": "SALARIED",
+        "history_months": 13.60302180535756,
+        "inquiries_6m": 0.0,
+        "monthly_income": 40728.98593041072,
+        "utilization": 0.653007972382205
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5859255156645085,
+        "employment_type": "SALARIED",
+        "history_months": 75.35003208711835,
+        "inquiries_6m": 2.0,
+        "log_income": 11.815162352664894,
+        "utilization": 0.16618968288205443
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5859255156645085,
+        "employment_type": "SALARIED",
+        "history_months": 75.35003208711835,
+        "inquiries_6m": 2.0,
+        "monthly_income": 135288.1669773382,
+        "utilization": 0.16618968288205443
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.166086433249967,
+        "employment_type": "SALARIED",
+        "history_months": 15.560540438879267,
+        "inquiries_6m": 0.0,
+        "log_income": 10.690027547120634,
+        "utilization": 0.17832718431261427
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.166086433249967,
+        "employment_type": "SALARIED",
+        "history_months": 15.560540438879267,
+        "inquiries_6m": 0.0,
+        "monthly_income": 43915.7167324377,
+        "utilization": 0.17832718431261427
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.8009737125693521,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 201.07763310095257,
+        "inquiries_6m": 0.0,
+        "log_income": 10.567641756797803,
+        "utilization": 0.342236511240273
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.8009737125693521,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 201.07763310095257,
+        "inquiries_6m": 0.0,
+        "monthly_income": 38856.931497202735,
+        "utilization": 0.342236511240273
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0681373347423024,
+        "employment_type": "SALARIED",
+        "history_months": 176.2692806244884,
+        "inquiries_6m": 2.0,
+        "log_income": 11.453074258984765,
+        "utilization": 0.16444524845121913
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0681373347423024,
+        "employment_type": "SALARIED",
+        "history_months": 176.2692806244884,
+        "inquiries_6m": 2.0,
+        "monthly_income": 94190.46729356392,
+        "utilization": 0.16444524845121913
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1310225334921884,
+        "employment_type": "OTHER",
+        "history_months": 237.87615179620917,
+        "inquiries_6m": 2.0,
+        "log_income": 11.273854961301682,
+        "utilization": 0.2261225410246683
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1310225334921884,
+        "employment_type": "OTHER",
+        "history_months": 237.87615179620917,
+        "inquiries_6m": 2.0,
+        "monthly_income": 78735.93686917945,
+        "utilization": 0.2261225410246683
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.801917430124065,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 138.2800645919243,
+        "inquiries_6m": 3.0,
+        "log_income": 11.205407914065221,
+        "utilization": 0.09330717500408606
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.801917430124065,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 138.2800645919243,
+        "inquiries_6m": 3.0,
+        "monthly_income": 73526.99627812843,
+        "utilization": 0.09330717500408606
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1398186503881587,
+        "employment_type": "SALARIED",
+        "history_months": 99.15600741535815,
+        "inquiries_6m": 1.0,
+        "log_income": 10.035082597107346,
+        "utilization": 0.18668560713665916
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1398186503881587,
+        "employment_type": "SALARIED",
+        "history_months": 99.15600741535815,
+        "inquiries_6m": 1.0,
+        "monthly_income": 22812.92629620879,
+        "utilization": 0.18668560713665916
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0066498552531191,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 80.40072838637039,
+        "inquiries_6m": 1.0,
+        "log_income": 9.769366360854443,
+        "utilization": 0.4061521173851822
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0066498552531191,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 80.40072838637039,
+        "inquiries_6m": 1.0,
+        "monthly_income": 17489.681559701952,
+        "utilization": 0.4061521173851822
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4253863362730524,
+        "employment_type": "SALARIED",
+        "history_months": 65.25461259620687,
+        "inquiries_6m": 0.0,
+        "log_income": 11.070640146750556,
+        "utilization": 0.21971699543040643
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4253863362730524,
+        "employment_type": "SALARIED",
+        "history_months": 65.25461259620687,
+        "inquiries_6m": 0.0,
+        "monthly_income": 64256.62734333545,
+        "utilization": 0.21971699543040643
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9396593462126851,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 198.4929976923976,
+        "inquiries_6m": 1.0,
+        "log_income": 11.401998352582815,
+        "utilization": 0.32949707560954594
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9396593462126851,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 198.4929976923976,
+        "inquiries_6m": 1.0,
+        "monthly_income": 89500.39812551372,
+        "utilization": 0.32949707560954594
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.24268103771041383,
+        "employment_type": "SALARIED",
+        "history_months": 232.215228864074,
+        "inquiries_6m": 2.0,
+        "log_income": 11.52299742461485,
+        "utilization": 0.06744946397391027
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.24268103771041383,
+        "employment_type": "SALARIED",
+        "history_months": 232.215228864074,
+        "inquiries_6m": 2.0,
+        "monthly_income": 101012.28525504204,
+        "utilization": 0.06744946397391027
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.418741360861968,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 50.457285468300775,
+        "inquiries_6m": 2.0,
+        "log_income": 11.281315959015354,
+        "utilization": 0.23643223371481498
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.418741360861968,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 50.457285468300775,
+        "inquiries_6m": 2.0,
+        "monthly_income": 79325.58245102425,
+        "utilization": 0.23643223371481498
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7514053114388017,
+        "employment_type": "SALARIED",
+        "history_months": 26.55617648225359,
+        "inquiries_6m": 2.0,
+        "log_income": 10.995553993913465,
+        "utilization": 0.32670388629479286
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7514053114388017,
+        "employment_type": "SALARIED",
+        "history_months": 26.55617648225359,
+        "inquiries_6m": 2.0,
+        "monthly_income": 59608.531805867875,
+        "utilization": 0.32670388629479286
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5028618296448839,
+        "employment_type": "SALARIED",
+        "history_months": 100.0348986774025,
+        "inquiries_6m": 3.0,
+        "log_income": 11.706811242475428,
+        "utilization": 0.4174482247230296
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5028618296448839,
+        "employment_type": "SALARIED",
+        "history_months": 100.0348986774025,
+        "inquiries_6m": 3.0,
+        "monthly_income": 121395.76137695872,
+        "utilization": 0.4174482247230296
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.2184637058720842,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 175.151523834012,
+        "inquiries_6m": 0.0,
+        "log_income": 10.369145240688642,
+        "utilization": 0.08509882518989027
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.2184637058720842,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 175.151523834012,
+        "inquiries_6m": 0.0,
+        "monthly_income": 31861.231642981646,
+        "utilization": 0.08509882518989027
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5743982455968122,
+        "employment_type": "SALARIED",
+        "history_months": 86.8257893687259,
+        "inquiries_6m": 1.0,
+        "log_income": 9.927050429844702,
+        "utilization": 0.8142325102076606
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5743982455968122,
+        "employment_type": "SALARIED",
+        "history_months": 86.8257893687259,
+        "inquiries_6m": 1.0,
+        "monthly_income": 20476.853503891627,
+        "utilization": 0.8142325102076606
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8076538378892955,
+        "employment_type": "SALARIED",
+        "history_months": 132.91897804067654,
+        "inquiries_6m": 0.0,
+        "log_income": 10.58793326158628,
+        "utilization": 0.07316017685556729
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8076538378892955,
+        "employment_type": "SALARIED",
+        "history_months": 132.91897804067654,
+        "inquiries_6m": 0.0,
+        "monthly_income": 39653.451069027156,
+        "utilization": 0.07316017685556729
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8155262706716365,
+        "employment_type": "SALARIED",
+        "history_months": 153.0909954687509,
+        "inquiries_6m": 0.0,
+        "log_income": 11.577620927297582,
+        "utilization": 0.32429277742074003
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8155262706716365,
+        "employment_type": "SALARIED",
+        "history_months": 153.0909954687509,
+        "inquiries_6m": 0.0,
+        "monthly_income": 106683.40837394085,
+        "utilization": 0.32429277742074003
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.50401267627882,
+        "employment_type": "SALARIED",
+        "history_months": 140.80766124642662,
+        "inquiries_6m": 2.0,
+        "log_income": 11.0880056134274,
+        "utilization": 0.37653547118441516
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.50401267627882,
+        "employment_type": "SALARIED",
+        "history_months": 140.80766124642662,
+        "inquiries_6m": 2.0,
+        "monthly_income": 65382.21858693625,
+        "utilization": 0.37653547118441516
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.1660495918073557,
+        "employment_type": "SALARIED",
+        "history_months": 80.71496082015581,
+        "inquiries_6m": 8.0,
+        "log_income": 10.743927328917712,
+        "utilization": 0.15785267509645654
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.1660495918073557,
+        "employment_type": "SALARIED",
+        "history_months": 80.71496082015581,
+        "inquiries_6m": 8.0,
+        "monthly_income": 46347.717685957396,
+        "utilization": 0.15785267509645654
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.772193882804861,
+        "employment_type": "SALARIED",
+        "history_months": 187.2476715375467,
+        "inquiries_6m": 0.0,
+        "log_income": 11.538694479842391,
+        "utilization": 0.03962088226748573
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.772193882804861,
+        "employment_type": "SALARIED",
+        "history_months": 187.2476715375467,
+        "inquiries_6m": 0.0,
+        "monthly_income": 102610.39063559101,
+        "utilization": 0.03962088226748573
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.8114257436918257,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 1.431596619479203,
+        "inquiries_6m": 3.0,
+        "log_income": 10.852806839825536,
+        "utilization": 0.197385376466038
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.8114257436918257,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 1.431596619479203,
+        "inquiries_6m": 3.0,
+        "monthly_income": 51679.00265637637,
+        "utilization": 0.197385376466038
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7855344293985944,
+        "employment_type": "SALARIED",
+        "history_months": 168.56848778458118,
+        "inquiries_6m": 1.0,
+        "log_income": 11.11629093416403,
+        "utilization": 0.41844746387004417
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7855344293985944,
+        "employment_type": "SALARIED",
+        "history_months": 168.56848778458118,
+        "inquiries_6m": 1.0,
+        "monthly_income": 67257.97879135073,
+        "utilization": 0.41844746387004417
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.4433291810278783,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 134.97166850086182,
+        "inquiries_6m": 0.0,
+        "log_income": 10.807694531985813,
+        "utilization": 0.3543572121542594
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.4433291810278783,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 134.97166850086182,
+        "inquiries_6m": 0.0,
+        "monthly_income": 49399.44814628655,
+        "utilization": 0.3543572121542594
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.3296652341065534,
+        "employment_type": "SALARIED",
+        "history_months": 114.78341971523079,
+        "inquiries_6m": 3.0,
+        "log_income": 12.00912151949367,
+        "utilization": 0.12077896921059476
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.3296652341065534,
+        "employment_type": "SALARIED",
+        "history_months": 114.78341971523079,
+        "inquiries_6m": 3.0,
+        "monthly_income": 164246.15382689683,
+        "utilization": 0.12077896921059476
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.36430969057549034,
+        "employment_type": "SALARIED",
+        "history_months": 176.80317608142826,
+        "inquiries_6m": 2.0,
+        "log_income": 10.79824018516238,
+        "utilization": 0.5841179881402007
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.36430969057549034,
+        "employment_type": "SALARIED",
+        "history_months": 176.80317608142826,
+        "inquiries_6m": 2.0,
+        "monthly_income": 48934.60946612425,
+        "utilization": 0.5841179881402007
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8440925358845115,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 23.42383643327512,
+        "inquiries_6m": 0.0,
+        "log_income": 10.469478056238241,
+        "utilization": 0.349405823564825
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8440925358845115,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 23.42383643327512,
+        "inquiries_6m": 0.0,
+        "monthly_income": 35223.827712885955,
+        "utilization": 0.349405823564825
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5029007361316467,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 174.1275270978254,
+        "inquiries_6m": 1.0,
+        "log_income": 11.828276980016753,
+        "utilization": 0.30068226942950005
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5029007361316467,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 174.1275270978254,
+        "inquiries_6m": 1.0,
+        "monthly_income": 137074.1062388916,
+        "utilization": 0.30068226942950005
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 2.0,
+        "dti": 1.2473498070352143,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 160.72905239639087,
+        "inquiries_6m": 1.0,
+        "log_income": 11.104067211514323,
+        "utilization": 0.4302941806857458
+      },
+      "raw": {
+        "delinquencies_24m": 2.0,
+        "dti": 1.2473498070352143,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 160.72905239639087,
+        "inquiries_6m": 1.0,
+        "monthly_income": 66440.8403242885,
+        "utilization": 0.4302941806857458
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8860558732742976,
+        "employment_type": "SALARIED",
+        "history_months": 5.127326759201498,
+        "inquiries_6m": 0.0,
+        "log_income": 10.797979721896006,
+        "utilization": 0.24488502890488123
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8860558732742976,
+        "employment_type": "SALARIED",
+        "history_months": 5.127326759201498,
+        "inquiries_6m": 0.0,
+        "monthly_income": 48921.86545764907,
+        "utilization": 0.24488502890488123
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9860363309624456,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 115.88624693887134,
+        "inquiries_6m": 0.0,
+        "log_income": 11.22492608630752,
+        "utilization": 0.1957129561201489
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9860363309624456,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 115.88624693887134,
+        "inquiries_6m": 0.0,
+        "monthly_income": 74976.20580940225,
+        "utilization": 0.1957129561201489
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7300059543748477,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 195.46246071800743,
+        "inquiries_6m": 0.0,
+        "log_income": 10.209049196355167,
+        "utilization": 0.19784153865974202
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7300059543748477,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 195.46246071800743,
+        "inquiries_6m": 0.0,
+        "monthly_income": 27147.743141268784,
+        "utilization": 0.19784153865974202
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7824038799429206,
+        "employment_type": "OTHER",
+        "history_months": 138.3442117564111,
+        "inquiries_6m": 0.0,
+        "log_income": 9.9644197839028,
+        "utilization": 0.35331708762357045
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7824038799429206,
+        "employment_type": "OTHER",
+        "history_months": 138.3442117564111,
+        "inquiries_6m": 0.0,
+        "monthly_income": 21256.537708421758,
+        "utilization": 0.35331708762357045
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.42687878891310643,
+        "employment_type": "SALARIED",
+        "history_months": 136.07890843244485,
+        "inquiries_6m": 0.0,
+        "log_income": 11.266866923078892,
+        "utilization": 0.32165198608335216
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.42687878891310643,
+        "employment_type": "SALARIED",
+        "history_months": 136.07890843244485,
+        "inquiries_6m": 0.0,
+        "monthly_income": 78187.64510594094,
+        "utilization": 0.32165198608335216
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7077333756877039,
+        "employment_type": "SALARIED",
+        "history_months": 117.33379059078663,
+        "inquiries_6m": 1.0,
+        "log_income": 10.814611238079143,
+        "utilization": 0.2745458698537837
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7077333756877039,
+        "employment_type": "SALARIED",
+        "history_months": 117.33379059078663,
+        "inquiries_6m": 1.0,
+        "monthly_income": 49742.313994523654,
+        "utilization": 0.2745458698537837
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8891816385790032,
+        "employment_type": "SALARIED",
+        "history_months": 52.54140941928338,
+        "inquiries_6m": 1.0,
+        "log_income": 11.399572862929281,
+        "utilization": 0.25093201659134695
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8891816385790032,
+        "employment_type": "SALARIED",
+        "history_months": 52.54140941928338,
+        "inquiries_6m": 1.0,
+        "monthly_income": 89283.57888857665,
+        "utilization": 0.25093201659134695
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6062978342184208,
+        "employment_type": "SALARIED",
+        "history_months": 158.52864019332608,
+        "inquiries_6m": 0.0,
+        "log_income": 11.5789669991616,
+        "utilization": 0.27843306982175664
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6062978342184208,
+        "employment_type": "SALARIED",
+        "history_months": 158.52864019332608,
+        "inquiries_6m": 0.0,
+        "monthly_income": 106827.10860202991,
+        "utilization": 0.27843306982175664
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9503505764398926,
+        "employment_type": "SALARIED",
+        "history_months": 153.78057746980824,
+        "inquiries_6m": 2.0,
+        "log_income": 10.475098903306026,
+        "utilization": 0.1837688871452996
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9503505764398926,
+        "employment_type": "SALARIED",
+        "history_months": 153.78057746980824,
+        "inquiries_6m": 2.0,
+        "monthly_income": 35422.37293503204,
+        "utilization": 0.1837688871452996
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7432436796002085,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 146.947492734054,
+        "inquiries_6m": 2.0,
+        "log_income": 10.425460506606063,
+        "utilization": 0.20594287198158148
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7432436796002085,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 146.947492734054,
+        "inquiries_6m": 2.0,
+        "monthly_income": 33706.98977673183,
+        "utilization": 0.20594287198158148
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5514017098922072,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 155.26595670144442,
+        "inquiries_6m": 1.0,
+        "log_income": 10.681350130687363,
+        "utilization": 0.4945139663535738
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5514017098922072,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 155.26595670144442,
+        "inquiries_6m": 1.0,
+        "monthly_income": 43536.29037147488,
+        "utilization": 0.4945139663535738
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5406910439211274,
+        "employment_type": "OTHER",
+        "history_months": 32.704054890522976,
+        "inquiries_6m": 1.0,
+        "log_income": 10.996309801287634,
+        "utilization": 0.22564833559212794
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5406910439211274,
+        "employment_type": "OTHER",
+        "history_months": 32.704054890522976,
+        "inquiries_6m": 1.0,
+        "monthly_income": 59653.60140359179,
+        "utilization": 0.22564833559212794
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.218719290730521,
+        "employment_type": "SALARIED",
+        "history_months": 9.243762122514578,
+        "inquiries_6m": 0.0,
+        "log_income": 11.020994952991026,
+        "utilization": 0.18488212742821183
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.218719290730521,
+        "employment_type": "SALARIED",
+        "history_months": 9.243762122514578,
+        "inquiries_6m": 0.0,
+        "monthly_income": 61144.485244886026,
+        "utilization": 0.18488212742821183
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.54572377622755,
+        "employment_type": "SALARIED",
+        "history_months": 25.510457862495173,
+        "inquiries_6m": 1.0,
+        "log_income": 10.147346655495175,
+        "utilization": 0.2787647506139345
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.54572377622755,
+        "employment_type": "SALARIED",
+        "history_months": 25.510457862495173,
+        "inquiries_6m": 1.0,
+        "monthly_income": 25523.29020036871,
+        "utilization": 0.2787647506139345
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.47863970948771895,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 234.45980866285836,
+        "inquiries_6m": 0.0,
+        "log_income": 10.52616820638253,
+        "utilization": 0.32644162386034986
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.47863970948771895,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 234.45980866285836,
+        "inquiries_6m": 0.0,
+        "monthly_income": 37278.35738928335,
+        "utilization": 0.32644162386034986
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5247205466718692,
+        "employment_type": "SALARIED",
+        "history_months": 186.002110987891,
+        "inquiries_6m": 0.0,
+        "log_income": 10.565370902859334,
+        "utilization": 0.25680137924778057
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5247205466718692,
+        "employment_type": "SALARIED",
+        "history_months": 186.002110987891,
+        "inquiries_6m": 0.0,
+        "monthly_income": 38768.79319375803,
+        "utilization": 0.25680137924778057
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.020942198968526,
+        "employment_type": "SALARIED",
+        "history_months": 71.00063279581379,
+        "inquiries_6m": 1.0,
+        "log_income": 10.892019728211512,
+        "utilization": 0.05193718136868156
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.020942198968526,
+        "employment_type": "SALARIED",
+        "history_months": 71.00063279581379,
+        "inquiries_6m": 1.0,
+        "monthly_income": 53745.74221305958,
+        "utilization": 0.05193718136868156
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9012382757837468,
+        "employment_type": "SALARIED",
+        "history_months": 140.8585475243847,
+        "inquiries_6m": 1.0,
+        "log_income": 11.30622074195477,
+        "utilization": 0.31683322454372614
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9012382757837468,
+        "employment_type": "SALARIED",
+        "history_months": 140.8585475243847,
+        "inquiries_6m": 1.0,
+        "monthly_income": 81325.97514246615,
+        "utilization": 0.31683322454372614
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9213481177073762,
+        "employment_type": "SALARIED",
+        "history_months": 190.184935716353,
+        "inquiries_6m": 1.0,
+        "log_income": 10.895328567248026,
+        "utilization": 0.18184782795430804
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9213481177073762,
+        "employment_type": "SALARIED",
+        "history_months": 190.184935716353,
+        "inquiries_6m": 1.0,
+        "monthly_income": 53923.872763078725,
+        "utilization": 0.18184782795430804
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8647976919221195,
+        "employment_type": "SALARIED",
+        "history_months": 53.40679796211579,
+        "inquiries_6m": 0.0,
+        "log_income": 11.530999976904145,
+        "utilization": 0.05391489015550193
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8647976919221195,
+        "employment_type": "SALARIED",
+        "history_months": 53.40679796211579,
+        "inquiries_6m": 0.0,
+        "monthly_income": 101823.88445087115,
+        "utilization": 0.05391489015550193
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8763581718326864,
+        "employment_type": "SALARIED",
+        "history_months": 40.28156288064905,
+        "inquiries_6m": 2.0,
+        "log_income": 10.383212300959348,
+        "utilization": 0.18088261084159699
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8763581718326864,
+        "employment_type": "SALARIED",
+        "history_months": 40.28156288064905,
+        "inquiries_6m": 2.0,
+        "monthly_income": 32312.592727591007,
+        "utilization": 0.18088261084159699
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.24874720975697864,
+        "employment_type": "SALARIED",
+        "history_months": 120.32415690754081,
+        "inquiries_6m": 0.0,
+        "log_income": 10.942587450053129,
+        "utilization": 0.1952570024240823
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.24874720975697864,
+        "employment_type": "SALARIED",
+        "history_months": 120.32415690754081,
+        "inquiries_6m": 0.0,
+        "monthly_income": 56533.4314968413,
+        "utilization": 0.1952570024240823
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.41257028911950316,
+        "employment_type": "SALARIED",
+        "history_months": 60.09481465470948,
+        "inquiries_6m": 2.0,
+        "log_income": 11.74554515229095,
+        "utilization": 0.17292714283239455
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.41257028911950316,
+        "employment_type": "SALARIED",
+        "history_months": 60.09481465470948,
+        "inquiries_6m": 2.0,
+        "monthly_income": 126190.1470927013,
+        "utilization": 0.17292714283239455
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7567925552787277,
+        "employment_type": "SALARIED",
+        "history_months": 149.6986214207577,
+        "inquiries_6m": 0.0,
+        "log_income": 11.435461721672619,
+        "utilization": 0.622665463579657
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7567925552787277,
+        "employment_type": "SALARIED",
+        "history_months": 149.6986214207577,
+        "inquiries_6m": 0.0,
+        "monthly_income": 92546.0577937111,
+        "utilization": 0.622665463579657
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7018643382746352,
+        "employment_type": "SALARIED",
+        "history_months": 230.1294543935395,
+        "inquiries_6m": 1.0,
+        "log_income": 11.048990060502383,
+        "utilization": 0.20936399265762146
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7018643382746352,
+        "employment_type": "SALARIED",
+        "history_months": 230.1294543935395,
+        "inquiries_6m": 1.0,
+        "monthly_income": 62880.41710953114,
+        "utilization": 0.20936399265762146
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.48559356287855615,
+        "employment_type": "SALARIED",
+        "history_months": 153.54339774198803,
+        "inquiries_6m": 0.0,
+        "log_income": 12.523081898398155,
+        "utilization": 0.38853081033979053
+      },
+      "raw": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.48559356287855615,
+        "employment_type": "SALARIED",
+        "history_months": 153.54339774198803,
+        "inquiries_6m": 0.0,
+        "monthly_income": 274603.05523915426,
+        "utilization": 0.38853081033979053
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7617099536447061,
+        "employment_type": "SALARIED",
+        "history_months": 206.20114235186784,
+        "inquiries_6m": 0.0,
+        "log_income": 11.244829816235201,
+        "utilization": 0.058603738750981814
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7617099536447061,
+        "employment_type": "SALARIED",
+        "history_months": 206.20114235186784,
+        "inquiries_6m": 0.0,
+        "monthly_income": 76483.4622140026,
+        "utilization": 0.058603738750981814
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.516439508073049,
+        "employment_type": "SALARIED",
+        "history_months": 43.334039500193846,
+        "inquiries_6m": 2.0,
+        "log_income": 10.54864350145033,
+        "utilization": 0.625722313901885
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.516439508073049,
+        "employment_type": "SALARIED",
+        "history_months": 43.334039500193846,
+        "inquiries_6m": 2.0,
+        "monthly_income": 38125.68578115381,
+        "utilization": 0.625722313901885
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7943152838378333,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 76.54609837488314,
+        "inquiries_6m": 0.0,
+        "log_income": 11.259643008193441,
+        "utilization": 0.356364224229743
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7943152838378333,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 76.54609837488314,
+        "inquiries_6m": 0.0,
+        "monthly_income": 77624.8594179658,
+        "utilization": 0.356364224229743
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9042932118471738,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 44.079835149611135,
+        "inquiries_6m": 2.0,
+        "log_income": 11.620112888366942,
+        "utilization": 0.223771470761623
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9042932118471738,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 44.079835149611135,
+        "inquiries_6m": 2.0,
+        "monthly_income": 111314.28639461558,
+        "utilization": 0.223771470761623
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.3095382555080601,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 41.99478811773699,
+        "inquiries_6m": 2.0,
+        "log_income": 10.921810494651282,
+        "utilization": 0.09938973307393952
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.3095382555080601,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 41.99478811773699,
+        "inquiries_6m": 2.0,
+        "monthly_income": 55370.95706954487,
+        "utilization": 0.09938973307393952
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.253689999660838,
+        "employment_type": "SALARIED",
+        "history_months": 228.08140341514294,
+        "inquiries_6m": 1.0,
+        "log_income": 10.838916491076107,
+        "utilization": 0.13468451180150806
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.253689999660838,
+        "employment_type": "SALARIED",
+        "history_months": 228.08140341514294,
+        "inquiries_6m": 1.0,
+        "monthly_income": 50966.125802455885,
+        "utilization": 0.13468451180150806
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.719254054338587,
+        "employment_type": "SALARIED",
+        "history_months": 225.19675036693474,
+        "inquiries_6m": 3.0,
+        "log_income": 11.146502827464985,
+        "utilization": 0.5721764234410869
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.719254054338587,
+        "employment_type": "SALARIED",
+        "history_months": 225.19675036693474,
+        "inquiries_6m": 3.0,
+        "monthly_income": 69320.97628448371,
+        "utilization": 0.5721764234410869
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6947029299172288,
+        "employment_type": "SALARIED",
+        "history_months": 235.36429508869105,
+        "inquiries_6m": 0.0,
+        "log_income": 11.978493850726714,
+        "utilization": 0.21961313285863476
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6947029299172288,
+        "employment_type": "SALARIED",
+        "history_months": 235.36429508869105,
+        "inquiries_6m": 0.0,
+        "monthly_income": 159291.9324284854,
+        "utilization": 0.21961313285863476
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5712384368392183,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 103.79046048706145,
+        "inquiries_6m": 1.0,
+        "log_income": 10.909366041966857,
+        "utilization": 0.11933753946733672
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5712384368392183,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 103.79046048706145,
+        "inquiries_6m": 1.0,
+        "monthly_income": 54686.16557931365,
+        "utilization": 0.11933753946733672
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.45493854476778495,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 77.94838735108416,
+        "inquiries_6m": 3.0,
+        "log_income": 11.173286331405226,
+        "utilization": 0.06422758388381959
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.45493854476778495,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 77.94838735108416,
+        "inquiries_6m": 3.0,
+        "monthly_income": 71202.72231320945,
+        "utilization": 0.06422758388381959
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7242346833776421,
+        "employment_type": "OTHER",
+        "history_months": 141.58250268272167,
+        "inquiries_6m": 0.0,
+        "log_income": 11.182536636058579,
+        "utilization": 0.4759732864098898
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7242346833776421,
+        "employment_type": "OTHER",
+        "history_months": 141.58250268272167,
+        "inquiries_6m": 0.0,
+        "monthly_income": 71864.42494383466,
+        "utilization": 0.4759732864098898
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.649996367884472,
+        "employment_type": "OTHER",
+        "history_months": 21.936153229519213,
+        "inquiries_6m": 1.0,
+        "log_income": 10.531756909646859,
+        "utilization": 0.0833859335433925
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.649996367884472,
+        "employment_type": "OTHER",
+        "history_months": 21.936153229519213,
+        "inquiries_6m": 1.0,
+        "monthly_income": 37487.278321682854,
+        "utilization": 0.0833859335433925
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.7471664719992757,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 26.840364177980895,
+        "inquiries_6m": 2.0,
+        "log_income": 11.27942453705509,
+        "utilization": 0.04713821824157048
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.7471664719992757,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 26.840364177980895,
+        "inquiries_6m": 2.0,
+        "monthly_income": 79175.68610567301,
+        "utilization": 0.04713821824157048
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8102833586875994,
+        "employment_type": "SALARIED",
+        "history_months": 128.45065788799513,
+        "inquiries_6m": 4.0,
+        "log_income": 10.068674070080624,
+        "utilization": 0.36174114321835293
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8102833586875994,
+        "employment_type": "SALARIED",
+        "history_months": 128.45065788799513,
+        "inquiries_6m": 4.0,
+        "monthly_income": 23592.262334719922,
+        "utilization": 0.36174114321835293
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.43380398036128665,
+        "employment_type": "OTHER",
+        "history_months": 58.24483177427258,
+        "inquiries_6m": 1.0,
+        "log_income": 10.732305176301184,
+        "utilization": 0.19247833410476495
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.43380398036128665,
+        "employment_type": "OTHER",
+        "history_months": 58.24483177427258,
+        "inquiries_6m": 1.0,
+        "monthly_income": 45812.17554200554,
+        "utilization": 0.19247833410476495
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.353762035348823,
+        "employment_type": "OTHER",
+        "history_months": 177.81258542681942,
+        "inquiries_6m": 2.0,
+        "log_income": 10.29962490671556,
+        "utilization": 0.36578584774021
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.353762035348823,
+        "employment_type": "OTHER",
+        "history_months": 177.81258542681942,
+        "inquiries_6m": 2.0,
+        "monthly_income": 29721.468438584354,
+        "utilization": 0.36578584774021
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.2977390866195948,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 122.8645854429781,
+        "inquiries_6m": 1.0,
+        "log_income": 10.486558751336705,
+        "utilization": 0.3177154381711808
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.2977390866195948,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 122.8645854429781,
+        "inquiries_6m": 1.0,
+        "monthly_income": 35830.64283314753,
+        "utilization": 0.3177154381711808
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0464775647019373,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 137.6531539037543,
+        "inquiries_6m": 0.0,
+        "log_income": 10.853942292161047,
+        "utilization": 0.49695714971974986
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0464775647019373,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 137.6531539037543,
+        "inquiries_6m": 0.0,
+        "monthly_income": 51737.715026880636,
+        "utilization": 0.49695714971974986
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.1966816863062866,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 56.310353762316,
+        "inquiries_6m": 2.0,
+        "log_income": 11.238744018063048,
+        "utilization": 0.5707967238311862
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.1966816863062866,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 56.310353762316,
+        "inquiries_6m": 2.0,
+        "monthly_income": 76019.41278728386,
+        "utilization": 0.5707967238311862
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9092690435974373,
+        "employment_type": "SALARIED",
+        "history_months": 185.73602862471347,
+        "inquiries_6m": 0.0,
+        "log_income": 10.451593798393162,
+        "utilization": 0.18477636781667553
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9092690435974373,
+        "employment_type": "SALARIED",
+        "history_months": 185.73602862471347,
+        "inquiries_6m": 0.0,
+        "monthly_income": 34599.47537619554,
+        "utilization": 0.18477636781667553
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6838181368401871,
+        "employment_type": "SALARIED",
+        "history_months": 13.806387884690512,
+        "inquiries_6m": 1.0,
+        "log_income": 11.355405616533279,
+        "utilization": 0.6207432721633387
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6838181368401871,
+        "employment_type": "SALARIED",
+        "history_months": 13.806387884690512,
+        "inquiries_6m": 1.0,
+        "monthly_income": 85425.9857717282,
+        "utilization": 0.6207432721633387
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5045612412417125,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 169.24657455746487,
+        "inquiries_6m": 1.0,
+        "log_income": 10.163506814647025,
+        "utilization": 0.4411190934873253
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5045612412417125,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 169.24657455746487,
+        "inquiries_6m": 1.0,
+        "monthly_income": 25939.101370350574,
+        "utilization": 0.4411190934873253
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.3098865795453043,
+        "employment_type": "SALARIED",
+        "history_months": 151.36823028607026,
+        "inquiries_6m": 0.0,
+        "log_income": 11.038928017737069,
+        "utilization": 0.5695568336889489
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.3098865795453043,
+        "employment_type": "SALARIED",
+        "history_months": 151.36823028607026,
+        "inquiries_6m": 0.0,
+        "monthly_income": 62250.884168558776,
+        "utilization": 0.5695568336889489
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.45858777600645934,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 49.97079416426166,
+        "inquiries_6m": 0.0,
+        "log_income": 10.552007027963244,
+        "utilization": 0.2029358506483352
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.45858777600645934,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 49.97079416426166,
+        "inquiries_6m": 0.0,
+        "monthly_income": 38254.1384419648,
+        "utilization": 0.2029358506483352
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.011636258499969,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 26.379998828096866,
+        "inquiries_6m": 0.0,
+        "log_income": 11.172430959593576,
+        "utilization": 0.5231075706260764
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.011636258499969,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 26.379998828096866,
+        "inquiries_6m": 0.0,
+        "monthly_income": 71141.8435523299,
+        "utilization": 0.5231075706260764
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.7482291516209034,
+        "employment_type": "OTHER",
+        "history_months": 73.73845166426382,
+        "inquiries_6m": 2.0,
+        "log_income": 11.023113108504337,
+        "utilization": 0.03507479477660826
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.7482291516209034,
+        "employment_type": "OTHER",
+        "history_months": 73.73845166426382,
+        "inquiries_6m": 2.0,
+        "monthly_income": 61274.136035210046,
+        "utilization": 0.03507479477660826
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.77742548063255,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 3.4672963954062297,
+        "inquiries_6m": 0.0,
+        "log_income": 10.503764279402768,
+        "utilization": 0.39357020361205997
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.77742548063255,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 3.4672963954062297,
+        "inquiries_6m": 0.0,
+        "monthly_income": 36452.46198780221,
+        "utilization": 0.39357020361205997
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.7444469707466139,
+        "employment_type": "SALARIED",
+        "history_months": 93.14460990611435,
+        "inquiries_6m": 3.0,
+        "log_income": 11.37091191788335,
+        "utilization": 0.02082367874011194
+      },
+      "raw": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.7444469707466139,
+        "employment_type": "SALARIED",
+        "history_months": 93.14460990611435,
+        "inquiries_6m": 3.0,
+        "monthly_income": 86760.95028249883,
+        "utilization": 0.02082367874011194
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7008737731872304,
+        "employment_type": "SALARIED",
+        "history_months": 56.819114963652275,
+        "inquiries_6m": 2.0,
+        "log_income": 10.474228446773525,
+        "utilization": 0.057611479794355505
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7008737731872304,
+        "employment_type": "SALARIED",
+        "history_months": 56.819114963652275,
+        "inquiries_6m": 2.0,
+        "monthly_income": 35391.55271489104,
+        "utilization": 0.057611479794355505
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9123646688840743,
+        "employment_type": "SALARIED",
+        "history_months": 239.16445187160852,
+        "inquiries_6m": 0.0,
+        "log_income": 10.818619353279392,
+        "utilization": 0.30650467327925296
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9123646688840743,
+        "employment_type": "SALARIED",
+        "history_months": 239.16445187160852,
+        "inquiries_6m": 0.0,
+        "monthly_income": 49942.08700852179,
+        "utilization": 0.30650467327925296
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.7677441418243409,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 116.8524190662028,
+        "inquiries_6m": 0.0,
+        "log_income": 11.119539672769728,
+        "utilization": 0.19110152370652508
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.7677441418243409,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 116.8524190662028,
+        "inquiries_6m": 0.0,
+        "monthly_income": 67476.8376987903,
+        "utilization": 0.19110152370652508
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8066029360398252,
+        "employment_type": "SALARIED",
+        "history_months": 58.34681761380273,
+        "inquiries_6m": 1.0,
+        "log_income": 10.826320908847864,
+        "utilization": 0.5057523549712434
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8066029360398252,
+        "employment_type": "SALARIED",
+        "history_months": 58.34681761380273,
+        "inquiries_6m": 1.0,
+        "monthly_income": 50328.20370792431,
+        "utilization": 0.5057523549712434
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8461820466006672,
+        "employment_type": "SALARIED",
+        "history_months": 76.33371933315266,
+        "inquiries_6m": 0.0,
+        "log_income": 10.309962937055626,
+        "utilization": 0.3481594196239152
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8461820466006672,
+        "employment_type": "SALARIED",
+        "history_months": 76.33371933315266,
+        "inquiries_6m": 0.0,
+        "monthly_income": 30030.32360737347,
+        "utilization": 0.3481594196239152
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4372973581691606,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 1.623831041338759,
+        "inquiries_6m": 1.0,
+        "log_income": 11.161813970376022,
+        "utilization": 0.3420469267722631
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4372973581691606,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 1.623831041338759,
+        "inquiries_6m": 1.0,
+        "monthly_income": 70390.52678481211,
+        "utilization": 0.3420469267722631
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0523670142299653,
+        "employment_type": "SALARIED",
+        "history_months": 186.61250866791084,
+        "inquiries_6m": 1.0,
+        "log_income": 10.784331427974287,
+        "utilization": 0.1357196217388651
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.0523670142299653,
+        "employment_type": "SALARIED",
+        "history_months": 186.61250866791084,
+        "inquiries_6m": 1.0,
+        "monthly_income": 48258.70128273455,
+        "utilization": 0.1357196217388651
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.28991107703546704,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 141.29578766808658,
+        "inquiries_6m": 0.0,
+        "log_income": 10.336489903295933,
+        "utilization": 0.2508486970220911
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.28991107703546704,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 141.29578766808658,
+        "inquiries_6m": 0.0,
+        "monthly_income": 30837.596905710718,
+        "utilization": 0.2508486970220911
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.9526512795817734,
+        "employment_type": "OTHER",
+        "history_months": 43.54949602678541,
+        "inquiries_6m": 2.0,
+        "log_income": 11.917892706918376,
+        "utilization": 0.5023818994875174
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.9526512795817734,
+        "employment_type": "OTHER",
+        "history_months": 43.54949602678541,
+        "inquiries_6m": 2.0,
+        "monthly_income": 149925.33866321627,
+        "utilization": 0.5023818994875174
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7324702246347953,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 61.696847812069855,
+        "inquiries_6m": 2.0,
+        "log_income": 10.525589429114785,
+        "utilization": 0.01556243357598492
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7324702246347953,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 61.696847812069855,
+        "inquiries_6m": 2.0,
+        "monthly_income": 37256.787766053414,
+        "utilization": 0.01556243357598492
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8187938060214509,
+        "employment_type": "SALARIED",
+        "history_months": 44.3165778325809,
+        "inquiries_6m": 1.0,
+        "log_income": 11.192762518100842,
+        "utilization": 0.10358747269517239
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8187938060214509,
+        "employment_type": "SALARIED",
+        "history_months": 44.3165778325809,
+        "inquiries_6m": 1.0,
+        "monthly_income": 72603.07230011077,
+        "utilization": 0.10358747269517239
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5071671533855598,
+        "employment_type": "SALARIED",
+        "history_months": 151.29623162001212,
+        "inquiries_6m": 1.0,
+        "log_income": 10.48134362215873,
+        "utilization": 0.20942198578531657
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5071671533855598,
+        "employment_type": "SALARIED",
+        "history_months": 151.29623162001212,
+        "inquiries_6m": 1.0,
+        "monthly_income": 35644.26780956671,
+        "utilization": 0.20942198578531657
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.884044958188354,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 141.813967991666,
+        "inquiries_6m": 0.0,
+        "log_income": 11.544315240857589,
+        "utilization": 0.2558184199987482
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.884044958188354,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 141.813967991666,
+        "inquiries_6m": 0.0,
+        "monthly_income": 103188.76304286235,
+        "utilization": 0.2558184199987482
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9740489487892865,
+        "employment_type": "SALARIED",
+        "history_months": 71.57531299902017,
+        "inquiries_6m": 0.0,
+        "log_income": 10.975768143442533,
+        "utilization": 0.3503324711581343
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9740489487892865,
+        "employment_type": "SALARIED",
+        "history_months": 71.57531299902017,
+        "inquiries_6m": 0.0,
+        "monthly_income": 58440.71750605692,
+        "utilization": 0.3503324711581343
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7350294905657104,
+        "employment_type": "OTHER",
+        "history_months": 94.76555441334125,
+        "inquiries_6m": 1.0,
+        "log_income": 11.172281954386618,
+        "utilization": 0.07214907021492037
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7350294905657104,
+        "employment_type": "OTHER",
+        "history_months": 94.76555441334125,
+        "inquiries_6m": 1.0,
+        "monthly_income": 71131.243836934,
+        "utilization": 0.07214907021492037
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.2775050626697047,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 32.840934618926845,
+        "inquiries_6m": 3.0,
+        "log_income": 11.276557169217849,
+        "utilization": 0.18565175939233533
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.2775050626697047,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 32.840934618926845,
+        "inquiries_6m": 3.0,
+        "monthly_income": 78948.98546223275,
+        "utilization": 0.18565175939233533
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 2.041443225336248,
+        "employment_type": "SALARIED",
+        "history_months": 188.34278626090318,
+        "inquiries_6m": 1.0,
+        "log_income": 9.971321300078227,
+        "utilization": 0.3891212470743615
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 2.041443225336248,
+        "employment_type": "SALARIED",
+        "history_months": 188.34278626090318,
+        "inquiries_6m": 1.0,
+        "monthly_income": 21403.747448139053,
+        "utilization": 0.3891212470743615
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8935116823345276,
+        "employment_type": "OTHER",
+        "history_months": 94.27813683964827,
+        "inquiries_6m": 0.0,
+        "log_income": 11.372984538198638,
+        "utilization": 0.2177031586345058
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8935116823345276,
+        "employment_type": "OTHER",
+        "history_months": 94.27813683964827,
+        "inquiries_6m": 0.0,
+        "monthly_income": 86940.95927133223,
+        "utilization": 0.2177031586345058
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5584574940703149,
+        "employment_type": "SALARIED",
+        "history_months": 228.35156984351013,
+        "inquiries_6m": 3.0,
+        "log_income": 10.824404488009609,
+        "utilization": 0.48090668119890384
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5584574940703149,
+        "employment_type": "SALARIED",
+        "history_months": 228.35156984351013,
+        "inquiries_6m": 3.0,
+        "monthly_income": 50231.84604998916,
+        "utilization": 0.48090668119890384
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.4410461912859243,
+        "employment_type": "SALARIED",
+        "history_months": 84.47230958454637,
+        "inquiries_6m": 0.0,
+        "log_income": 11.37530748434427,
+        "utilization": 0.29909495650067447
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.4410461912859243,
+        "employment_type": "SALARIED",
+        "history_months": 84.47230958454637,
+        "inquiries_6m": 0.0,
+        "monthly_income": 87143.1531894393,
+        "utilization": 0.29909495650067447
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.39642199031935604,
+        "employment_type": "OTHER",
+        "history_months": 214.4901321866601,
+        "inquiries_6m": 0.0,
+        "log_income": 11.00045952008229,
+        "utilization": 0.11084767486635048
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.39642199031935604,
+        "employment_type": "OTHER",
+        "history_months": 214.4901321866601,
+        "inquiries_6m": 0.0,
+        "monthly_income": 59901.66140816733,
+        "utilization": 0.11084767486635048
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9365735182213494,
+        "employment_type": "SALARIED",
+        "history_months": 101.00331297850616,
+        "inquiries_6m": 1.0,
+        "log_income": 10.338621715297354,
+        "utilization": 0.18760074495447943
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9365735182213494,
+        "employment_type": "SALARIED",
+        "history_months": 101.00331297850616,
+        "inquiries_6m": 1.0,
+        "monthly_income": 30903.406987326718,
+        "utilization": 0.18760074495447943
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.49084262112444715,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 129.3553609811911,
+        "inquiries_6m": 3.0,
+        "log_income": 11.018192229847216,
+        "utilization": 0.3360208031539625
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.49084262112444715,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 129.3553609811911,
+        "inquiries_6m": 3.0,
+        "monthly_income": 60973.35410959376,
+        "utilization": 0.3360208031539625
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.32350409402295316,
+        "employment_type": "SALARIED",
+        "history_months": 119.27697073894387,
+        "inquiries_6m": 1.0,
+        "log_income": 11.08387872072939,
+        "utilization": 0.48666220456183285
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.32350409402295316,
+        "employment_type": "SALARIED",
+        "history_months": 119.27697073894387,
+        "inquiries_6m": 1.0,
+        "monthly_income": 65112.94919158671,
+        "utilization": 0.48666220456183285
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.34210148767229887,
+        "employment_type": "OTHER",
+        "history_months": 85.40488802454747,
+        "inquiries_6m": 3.0,
+        "log_income": 11.613943190089483,
+        "utilization": 0.1302175117478081
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.34210148767229887,
+        "employment_type": "OTHER",
+        "history_months": 85.40488802454747,
+        "inquiries_6m": 3.0,
+        "monthly_income": 110629.6250822613,
+        "utilization": 0.1302175117478081
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.3355202300268902,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 67.68591595066303,
+        "inquiries_6m": 1.0,
+        "log_income": 11.728122145472907,
+        "utilization": 0.3666573917790093
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 1.3355202300268902,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 67.68591595066303,
+        "inquiries_6m": 1.0,
+        "monthly_income": 124010.57776097073,
+        "utilization": 0.3666573917790093
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8864928311561036,
+        "employment_type": "SALARIED",
+        "history_months": 27.967454317701225,
+        "inquiries_6m": 1.0,
+        "log_income": 11.115411105361218,
+        "utilization": 0.34777240349853417
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8864928311561036,
+        "employment_type": "SALARIED",
+        "history_months": 27.967454317701225,
+        "inquiries_6m": 1.0,
+        "monthly_income": 67198.82930891591,
+        "utilization": 0.34777240349853417
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5558828658024476,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 77.34160611066709,
+        "inquiries_6m": 2.0,
+        "log_income": 11.071071320530713,
+        "utilization": 0.448257254952553
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.5558828658024476,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 77.34160611066709,
+        "inquiries_6m": 2.0,
+        "monthly_income": 64284.33909010721,
+        "utilization": 0.448257254952553
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8685503077794552,
+        "employment_type": "SALARIED",
+        "history_months": 236.1946357011613,
+        "inquiries_6m": 3.0,
+        "log_income": 10.433670724513446,
+        "utilization": 0.20009851310462043
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8685503077794552,
+        "employment_type": "SALARIED",
+        "history_months": 236.1946357011613,
+        "inquiries_6m": 3.0,
+        "monthly_income": 33984.87067823711,
+        "utilization": 0.20009851310462043
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9177187679124393,
+        "employment_type": "SALARIED",
+        "history_months": 237.0431425754233,
+        "inquiries_6m": 0.0,
+        "log_income": 11.314432514455174,
+        "utilization": 0.36421645758691934
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9177187679124393,
+        "employment_type": "SALARIED",
+        "history_months": 237.0431425754233,
+        "inquiries_6m": 0.0,
+        "monthly_income": 81996.55510548384,
+        "utilization": 0.36421645758691934
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.2576412460123718,
+        "employment_type": "SALARIED",
+        "history_months": 206.06101935512223,
+        "inquiries_6m": 2.0,
+        "log_income": 10.120546878646932,
+        "utilization": 0.4729220460112049
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.2576412460123718,
+        "employment_type": "SALARIED",
+        "history_months": 206.06101935512223,
+        "inquiries_6m": 2.0,
+        "monthly_income": 24848.35615535875,
+        "utilization": 0.4729220460112049
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9977306119733177,
+        "employment_type": "SALARIED",
+        "history_months": 198.26822394602155,
+        "inquiries_6m": 1.0,
+        "log_income": 9.981216397371703,
+        "utilization": 0.6672629513479064
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9977306119733177,
+        "employment_type": "SALARIED",
+        "history_months": 198.26822394602155,
+        "inquiries_6m": 1.0,
+        "monthly_income": 21616.59092838109,
+        "utilization": 0.6672629513479064
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5851311200470629,
+        "employment_type": "SALARIED",
+        "history_months": 107.55257026452698,
+        "inquiries_6m": 0.0,
+        "log_income": 10.254511765905761,
+        "utilization": 0.48423533228019666
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5851311200470629,
+        "employment_type": "SALARIED",
+        "history_months": 107.55257026452698,
+        "inquiries_6m": 0.0,
+        "monthly_income": 28410.434422265746,
+        "utilization": 0.48423533228019666
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8611512490358207,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 0.6776742823101856,
+        "inquiries_6m": 2.0,
+        "log_income": 11.024509185458722,
+        "utilization": 0.405933573677633
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8611512490358207,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 0.6776742823101856,
+        "inquiries_6m": 2.0,
+        "monthly_income": 61359.73918481732,
+        "utilization": 0.405933573677633
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9465109789273906,
+        "employment_type": "SALARIED",
+        "history_months": 220.9396445680135,
+        "inquiries_6m": 0.0,
+        "log_income": 10.708206711119201,
+        "utilization": 0.3691728386839857
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9465109789273906,
+        "employment_type": "SALARIED",
+        "history_months": 220.9396445680135,
+        "inquiries_6m": 0.0,
+        "monthly_income": 44721.368600080394,
+        "utilization": 0.3691728386839857
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5222940483904182,
+        "employment_type": "SALARIED",
+        "history_months": 108.95182534420792,
+        "inquiries_6m": 0.0,
+        "log_income": 9.896074302075288,
+        "utilization": 0.17698295496602334
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5222940483904182,
+        "employment_type": "SALARIED",
+        "history_months": 108.95182534420792,
+        "inquiries_6m": 0.0,
+        "monthly_income": 19852.28319810463,
+        "utilization": 0.17698295496602334
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9937469270385847,
+        "employment_type": "SALARIED",
+        "history_months": 172.98055646914156,
+        "inquiries_6m": 1.0,
+        "log_income": 10.638819203334226,
+        "utilization": 0.6174645185162144
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.9937469270385847,
+        "employment_type": "SALARIED",
+        "history_months": 172.98055646914156,
+        "inquiries_6m": 1.0,
+        "monthly_income": 41723.475179567424,
+        "utilization": 0.6174645185162144
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8268217856604002,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 146.38745770790513,
+        "inquiries_6m": 1.0,
+        "log_income": 11.398489962874741,
+        "utilization": 0.34060712476372296
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.8268217856604002,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 146.38745770790513,
+        "inquiries_6m": 1.0,
+        "monthly_income": 89186.9460274373,
+        "utilization": 0.34060712476372296
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.33123698256935663,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 13.03755469283538,
+        "inquiries_6m": 1.0,
+        "log_income": 11.70685906485555,
+        "utilization": 0.5119497302980357
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.33123698256935663,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 13.03755469283538,
+        "inquiries_6m": 1.0,
+        "monthly_income": 121401.5669500215,
+        "utilization": 0.5119497302980357
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7477607674503095,
+        "employment_type": "SALARIED",
+        "history_months": 135.25771785537935,
+        "inquiries_6m": 1.0,
+        "log_income": 9.708462187285575,
+        "utilization": 0.03127715905261929
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.7477607674503095,
+        "employment_type": "SALARIED",
+        "history_months": 135.25771785537935,
+        "inquiries_6m": 1.0,
+        "monthly_income": 16456.2757382691,
+        "utilization": 0.03127715905261929
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1407336892639413,
+        "employment_type": "SALARIED",
+        "history_months": 223.6059974154021,
+        "inquiries_6m": 0.0,
+        "log_income": 10.889937697579553,
+        "utilization": 0.31933513936079644
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.1407336892639413,
+        "employment_type": "SALARIED",
+        "history_months": 223.6059974154021,
+        "inquiries_6m": 0.0,
+        "monthly_income": 53633.958340538535,
+        "utilization": 0.31933513936079644
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.45571473533520557,
+        "employment_type": "SALARIED",
+        "history_months": 167.7271966327258,
+        "inquiries_6m": 2.0,
+        "log_income": 10.396679191290616,
+        "utilization": 0.3258147781318675
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.45571473533520557,
+        "employment_type": "SALARIED",
+        "history_months": 167.7271966327258,
+        "inquiries_6m": 2.0,
+        "monthly_income": 32750.686127128625,
+        "utilization": 0.3258147781318675
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.4096544745494421,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 162.2987200662125,
+        "inquiries_6m": 1.0,
+        "log_income": 11.090852086667104,
+        "utilization": 0.25226694899719676
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 1.4096544745494421,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 162.2987200662125,
+        "inquiries_6m": 1.0,
+        "monthly_income": 65568.59245076461,
+        "utilization": 0.25226694899719676
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.0931788599066157,
+        "employment_type": "SALARIED",
+        "history_months": 29.402662957978272,
+        "inquiries_6m": 0.0,
+        "log_income": 10.772553558460181,
+        "utilization": 0.13450777745803333
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.0931788599066157,
+        "employment_type": "SALARIED",
+        "history_months": 29.402662957978272,
+        "inquiries_6m": 0.0,
+        "monthly_income": 47693.6506741603,
+        "utilization": 0.13450777745803333
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.29391177169470145,
+        "employment_type": "SALARIED",
+        "history_months": 64.88382395730324,
+        "inquiries_6m": 1.0,
+        "log_income": 11.20836911930512,
+        "utilization": 0.460632290198045
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.29391177169470145,
+        "employment_type": "SALARIED",
+        "history_months": 64.88382395730324,
+        "inquiries_6m": 1.0,
+        "monthly_income": 73745.04749264462,
+        "utilization": 0.460632290198045
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.27886085466479493,
+        "employment_type": "SALARIED",
+        "history_months": 233.1704569806546,
+        "inquiries_6m": 2.0,
+        "log_income": 12.29564020541822,
+        "utilization": 0.24329524022551036
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.27886085466479493,
+        "employment_type": "SALARIED",
+        "history_months": 233.1704569806546,
+        "inquiries_6m": 2.0,
+        "monthly_income": 218740.2442296905,
+        "utilization": 0.24329524022551036
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.7507935102743559,
+        "employment_type": "SALARIED",
+        "history_months": 110.21459498193636,
+        "inquiries_6m": 1.0,
+        "log_income": 11.361020803389845,
+        "utilization": 0.21021492533106134
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.7507935102743559,
+        "employment_type": "SALARIED",
+        "history_months": 110.21459498193636,
+        "inquiries_6m": 1.0,
+        "monthly_income": 85907.0179230253,
+        "utilization": 0.21021492533106134
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.47726588687890376,
+        "employment_type": "SALARIED",
+        "history_months": 92.5112826442963,
+        "inquiries_6m": 3.0,
+        "log_income": 10.617717860665707,
+        "utilization": 0.2198097326703605
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.47726588687890376,
+        "employment_type": "SALARIED",
+        "history_months": 92.5112826442963,
+        "inquiries_6m": 3.0,
+        "monthly_income": 40852.277874930245,
+        "utilization": 0.2198097326703605
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5573867357319982,
+        "employment_type": "SALARIED",
+        "history_months": 4.802711430016515,
+        "inquiries_6m": 0.0,
+        "log_income": 11.75593972739368,
+        "utilization": 0.09552250489203129
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.5573867357319982,
+        "employment_type": "SALARIED",
+        "history_months": 4.802711430016515,
+        "inquiries_6m": 0.0,
+        "monthly_income": 127508.68098167914,
+        "utilization": 0.09552250489203129
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.6016410761083169,
+        "employment_type": "SALARIED",
+        "history_months": 239.55444584124007,
+        "inquiries_6m": 1.0,
+        "log_income": 10.74556767327363,
+        "utilization": 0.3147783450983148
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.6016410761083169,
+        "employment_type": "SALARIED",
+        "history_months": 239.55444584124007,
+        "inquiries_6m": 1.0,
+        "monthly_income": 46423.80629176966,
+        "utilization": 0.3147783450983148
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8812844274058051,
+        "employment_type": "SALARIED",
+        "history_months": 145.8422406847267,
+        "inquiries_6m": 1.0,
+        "log_income": 10.705014958374854,
+        "utilization": 0.26092976749267277
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.8812844274058051,
+        "employment_type": "SALARIED",
+        "history_months": 145.8422406847267,
+        "inquiries_6m": 1.0,
+        "monthly_income": 44578.85660163534,
+        "utilization": 0.26092976749267277
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4289660090782889,
+        "employment_type": "SALARIED",
+        "history_months": 192.80601928012726,
+        "inquiries_6m": 3.0,
+        "log_income": 10.967892114451743,
+        "utilization": 0.3002768433548051
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.4289660090782889,
+        "employment_type": "SALARIED",
+        "history_months": 192.80601928012726,
+        "inquiries_6m": 3.0,
+        "monthly_income": 57982.24456381956,
+        "utilization": 0.3002768433548051
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.2360136190101059,
+        "employment_type": "SALARIED",
+        "history_months": 200.09336127150084,
+        "inquiries_6m": 0.0,
+        "log_income": 11.786567063964547,
+        "utilization": 0.14855587245301238
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.2360136190101059,
+        "employment_type": "SALARIED",
+        "history_months": 200.09336127150084,
+        "inquiries_6m": 0.0,
+        "monthly_income": 131474.35123913377,
+        "utilization": 0.14855587245301238
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.880994402288595,
+        "employment_type": "SALARIED",
+        "history_months": 218.0296760764377,
+        "inquiries_6m": 1.0,
+        "log_income": 11.278289871046592,
+        "utilization": 0.2400857385453693
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.880994402288595,
+        "employment_type": "SALARIED",
+        "history_months": 218.0296760764377,
+        "inquiries_6m": 1.0,
+        "monthly_income": 79085.89909471718,
+        "utilization": 0.2400857385453693
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6444284348238886,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 156.18052129018088,
+        "inquiries_6m": 0.0,
+        "log_income": 11.4286713896026,
+        "utilization": 0.14823927110608698
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.6444284348238886,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 156.18052129018088,
+        "inquiries_6m": 0.0,
+        "monthly_income": 91919.7680934828,
+        "utilization": 0.14823927110608698
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 3.0,
+        "dti": 0.8543124761096053,
+        "employment_type": "SALARIED",
+        "history_months": 140.31047023356078,
+        "inquiries_6m": 0.0,
+        "log_income": 10.67523803370022,
+        "utilization": 0.4069889741818155
+      },
+      "raw": {
+        "delinquencies_24m": 3.0,
+        "dti": 0.8543124761096053,
+        "employment_type": "SALARIED",
+        "history_months": 140.31047023356078,
+        "inquiries_6m": 0.0,
+        "monthly_income": 43271.00389647081,
+        "utilization": 0.4069889741818155
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.24407292782731893,
+        "employment_type": "OTHER",
+        "history_months": 177.34193259760173,
+        "inquiries_6m": 2.0,
+        "log_income": 11.28730153000162,
+        "utilization": 0.20146621332099576
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.24407292782731893,
+        "employment_type": "OTHER",
+        "history_months": 177.34193259760173,
+        "inquiries_6m": 2.0,
+        "monthly_income": 79801.81519642955,
+        "utilization": 0.20146621332099576
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3583398713508234,
+        "employment_type": "SALARIED",
+        "history_months": 39.50277256065359,
+        "inquiries_6m": 2.0,
+        "log_income": 11.43414377283536,
+        "utilization": 0.05879949272944369
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.3583398713508234,
+        "employment_type": "SALARIED",
+        "history_months": 39.50277256065359,
+        "inquiries_6m": 2.0,
+        "monthly_income": 92424.16716489894,
+        "utilization": 0.05879949272944369
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9543208842858499,
+        "employment_type": "OTHER",
+        "history_months": 122.81369787411161,
+        "inquiries_6m": 1.0,
+        "log_income": 11.437720951370817,
+        "utilization": 0.21544167178922546
+      },
+      "raw": {
+        "delinquencies_24m": 1.0,
+        "dti": 0.9543208842858499,
+        "employment_type": "OTHER",
+        "history_months": 122.81369787411161,
+        "inquiries_6m": 1.0,
+        "monthly_income": 92755.37695693236,
+        "utilization": 0.21544167178922546
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.0,
+        "employment_type": "OTHER",
+        "history_months": 0.0,
+        "inquiries_6m": 0.0,
+        "log_income": 0.0,
+        "utilization": 0.0
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 0.0,
+        "employment_type": "RETIRED",
+        "history_months": 0.0,
+        "inquiries_6m": 0.0,
+        "monthly_income": 0.0,
+        "utilization": 0.0
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 5.0,
+        "employment_type": "SALARIED",
+        "history_months": 0.0,
+        "inquiries_6m": 0.0,
+        "log_income": 3.912023005428146,
+        "utilization": 1.5
+      },
+      "raw": {
+        "delinquencies_24m": -1.0,
+        "dti": 10.0,
+        "employment_type": " salaried ",
+        "history_months": -3.0,
+        "inquiries_6m": -2.0,
+        "monthly_income": 50.0,
+        "utilization": 2.7
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 9.0,
+        "dti": 0.0,
+        "employment_type": "SELF_EMPLOYED",
+        "history_months": 600.0,
+        "inquiries_6m": 30.0,
+        "log_income": 6.907755278982137,
+        "utilization": 0.0
+      },
+      "raw": {
+        "delinquencies_24m": 9.0,
+        "dti": 0.0,
+        "employment_type": "Self_Employed",
+        "history_months": 600.0,
+        "inquiries_6m": 30.0,
+        "monthly_income": 1000.0,
+        "utilization": -0.2
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.06,
+        "employment_type": "OTHER",
+        "history_months": 12.0,
+        "inquiries_6m": 1.0,
+        "log_income": 12.429216196844383,
+        "utilization": 1.5
+      },
+      "raw": {
+        "delinquencies_24m": 2.0,
+        "dti": 0.06,
+        "employment_type": "UNEMPLOYED",
+        "history_months": 12.0,
+        "inquiries_6m": 1.0,
+        "monthly_income": 250000.0,
+        "utilization": 1.5
+      }
+    },
+    {
+      "features": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.0,
+        "employment_type": "OTHER",
+        "history_months": 1.0,
+        "inquiries_6m": 0.0,
+        "log_income": 0.0,
+        "utilization": 0.9999
+      },
+      "raw": {
+        "delinquencies_24m": 0.0,
+        "dti": 2.0,
+        "employment_type": "OTHER",
+        "history_months": 1.0,
+        "inquiries_6m": 0.0,
+        "monthly_income": 0.5,
+        "utilization": 0.9999
+      }
+    }
+  ],
+  "featureVersion": "1"
+}

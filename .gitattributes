@@ -3,3 +3,4 @@
 *.pdf binary
 apps/api/models/credx-pd-scorecard/*.json -text
 apps/api/tests/fixtures/scorer-golden.json -text
+apps/api/tests/fixtures/feature-golden.json -text

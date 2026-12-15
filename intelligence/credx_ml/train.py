@@ -19,7 +19,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 
 from credx_ml import fairness, metrics
 from credx_ml.dataset import load
-from credx_ml.export import data_sha256, golden_cases, model_document, write_json
+from credx_ml.export import data_sha256, feature_cases, golden_cases, model_document, write_json
 from credx_ml.features import EMPLOYMENT_TYPES, FEATURE_VERSION, Feature, build, select
 from credx_ml.scorecard import Scorecard, fit, predict_pd
 
@@ -159,6 +159,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--csv", type=Path)
     ap.add_argument("--column-map", type=Path)
     ap.add_argument("--protected", type=Path)
+    ap.add_argument("--feature-golden", type=Path, help="raw-to-feature cases for the Node parity test")
     ap.add_argument("--n", type=int, default=20000)
     ap.add_argument("--seed", type=int, default=20261215)
     ap.add_argument("--version", default=MODEL_VERSION)
@@ -166,6 +167,10 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv)
     version = str(args.version)
     df, protected = load(args.csv, args.column_map, args.protected, (args.n, args.seed))
+    if protected is None:
+        # The fairness gate is not optional (09 "Fairness evaluation", G3-F-02): no protected attributes, no model.
+        print("FAIL: the fairness gate needs protected attributes (--protected with --csv)", file=sys.stderr)
+        return 2
     source: dict[str, object] = (
         {"source": "synthetic", "n": args.n, "seed": args.seed}
         if args.csv is None
@@ -190,6 +195,8 @@ def main(argv: list[str]) -> int:
         "cases": golden_cases(card, oot, 200),
     }
     write_json(args.golden, golden)
+    if args.feature_golden is not None:
+        write_json(args.feature_golden, {"featureVersion": FEATURE_VERSION, "cases": feature_cases(df, build(df), 200)})
     fair = report["fairness"]
     if isinstance(fair, dict) and not fair["withinLimits"]:
         print("FAIL: fairness gaps exceed the documented limits", file=sys.stderr)

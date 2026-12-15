@@ -2,6 +2,7 @@
 // serves only APPROVED versions, and rolls back to the previous version. All model files here are copies of the
 // SYNTHETIC-data model 1.1.0 in temporary directories.
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -128,5 +129,31 @@ describe('FR-ML-04 registry CLI (scripts/models.js)', () => {
     expect(readRegistry(dir).active).toBe('1.1.0');
     expect(() => run(['activate', '9.9.9', '--dir', dir])).toThrow(ModelIntegrityError);
     expect(run(['other', '--dir', dir])).toEqual(['usage: status | rollback | activate <version>']);
+  });
+});
+
+describe('G3-F-01 feature version at load', () => {
+  it('a model trained on another feature version is refused, even with a matching hash', () => {
+    const dir = tempDir(base);
+    const file = path.join(dir, entry110.file);
+    const text = fs.readFileSync(file, 'utf8').replace('"featureVersion": "1"', '"featureVersion": "2"');
+    fs.writeFileSync(file, text);
+    const sha256 = createHash('sha256').update(text).digest('hex');
+    fs.writeFileSync(
+      path.join(dir, 'registry.json'),
+      JSON.stringify({ ...base, models: [{ ...approved, sha256 }] }),
+    );
+    expect(() => loadRegistry(dir)).toThrow('model 1.1.0 uses feature version 2; this API implements 1');
+  });
+});
+
+describe('G3-F-07 the CLI checks the models before it writes', () => {
+  it('activating a version whose file fails its hash is refused and the registry file is unchanged', async () => {
+    const { run } = await import('../../../scripts/models.js');
+    const bad = { ...approved, version: '1.2.0', sha256: '0'.repeat(64) };
+    const dir = tempDir({ ...base, models: [approved, bad] });
+    const before = fs.readFileSync(path.join(dir, 'registry.json'), 'utf8');
+    expect(() => run(['activate', '1.2.0', '--execute', '--dir', dir])).toThrow(ModelIntegrityError);
+    expect(fs.readFileSync(path.join(dir, 'registry.json'), 'utf8')).toBe(before);
   });
 });
