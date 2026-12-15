@@ -1,9 +1,12 @@
 // PostgreSQL through knex (ADR-0012, no ORM). Every tenant query runs inside inTenantTx, which opens a transaction
-// and sets app.org_id for row-level security (SDE-2), so a forgotten filter cannot cross tenants.
+// and sets app.org_id for the row-level security planned for SDE-2. RLS policies are NOT enabled yet (DECISIONS-PENDING
+// 25): today a forgotten filter is caught by the orgId-first rule, its fitness test and the isolation suite, not by
+// the database.
 import knex from 'knex';
 import pg from 'pg';
 import { AppError } from '@credx/contracts/errors';
 import { requireOrgId } from './context.js';
+import { isUuid } from './ids.js';
 
 // BIGINT (money) and NUMERIC (rates, ratios) stay strings; they become BigInt only through contracts helpers.
 pg.types.setTypeParser(pg.types.builtins.INT8, (v) => v);
@@ -62,12 +65,21 @@ export function encodeCursor(createdAt, id, sort) {
   return Buffer.from(JSON.stringify([createdAt.toISOString(), id, sort])).toString('base64url');
 }
 
+/** @param {string} v */
+const isIsoTimestamp = (v) => {
+  const t = Date.parse(v);
+  return !Number.isNaN(t) && new Date(t).toISOString() === v;
+};
+
 /** @param {string | undefined} cursor @param {string} sort @returns {{ createdAt: string, id: string } | null} */
 export function decodeCursor(cursor, sort) {
   if (!cursor) return null;
   try {
     const [createdAt, id, s] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
-    if (s !== sort || Number.isNaN(Date.parse(createdAt)) || typeof id !== 'string') throw new Error('bad');
+    // Only what encodeCursor writes: an ISO timestamp that round-trips exactly (PostgreSQL rejects dates JavaScript
+    // rolls over, such as 2026-02-30) and a UUID id; anything else is 400, never a database error (G2-F-01).
+    const validDate = typeof createdAt === 'string' && isIsoTimestamp(createdAt);
+    if (s !== sort || !validDate || typeof id !== 'string' || !isUuid(id)) throw new Error('bad');
     return { createdAt, id };
   } catch {
     throw new AppError('VALIDATION_FAILED', 'Malformed cursor.', [

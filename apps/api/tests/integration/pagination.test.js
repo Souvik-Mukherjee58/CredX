@@ -69,6 +69,17 @@ describe('08 cursor pagination', () => {
     ],
     ['an id that is not a string', (/** @type {string} */ path) => b64([DATE, 42, sortOf(path)])],
     ['over 200 characters', () => 'a'.repeat(201)],
+    // G2-F-01: values JavaScript accepts but PostgreSQL rejects must be 400, not 500.
+    ['a number as the date', (/** @type {string} */ path) => b64(['1', ID, sortOf(path)])],
+    [
+      'a date that rolls over (Feb 30)',
+      (/** @type {string} */ path) => b64(['2026-02-30T00:00:00.000Z', ID, sortOf(path)]),
+    ],
+    [
+      'a date without the exact ISO form',
+      (/** @type {string} */ path) => b64(['2026-01-01', ID, sortOf(path)]),
+    ],
+    ['an id that is not a UUID', (/** @type {string} */ path) => b64([DATE, 'x', sortOf(path)])],
   ])('a tampered cursor (%s) is 400 on every list', async (_name, make) => {
     for (const path of lists()) {
       const res = await t
