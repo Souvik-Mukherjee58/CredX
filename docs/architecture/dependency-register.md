@@ -102,6 +102,7 @@ Proposed by [ADR-0016](../adr/0016-quality-toolchain.md) on 2026-12-15; each ver
 | react-hook-form 7.92.0, @hookform/resolvers 7.0.10 | Web | Forms with the shared Zod schemas | Mandated (this register); installed by ADR-0016 | SDE-1 | MIT | Blueprint register |
 | @testing-library/react 16.3.3 | Web (dev) | Component tests | Approved support; installed by ADR-0016 | SDE-1 | MIT | NFR-ACC-01 |
 | @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, jsdom 31.0.1, msw 3.0.8 | Web (dev) | Component tests with mocked HTTP | Proposed ADR-0016 | SDE-1 | MIT | ADR-0016 |
+| prom-client 15.1.3 | Node | `/metrics`: RED per route, outbox depth and lag, model drift | Proposed ADR-0016 (OD-06d) | SDE-2 | Apache-2.0 | ADR-0016 |
 
 ## Observability services
 

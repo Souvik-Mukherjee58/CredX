@@ -7,6 +7,7 @@ import { PERMISSIONS } from '@credx/contracts/permissions';
 import { validate } from './middleware.js';
 import { rateLimit } from './rate-limit.js';
 import { idempotency } from './idempotency.js';
+import { labelRoute } from '../platform/metrics.js';
 import { stateOf, claimsOf, authOf, validOf } from './request-state.js';
 import { extendContext } from '../platform/context.js';
 
@@ -137,7 +138,7 @@ export function buildRouter(routes, deps) {
   const limit = limiters(deps);
   for (const r of routes) {
     /** @type {RequestHandler[]} */
-    const chain = [];
+    const chain = [labelRoute(`/api/v1${r.path.replace(/\{(\w+)\}/g, ':$1')}`)];
     if (r.kind === 'public') chain.push(limit.ip);
     else
       chain.push(

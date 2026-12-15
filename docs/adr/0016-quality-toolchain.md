@@ -25,7 +25,7 @@ Propose the packages below, pinned exactly to the newest release published on or
 | @stryker-mutator/core, @stryker-mutator/vitest-runner | 10.1.1 | Apache-2.0 | Mutation testing with a break threshold |
 | react-hook-form, @hookform/resolvers | 7.92.0, 7.0.10 | MIT | Web forms validated by the shared Zod schemas (replaces `apps/web/src/lib/forms.js` from ADR-0015) |
 | @testing-library/react, @testing-library/user-event, @testing-library/jest-dom, jsdom, msw | 16.3.3, 14.6.13, 8.0.0, 31.0.1, 3.0.8 | MIT | Component tests with mocked HTTP |
-| prom-client | newest release on or before the install date minus 14 days | Apache-2.0 | `/metrics` (RED per route, queue depth, outbox lag); OD-06d proposes it for SDE-3 |
+| prom-client | 15.1.3 (installed 2026-12-15) | Apache-2.0 | `/metrics` (RED per route, queue depth, outbox lag); OD-06d proposes it for SDE-3 |
 | k6 (container image `grafana/k6`) | pinned tag | AGPL-3.0 (tool only, not linked or shipped) | Load tests in CI; OD-06c |
 | ruff, mypy, pytest, mutmut, numpy, pandas, scikit-learn | pinned in `ml/requirements*.txt` | MIT / BSD | Offline training package `ml/`; scikit-learn, numpy, pandas and pytest are already Mandated |
 

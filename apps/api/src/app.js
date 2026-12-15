@@ -6,6 +6,7 @@ import { requestId, httpLogger, errorHandler, notFoundHandler } from './http/mid
 import { buildRouter } from './http/router.js';
 import { createHealthRoutes } from './http/health.js';
 import { createModules } from './modules.js';
+import { createMetrics } from './platform/metrics.js';
 
 /** @typedef {import('./deps.js').AppDeps} AppDeps */
 
@@ -44,7 +45,14 @@ export function createApp(deps) {
   app.use(helmet());
   app.use(cors(config.CORS_ALLOWED_ORIGINS));
   app.use(httpLogger(logger));
+  const metrics = createMetrics({ db: deps.db });
+  app.use(metrics.middleware());
   app.use(createHealthRoutes(deps));
+  // Prometheus scrape endpoint on the API port; the edge (nginx) proxies /api/ only, so it is not public.
+  app.get('/metrics', async (_req, res) => {
+    res.setHeader('Content-Type', metrics.registry.contentType);
+    res.send(await metrics.registry.metrics());
+  });
   const modules = createModules(deps);
   const api = express.Router();
   // 11 Security architecture: no API response is cached by browsers or proxies.
@@ -67,5 +75,5 @@ export function createApp(deps) {
   app.use('/api/v1', api);
   app.use(notFoundHandler());
   app.use(errorHandler(logger));
-  return { app, routes: modules.routes, modules };
+  return { app, routes: modules.routes, modules, metrics };
 }
