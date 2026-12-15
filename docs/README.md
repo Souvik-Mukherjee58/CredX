@@ -26,6 +26,8 @@ Run `node scripts/docs/check-docs.js` from the repository root after changing an
 | [adr/0014-test-tooling-vitest-playwright.md](adr/0014-test-tooling-vitest-playwright.md) | ADR-0014: Vitest, ajv and Playwright as the test toolchain | Draft |
 | [adr/0015-internal-helpers-for-unapproved-packages.md](adr/0015-internal-helpers-for-unapproved-packages.md) | ADR-0015: Internal helpers instead of packages outside the approved list | Draft |
 | [adr/0016-quality-toolchain.md](adr/0016-quality-toolchain.md) | ADR-0016: Quality toolchain for the 2026-12-15 quality run | Draft |
+| [adr/0018-baseline-pd-scorecard-on-application-features.md](adr/0018-baseline-pd-scorecard-on-application-features.md) | ADR-0018: Baseline PD scorecard on application and bureau-like features | Draft |
+| [adr/0019-scorecard-served-in-node-from-exported-json.md](adr/0019-scorecard-served-in-node-from-exported-json.md) | ADR-0019: Scorecard served in Node from exported JSON | Draft |
 | [adr/0020-outbox-relay-to-redis-streams-until-kafka.md](adr/0020-outbox-relay-to-redis-streams-until-kafka.md) | ADR-0020: Outbox relay publishes to Redis Streams until Kafka exists | Draft |
 | [adr/0021-store-outages-return-503.md](adr/0021-store-outages-return-503.md) | ADR-0021: Store outages return 503 on business routes | Draft |
 | [glossary.md](glossary.md) | Domain glossary | Draft |
@@ -54,7 +56,11 @@ Run `node scripts/docs/check-docs.js` from the repository root after changing an
 | [architecture/observability-strategy.md](architecture/observability-strategy.md) | Observability strategy | Draft |
 | [architecture/failure-mode-analysis.md](architecture/failure-mode-analysis.md) | Failure-mode analysis | Draft |
 | [architecture/dependency-register.md](architecture/dependency-register.md) | Dependency register | Draft |
+| [operations/slo.md](operations/slo.md) | Service level objectives: queries over the exposed metrics and measured values | Draft |
+| [operations/runbooks.md](operations/runbooks.md) | Runbooks for each SLO alert | Draft |
+| [operations/capacity.md](operations/capacity.md) | Capacity note from the k6 load tests | Draft |
 | [model-cards/0000-template.md](model-cards/0000-template.md) | Model card template | Draft |
+| [model-cards/0001-credx-pd-scorecard.md](model-cards/0001-credx-pd-scorecard.md) | Model card: credx-pd-scorecard 1.1.0 (SYNTHETIC, CANDIDATE) | Draft |
 | [api/openapi.v1.json](api/openapi.v1.json) | OpenAPI 3.1 draft for SDE-1 endpoints | Draft |
 | [roadmap/README.md](roadmap/README.md) | Roadmap documents folder index | Draft |
 | [roadmap/14-engineering-roadmap.md](roadmap/14-engineering-roadmap.md) | A14 Engineering roadmap | Draft |
