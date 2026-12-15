@@ -10,7 +10,13 @@ describe('ADR-0021 store-unavailable classification', () => {
     for (const code of ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', '57P01', '57P03', '08006'])
       expect(isUnavailable(withCode(code))).toBe(true);
     expect(isUnavailable(Object.assign(new Error('pool'), { name: 'KnexTimeoutError' }))).toBe(true);
-    expect(isUnavailable(new Error('Connection terminated unexpectedly'))).toBe(true);
+    for (const message of [
+      'Connection terminated unexpectedly',
+      'Connection ended unexpectedly',
+      'Client has encountered a connection error and is not queryable',
+      'terminating connection due to administrator command',
+    ])
+      expect(isUnavailable(new Error(message))).toBe(true);
     expect(isUnavailable(new AggregateError([withCode('ECONNREFUSED')]))).toBe(true);
   });
 

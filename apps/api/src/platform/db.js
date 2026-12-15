@@ -125,7 +125,9 @@ const UNAVAILABLE_CODES = new Set([
   '08003',
   '08006',
 ]);
-const UNAVAILABLE_MESSAGES = /Connection terminated|Timeout acquiring a connection|connect ECONNREFUSED/;
+// pg reports a dropped socket in several wordings; all mean the connection, not the query, failed.
+const UNAVAILABLE_MESSAGES =
+  /Connection terminated|Connection ended unexpectedly|Client has encountered a connection error|not queryable|terminating connection|Timeout acquiring a connection|connect ECONNREFUSED/;
 
 /** @param {unknown} err @returns {boolean} true when the database could not be reached or dropped the connection */
 export function isUnavailable(err) {

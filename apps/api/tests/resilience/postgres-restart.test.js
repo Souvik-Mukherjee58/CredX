@@ -112,7 +112,12 @@ describe('PostgreSQL restart', () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     await proxy.cut();
     const res = await inFlight;
-    expect([200, 503]).toContain(res.status);
+    // On a 500, show which error escaped the 503 mapping (the in-memory log keeps its name and message).
+    const escaped = viaProxy.logs.filter((l) => l.includes('unhandled error')).map((l) => JSON.parse(l).err);
+    expect({ status: [200, 503].includes(res.status) ? 'ok' : res.status, escaped }).toEqual({
+      status: 'ok',
+      escaped: [],
+    });
     await proxy.restore();
   });
 });
