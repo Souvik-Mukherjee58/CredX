@@ -25,6 +25,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.mutmut]
 source_paths = ["credx_ml/features.py", "credx_ml/woe.py", "credx_ml/metrics.py", "credx_ml/fairness.py"]
