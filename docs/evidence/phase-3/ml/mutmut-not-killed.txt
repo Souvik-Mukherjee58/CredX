@@ -1,0 +1,90 @@
+    credx_ml.features.x_log_income__mutmut_2: survived
+    credx_ml.features.x_log_income__mutmut_4: survived
+    credx_ml.features.x_log_income__mutmut_10: survived
+    credx_ml.features.x_select__mutmut_1: no tests
+    credx_ml.features.x_select__mutmut_2: no tests
+    credx_ml.features.x_select__mutmut_3: no tests
+    credx_ml.features.x_select__mutmut_4: no tests
+    credx_ml.features.x_select__mutmut_5: no tests
+    credx_ml.features.x_select__mutmut_6: no tests
+    credx_ml.features.x_select__mutmut_7: no tests
+    credx_ml.features.x_select__mutmut_8: no tests
+    credx_ml.features.x_select__mutmut_9: no tests
+    credx_ml.features.x_select__mutmut_10: no tests
+    credx_ml.features.x_build__mutmut_2: survived
+    credx_ml.woe.x_quantile_edges__mutmut_22: survived
+    credx_ml.woe.x__bin_stats__mutmut_9: survived
+    credx_ml.woe.x__bin_stats__mutmut_11: survived
+    credx_ml.woe.x_fit_numeric__mutmut_1: survived
+    credx_ml.woe.x_fit_numeric__mutmut_9: survived
+    credx_ml.woe.x_fit_numeric__mutmut_18: survived
+    credx_ml.woe.x_fit_numeric__mutmut_27: survived
+    credx_ml.woe.x_fit_numeric__mutmut_53: survived
+    credx_ml.woe.x_fit_numeric__mutmut_54: survived
+    credx_ml.woe.x_fit_numeric__mutmut_59: survived
+    credx_ml.woe.x_fit_numeric__mutmut_60: survived
+    credx_ml.woe.x_fit_categorical__mutmut_2: survived
+    credx_ml.woe.x_fit_categorical__mutmut_31: survived
+    credx_ml.woe.x_bin_index__mutmut_18: survived
+    credx_ml.woe.x_bin_index__mutmut_19: survived
+    credx_ml.woe.x_transform__mutmut_2: survived
+    credx_ml.woe.x_transform__mutmut_4: survived
+    credx_ml.metrics.x_ks__mutmut_3: survived
+    credx_ml.metrics.x_ks__mutmut_5: survived
+    credx_ml.metrics.x_ks__mutmut_7: survived
+    credx_ml.metrics.x_ks__mutmut_15: survived
+    credx_ml.metrics.x_ks__mutmut_23: survived
+    credx_ml.metrics.x_calibration__mutmut_1: survived
+    credx_ml.metrics.x_calibration__mutmut_4: survived
+    credx_ml.metrics.x_calibration__mutmut_6: survived
+    credx_ml.metrics.x_calibration__mutmut_8: survived
+    credx_ml.metrics.x_calibration__mutmut_15: survived
+    credx_ml.metrics.x_calibration__mutmut_16: survived
+    credx_ml.metrics.x_psi__mutmut_1: survived
+    credx_ml.metrics.x_psi__mutmut_13: survived
+    credx_ml.metrics.x_psi__mutmut_17: survived
+    credx_ml.metrics.x_psi__mutmut_26: survived
+    credx_ml.metrics.x_psi__mutmut_35: survived
+    credx_ml.metrics.x_psi__mutmut_42: survived
+    credx_ml.metrics.x_psi__mutmut_51: survived
+    credx_ml.metrics.x_psi__mutmut_68: survived
+    credx_ml.metrics.x_best_threshold__mutmut_13: survived
+    credx_ml.metrics.x_best_threshold__mutmut_15: survived
+    credx_ml.metrics.x_best_threshold__mutmut_29: survived
+    credx_ml.metrics.x_best_threshold__mutmut_31: survived
+    credx_ml.metrics.x_best_threshold__mutmut_45: survived
+    credx_ml.metrics.x_calibration_slope_intercept__mutmut_3: survived
+    credx_ml.metrics.x_calibration_slope_intercept__mutmut_4: survived
+    credx_ml.metrics.x_calibration_slope_intercept__mutmut_9: survived
+    credx_ml.metrics.x_calibration_slope_intercept__mutmut_10: survived
+    credx_ml.metrics.x_calibration_slope_intercept__mutmut_22: survived
+    credx_ml.metrics.x_calibration_slope_intercept__mutmut_27: survived
+    credx_ml.metrics.x_calibration_slope_intercept__mutmut_28: survived
+    credx_ml.metrics.x_calibration_slope_intercept__mutmut_29: survived
+    credx_ml.metrics.x_expected_calibration_error__mutmut_1: survived
+    credx_ml.metrics.x_bootstrap_ci__mutmut_1: survived
+    credx_ml.metrics.x_bootstrap_ci__mutmut_20: survived
+    credx_ml.metrics.x_bootstrap_ci__mutmut_23: survived
+    credx_ml.metrics.x_bootstrap_ci__mutmut_52: survived
+    credx_ml.metrics.x_bootstrap_ci__mutmut_60: survived
+    credx_ml.fairness.x_group_rates__mutmut_10: survived
+    credx_ml.fairness.x_group_rates__mutmut_18: survived
+    credx_ml.fairness.x_group_rates__mutmut_21: survived
+    credx_ml.fairness.x_attribute_report__mutmut_21: survived
+    credx_ml.fairness.x_attribute_report__mutmut_24: survived
+    credx_ml.fairness.x_attribute_report__mutmut_26: survived
+    credx_ml.fairness.x_attribute_report__mutmut_30: survived
+    credx_ml.fairness.x_attribute_report__mutmut_32: survived
+    credx_ml.fairness.x_attribute_report__mutmut_34: survived
+    credx_ml.fairness.x_proxies__mutmut_8: survived
+    credx_ml.fairness.x_proxies__mutmut_11: survived
+    credx_ml.fairness.x_proxies__mutmut_12: survived
+    credx_ml.fairness.x_proxies__mutmut_20: survived
+    credx_ml.fairness.x_proxies__mutmut_23: survived
+    credx_ml.fairness.x_proxies__mutmut_24: survived
+    credx_ml.fairness.x_proxies__mutmut_28: survived
+    credx_ml.fairness.x_proxies__mutmut_29: survived
+    credx_ml.fairness.x_report__mutmut_2: survived
+    credx_ml.fairness.x_report__mutmut_6: survived
+    credx_ml.fairness.x_report__mutmut_14: survived
+    credx_ml.fairness.x_report__mutmut_21: survived

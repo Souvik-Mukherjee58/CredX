@@ -1,0 +1,6 @@
+# Development and quality tools for intelligence/ (same version rule).
+-r requirements.txt
+pytest==9.2.0
+ruff==0.17.6
+mypy==2.4.1
+mutmut==3.9.0

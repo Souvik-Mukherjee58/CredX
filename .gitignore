@@ -13,3 +13,7 @@ playwright-report/
 *.tsbuildinfo
 reports/
 .stryker-tmp/
+intelligence/mutants/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

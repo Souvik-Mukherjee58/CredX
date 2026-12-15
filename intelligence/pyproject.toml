@@ -1,0 +1,40 @@
+[project]
+name = "credx-ml"
+version = "1.0.0"
+description = "CredX offline credit-risk training: WoE scorecard and gradient-boosting challenger (SYNTHETIC data)"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C90", "N", "RUF"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["credx_ml", "tests", "tools"]
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "pandas.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mutmut]
+source_paths = ["credx_ml/features.py", "credx_ml/woe.py", "credx_ml/metrics.py", "credx_ml/fairness.py"]
+also_copy = [
+  "credx_ml/__init__.py",
+  "credx_ml/dataset.py",
+  "credx_ml/export.py",
+  "credx_ml/reasons.py",
+  "credx_ml/scorecard.py",
+  "credx_ml/synthetic.py",
+  "credx_ml/train.py",
+]
+pytest_add_cli_args_test_selection = ["tests/test_features_woe.py", "tests/test_metrics_fairness.py", "tests/test_exact_values.py"]

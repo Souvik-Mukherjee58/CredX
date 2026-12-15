@@ -1,0 +1,5 @@
+# Runtime of the offline training package (ADR-0016, ADR-0018). Each pin is the newest release published
+# on or before 2026-12-01 (the 14-day rule). Training only: the API scores with exported JSON, never Python.
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.9.1

@@ -27,7 +27,7 @@ Propose the packages below, pinned exactly to the newest release published on or
 | @testing-library/react, @testing-library/user-event, @testing-library/jest-dom, jsdom, msw | 16.3.3, 14.6.13, 8.0.0, 31.0.1, 3.0.8 | MIT | Component tests with mocked HTTP |
 | prom-client | 15.1.3 (installed 2026-12-15) | Apache-2.0 | `/metrics` (RED per route, queue depth, outbox lag); OD-06d proposes it for SDE-3 |
 | k6 (container image `grafana/k6`) | pinned tag | AGPL-3.0 (tool only, not linked or shipped) | Load tests in CI; OD-06c |
-| ruff, mypy, pytest, mutmut, numpy, pandas, scikit-learn | pinned in `ml/requirements*.txt` | MIT / BSD | Offline training package `ml/`; scikit-learn, numpy, pandas and pytest are already Mandated |
+| ruff, mypy, pytest, mutmut, numpy, pandas, scikit-learn | pinned in `intelligence/requirements*.txt` | MIT / BSD | Offline training package `intelligence/`; scikit-learn, numpy, pandas and pytest are already Mandated |
 
 LightGBM is not used: it is not in the register. The challenger model is scikit-learn's histogram gradient boosting, which is.
 

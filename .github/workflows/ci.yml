@@ -116,6 +116,24 @@ jobs:
           name: mutation
           path: reports/mutation/mutation.json
 
+  ml:
+    # Quality run 3.1: the offline training package intelligence/ (classic ML only, SYNTHETIC data). Lint, strict
+    # types and tests on every push; mutation testing with its floor (tools/mutation_floor.py) on pushes to main.
+    runs-on: ubuntu-24.04
+    container: python:3.13.1-slim-bookworm
+    defaults:
+      run:
+        working-directory: intelligence
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: pip install --disable-pip-version-check -r requirements-dev.txt
+      - run: ruff check . && ruff format --check .
+      - run: mypy
+      - run: pytest -q
+      - name: Mutation testing (mutmut) with the floor
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: mutmut run > /dev/null && mutmut export-cicd-stats && python -m tools.mutation_floor
+
   security:
     runs-on: ubuntu-24.04
     steps:
