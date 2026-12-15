@@ -74,7 +74,17 @@ services:
     command: ['node', 'src/worker.js']
     read_only: true
     tmpfs: [/tmp]
-    healthcheck: { disable: true }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const t=Number(require('fs').readFileSync('/tmp/worker-heartbeat','utf8'));process.exit(Date.now()-t<15000?0:1)",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     depends_on:
       api: { condition: service_healthy }
   web:
