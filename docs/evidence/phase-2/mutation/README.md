@@ -5,20 +5,23 @@ Command: `npm run test:mutation` (`stryker run --force`, config `stryker.config.
 
 | File | What it is |
 |---|---|
-| `stryker-run.txt` | Clear-text score table of the full (non-incremental) run |
+| `stryker-run.txt` | Clear-text score table of the latest full (non-incremental) local run, 97.29 % |
+| `stryker-run-2026-12-15-97.01.txt` | The same for the 2026-12-15 run before the scoring code was added, 97.01 % |
 | `survivors.txt` | Every surviving mutant, `file:line mutator replacement` |
 
 ## Scores
 
-The first run, before any new test, scored **70.50 %**; `model.js` had no unit test (64 mutants with no coverage).
+The first run, before any new test, scored 70.50 %; `model.js` had no unit test (64 mutants with no coverage). That
+run's output was not kept, so the figure is history only; no gate rests on it.
 After the exact-value tests in `packages/contracts/tests/exact.test.js`,
 `apps/api/tests/unit/loan-application-model.test.js`, `apps/api/tests/unit/reliability-pure.test.js` and
 `apps/api/tests/unit/document-status.test.js`, the full run scores **97.01 %** (518 killed, 1 timeout, 16 survived,
-0 without coverage). `stryker-run.txt` has the per-file table; contracts are 96.20 % or more per package and the
+0 without coverage; `stryker-run-2026-12-15-97.01.txt`); contracts are 96.20 % or more per package and the
 policies (`permissions.js`) are 98.44 %.
 
 **Phase 3 addition (2026-12-16).** The pure scoring files (`modules/scoring/scorer.js`, `drift.js`, `records.js`)
-were added to the mutated set. The first full run with them scored 94.72 %, under the break threshold. The threshold
+were added to the mutated set. The first full run with them scored 94.72 %, under the break threshold (computed from that run's JSON report, which
+the next run overwrote, so it is history only). The threshold
 stayed at 95, and tests were added instead (bin bounds, the 1e-9 reason cut-off, schema versions and names, the timer
 cleanup, REFER without a result, and an observable `counted` in drift). The full run after them
 (`stryker-run.txt`, run locally with `--concurrency 2` because of memory) scores **97.29 %**: 717 killed, 2 timeouts,

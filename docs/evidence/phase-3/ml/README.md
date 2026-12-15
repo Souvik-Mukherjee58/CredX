@@ -8,7 +8,7 @@ on 2026-12-15. Mutated: `features.py`, `woe.py`, `metrics.py` and `fairness.py`;
 
 | Run | Killed | Survived | No tests | Total | Kill rate |
 |---|---|---|---|---|---|
-| Before `test_exact_values.py` | 668 | 152 | 10 | 830 | 80.48 % |
+| Before `test_exact_values.py` (`mutmut-cicd-stats-before-exact-tests.json`) | 668 | 152 | 10 | 830 | 80.48 % |
 | After (`mutmut-cicd-stats.json`) | 740 | 80 | 10 | 830 | 89.16 % |
 
 `mutmut-not-killed.txt` lists the 90 mutants not killed (80 survived, 10 with no test). The CI job `ml` fails

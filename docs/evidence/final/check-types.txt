@@ -1,0 +1,3 @@
+$ npm run check:types
+files=112 looseType=0 cast=0 suppression=0
+exit=0

@@ -1,0 +1,71 @@
+^[[36;1msleep 61 && npm run load:strict^[[0m
+shell: /usr/bin/bash -e {0}
+env:
+  NODE_VERSION: 22.23.2
+
+> load:strict
+> node scripts/quality/load.js strict
+
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:steady}
+    ✓ 'rate>0.99' rate=100.00%
+
+    dropped_iterations{scenario:steady}
+    ✓ 'count<1' count=0
+
+    http_req_duration{scenario:login,op:login}
+    ✓ 'p(95)<600' p(95)=270.18ms
+
+    http_req_duration{scenario:steady,op:create}
+    ✓ 'p(95)<50' p(95)=11.77ms
+    ✓ 'p(99)<80' p(99)=17.49ms
+
+    http_req_duration{scenario:steady,op:list}
+    ✓ 'p(95)<30' p(95)=6.48ms
+    ✓ 'p(99)<50' p(99)=8.13ms
+
+    http_req_failed{scenario:login}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_req_failed{scenario:steady}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 967     11.891964/s
+    checks_succeeded...: 100.00% 967 out of 967
+    checks_failed......: 0.00%   0 out of 967
+
+    ✓ list 200
+    ✓ create 201
+    ✓ login 200
+
+    HTTP
+    http_req_duration.................: avg=8.96ms   med=6.56ms   p(95)=10.73ms  p(99)=34.09ms  max=274.5ms 
+      { expected_response:true }......: avg=8.96ms   med=6.56ms   p(95)=10.73ms  p(99)=34.09ms  max=274.5ms 
+      { scenario:login,op:login }.....: avg=254.41ms med=252.81ms p(95)=270.18ms p(99)=273.64ms max=274.5ms 
+      { scenario:steady,op:create }...: avg=8.3ms    med=7.74ms   p(95)=11.77ms  p(99)=17.49ms  max=32.93ms 
+      { scenario:steady,op:list }.....: avg=4.86ms   med=4.61ms   p(95)=6.48ms   p(99)=8.13ms   max=15.32ms 
+    http_req_failed...................: 0.00%  0 out of 979
+      { scenario:login }..............: 0.00%  0 out of 5
+      { scenario:steady }.............: 0.00%  0 out of 720
+    http_reqs.........................: 979    12.039538/s
+
+    EXECUTION
+    dropped_iterations................: 0      0/s
+      { scenario:steady }.............: 0      0/s
+    iteration_duration................: avg=16.4ms   med=13.28ms  p(95)=18.86ms  p(99)=78.6ms   max=275.23ms
+    iterations........................: 486    5.976727/s
+    vus...............................: 0      min=0        max=0 
+    vus_max...........................: 60     min=60       max=60
+
+    NETWORK
+    data_received.....................: 6.1 MB 75 kB/s
+    data_sent.........................: 593 kB 7.3 kB/s
+
+
+

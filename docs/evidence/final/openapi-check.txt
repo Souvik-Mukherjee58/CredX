@@ -1,0 +1,3 @@
+$ npm run openapi:check
+openapi request schemas are up to date
+exit=0

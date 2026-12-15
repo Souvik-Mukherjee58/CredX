@@ -104,6 +104,11 @@ Proposed by [ADR-0016](../adr/0016-quality-toolchain.md) on 2026-12-15; each ver
 | @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, jsdom 31.0.1, msw 3.0.8 | Web (dev) | Component tests with mocked HTTP | Proposed ADR-0016 | SDE-1 | MIT | ADR-0016 |
 | prom-client 15.1.3 | Node | `/metrics`: RED per route, outbox depth and lag, model drift | Proposed ADR-0016 (OD-06d) | SDE-2 | Apache-2.0 | ADR-0016 |
 | k6 2.4.0 (image `grafana/k6:2.4.0`, pinned by digest in `scripts/quality/load.js`; published 2026-11-12) | Container (CI tool, not shipped) | Load tests in `load-tests/` | Proposed ADR-0016 (OD-06c) | SDE-2 | AGPL-3.0 (run as a separate tool, never linked or distributed) | NFR-PERF-01 |
+| numpy 2.5.5, pandas 3.1.2, scikit-learn 1.9.1 (`intelligence/requirements.txt`) | Python (training only, never at API runtime) | Synthetic data, WoE scorecard, gradient-boosting challenger, metrics | Mandated (this register); versions pinned by ADR-0016 | SDE-3 | BSD-3-Clause (numpy also bundles 0BSD, MIT, Zlib, CC0-1.0 parts) | ADR-0018 |
+| pytest 9.2.0 | Python (dev) | Tests of `intelligence/` | Mandated (this register) | SDE-3 | MIT | ADR-0016 |
+| ruff 0.17.6, mypy 2.4.1 | Python (dev) | Lint and strict type checks of `intelligence/` | Proposed ADR-0016 | SDE-3 | MIT | ADR-0016 |
+| mutmut 3.9.0 | Python (dev) | Mutation testing with the CI floor (`intelligence/tools/mutation_floor.py`) | Proposed ADR-0016 | SDE-3 | BSD-3-Clause | ADR-0016 |
+| Image `python:3.13.1-slim-bookworm` | Container (CI and local mutmut runs only) | Runs the `ml` CI job; mutmut does not run on Windows | Proposed ADR-0016 | SDE-3 | Python Software Foundation License (image contents: Debian packages under their own licences) | ADR-0016 |
 
 ## Observability services
 

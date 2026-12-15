@@ -63,3 +63,26 @@ This alert pages immediately: a broken chain means audit events were changed or 
 3. Compare the shadow model's drift with the active one. A shadow model that is stable where the active one drifts is
    a candidate, and it still needs approval (model card, ADR-0009).
 4. Check: after any retrain and approval, PSI is back below 0.1 on new scores.
+
+## Master-key rotation
+
+Planned rotation of `FIELD_ENCRYPTION_MASTER_KEY` (NFR-SEC-08), or an emergency one after a suspected leak. The tenant
+data keys (DEKs) do not change. Only their wrapping changes, so no PII ciphertext and no blind index needs
+re-encrypting. The blind-index key (`BLIND_INDEX_MASTER_KEY`) is not part of this procedure.
+
+1. Generate a new 32-byte key and a new key id. Keep the old pair.
+2. Deploy every API and worker process with the **new** key as `FIELD_ENCRYPTION_MASTER_KEY` and `_ID`, and the
+   **old** one as `FIELD_ENCRYPTION_PREVIOUS_MASTER_KEY` and `_ID`. New tenants are wrapped with the new key, and
+   existing ones still open with the old key. A process refuses to start with only one of the previous pair set, or
+   with equal ids.
+3. Dry run with the same environment: `node scripts/rotate-master-key.js` lists every organization still wrapped with
+   another key. Opening each one first proves the old key is configured.
+4. Optionally canary one organization: `node scripts/rotate-master-key.js --org <organization id> --execute`. Then
+   check a PII read for it (`GET /api/v1/borrowers/{id}?unmask=true` as a `pii:read` user).
+5. Run `node scripts/rotate-master-key.js --execute`. Each organization is re-wrapped in its own transaction under a
+   row lock, and the new wrap is opened and compared before it is written. A rerun skips the ones already done.
+6. Check: the dry run reports 0 data keys to re-wrap.
+7. Remove the previous-key variables and redeploy. Destroy the old key under the secret store's procedure.
+
+If step 5 stops with `No master key with id … is configured`, the previous key is missing. Earlier organizations are
+already done; fix the configuration and rerun. Tested by `apps/api/tests/security/key-rotation.test.js`.

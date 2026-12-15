@@ -1,0 +1,3 @@
+$ npm run check:arch
+files=182 oversized=0 cycles=0 boundaries=0
+exit=0

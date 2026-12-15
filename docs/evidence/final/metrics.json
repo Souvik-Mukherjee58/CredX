@@ -1,0 +1,150 @@
+{
+  "measuredAt": "2026-12-15T19:42:46.505Z",
+  "source": {
+    "files": 112,
+    "lines": 8697,
+    "byGroup": {
+      "api/(root)": {
+        "files": 5,
+        "lines": 244
+      },
+      "api/config": {
+        "files": 1,
+        "lines": 68
+      },
+      "api/http": {
+        "files": 8,
+        "lines": 566
+      },
+      "api/modules/audit": {
+        "files": 4,
+        "lines": 218
+      },
+      "api/modules/borrowers": {
+        "files": 4,
+        "lines": 413
+      },
+      "api/modules/calculations": {
+        "files": 2,
+        "lines": 82
+      },
+      "api/modules/dashboard": {
+        "files": 1,
+        "lines": 29
+      },
+      "api/modules/documents": {
+        "files": 7,
+        "lines": 479
+      },
+      "api/modules/identity": {
+        "files": 8,
+        "lines": 1020
+      },
+      "api/modules/loan-applications": {
+        "files": 7,
+        "lines": 674
+      },
+      "api/modules/loan-products": {
+        "files": 3,
+        "lines": 266
+      },
+      "api/modules/organizations": {
+        "files": 4,
+        "lines": 265
+      },
+      "api/modules/scoring": {
+        "files": 7,
+        "lines": 676
+      },
+      "api/platform": {
+        "files": 16,
+        "lines": 1006
+      },
+      "web/api": {
+        "files": 2,
+        "lines": 161
+      },
+      "web/(root)": {
+        "files": 3,
+        "lines": 178
+      },
+      "web/components": {
+        "files": 1,
+        "lines": 196
+      },
+      "web/forms": {
+        "files": 6,
+        "lines": 262
+      },
+      "web/hooks": {
+        "files": 3,
+        "lines": 116
+      },
+      "web/lib": {
+        "files": 1,
+        "lines": 35
+      },
+      "web/pages": {
+        "files": 12,
+        "lines": 1108
+      },
+      "contracts": {
+        "files": 7,
+        "lines": 635
+      }
+    }
+  },
+  "tests": {
+    "api-contract": {
+      "files": 5,
+      "cases": 8
+    },
+    "api-integration": {
+      "files": 12,
+      "cases": 101
+    },
+    "api-journeys": {
+      "files": 1,
+      "cases": 1
+    },
+    "api-resilience": {
+      "files": 3,
+      "cases": 11
+    },
+    "api-security": {
+      "files": 8,
+      "cases": 51
+    },
+    "api-unit": {
+      "files": 15,
+      "cases": 100
+    },
+    "web-e2e": {
+      "files": 3,
+      "cases": 4
+    },
+    "web-component": {
+      "files": 7,
+      "cases": 51
+    },
+    "contracts-unit": {
+      "files": 5,
+      "cases": 44
+    },
+    "scripts-unit": {
+      "files": 2,
+      "cases": 6
+    }
+  },
+  "filesOver250": [],
+  "filesOver300": [],
+  "typeEscapes": {
+    "counts": {
+      "looseType": 0,
+      "cast": 0,
+      "suppression": 0
+    },
+    "total": 0
+  },
+  "consoleCalls": []
+}

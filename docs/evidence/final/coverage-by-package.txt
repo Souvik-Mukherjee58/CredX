@@ -1,0 +1,5 @@
+apps/api/src                       lines 98.45%  branches 91.95%  functions 96.74%
+packages/contracts/src             lines 95.32%  branches 93.24%  functions 75%
+packages/contracts money+finance   lines 100%  branches 100%  functions 100%
+apps/web/src                       lines 95.48%  branches 87.31%  functions 93.2%
+apps/web/src api+hooks+forms       lines 99.48%  branches 89.61%  functions 98.07%

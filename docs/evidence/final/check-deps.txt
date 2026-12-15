@@ -1,0 +1,5 @@
+$ npm run check:deps
+
+✔ no dependency violations found (141 modules, 416 dependencies cruised)
+
+exit=0
