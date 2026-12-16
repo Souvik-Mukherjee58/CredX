@@ -19,5 +19,5 @@ docs/prompts/phase-a/CX-A.07.md:222: WARNING forbidden technology mention: LangC
 docs/prompts/phase-a/CX-A.07.md:222: WARNING forbidden technology mention: OpenAI
 docs/prompts/phase-a/CX-A.07.md:222: WARNING forbidden technology mention: RAG
 docs/prompts/phase-a/CX-A.07.md:222: WARNING forbidden technology mention: LLM
-files=93 errors=0 warnings=20 notices=0
+files=98 errors=0 warnings=20 notices=0
 exit=0

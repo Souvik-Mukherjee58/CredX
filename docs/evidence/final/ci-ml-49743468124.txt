@@ -1,0 +1,5 @@
+All checks passed!
+19 files already formatted
+Success: no issues found in 19 source files
+37 passed in 9.05s
+mutmut kill rate 0.8916 (740/830), floor 0.89

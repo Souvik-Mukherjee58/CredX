@@ -58,3 +58,28 @@ both S1), Gate 3 PASS. This time each fix covers the whole class of input, not o
 | R2-F-11 CLI imports the registry module directly | S3 | Imports go through `scoring/index.js` | — |
 
 Still open: G2-F-06, row-level security (DECISIONS-PENDING 25), and the round-1 S3 items listed above as left open.
+
+# Round 3 and the stop condition
+
+Round 3 ([round-3-audit-report.md](round-3-audit-report.md), commit `de10ce5`) confirmed R2-F-01 (cursor: 609 crafted
+cursors, no 5xx) and R2-F-04 (advisory lock). Gate 3 passes. **Gate 2 failed for the third time**, on R3-F-01, so the
+run stopped under its stop condition ("the same gate fails 3 audit rounds"), and no fourth round was attempted.
+
+**Corrections to round 2 above.** Two claims in the round-2 table were wrong, and round 3 refuted both:
+
+- The PDF scan is **not linear**. With one object header, many names and many streams, each stream re-reads the
+  whole prefix (R3-F-01, S1). One 67 KB upload took 7.66 s on the running stack and blocked the API for every tenant.
+  The timing test covered only inputs whose dictionaries never grow.
+- The object-stream check is **not fully fail-closed**. A `/Type` inside a string or nested dictionary, `(endobj)` or
+  `(stream\n)` inside a string, a space after `stream`, or a comment in an object header still hide active content
+  (R3-F-02, S2). `/OpenAction` and `/AA` are not flagged.
+
+Open findings from round 3 (owner decisions in DECISIONS-PENDING 26 and 27):
+
+| Finding | Severity | Status |
+|---|---|---|
+| R3-F-01 super-linear PDF scan (denial of service through upload) | S1 | **Open.** Suggested fix: end a dictionary at the first `stream` after its header and reset it, parse each dictionary once, cap dictionary length, add a growing-dictionary timing test. Until then, consider disabling PDF upload or moving the scan off the request path |
+| R3-F-02 object-stream check bypasses | S2 | Open. Suggested fix: a real tokenizer (strings and nesting) or a vetted parser |
+| R3-F-03 fairness gate passes on numeric-coded or unmatched attributes | S2 | Open (code from before this run; the shipped synthetic attributes are strings, so model 1.1.0 is unaffected) |
+| R3-F-04 class-22 errors become 400 with no log | S3 | Open |
+| R3-F-05 multi-tenancy.md said RLS is on from SDE-2 | S3 | Fixed in the final documentation commit (the layer is marked planned, not enabled) |

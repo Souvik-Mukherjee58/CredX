@@ -1,6 +1,6 @@
 $ npm run check:cycles
 - Finding files
-Processed 113 files (1.5s) (8 warnings)
+Processed 113 files (1.2s) (8 warnings)
 
 ✔ No circular dependency found!
 

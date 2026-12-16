@@ -43,6 +43,7 @@ These definitions come from the blueprint.
 | CX-1.13 | 2026-12-11 | sde-1 | Done | 2ffc33e, 6b28c44, 761aa4a; CI run 48679594306: static, integration (106+ tests, coverage 96.9% lines), e2e, security all green | Isolation, roles, contract (ajv), redaction, fault injection, persistence check, CI, ADR-0013 to ADR-0015. |
 | QR-0 (quality run, Phase 0) | 2026-12-15 | main | Done | [baseline.md](quality/baseline.md), [evidence/phase-0](evidence/phase-0/); CI run 49362370854 | `main` fast-forwarded to `sde-1` (owner decision, DECISIONS-PENDING item 4). Baseline measured, nothing changed. |
 | QR-1 (quality run, Phase 1) | 2026-12-15 | main | Done; gate audit round 1 FAIL (3 S1), round 2 PASS | [evidence/phase-1](evidence/phase-1/README.md), [audit round 1](evidence/phase-1/audit/audit-report.md), [round 2](evidence/phase-1/audit/round-2/audit-report.md); CI runs 49397056780 and 49501706056 green | Typed route layer and layered modules; 0 type escapes; 250-line source cap, max-params 4, madge, dependency-cruiser, jscpd in CI; strict input on every route; endpoint matrix; React Hook Form with shared schemas; 71 web component tests; axe on all 16 pages; reactivation (PA-F-29); check order (PA-F-26); PA-F-24 safest option; Phase A document findings closed. |
+| QR-2, QR-3 (quality run, Phases 2 and 3) | 2026-12-16 | main | Partial: stopped at a stop condition (Gate 2 failed 3 audit rounds) | [after.md](quality/after.md), [audit reports and remediation](evidence/final/audit/), [evidence/final](evidence/final/); CI run 49743468124 at de10ce5 | SDE-2 items 2.1 to 2.13 and SDE-3 items 3.1 to 3.5 built and tested; open S1 R3-F-01 (PDF scan denial of service), DECISIONS-PENDING 22 to 27 |
 
 ## Gate results
 
@@ -50,6 +51,8 @@ These definitions come from the blueprint.
 |---|---|---|---|---|---|
 | Phase A | 2026-12-11 (round 4; round 3 at 21d928b FAIL, blocked by PA-F-27; round 2 at 630dccf FAIL, blocked by PA-F-22; round 1 at 58a6098 FAIL, blocked by PA-F-01 to PA-F-03) | 75581ce | PASS (CX-A.07 section 7.8), pending fresh-session confirmation required by engineering-gates.md | None (0 S0, 0 S1) | [audit-report.md](evidence/phase-a/audit-report.md) (round 3: [audit-report-round-3.md](evidence/phase-a/audit-report-round-3.md); round 2: [audit-report-round-2.md](evidence/phase-a/audit-report-round-2.md); round 1: [audit-report-round-1.md](evidence/phase-a/audit-report-round-1.md)) |
 | SDE-1 quality (quality run Phase 1) | 2026-12-15 (round 2; round 1 FAIL with 3 S1, remediated) | b0e432b | PASS, pending fresh-session confirmation required by engineering-gates.md | None (0 S0, 0 S1) | [round 2](evidence/phase-1/audit/round-2/audit-report.md), [round 1](evidence/phase-1/audit/audit-report.md), [evidence](evidence/phase-1/README.md); CI run 49501706056 |
+| SDE-2 quality (quality run Gate 2) | 2026-12-16 (round 3; rounds 1 and 2 FAIL) | de10ce5 | FAIL (stop condition reached) | R3-F-01 (S1): super-linear PDF scan | [round 3](evidence/final/audit/round-3-audit-report.md) |
+| SDE-3 quality (quality run Gate 3) | 2026-12-16 (rounds 1 to 3) | de10ce5 | PASS, pending fresh-session confirmation | None (0 S0, 0 S1); S2 R3-F-03 open | [round 3](evidence/final/audit/round-3-audit-report.md) |
 
 ## Requirement coverage
 

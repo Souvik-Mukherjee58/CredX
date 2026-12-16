@@ -29,7 +29,7 @@ This document specifies how CredX keeps many lenders' data separate in one share
 |---|---|---|---|
 | 1. Token | The tenant comes only from the verified JWT `org` claim. A request field named `organizationId` is rejected by strict validation (400). | A client trying to choose another tenant, or mass assignment of the tenant field | SDE-1 |
 | 2. Repository | Every tenant repository method reads `orgId` from the AsyncLocalStorage context and adds `WHERE organization_id = :orgId`. A missing context throws before any query runs. A unit test scans repositories for unscoped queries. | A developer forgetting a tenant filter in a service | SDE-1 |
-| 3. Database | Composite unique `(organization_id, id)` and composite foreign keys make cross-tenant links impossible. From SDE-2, row-level security with `SET LOCAL app.org_id` blocks reads and writes of other tenants' rows even if a query forgets the filter ([RLS plan](07-database-architecture.md)). | A repository bug that slips through review; cross-tenant references through a forged id | SDE-1 (keys), SDE-2 (RLS) |
+| 3. Database | Composite unique `(organization_id, id)` and composite foreign keys make cross-tenant links impossible. Planned for SDE-2 and **not enabled yet** (DECISIONS-PENDING 25): row-level security with `SET LOCAL app.org_id` blocking reads and writes of other tenants' rows even if a query forgets the filter ([RLS plan](07-database-architecture.md)). | A repository bug that slips through review; cross-tenant references through a forged id | SDE-1 (keys), SDE-2 (RLS) |
 | 4. Test | The isolation suite runs on every CI build (NFR-SEC-01). | A regression in any of the above | SDE-1 |
 
 **Cross-tenant side effects through global users (CX-A.R07, closes PA-F-27):**

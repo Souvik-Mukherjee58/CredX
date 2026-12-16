@@ -9,15 +9,15 @@
     ✓ 'count<1' count=0
 
     http_req_duration{scenario:login,op:login}
-    ✓ 'p(95)<600' p(95)=297.37ms
+    ✓ 'p(95)<600' p(95)=390.34ms
 
     http_req_duration{scenario:steady,op:create}
-    ✓ 'p(95)<50' p(95)=21.69ms
-    ✓ 'p(99)<80' p(99)=24.52ms
+    ✓ 'p(95)<50' p(95)=33.46ms
+    ✓ 'p(99)<80' p(99)=38.98ms
 
     http_req_duration{scenario:steady,op:list}
-    ✓ 'p(95)<30' p(95)=11.27ms
-    ✓ 'p(99)<50' p(99)=13.97ms
+    ✓ 'p(95)<30' p(95)=17.51ms
+    ✓ 'p(99)<50' p(99)=22.62ms
 
     http_req_failed{scenario:login}
     ✓ 'rate<0.01' rate=0.00%
@@ -28,36 +28,36 @@
 
   █ TOTAL RESULTS 
 
-    checks_total.......: 968     12.251986/s
-    checks_succeeded...: 100.00% 968 out of 968
-    checks_failed......: 0.00%   0 out of 968
+    checks_total.......: 969     11.35018/s
+    checks_succeeded...: 100.00% 969 out of 969
+    checks_failed......: 0.00%   0 out of 969
 
     ✓ list 200
     ✓ create 201
     ✓ login 200
 
     HTTP
-    http_req_duration.................: avg=13.93ms  med=11.74ms  p(95)=21.01ms  p(99)=37.9ms   max=301.65ms
-      { expected_response:true }......: avg=13.93ms  med=11.74ms  p(95)=21.01ms  p(99)=37.9ms   max=301.65ms
-      { scenario:login,op:login }.....: avg=240.84ms med=234.05ms p(95)=297.37ms p(99)=300.79ms max=301.65ms
-      { scenario:steady,op:create }...: avg=15.66ms  med=15.34ms  p(95)=21.69ms  p(99)=24.52ms  max=36.57ms 
-      { scenario:steady,op:list }.....: avg=8.36ms   med=8.02ms   p(95)=11.27ms  p(99)=13.97ms  max=42.36ms 
-    http_req_failed...................: 0.00%  0 out of 980
-      { scenario:login }..............: 0.00%  0 out of 4
+    http_req_duration.................: avg=21.4ms   med=14.39ms p(95)=32.72ms  p(99)=279.79ms max=731.25ms
+      { expected_response:true }......: avg=21.4ms   med=14.39ms p(95)=32.72ms  p(99)=279.79ms max=731.25ms
+      { scenario:login,op:login }.....: avg=293.99ms med=262.7ms p(95)=390.34ms p(99)=397.06ms max=398.74ms
+      { scenario:steady,op:create }...: avg=24.71ms  med=24.12ms p(95)=33.46ms  p(99)=38.98ms  max=564.8ms 
+      { scenario:steady,op:list }.....: avg=10.86ms  med=7.94ms  p(95)=17.51ms  p(99)=22.62ms  max=718.88ms
+    http_req_failed...................: 0.00%  0 out of 981
+      { scenario:login }..............: 0.00%  0 out of 5
       { scenario:steady }.............: 0.00%  0 out of 722
-    http_reqs.........................: 980    12.40387/s
+    http_reqs.........................: 981    11.490739/s
 
     EXECUTION
     dropped_iterations................: 0      0/s
       { scenario:steady }.............: 0      0/s
-    iteration_duration................: avg=27.35ms  med=25.1ms   p(95)=34.75ms  p(99)=60.84ms  max=302.4ms 
-    iterations........................: 486    6.151307/s
-    vus...............................: 0      min=0        max=1 
+    iteration_duration................: avg=35.72ms  med=33.68ms p(95)=46.98ms  p(99)=136.42ms max=399.59ms
+    iterations........................: 487    5.704373/s
+    vus...............................: 0      min=0        max=0 
     vus_max...........................: 60     min=60       max=60
 
     NETWORK
-    data_received.....................: 6.1 MB 78 kB/s
-    data_sent.........................: 594 kB 7.5 kB/s
+    data_received.....................: 6.1 MB 72 kB/s
+    data_sent.........................: 594 kB 7.0 kB/s
 
 
 

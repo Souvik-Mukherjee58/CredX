@@ -1,12 +1,12 @@
 {
-  "measuredAt": "2026-12-15T19:42:46.505Z",
+  "measuredAt": "2026-12-16T07:58:23.280Z",
   "source": {
     "files": 112,
-    "lines": 8697,
+    "lines": 8970,
     "byGroup": {
       "api/(root)": {
         "files": 5,
-        "lines": 244
+        "lines": 246
       },
       "api/config": {
         "files": 1,
@@ -14,11 +14,11 @@
       },
       "api/http": {
         "files": 8,
-        "lines": 566
+        "lines": 579
       },
       "api/modules/audit": {
         "files": 4,
-        "lines": 218
+        "lines": 261
       },
       "api/modules/borrowers": {
         "files": 4,
@@ -34,7 +34,7 @@
       },
       "api/modules/documents": {
         "files": 7,
-        "lines": 479
+        "lines": 600
       },
       "api/modules/identity": {
         "files": 8,
@@ -54,11 +54,11 @@
       },
       "api/modules/scoring": {
         "files": 7,
-        "lines": 676
+        "lines": 712
       },
       "api/platform": {
         "files": 16,
-        "lines": 1006
+        "lines": 1057
       },
       "web/api": {
         "files": 2,
@@ -90,7 +90,7 @@
       },
       "contracts": {
         "files": 7,
-        "lines": 635
+        "lines": 642
       }
     }
   },
@@ -101,7 +101,7 @@
     },
     "api-integration": {
       "files": 12,
-      "cases": 101
+      "cases": 111
     },
     "api-journeys": {
       "files": 1,
@@ -113,11 +113,11 @@
     },
     "api-security": {
       "files": 8,
-      "cases": 51
+      "cases": 53
     },
     "api-unit": {
       "files": 15,
-      "cases": 100
+      "cases": 105
     },
     "web-e2e": {
       "files": 3,
