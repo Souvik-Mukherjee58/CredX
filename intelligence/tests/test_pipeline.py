@@ -160,10 +160,21 @@ def test_a_protected_file_without_attribute_columns_is_refused(tmp_path: Path) -
 
 
 def test_feature_golden_generator_reproduces_the_committed_fixture(tmp_path: Path) -> None:
-    """R2-F-09: the parity fixture comes from committed code, byte for byte."""
+    """R2-F-09: the parity fixture comes from committed code. The same case set, identical strings, and numbers within
+    1e-12 relative: libm differs between platforms in the last bit (CI on Linux, fixture written on Windows)."""
     from credx_ml import feature_golden
 
     out = tmp_path / "feature-golden.json"
     assert feature_golden.main([str(out)]) == 0
     committed = Path(__file__).resolve().parents[2] / "apps" / "api" / "tests" / "fixtures" / "feature-golden.json"
-    assert out.read_bytes() == committed.read_bytes()
+    made, kept = json.loads(out.read_text(encoding="utf-8")), json.loads(committed.read_text(encoding="utf-8"))
+    assert made["featureVersion"] == kept["featureVersion"]
+    assert len(made["cases"]) == len(kept["cases"]) == 205
+    for a, b in zip(made["cases"], kept["cases"], strict=True):
+        for part in ("raw", "features"):
+            assert a[part].keys() == b[part].keys()
+            for key, value in a[part].items():
+                if isinstance(value, str):
+                    assert value == b[part][key]
+                else:
+                    assert value == pytest.approx(b[part][key], rel=1e-12, abs=1e-12)

@@ -53,7 +53,7 @@ both S1), Gate 3 PASS. This time each fix covers the whole class of input, not o
 | R2-F-06 local API image not built from HEAD | S3 | The image is rebuilt from the commit after the push (when Docker Hub is reachable) | — |
 | R2-F-07 "96.20 %" with no saved output | S3 | Replaced with the 96.52 % in the saved file | `docs/evidence/phase-2/mutation/` |
 | R2-F-08 fairness gate with an empty attributes file | S3 | Refused like a missing one | `test_pipeline.py::test_a_protected_file_without_attribute_columns_is_refused` |
-| R2-F-09 parity fixture edge rows from no committed code | S3 | `credx_ml/feature_golden.py` generates the whole fixture | `test_pipeline.py::test_feature_golden_generator_reproduces_the_committed_fixture` (byte for byte) |
+| R2-F-09 parity fixture edge rows from no committed code | S3 | `credx_ml/feature_golden.py` generates the whole fixture | `test_pipeline.py::test_feature_golden_generator_reproduces_the_committed_fixture` (same cases and strings, numbers within 1e-12: CI on Linux differs from the Windows-written fixture in the last bit) |
 | R2-F-10 CI Python image not pinned | S3 | Pinned by digest in CI and the register | — |
 | R2-F-11 CLI imports the registry module directly | S3 | Imports go through `scoring/index.js` | — |
 
