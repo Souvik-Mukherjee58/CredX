@@ -80,6 +80,22 @@ describe('08 cursor pagination', () => {
       (/** @type {string} */ path) => b64(['2026-01-01', ID, sortOf(path)]),
     ],
     ['an id that is not a UUID', (/** @type {string} */ path) => b64([DATE, 'x', sortOf(path)])],
+    // R2-F-01: every ISO form JavaScript writes but PostgreSQL rejects.
+    ...[
+      '0000-01-01T00:00:00.000Z',
+      '-000001-01-01T00:00:00.000Z',
+      '+010000-01-01T00:00:00.000Z',
+      '+275760-09-13T00:00:00.000Z',
+      '1969-12-31T23:59:59.999Z',
+      '2026-01-01T00:00:00Z',
+      '2026-01-01T00:00:00.000+00:00',
+    ].map(
+      (d) =>
+        /** @type {[string, (path: string) => string]} */ ([
+          `the timestamp ${d}`,
+          (path) => b64([d, ID, sortOf(path)]),
+        ]),
+    ),
   ])('a tampered cursor (%s) is 400 on every list', async (_name, make) => {
     for (const path of lists()) {
       const res = await t

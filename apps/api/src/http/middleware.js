@@ -5,7 +5,7 @@ import { ZodError } from 'zod';
 import { isUuid, uuidv7 } from '../platform/ids.js';
 import { runWithContext, currentContext } from '../platform/context.js';
 import { sanitizeUrl } from '../platform/logger.js';
-import { isUnavailable } from '../platform/db.js';
+import { isUnavailable, isDataException } from '../platform/db.js';
 import { stateOf } from './request-state.js';
 
 /** @typedef {import('express').Request} Req */
@@ -106,6 +106,8 @@ function toAppError(err) {
   if (type === 'entity.parse.failed') return new AppError('VALIDATION_FAILED', 'Malformed JSON body.');
   if (isUnavailable(err))
     return new AppError('SERVICE_UNAVAILABLE', 'The service is temporarily unavailable; retry shortly.');
+  // Defence in depth (R2-F-01): a PostgreSQL data exception means a value the client sent got past validation.
+  if (isDataException(err)) return new AppError('VALIDATION_FAILED', 'A value is out of range or malformed.');
   return null;
 }
 

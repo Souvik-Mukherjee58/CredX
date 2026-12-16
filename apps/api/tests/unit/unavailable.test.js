@@ -1,5 +1,5 @@
 // ADR-0021: only connection-level failures map to 503; every other error stays a 500 (a bug signal).
-import { isUnavailable } from '../../src/platform/db.js';
+import { isUnavailable, isDataException } from '../../src/platform/db.js';
 import { withTimeout, TimeoutError } from '../../src/platform/timeout.js';
 
 /** @param {string} code */
@@ -32,5 +32,13 @@ describe('ADR-0021 store-unavailable classification', () => {
   it('withTimeout rejects with TimeoutError when the store is slow and passes results through otherwise', async () => {
     await expect(withTimeout(new Promise(() => {}), 10, 'redis')).rejects.toBeInstanceOf(TimeoutError);
     await expect(withTimeout(Promise.resolve(7), 1000, 'redis')).resolves.toBe(7);
+  });
+
+  it('R2-F-01 PostgreSQL data exceptions (class 22) are recognised; other codes are not', () => {
+    for (const code of ['22008', '22007', '22P02', '22003', '22009'])
+      expect(isDataException(withCode(code))).toBe(true);
+    for (const code of ['23505', '57P01', '2200', '220080', 'ECONNRESET'])
+      expect(isDataException(withCode(code))).toBe(false);
+    expect(isDataException('22008')).toBe(false);
   });
 });

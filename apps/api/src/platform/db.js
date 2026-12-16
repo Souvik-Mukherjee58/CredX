@@ -65,10 +65,18 @@ export function encodeCursor(createdAt, id, sort) {
   return Buffer.from(JSON.stringify([createdAt.toISOString(), id, sort])).toString('base64url');
 }
 
-/** @param {string} v */
+/** Exactly what Date#toISOString writes for years 1970 to 9999. */
+const ISO_UTC = /^(\d{4})-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+/**
+ * A cursor timestamp: the exact ISO form encodeCursor writes, a real calendar instant (it round-trips, so 2026-02-30 is
+ * refused), and a year PostgreSQL accepts and a row can have (1970 to 9999; signed or six-digit years never match).
+ * @param {string} v
+ */
 const isIsoTimestamp = (v) => {
-  const t = Date.parse(v);
-  return !Number.isNaN(t) && new Date(t).toISOString() === v;
+  const m = ISO_UTC.exec(v);
+  if (!m || Number(m[1]) < 1970) return false;
+  return new Date(Date.parse(v)).toISOString() === v;
 };
 
 /** @param {string | undefined} cursor @param {string} sort @returns {{ createdAt: string, id: string } | null} */
@@ -148,4 +156,11 @@ export function isUnavailable(err) {
   if ('code' in err && typeof err.code === 'string' && UNAVAILABLE_CODES.has(err.code)) return true;
   if (err instanceof AggregateError && err.errors.some(isUnavailable)) return true;
   return UNAVAILABLE_MESSAGES.test(err.message);
+}
+
+/** @param {unknown} err @returns {boolean} true for a PostgreSQL data exception (SQLSTATE class 22: bad date, overflow, cast) */
+export function isDataException(err) {
+  return (
+    err instanceof Error && 'code' in err && typeof err.code === 'string' && /^22[0-9A-Z]{3}$/.test(err.code)
+  );
 }
