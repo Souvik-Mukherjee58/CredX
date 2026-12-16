@@ -2,7 +2,14 @@
 // are SYNTHETIC byte strings built here.
 import { createTestApp, registerOrg, bearer, seedLending, unique } from '../helpers/harness.js';
 import { deflateSync } from 'node:zlib';
-import { scanPdf, decodeName, MAX_PAGES, MAX_INFLATED_BYTES } from '../../src/modules/documents/pdf-scan.js';
+import {
+  scanPdf,
+  decodeName,
+  classify,
+  MAX_PAGES,
+  MAX_INFLATED_BYTES,
+  MAX_STREAMS,
+} from '../../src/modules/documents/pdf-scan.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -140,7 +147,7 @@ describe('G2-F-04 compressed content is scanned', () => {
     const bomb = scanPdf(compressed(' '.repeat(MAX_INFLATED_BYTES + 1)));
     expect(bomb.refused).toBe('too large');
     const broken = Buffer.from(
-      `%PDF-1.5\n1 0 obj << /Filter /FlateDecode >>\nstream\nnot zlib at all\nendstream\nendobj\n%%EOF\n`,
+      `%PDF-1.5\n1 0 obj << /Type /ObjStm /Filter /FlateDecode >>\nstream\nnot zlib at all\nendstream\nendobj\n%%EOF\n`,
       'latin1',
     );
     expect(scanPdf(broken).refused).toBe('unreadable');
@@ -160,5 +167,78 @@ describe('G2-F-04 compressed content is scanned', () => {
       'latin1',
     );
     expect(scanPdf(plain).refused).toBeNull();
+  });
+});
+
+describe('R2-F-02 and R2-F-03: fail-closed object streams, linear time', () => {
+  const HIDDEN = '2 0 << /Type /Page >> << /S /JavaScript /JS (app.alert(1)) >>';
+  /** An object stream with the given dictionary extras and raw body. @param {string} extra @param {Buffer} body */
+  const objStm = (extra, body) =>
+    Buffer.concat([
+      Buffer.from(`%PDF-1.5\n1 0 obj << /Type /ObjStm /N 2 /First 4 ${extra} >>\nstream\n`, 'latin1'),
+      body,
+      Buffer.from('\nendstream\nendobj\n%%EOF\n', 'latin1'),
+    ]);
+  const hex = Buffer.from(`${Buffer.from(HIDDEN, 'latin1').toString('hex')}>`, 'latin1');
+
+  it.each([
+    ['ASCIIHexDecode', objStm('/Filter /ASCIIHexDecode', hex)],
+    ['ASCII85Decode', objStm('/Filter /ASCII85Decode', Buffer.from('<~ ~>', 'latin1'))],
+    ['LZWDecode', objStm('/Filter /LZWDecode', Buffer.from('xx', 'latin1'))],
+    ['RunLengthDecode', objStm('/Filter /RunLengthDecode', Buffer.from('xx', 'latin1'))],
+    ['the abbreviation /Fl', objStm('/Filter /Fl', deflateSync(Buffer.from(HIDDEN)))],
+    ['a filter chain', objStm('/Filter [/FlateDecode /ASCIIHexDecode]', deflateSync(hex))],
+    [
+      'a PNG predictor',
+      objStm(
+        '/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 4 >>',
+        deflateSync(Buffer.from(HIDDEN)),
+      ),
+    ],
+    ['an indirect /Filter', objStm('/Filter 9 0 R', deflateSync(Buffer.from(HIDDEN)))],
+  ])('an object stream with %s is refused', async (_name, pdf) => {
+    expect(scanPdf(pdf).refused).toBe('unsupported compression');
+    const res = await upload(pdf);
+    expect([res.status, res.body.error.details[0].message]).toEqual([
+      400,
+      'compressed content unsupported compression',
+    ]);
+  });
+
+  it('an indirect /Type is refused, and a header-like string inside the dictionary cannot hide /ObjStm', () => {
+    expect(classify('1 0 obj << /Type 7 0 R /Filter /FlateDecode >>')).toBe('unsupported compression');
+    const tricky = Buffer.concat([
+      Buffer.from(
+        '%PDF-1.5\n1 0 obj << /Type /ObjStm /T (1 0 obj) /Filter /FlateDecode >>\nstream\n',
+        'latin1',
+      ),
+      deflateSync(Buffer.from(HIDDEN)),
+      Buffer.from('\nendstream\nendobj\n%%EOF\n', 'latin1'),
+    ]);
+    expect(scanPdf(tricky)).toEqual({ activeContent: ['JS', 'JavaScript'], pages: 1, refused: null });
+  });
+
+  it('/RichMedia and /XFA count as active content; non-object streams are not decoded', () => {
+    expect(scanPdf(Buffer.from('<< /RichMedia 1 0 R /XFA 2 0 R >>')).activeContent).toEqual([
+      'RichMedia',
+      'XFA',
+    ]);
+    const image = Buffer.from(
+      '%PDF-1.4\n1 0 obj << /Subtype /Image /Filter /DCTDecode >>\nstream\n\xff\xd8\nendstream\nendobj\n',
+      'latin1',
+    );
+    expect(scanPdf(image).refused).toBeNull();
+  });
+
+  it('linear: 20 MB of adversarial tokens scans in seconds, not hours; too many streams is refused', () => {
+    const size = 20 * 1024 * 1024;
+    for (const unit of ['stream\n', '1 0 obj ', 'stream\nendstream\n']) {
+      const pdf = Buffer.from(unit.repeat(Math.floor(size / unit.length)), 'latin1');
+      const started = performance.now();
+      const r = scanPdf(pdf);
+      expect({ unit, fast: performance.now() - started < 3000 }).toEqual({ unit, fast: true });
+      if (unit === 'stream\nendstream\n') expect(r.refused).toBe('too many streams');
+    }
+    expect(scanPdf(Buffer.from('stream\nendstream\n'.repeat(MAX_STREAMS), 'latin1')).refused).toBeNull();
   });
 });
