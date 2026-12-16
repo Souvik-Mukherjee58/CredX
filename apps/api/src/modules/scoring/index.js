@@ -12,6 +12,8 @@ import { uuidv7 } from '../../platform/ids.js';
 import { createScoringService } from './scoring.service.js';
 
 export { ModelIntegrityError };
+// Registry operations for the model CLI (scripts/models.js); modules and scripts use the module index only.
+export { readRegistry, rollback, activate, writeRegistry, loadVerified } from './registry.js';
 /** @typedef {import('./scoring.service.js').LoadedModels} LoadedModels */
 
 /** Default model directory: apps/api/models. */

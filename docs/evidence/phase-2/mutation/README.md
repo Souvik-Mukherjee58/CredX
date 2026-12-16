@@ -16,7 +16,7 @@ run's output was not kept, so the figure is history only; no gate rests on it.
 After the exact-value tests in `packages/contracts/tests/exact.test.js`,
 `apps/api/tests/unit/loan-application-model.test.js`, `apps/api/tests/unit/reliability-pure.test.js` and
 `apps/api/tests/unit/document-status.test.js`, the full run scores **97.01 %** (518 killed, 1 timeout, 16 survived,
-0 without coverage; `stryker-run-2026-12-15-97.01.txt`); contracts are 96.20 % or more per package and the
+0 without coverage; `stryker-run-2026-12-15-97.01.txt`); the contracts package scores 96.52 % in that file and the
 policies (`permissions.js`) are 98.44 %.
 
 **Phase 3 addition (2026-12-16).** The pure scoring files (`modules/scoring/scorer.js`, `drift.js`, `records.js`)

@@ -121,7 +121,7 @@ jobs:
     # Quality run 3.1: the offline training package intelligence/ (classic ML only, SYNTHETIC data). Lint, strict
     # types and tests on every push; mutation testing with its floor (tools/mutation_floor.py) on pushes to main.
     runs-on: ubuntu-24.04
-    container: python:3.13.1-slim-bookworm
+    container: python:3.13.1-slim-bookworm@sha256:031ebf3cde9f3719d2db385233bcb18df5162038e9cda20e64e08f49f4b47a2f
     defaults:
       run:
         working-directory: intelligence

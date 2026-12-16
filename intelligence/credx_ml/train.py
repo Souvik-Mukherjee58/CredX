@@ -167,8 +167,9 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv)
     version = str(args.version)
     df, protected = load(args.csv, args.column_map, args.protected, (args.n, args.seed))
-    if protected is None:
-        # The fairness gate is not optional (09 "Fairness evaluation", G3-F-02): no protected attributes, no model.
+    if protected is None or protected.shape[1] == 0:
+        # The fairness gate is not optional (09 "Fairness evaluation", G3-F-02, R2-F-08): no protected attributes,
+        # or a file with no attribute columns, means no model.
         print("FAIL: the fairness gate needs protected attributes (--protected with --csv)", file=sys.stderr)
         return 2
     source: dict[str, object] = (

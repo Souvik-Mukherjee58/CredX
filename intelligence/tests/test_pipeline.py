@@ -142,3 +142,28 @@ def test_training_on_a_csv_without_protected_attributes_is_refused(tmp_path: Pat
     )
     assert code == 2
     assert not (tmp_path / "m").exists()
+
+
+def test_a_protected_file_without_attribute_columns_is_refused(tmp_path: Path) -> None:
+    """R2-F-08: an attributes file that holds only applicant_id cannot pass the fairness gate."""
+    src = generate(300, 4)
+    csv = tmp_path / "external.csv"
+    src.to_csv(csv, index=False)
+    cmap = tmp_path / "map.json"
+    cmap.write_text(json.dumps({name: name for name in REQUIRED} | {"applicant_id": "applicant_id"}), encoding="utf-8")
+    attrs = tmp_path / "protected.csv"
+    pd.DataFrame({"applicant_id": src["applicant_id"]}).to_csv(attrs, index=False)
+    args = ["--out", str(tmp_path), "--model-dir", str(tmp_path / "m"), "--golden", str(tmp_path / "g.json")]
+    code = train.main([*args, "--csv", str(csv), "--column-map", str(cmap), "--protected", str(attrs)])
+    assert code == 2
+    assert not (tmp_path / "m").exists()
+
+
+def test_feature_golden_generator_reproduces_the_committed_fixture(tmp_path: Path) -> None:
+    """R2-F-09: the parity fixture comes from committed code, byte for byte."""
+    from credx_ml import feature_golden
+
+    out = tmp_path / "feature-golden.json"
+    assert feature_golden.main([str(out)]) == 0
+    committed = Path(__file__).resolve().parents[2] / "apps" / "api" / "tests" / "fixtures" / "feature-golden.json"
+    assert out.read_bytes() == committed.read_bytes()

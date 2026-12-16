@@ -108,7 +108,7 @@ Proposed by [ADR-0016](../adr/0016-quality-toolchain.md) on 2026-12-15; each ver
 | pytest 9.2.0 | Python (dev) | Tests of `intelligence/` | Mandated (this register) | SDE-3 | MIT | ADR-0016 |
 | ruff 0.17.6, mypy 2.4.1 | Python (dev) | Lint and strict type checks of `intelligence/` | Proposed ADR-0016 | SDE-3 | MIT | ADR-0016 |
 | mutmut 3.9.0 | Python (dev) | Mutation testing with the CI floor (`intelligence/tools/mutation_floor.py`) | Proposed ADR-0016 | SDE-3 | BSD-3-Clause | ADR-0016 |
-| Image `python:3.13.1-slim-bookworm` | Container (CI and local mutmut runs only) | Runs the `ml` CI job; mutmut does not run on Windows | Proposed ADR-0016 | SDE-3 | Python Software Foundation License (image contents: Debian packages under their own licences) | ADR-0016 |
+| Image `python:3.13.1-slim-bookworm@sha256:031ebf3cde9f3719d2db385233bcb18df5162038e9cda20e64e08f49f4b47a2f` (pinned by digest in `.github/workflows/ci.yml`) | Container (CI and local mutmut runs only) | Runs the `ml` CI job; mutmut does not run on Windows | Proposed ADR-0016 | SDE-3 | Python Software Foundation License (image contents: Debian packages under their own licences) | ADR-0016 |
 
 ## Observability services
 

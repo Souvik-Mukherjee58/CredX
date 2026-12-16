@@ -4,15 +4,15 @@
 // processes pick up the change on restart. Usage:
 //   node scripts/models.js status | rollback [--execute] | activate <version> [--execute] [--dir <model dir>]
 import { fileURLToPath } from 'node:url';
-import { MODEL_DIR } from '../src/modules/scoring/index.js';
 import {
+  MODEL_DIR,
   readRegistry,
   rollback,
   activate,
   writeRegistry,
   loadVerified,
   ModelIntegrityError,
-} from '../src/modules/scoring/registry.js';
+} from '../src/modules/scoring/index.js';
 
 /** @param {string[]} args @param {string} defaultDir */
 function dirOf(args, defaultDir) {
