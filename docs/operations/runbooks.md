@@ -29,7 +29,8 @@ commands below select them.
    stale heartbeat means the relay loop stopped: restart the worker. Leases expire after 30 s, so another relay
    republishes anything that was in flight (at-least-once delivery; consumers deduplicate on event id).
 3. Check the sink (Redis Streams, ADR-0020): if Redis is down, events stay in the outbox and drain when it returns.
-4. Dead letters (an event failed 8 times): list them for one organization with a dry run, then replay:
+4. Dead letters (an event failed 8 times). Later events of the same aggregate are parked behind a dead letter and
+   stay unpublished (the age gauge keeps rising) until it is replayed, which keeps their order (ADR-0020): list them for one organization with a dry run, then replay:
    `node scripts/outbox-replay.js --org <organization id>`, then the same with `--execute` once the cause is fixed.
 5. Check: the age gauge falls below 60 s and the pending count drains.
 

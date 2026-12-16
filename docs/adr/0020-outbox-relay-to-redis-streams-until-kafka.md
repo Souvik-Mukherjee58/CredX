@@ -16,6 +16,12 @@ Proposed (quality run of 2026-12-15; needs owner acceptance, see DECISIONS-PENDI
 
 Build the outbox exactly as 10 describes (table, ordering, at-least-once relay, consumer deduplication in `processed_events`) with three additions the quality run asks for: a row lease (`lease_owner`, `lease_until`) so a crashed relay's rows are retried after the lease expires; exponential backoff (`next_attempt_at`, 1 s doubling to 5 minutes); and `outbox_events` rows moving to `outbox_dead_letters` after 8 failed attempts, from where a tenant-scoped replay command (dry run unless `--execute`) puts them back. The relay publishes through a small sink interface; the runtime sink appends to a Redis Stream per topic (`events:<topic>`), keyed by aggregate id in the entry. Swapping in the kafkajs producer later changes only the sink.
 
+Ordering (added after the Gate 2 audit, G2-F-02 and R2-F-04): an event is not claimed while an earlier event of the
+same aggregate waits for a retry, is leased by another relay, or sits in the dead letters unreplayed. Later events of
+that aggregate are therefore **parked** behind a dead letter until the replay command puts it back, with its original
+time and id, so it is published first. Relay claims are serialized by a PostgreSQL advisory lock, so this holds with
+several relays.
+
 Code: `apps/api/src/platform/outbox.js`, `apps/api/src/worker.js`, `apps/api/scripts/outbox-replay.js`. Tests: `apps/api/tests/integration/outbox.test.js`.
 
 ## Alternatives considered

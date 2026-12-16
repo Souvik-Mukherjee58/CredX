@@ -12,6 +12,8 @@ import { currentContext } from './context.js';
 export const MAX_ATTEMPTS = 8;
 export const BASE_BACKOFF_MS = 1000;
 export const MAX_BACKOFF_MS = 5 * 60 * 1000;
+/** PostgreSQL advisory-lock key that serializes relay claims (any fixed 64-bit number unique to this use). */
+export const CLAIM_LOCK = 7_262_019_001;
 
 /** @typedef {import('knex').Knex} Knex */
 /** @typedef {import('knex').Knex.Transaction} Tx */
@@ -75,8 +77,15 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
    */
   async function claim() {
     const at = now();
-    const { rows } = await db.raw(
-      `UPDATE outbox_events SET lease_owner = ?, lease_until = ?
+    // Claims are serialized across relays (R2-F-04): the advisory lock is held until this transaction commits, and the
+    // UPDATE's snapshot is taken after it is granted, so a second relay always sees the first relay's leases and its
+    // NOT EXISTS checks block the successors. Publishing itself still runs in parallel.
+    /** @type {OutboxRow[]} */
+    let rows = [];
+    await db.transaction(async (tx) => {
+      await tx.raw('SELECT pg_advisory_xact_lock(?)', [CLAIM_LOCK]);
+      const result = await tx.raw(
+        `UPDATE outbox_events SET lease_owner = ?, lease_until = ?
        WHERE id IN (
          SELECT o.id FROM outbox_events o
          WHERE o.published_at IS NULL AND o.next_attempt_at <= GREATEST(?::timestamptz, now())
@@ -93,8 +102,10 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
                AND d.replayed_at IS NULL AND (d.created_at, d.id) < (o.created_at, o.id))
          ORDER BY o.created_at, o.id LIMIT ? FOR UPDATE OF o SKIP LOCKED)
        RETURNING *`,
-      [owner, new Date(at.getTime() + leaseMs), at, at, at, at, batch],
-    );
+        [owner, new Date(at.getTime() + leaseMs), at, at, at, at, batch],
+      );
+      rows = result.rows;
+    });
     return rows.sort(
       (/** @type {OutboxRow} */ a, /** @type {OutboxRow} */ b) =>
         a.created_at.getTime() - b.created_at.getTime() || (a.id < b.id ? -1 : 1),

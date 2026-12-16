@@ -1,5 +1,6 @@
 // Worker entry point: the outbox relay (10 Event architecture, ADR-0020). One pass per second; SIGTERM stops
-// after the current pass. Several workers are safe: rows are leased with FOR UPDATE SKIP LOCKED.
+// after the current pass. Several workers are safe: claims are serialized by a PostgreSQL advisory lock and leased rows
+// are skipped, so per-aggregate order holds across relays (outbox.js claim).
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { loadConfig, ConfigError } from './config/index.js';

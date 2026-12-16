@@ -13,6 +13,7 @@ import {
   replayDeadLetters,
   backoffMs,
   MAX_ATTEMPTS,
+  CLAIM_LOCK,
 } from '../../src/platform/outbox.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
@@ -290,5 +291,51 @@ describe('G2-F-02 per-aggregate order across retries and dead letters', () => {
     await replayDeadLetters(t.stores.db, o.orgId, { execute: true });
     await createRelay({ db: t.stores.db, sink, owner: 'relay-d3', now }).tick();
     expect(typesFor(sink, app.id)).toEqual(['loan_application.submitted', 'loan_application.withdrawn']);
+  });
+});
+
+describe('R2-F-04 claims are serialized across relays', () => {
+  it('a second relay waits while a claim is in flight, then sees its leases and keeps per-aggregate order', async () => {
+    await drain();
+    const app = await submittedApplication('ORDRC0000Z');
+    await t
+      .api()
+      .post(`/api/v1/loan-applications/${app.id}/actions/withdraw`)
+      .set(bearer(o.token))
+      .set('If-Match', '"2"')
+      .send({ reason: 'Changed plans' });
+    const first = await t.stores
+      .db('outbox_events')
+      .where({ aggregate_id: app.id })
+      .orderBy([{ column: 'created_at' }, { column: 'id' }])
+      .first();
+    // Relay A's claim in flight: it holds the claim lock and has leased (uncommitted) the first event only.
+    /** @type {() => void} */
+    let releaseA = () => undefined;
+    const aDone = t.stores.db.transaction(async (tx) => {
+      await tx.raw('SELECT pg_advisory_xact_lock(?)', [CLAIM_LOCK]);
+      await tx('outbox_events')
+        .where({ id: first.id })
+        .update({ lease_owner: 'relay-a', lease_until: new Date(Date.now() + 60_000) });
+      await new Promise((resolve) => {
+        releaseA = () => resolve(undefined);
+      });
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const sink = recordingSink();
+    let bFinished = false;
+    const bTick = createRelay({ db: t.stores.db, sink, owner: 'relay-b', now })
+      .tick()
+      .then((n) => {
+        bFinished = true;
+        return n;
+      });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(bFinished).toBe(false); // B waits for A's claim to commit
+    releaseA();
+    await aDone;
+    await bTick;
+    // B saw A's lease on the first event, so it did not publish the second one ahead of it.
+    expect(sink.published.filter((p) => p.key === app.id)).toEqual([]);
   });
 });
