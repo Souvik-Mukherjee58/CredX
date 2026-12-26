@@ -76,7 +76,9 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'integration',
-          include: ['apps/api/tests/{integration,security,contract,journeys,resilience}/**/*.test.js'],
+          include: [
+            'apps/api/tests/{integration,security,contract,journeys,resilience,multiprocess}/**/*.test.js',
+          ],
           globalSetup: ['apps/api/tests/helpers/global-setup.js'],
           testTimeout: 30000,
           hookTimeout: 60000,
