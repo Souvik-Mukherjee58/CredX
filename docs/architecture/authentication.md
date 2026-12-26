@@ -268,7 +268,7 @@ The diagram shows password reset with a single-use, 30-minute, hashed token. The
 - **Checking:** `tenantContext` compares the token's `rv` with the membership's current `role_version`.
   - **Lower:** `401 TOKEN_EXPIRED`. The client silently refreshes, and the refreshed token carries the new rv and new permissions.
   - **Effect:** a downgrade takes effect on the next request, and no request is served with stale permissions.
-- **Cache:** the permission cache key includes the role version (`perm:{orgId}:{userId}:{roleVersion}`), so stale cache entries are never read.
+- **No cache:** membership, role version and permissions are read on every request in one round trip (`credx_session_access`), so a role change or deactivation applies to the next request.
 
 ## Performance notes (to be measured at SDE-3)
 

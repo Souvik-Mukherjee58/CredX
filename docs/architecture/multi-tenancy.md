@@ -50,7 +50,7 @@ This document specifies how CredX keeps many lenders' data separate in one share
 |---|---|---|
 | PostgreSQL | As in the layers above. Actor columns reference `memberships (organization_id, user_id)`, proving the actor belongs to the tenant. | SDE-1 |
 | MongoDB | Repositories inject `organizationId` into every filter and insert, and refuse to run without it. GridFS file metadata carries `organizationId`, and file reads check that it matches the Postgres row's tenant. | SDE-1 |
-| Redis | Every tenant key contains the orgId: `perm:{orgId}:...`, `lock:idem:{orgId}:...`, `conc:{queue}:{orgId}`. Global keys (`rl:{route}:{ip}`) hold no tenant data. | SDE-1 |
+| Redis | Every tenant key contains the orgId: `lock:idem:{orgId}:...`, `conc:{queue}:{orgId}`. Global keys (`rl:{route}:{ip}`) hold no tenant data. | SDE-1 |
 | BullMQ jobs | Job data must contain `orgId`; the producer helper refuses to enqueue without it. The processor restores the AsyncLocalStorage tenant context (and RLS `SET LOCAL`) from it before calling any service. Job data holds ids, never PII. | SDE-2 |
 | Kafka | `organizationId` is in every envelope and in the message headers ([10 Event architecture](10-event-architecture.md)). Consumers open the tenant context from it, and reject an event whose aggregate does not exist in that tenant. | SDE-3 |
 | Logs | Every log line carries `orgId` from the context, never borrower PII. Log access is restricted to operators. | SDE-1 |

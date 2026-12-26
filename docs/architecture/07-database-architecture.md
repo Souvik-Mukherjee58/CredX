@@ -752,7 +752,7 @@ Money inside Mongo payloads is stored as decimal strings of minor units, never a
 | Pattern | Purpose | TTL | Level |
 |---|---|---|---|
 | `rl:{route-group}:{ip or userId}` | Rate-limit counters | Window length | SDE-1 |
-| `perm:{orgId}:{userId}:{roleVersion}` | Cached permission set | 5 minutes | SDE-1 |
+| `perm:{orgId}:{userId}:{roleVersion}` | Removed (task 8): the access check reads membership and permissions in one round trip (`credx_session_access`) | - | SDE-1 |
 | `cache:policy:{policyVersionId}` | Parsed published policy (immutable, so safe to cache) | 1 hour | SDE-2 |
 | `lock:idem:{orgId}:{key}` | In-flight idempotency lock; the stored result lives in Postgres | 30 seconds | SDE-2 |
 | `bull:{queue}:*` | BullMQ queues | Managed by BullMQ | SDE-2 |
