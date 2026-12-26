@@ -43,8 +43,8 @@ async function signedIn() {
 async function familyOf(cookie) {
   const { createHash } = await import('node:crypto');
   const hash = createHash('sha256').update(cookie).digest();
-  const row = await t.stores.db('refresh_tokens').where({ token_hash: hash }).first('family_id');
-  return t.stores.db('refresh_tokens').where({ family_id: row.family_id });
+  const row = await t.admin('refresh_tokens').where({ token_hash: hash }).first('family_id');
+  return t.admin('refresh_tokens').where({ family_id: row.family_id });
 }
 
 describe('FR-IAM-03 two tabs refreshing together', () => {
@@ -55,8 +55,8 @@ describe('FR-IAM-03 two tabs refreshing together', () => {
     const next = [refreshCookie(a), refreshCookie(b)];
     expect(next[0]).not.toBe(next[1]);
     for (const c of next) expect((await refresh(c)).status).toBe(200);
-    const audit = await t.stores
-      .db('audit_events')
+    const audit = await t
+      .admin('audit_events')
       .where({ organization_id: s.orgId, action: 'refresh_token.grace_reissued' })
       .count({ n: '*' })
       .first();

@@ -13,7 +13,7 @@ describe('registration and login', () => {
     expect(org.session.role).toBe('ORG_OWNER');
     expect(org.session.permissions).toContain('pii:read');
     expect(org.cookie).toBeTruthy();
-    const head = await t.stores.db('audit_chain_heads').where({ organization_id: org.orgId }).first();
+    const head = await t.admin('audit_chain_heads').where({ organization_id: org.orgId }).first();
     expect(Number(head.last_seq)).toBeGreaterThanOrEqual(1);
   });
 
@@ -52,9 +52,9 @@ describe('registration and login', () => {
 
   it('NFR-SEC-03 stores only a bcrypt hash and SHA-256 token hashes', async () => {
     const org = await registerOrg(t.api());
-    const user = await t.stores.db('users').where({ email: org.email }).first();
+    const user = await t.admin('users').where({ email: org.email }).first();
     expect(user.password_hash).toMatch(/^\$2b\$/);
-    const tokens = await t.stores.db('refresh_tokens').where({ user_id: user.id });
+    const tokens = await t.admin('refresh_tokens').where({ user_id: user.id });
     expect(tokens[0].token_hash.length).toBe(32);
     expect(tokens[0].token_hash.toString('base64url')).not.toBe(org.cookie);
   });
@@ -82,9 +82,7 @@ describe('registration and login', () => {
       await t.api().post('/api/v1/auth/login').send({ email: org.email, password: 'wrong-password-123' });
     const res = await t.api().post('/api/v1/auth/login').send({ email: org.email, password: PASSWORD });
     expect(res.status).toBe(401);
-    const events = await t.stores
-      .db('audit_events')
-      .where({ organization_id: org.orgId, action: 'user.locked' });
+    const events = await t.admin('audit_events').where({ organization_id: org.orgId, action: 'user.locked' });
     expect(events).toHaveLength(1);
   });
 

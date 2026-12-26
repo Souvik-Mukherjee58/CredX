@@ -1,7 +1,7 @@
-// PostgreSQL through knex (ADR-0012, no ORM). Every tenant query runs inside inTenantTx, which opens a transaction
-// and sets app.org_id for the row-level security planned for SDE-2. RLS policies are NOT enabled yet (DECISIONS-PENDING
-// 25): today a forgotten filter is caught by the orgId-first rule, its fitness test and the isolation suite, not by
-// the database.
+// PostgreSQL through knex (ADR-0012, no ORM). Every tenant query runs inside inTenantTx or inOrgTx, which open a
+// transaction and set app.org_id. Row-level security (migration 20261226000002) is enabled and forced on every tenant
+// table: a query outside a tenant sees no tenant row, and a forgotten organization filter still reaches only the
+// current tenant. Platform-wide reads go through the reviewed SECURITY DEFINER functions of that migration.
 import knex from 'knex';
 import pg from 'pg';
 import { AppError } from '@credx/contracts/errors';

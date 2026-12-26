@@ -41,14 +41,10 @@ const refused = (res) => ({ status: res.status, code: res.body.error?.code });
 describe('FR-DOC-01 upload limits', () => {
   it('size: a file over 20 MB is refused with 400 and nothing is stored', async () => {
     const big = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(20 * 1024 * 1024 + 1, 0x20)]);
-    const before = await t.stores
-      .db('documents')
-      .where({ borrower_id: borrowerId })
-      .count({ n: '*' })
-      .first();
+    const before = await t.admin('documents').where({ borrower_id: borrowerId }).count({ n: '*' }).first();
     const res = await upload(big);
     expect(refused(res)).toEqual({ status: 400, code: 'VALIDATION_FAILED' });
-    const after = await t.stores.db('documents').where({ borrower_id: borrowerId }).count({ n: '*' }).first();
+    const after = await t.admin('documents').where({ borrower_id: borrowerId }).count({ n: '*' }).first();
     expect(after?.n).toBe(before?.n);
   });
 
@@ -84,7 +80,7 @@ describe('FR-DOC-01 upload limits', () => {
   it('storage: bytes live in GridFS, never on a web path; the content route serves them as an attachment', async () => {
     const res = await upload(pdf(`2 0 obj << /Type /Pages >> endobj\n${pages(1)}`));
     expect(res.status).toBe(201);
-    const row = await t.stores.db('documents').where({ id: res.body.data.id }).first();
+    const row = await t.admin('documents').where({ id: res.body.data.id }).first();
     expect(row.storage_ref).toMatch(/^[0-9a-f]{24}$/); // a GridFS object id, not a path
     const files = await t.stores.mongo
       .collection('documents.files')

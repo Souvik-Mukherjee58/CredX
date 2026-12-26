@@ -8,6 +8,7 @@ import { IdempotencyHeaders } from '@credx/contracts/schemas';
 import { requestHash, findRecord, LOCK_TTL_MS } from '../platform/idempotency.js';
 import { extendContext } from '../platform/context.js';
 import { withTimeout } from '../platform/timeout.js';
+import { inOrgTx } from '../platform/db.js';
 import { reqId } from './middleware.js';
 import { claimsOf, validOf } from './request-state.js';
 
@@ -54,7 +55,7 @@ export function idempotency({ db, redis, status, now }) {
       // Release only our own lock: a request that outlived the TTL must not delete a newer request's lock (G2-F-07).
       redis.eval(RELEASE_IF_OWNER, 1, lock, owner).catch(() => undefined);
     });
-    const record = await findRecord(db, orgId, key, now());
+    const record = await inOrgTx(db, orgId, (tx) => findRecord(tx, orgId, key, now()));
     if (record && !record.request_hash.equals(hash))
       throw new AppError('IDEMPOTENCY_KEY_REUSED', 'This Idempotency-Key was used with a different request.');
     if (record) {

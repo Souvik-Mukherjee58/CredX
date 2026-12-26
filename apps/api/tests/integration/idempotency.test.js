@@ -1,4 +1,5 @@
 // Idempotency-Key (NFR-FIN-03, 08 "Idempotency and concurrency", quality run 2.1). Data is SYNTHETIC.
+import { inOrgTx } from '../../src/platform/db.js';
 import { createTestApp, registerOrg, bearer, seedLending, inr, unique } from '../helpers/harness.js';
 import { recordResponse, requestHash } from '../../src/platform/idempotency.js';
 import { runWithContext } from '../../src/platform/context.js';
@@ -29,7 +30,7 @@ const create = (key, payload, token = o.token) =>
   t.api().post('/api/v1/loan-applications').set(bearer(token)).set('Idempotency-Key', key).send(payload);
 const applicationsCount = async () =>
   Number(
-    (await t.stores.db('loan_applications').where({ organization_id: o.orgId }).count({ n: '*' }).first())?.n,
+    (await t.admin('loan_applications').where({ organization_id: o.orgId }).count({ n: '*' }).first())?.n,
   );
 
 describe('NFR-FIN-03 Idempotency-Key', () => {
@@ -85,15 +86,15 @@ describe('NFR-FIN-03 Idempotency-Key', () => {
     const key = `key-${unique()}`;
     const bad = await create(key, body('1'));
     expect(bad.status).toBe(422);
-    expect(await t.stores.db('idempotency_keys').where({ organization_id: o.orgId, key })).toHaveLength(0);
+    expect(await t.admin('idempotency_keys').where({ organization_id: o.orgId, key })).toHaveLength(0);
     expect((await create(key, body())).status).toBe(201);
   });
 
   it('an expired record is replaced by the next request', async () => {
     const key = `key-${unique()}`;
     expect((await create(key, body('50000000'))).status).toBe(201);
-    await t.stores
-      .db('idempotency_keys')
+    await t
+      .admin('idempotency_keys')
       .where({ organization_id: o.orgId, key })
       .update({
         created_at: new Date(Date.now() - 49 * 3600e3),
@@ -123,8 +124,8 @@ describe('NFR-FIN-03 Idempotency-Key', () => {
     const first = await submit();
     const replay = await submit();
     expect([first.status, replay.status, replay.headers['idempotent-replayed']]).toEqual([200, 200, 'true']);
-    const history = await t.stores
-      .db('application_state_history')
+    const history = await t
+      .admin('application_state_history')
       .where({ application_id: app.id, action: 'submit' });
     expect(history).toHaveLength(1);
   });
@@ -147,27 +148,27 @@ describe('NFR-FIN-03 Idempotency-Key', () => {
   it('recordResponse is a no-op without a key, once stored, and refuses a live record that appeared meanwhile', async () => {
     const key = `key-${unique()}`;
     const pending = { key, hash: requestHash('POST', '/x', {}), status: 201, stored: false };
-    await t.stores.db.transaction((tx) => recordResponse(tx, o.orgId, { a: 1 }));
+    await inOrgTx(t.stores.db, o.orgId, (tx) => recordResponse(tx, o.orgId, { a: 1 }));
     await runWithContext({ requestId: 'r1', idempotency: pending }, () =>
-      t.stores.db.transaction((tx) => recordResponse(tx, o.orgId, { version: 3 })),
+      inOrgTx(t.stores.db, o.orgId, (tx) => recordResponse(tx, o.orgId, { version: 3 })),
     );
     expect(pending.stored).toBe(true);
     await runWithContext({ requestId: 'r1', idempotency: pending }, () =>
-      t.stores.db.transaction((tx) => recordResponse(tx, o.orgId, { version: 4 })),
+      inOrgTx(t.stores.db, o.orgId, (tx) => recordResponse(tx, o.orgId, { version: 4 })),
     );
     const second = { ...pending, stored: false };
     await expect(
       runWithContext({ requestId: 'r2', idempotency: second }, () =>
-        t.stores.db.transaction((tx) => recordResponse(tx, o.orgId, { version: 5 })),
+        inOrgTx(t.stores.db, o.orgId, (tx) => recordResponse(tx, o.orgId, { version: 5 })),
       ),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
-    const row = await t.stores.db('idempotency_keys').where({ organization_id: o.orgId, key }).first();
+    const row = await t.admin('idempotency_keys').where({ organization_id: o.orgId, key }).first();
     expect(row.response_body).toEqual({ version: 3 });
   });
 
   it('a replayed body without a version sends no ETag', async () => {
     const key = `key-${unique()}`;
-    await t.stores.db('idempotency_keys').insert({
+    await t.admin('idempotency_keys').insert({
       organization_id: o.orgId,
       key,
       request_hash: requestHash('POST', '/api/v1/loan-applications', body()),

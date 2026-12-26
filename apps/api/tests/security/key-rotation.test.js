@@ -25,8 +25,7 @@ const k1 = {
 const blindIndexKey = Buffer.from(env.BLIND_INDEX_MASTER_KEY, 'base64');
 
 /** @param {string} orgId */
-const orgRow = (orgId) =>
-  t.stores.db('organizations').where({ id: orgId }).first('dek_wrapped', 'dek_key_id');
+const orgRow = (orgId) => t.admin('organizations').where({ id: orgId }).first('dek_wrapped', 'dek_key_id');
 
 describe('NFR-SEC-08 master-key rotation', () => {
   it('dry run changes nothing; execute re-wraps under the new key; the data keys and PII are unchanged', async () => {
@@ -112,7 +111,7 @@ describe('NFR-SEC-08 blind indexes are per tenant', () => {
     const b = await registerOrg(t.api());
     const ba = (await seedLending(t.api(), a.token, PAN)).borrower;
     const bb = (await seedLending(t.api(), b.token, PAN)).borrower;
-    const rows = await t.stores.db('borrowers').whereIn('id', [ba.id, bb.id]).select('id', 'pan_bidx');
+    const rows = await t.admin('borrowers').whereIn('id', [ba.id, bb.id]).select('id', 'pan_bidx');
     const index = Object.fromEntries(rows.map((r) => [r.id, r.pan_bidx]));
     expect(Buffer.compare(index[ba.id], index[bb.id])).not.toBe(0);
     for (const [o, own] of [

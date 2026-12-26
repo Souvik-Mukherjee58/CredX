@@ -2,6 +2,7 @@
 // checked, so neither parallel failures nor a burst of guesses can get more than LOCK_THRESHOLD checks per window.
 import * as repo from './identity.repository.js';
 import * as audit from '../audit/index.js';
+import { setTenant } from '../../platform/db.js';
 
 export const LOCK_THRESHOLD = 5;
 export const WINDOW_MS = 15 * 60 * 1000;
@@ -52,6 +53,7 @@ export function createLockout({ db, clock }) {
   function auditFailure(user, lockedNow) {
     return db.transaction(async (tx) => {
       for (const { organization_id: orgId } of await repo.activeMemberships(tx, user.id)) {
+        await setTenant(tx, orgId); // each event is written inside its own tenant (row-level security)
         await audit.record(tx, {
           orgId,
           actorType: 'ANONYMOUS',

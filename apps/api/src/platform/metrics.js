@@ -31,13 +31,20 @@ export function createMetrics({ db }) {
     buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2],
     registers: [registry],
   });
+  /** Outbox depth and oldest unpublished event over every tenant (platform function; numbers only). */
+  const outboxStats = async () => {
+    const { rows } = await db.raw('SELECT pending, oldest FROM credx_outbox_stats()');
+    return {
+      pending: Number(rows[0]?.pending ?? 0),
+      oldest: rows[0]?.oldest ? new Date(rows[0].oldest) : null,
+    };
+  };
   new client.Gauge({
     name: 'credx_outbox_pending_events',
     help: 'Outbox events not yet published (queue depth)',
     registers: [registry],
     async collect() {
-      const row = await db('outbox_events').whereNull('published_at').count({ n: '*' }).first();
-      this.set(Number(row?.n ?? 0));
+      this.set((await outboxStats()).pending);
     },
   });
   new client.Gauge({
@@ -45,9 +52,8 @@ export function createMetrics({ db }) {
     help: 'Age of the oldest unpublished outbox event (relay lag); alert above 60 s',
     registers: [registry],
     async collect() {
-      const row = await db('outbox_events').whereNull('published_at').min({ oldest: 'created_at' }).first();
-      const oldest = row?.oldest ? new Date(row.oldest).getTime() : null;
-      this.set(oldest === null ? 0 : Math.max((Date.now() - oldest) / 1000, 0));
+      const { oldest } = await outboxStats();
+      this.set(oldest === null ? 0 : Math.max((Date.now() - oldest.getTime()) / 1000, 0));
     },
   });
   /** @type {() => Promise<{ model: string, feature: string, psi: number }[]>} */

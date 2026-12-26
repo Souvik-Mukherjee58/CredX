@@ -1,7 +1,13 @@
 // Cursor pagination (08 "Pagination", quality run 2.7): every list rejects a tampered cursor with 400, and paging
 // with limit 1 visits every row exactly once in a stable order, even when rows share a creation time.
-import knex from 'knex';
-import { createTestApp, registerOrg, bearer, seedLending, createApplication } from '../helpers/harness.js';
+import {
+  createTestApp,
+  registerOrg,
+  bearer,
+  seedLending,
+  createApplication,
+  createAdminDb,
+} from '../helpers/harness.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -121,8 +127,8 @@ describe('08 cursor pagination', () => {
   });
 
   it('paging with limit 1 visits every application once, newest first, even with equal creation times', async () => {
-    await t.stores
-      .db('loan_applications')
+    await t
+      .admin('loan_applications')
       .where({ organization_id: o.orgId })
       .update({ created_at: new Date('2026-12-01T00:00:00.000Z') });
     const all = (await t.api().get('/api/v1/loan-applications?limit=100').set(bearer(o.token))).body.data.map(
@@ -162,11 +168,7 @@ describe('08 cursor pagination', () => {
           .status,
       ).toBe(201);
     // credit_scores is append-only for the application role, so the test backdates through the owner connection.
-    const owner = knex({
-      client: 'pg',
-      connection: process.env.MIGRATION_DATABASE_URL,
-      pool: { min: 0, max: 1 },
-    });
+    const owner = createAdminDb();
     try {
       await owner('credit_scores')
         .where({ organization_id: o.orgId, application_id: app.id })

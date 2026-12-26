@@ -71,22 +71,14 @@ describe('R3-F-01 scan limits on the upload route', () => {
 
   it('a scan that runs out of time is refused with 400 and nothing is stored', async () => {
     const pdf = Buffer.from(`%PDF-1.4\n% ${unique()}\n${'1 0 obj << >> endobj\n'.repeat(50_000)}%%EOF\n`);
-    const before = await slow.stores
-      .db('documents')
-      .where({ borrower_id: borrowerId })
-      .count({ n: '*' })
-      .first();
+    const before = await slow.admin('documents').where({ borrower_id: borrowerId }).count({ n: '*' }).first();
     const res = await slow
       .api()
       .post(`/api/v1/borrowers/${borrowerId}/documents`)
       .set(bearer(o.token))
       .attach('file', pdf, 'statement.pdf');
     expect([res.status, res.body.error?.details?.[0]?.message]).toEqual([400, 'scan timed out']);
-    const after = await slow.stores
-      .db('documents')
-      .where({ borrower_id: borrowerId })
-      .count({ n: '*' })
-      .first();
+    const after = await slow.admin('documents').where({ borrower_id: borrowerId }).count({ n: '*' }).first();
     expect(after?.n).toBe(before?.n);
   });
 

@@ -87,7 +87,7 @@ describe('FR-ASM-02 scoring with the shipped registry (no model serves)', () => 
       reasons: [],
     });
     expect(res.body.data).not.toHaveProperty('shadow');
-    const row = await t.stores.db('credit_scores').where({ id: res.body.data.id }).first();
+    const row = await t.admin('credit_scores').where({ id: res.body.data.id }).first();
     expect(row.shadow.version).toBe('1.1.0');
     expect(row.shadow.pd).toBeGreaterThan(0);
     expect(['APPROVE', 'DECLINE']).toContain(row.shadow.recommendation);
@@ -122,8 +122,8 @@ describe('FR-ASM-02 scoring with the shipped registry (no model serves)', () => 
       400,
       'VALIDATION_FAILED',
     ]);
-    await t.stores
-      .db('borrowers')
+    await t
+      .admin('borrowers')
       .where({ id: seed.borrower.id })
       .update({ declared_monthly_income_minor: null });
     const second = await createApplication(t.api(), o.token, seed);
@@ -183,11 +183,7 @@ describe('FR-ASM-02 scoring with the shipped registry (no model serves)', () => 
     const replay = await send();
     expect([first.status, replay.status, replay.headers['idempotent-replayed']]).toEqual([201, 201, 'true']);
     expect(replay.body.data.id).toBe(first.body.data.id);
-    const rows = await t.stores
-      .db('credit_scores')
-      .where({ application_id: app.id })
-      .count({ n: '*' })
-      .first();
+    const rows = await t.admin('credit_scores').where({ application_id: app.id }).count({ n: '*' }).first();
     expect(Number(rows?.n)).toBe(1);
   });
 });
@@ -218,8 +214,8 @@ describe('FR-ML-02 scoring with an APPROVED active model', () => {
     expect(d.reasons.length).toBeGreaterThan(0);
     expect(d.reasons.length).toBeLessThanOrEqual(5);
     expect(d.reasons.map((/** @type {any} */ r) => r.code)).toContain('RECENT_DELINQUENCIES');
-    const events = await t.stores
-      .db('audit_events')
+    const events = await t
+      .admin('audit_events')
       .where({ organization_id: o.orgId, action: 'application.scored', entity_id: app.id });
     expect(events).toHaveLength(1);
     const drift = await t.api().get('/api/v1/models/drift').set(bearer(o.token));

@@ -3,6 +3,7 @@
 import { unauthenticated } from '@credx/contracts/errors';
 import { uuidv7, randomToken, sha256 } from '../../platform/ids.js';
 import { extendContext } from '../../platform/context.js';
+import { inOrgTx, setTenant } from '../../platform/db.js';
 import * as repo from './identity.repository.js';
 import * as audit from '../audit/index.js';
 
@@ -135,10 +136,14 @@ export function createSessions({ tokens, clock }) {
     const hash = sha256(presented);
     /** @type {Outcome} */
     const outcome = await db.transaction(async (tx) => {
-      const owner = await repo.findRefreshTokenUser(tx, hash);
+      // The token hash names the tenant (platform function); everything after runs inside that tenant (RLS).
+      const orgId = await repo.refreshTokenTenant(tx, hash);
+      if (!orgId) return { error: true };
+      await setTenant(tx, orgId);
+      const owner = await repo.findRefreshTokenUser(tx, orgId, hash);
       if (!owner) return { error: true };
       await repo.lockUserSessions(tx, owner.user_id);
-      const old = await repo.findRefreshTokenForUpdate(tx, hash);
+      const old = await repo.findRefreshTokenForUpdate(tx, orgId, hash);
       if (!old || old.revoked_at) return { error: true };
       if (old.replaced_by) return presentedAgain(tx, old, client);
       const result = await successor(tx, old, client);
@@ -160,7 +165,7 @@ export function createSessions({ tokens, clock }) {
    * @param {import('knex').Knex} db @param {string | undefined} presented @param {{ userId: string, orgId: string }} auth
    */
   async function logout(db, presented, auth) {
-    await db.transaction(async (tx) => {
+    await inOrgTx(db, auth.orgId, async (tx) => {
       await repo.lockUserSessions(tx, auth.userId);
       const familyId = presented
         ? await repo.findPresentedFamily(tx, auth.orgId, auth.userId, sha256(presented))
@@ -178,7 +183,7 @@ export function createSessions({ tokens, clock }) {
 
   /** @param {import('knex').Knex} db @param {{ userId: string, orgId: string }} auth */
   async function logoutAll(db, auth) {
-    await db.transaction(async (tx) => {
+    await inOrgTx(db, auth.orgId, async (tx) => {
       await repo.lockUserSessions(tx, auth.userId);
       await repo.revokeUserSessions(tx, auth.userId, 'LOGOUT_ALL');
       await audit.record(tx, {

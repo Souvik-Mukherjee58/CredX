@@ -150,7 +150,11 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
 
     /** @param {{ token: string, password: string, fullName?: string }} input @param {{ ip?: string | null, userAgent?: string | null }} client */
     async acceptInvitation(input, client) {
-      const inv = await repo.findInvitationForUpdate(db, sha256(input.token));
+      const hash = sha256(input.token);
+      // The token hash names the tenant (platform function); every read after it runs inside that tenant (RLS).
+      const orgId = await repo.invitationTenant(db, hash);
+      if (!orgId) throw notFound('Invitation');
+      const inv = await inOrgTx(db, orgId, (tx) => repo.findInvitationForUpdate(tx, orgId, hash));
       if (!inv || inv.accepted_at || inv.revoked_at || inv.expires_at <= clock.now())
         throw notFound('Invitation');
       const existing = await repo.findUserByEmail(db, inv.email);
@@ -162,12 +166,12 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
         assertPolicy(input.password, inv.email, 'password');
       } else {
         await verifyCredentials(inv.email, input.password);
-        if (await repo.findMembership(db, inv.organization_id, existing.id))
+        if (await inOrgTx(db, orgId, (tx) => repo.findMembership(tx, orgId, existing.id)))
           throw conflict('You are already a member of this organization.');
       }
       const passwordHash = existing ? null : await hashPassword(input.password, hashCost);
       return inOrgTx(db, inv.organization_id, async (tx) => {
-        const fresh = await repo.findInvitationForUpdate(tx, sha256(input.token));
+        const fresh = await repo.findInvitationForUpdate(tx, orgId, hash);
         if (!fresh || fresh.accepted_at || fresh.revoked_at) throw notFound('Invitation');
         const user =
           existing ??

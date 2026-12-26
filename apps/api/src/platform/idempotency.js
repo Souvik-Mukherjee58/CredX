@@ -22,9 +22,9 @@ export function requestHash(method, path, body) {
     .digest();
 }
 
-/** The live (unexpired) record for a key. @param {Knex} db @param {string} orgId @param {string} key @param {Date} now @returns {Promise<IdempotencyRecord | undefined>} */
-export function findRecord(db, orgId, key, now) {
-  return db('idempotency_keys')
+/** The live (unexpired) record for a key, inside the tenant's transaction. @param {Knex | Tx} q @param {string} orgId @param {string} key @param {Date} now @returns {Promise<IdempotencyRecord | undefined>} */
+export function findRecord(q, orgId, key, now) {
+  return q('idempotency_keys')
     .where({ organization_id: orgId, key })
     .where('expires_at', '>', now)
     .first('request_hash', 'response_status', 'response_body');

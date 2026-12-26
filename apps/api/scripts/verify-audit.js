@@ -13,7 +13,7 @@ import { verifyChain, verifyPlatformChain } from '../src/modules/audit/index.js'
  */
 export async function verifyAll(db, only) {
   /** @type {{ id: string }[]} */
-  const orgs = only ? [{ id: only }] : await db('organizations').select('id').orderBy('id');
+  const orgs = only ? [{ id: only }] : (await db.raw('SELECT id FROM credx_organization_ids() AS id')).rows;
   const results = [];
   for (const { id } of orgs)
     results.push({ orgId: id, ...(await inOrgTx(db, id, (tx) => verifyChain(tx, id))) });

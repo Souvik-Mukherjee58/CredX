@@ -82,8 +82,7 @@ describe('MongoDB down', () => {
   it('while MongoDB is down: upload is 503 with Retry-After and stores no row; PostgreSQL routes still work', async () => {
     await proxy.cut();
     try {
-      const count = () =>
-        t.stores.db('documents').where({ borrower_id: borrowerId }).count({ n: '*' }).first();
+      const count = () => t.admin('documents').where({ borrower_id: borrowerId }).count({ n: '*' }).first();
       const before = await count();
       const res = await upload();
       expect([res.status, res.body.error?.code, res.headers['retry-after']]).toEqual([

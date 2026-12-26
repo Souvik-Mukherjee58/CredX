@@ -20,7 +20,7 @@ let B;
 
 /** Checksum of tenant A's rows and audit chain, to prove no side effects. */
 async function snapshotA() {
-  const db = t.stores.db;
+  const db = t.admin;
   const tables = [
     'borrowers',
     'loan_products',
@@ -132,7 +132,7 @@ describe('NFR-SEC-01 endpoint sweep', () => {
       .field('applicationId', A.ids['loan-applications']);
     expect(up.status).toBe(404);
     expect(
-      await t.stores.db('loan_applications').where({ organization_id: B.orgId }).count({ n: '*' }).first(),
+      await t.admin('loan_applications').where({ organization_id: B.orgId }).count({ n: '*' }).first(),
     ).toEqual({ n: '0' });
     expect(await snapshotA()).toBe(before);
   });
@@ -150,7 +150,7 @@ describe('NFR-SEC-01 endpoint sweep', () => {
   });
 
   it('NFR-SEC-01 GridFS content is checked against the row tenant', async () => {
-    const row = await t.stores.db('documents').where({ id: A.ids.documents }).first();
+    const row = await t.admin('documents').where({ id: A.ids.documents }).first();
     const meta = await t.stores.mongo.collection('documents.files').findOne({});
     expect(meta).not.toBeNull();
     expect(row.storage_ref).toMatch(/^[0-9a-f]{24}$/);
@@ -172,7 +172,7 @@ describe('NFR-SEC-01 CX-A.R07 cross-tenant side effects through a global user', 
       .send({ token: invB.body.data.acceptUrl.split('#token=')[1], password: PASSWORD });
     expect(accB.status).toBe(201);
     const bCookie = refreshCookie(accB);
-    const db = t.stores.db;
+    const db = t.admin;
     const bTokensBefore = JSON.stringify(
       await db('refresh_tokens').where({ organization_id: B.orgId, user_id: inA.userId }).orderBy('id'),
     );

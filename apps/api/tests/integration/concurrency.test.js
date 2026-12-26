@@ -34,7 +34,7 @@ describe('FR-APP-04 lost races are 409', () => {
       ),
     );
     expect(outcome(results)).toEqual({ won: 1, lost: 7 });
-    const row = await t.stores.db('loan_applications').where({ id: app.id }).first();
+    const row = await t.admin('loan_applications').where({ id: app.id }).first();
     expect(row.version).toBe(2);
   });
 
@@ -51,7 +51,7 @@ describe('FR-APP-04 lost races are 409', () => {
       ),
     );
     expect(outcome(results)).toEqual({ won: 1, lost: 7 });
-    const row = await t.stores.db('loan_products').where({ id: seed.product.id }).first();
+    const row = await t.admin('loan_products').where({ id: seed.product.id }).first();
     expect(row.version).toBe(2);
   });
 
@@ -68,7 +68,7 @@ describe('FR-APP-04 lost races are 409', () => {
         .send(verb === 'withdraw' ? { reason: 'Race' } : {});
     const results = await Promise.all([act('submit'), act('withdraw')]);
     expect(outcome(results)).toEqual({ won: 1, lost: 1 });
-    const history = await t.stores.db('application_state_history').where({ application_id: app.id });
+    const history = await t.admin('application_state_history').where({ application_id: app.id });
     expect(history).toHaveLength(2); // create plus exactly one transition
   });
 });
