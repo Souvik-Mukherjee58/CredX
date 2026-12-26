@@ -1,11 +1,11 @@
 // Loan products (FR-PRD-01): list and create with amount, tenure and rate bounds, and the maker approval limit (finish
 // run, task 3): above it a maker must refer a case to a checker. A product without one is flagged in the list.
-import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
 import { useProducts } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
+import { useAction } from '../../hooks/useAction.js';
 import { ProductForm, productRequest, LimitForm, limitRequest } from '../../forms/admin.forms.js';
 import { rateToPercent } from '../../lib/money.js';
 import { useCan } from '../../session.jsx';
@@ -104,7 +104,7 @@ function CreateProduct() {
 /** @param {{ products: { id: string, code: string, name: string, version: number }[] }} p */
 function LimitEditor({ products }) {
   const qc = useQueryClient();
-  const [removing, setRemoving] = useState(false);
+
   const first = products[0]?.id ?? '';
   const { field, submit, error, busy, form } = useZodForm(LimitForm, {
     defaultValues: { productId: first, limit: '' },
@@ -117,14 +117,8 @@ function LimitEditor({ products }) {
     await endpoints.products.update(p.id, p.version, limitRequest(limit));
     await qc.invalidateQueries({ queryKey: ['products'] });
   }
-  const remove = async () => {
-    setRemoving(true);
-    try {
-      await save(form.getValues('productId') || first, null);
-    } finally {
-      setRemoving(false);
-    }
-  };
+  // A failed removal (409, 403) is shown like a failed save, never an unhandled rejection (review round 2, finding 8).
+  const remove = useAction(async () => save(form.getValues('productId') || first, null));
   if (products.length === 0) return null;
   const options = products.map((p) => ({ value: p.id, label: `${p.code} ${p.name}` }));
   return (
@@ -133,14 +127,14 @@ function LimitEditor({ products }) {
       <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
         <Select label="Product" options={options} {...field('productId')} />
         <Input label="Limit (₹)" inputMode="decimal" {...field('limit')} />
-        <Button type="submit" disabled={busy || removing}>
+        <Button type="submit" disabled={busy || remove.busy}>
           Save limit
         </Button>
-        <Button type="button" variant="secondary" disabled={busy || removing} onClick={remove}>
+        <Button type="button" variant="secondary" disabled={busy || remove.busy} onClick={() => remove.run()}>
           Remove limit
         </Button>
       </form>
-      <FormError error={error} />
+      <FormError error={error ?? remove.error} />
     </section>
   );
 }

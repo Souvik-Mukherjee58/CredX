@@ -63,7 +63,7 @@ export function createCaseAssignment({ db, applications, members, steps }) {
         await steps.lockActor(tx, orgId, actor, 'underwriting:assign');
         if (assigneeId) await steps.lockAssignee(tx, orgId, assigneeId);
         const c = await steps.lockForAction(tx, orgId, id);
-        checkAssign(c, version);
+        checkAssign(c, version, assigneeId);
         const changes = assigneeId ? { assignee_id: assigneeId } : { status: 'QUEUED', assignee_id: null };
         return steps.saveCase(tx, orgId, {
           c,

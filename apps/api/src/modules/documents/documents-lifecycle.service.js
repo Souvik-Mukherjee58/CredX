@@ -9,6 +9,7 @@ import * as repo from './documents.repository.js';
 /** @typedef {import('./documents.repository.js').DocumentRow} DocumentRow */
 /** @typedef {{ uploadDate: Date, id: import('mongodb').ObjectId }} Position where a sweep stopped */
 const MAX_BYTES = 20 * 1024 * 1024;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * @param {{ db: import('knex').Knex, storage: import('./documents.storage.js').DocumentStorage,
@@ -40,7 +41,9 @@ export function createDocumentLifecycle({ db, storage, logger }) {
    */
   async function isReferenced(file) {
     const { organizationId, documentId } = file.metadata ?? {};
-    if (typeof organizationId !== 'string' || typeof documentId !== 'string') return false;
+    // Metadata that names no valid tenant and document cannot belong to any row: an orphan, not an error that would stop
+    // every later sweep at the same file (review round 2, finding 9).
+    if (!UUID.test(String(organizationId)) || !UUID.test(String(documentId))) return false;
     // A failed lookup is not "not referenced": it stops the sweep, so a database problem never deletes stored bytes
     // (review round 1, finding 5).
     const row = await inOrgTx(db, organizationId, (tx) => repo.find(tx, organizationId, documentId));

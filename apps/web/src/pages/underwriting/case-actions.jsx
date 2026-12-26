@@ -105,7 +105,10 @@ function CheckerPanel({ kase, onDone }) {
   );
 }
 
-/** @param {{ kase: { id: string, version: number, allowedActions: string[] }, onDone: () => Promise<void> }} p */
+/**
+ * @param {{ kase: { id: string, version: number, allowedActions: string[], assigneeId?: string | null },
+ *   onDone: () => Promise<void> }} p
+ */
 function AssignPanel({ kase, onDone }) {
   const allowed = kase.allowedActions.includes('assign');
   const members = useQuery({
@@ -113,10 +116,10 @@ function AssignPanel({ kase, onDone }) {
     queryFn: () => endpoints.underwriting.assignees(),
     enabled: allowed,
   });
-  const options = (members.data?.data ?? []).map((/** @type {{ userId: string, fullName: string }} */ m) => ({
-    value: m.userId,
-    label: m.fullName,
-  }));
+  // Another member only: the current assignee is not offered (review round 2, finding 7).
+  const options = (members.data?.data ?? [])
+    .filter((/** @type {{ userId: string }} */ m) => m.userId !== kase.assigneeId)
+    .map((/** @type {{ userId: string, fullName: string }} */ m) => ({ value: m.userId, label: m.fullName }));
   const [picked, setPicked] = useState('');
   const assign = useAction(async (/** @type {string | null} */ to) => {
     await endpoints.underwriting.assign(kase.id, kase.version, to);

@@ -98,6 +98,11 @@ export function createUnderwritingService({ db, applications, scoring, members, 
      */
     assess({ id, version, body }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
+        // The product first, before any audit write takes the tenant's chain head: a product update locks the product
+        // and then the head, so the reverse order here could deadlock (review round 2, finding 4). The product id is
+        // fixed once the application is submitted (database rule), so the unlocked read is safe.
+        const submitted = await applications.findInTx(tx, orgId, id);
+        const product = submitted ? await products.lockProductForCopy(tx, orgId, submitted.product_id) : null;
         await applications.applyInTx(tx, orgId, { id, action: 'start_assessment', version }, asUser(actor));
         const score = await scoring.scoreInTx(tx, orgId, { id, body }, actor);
         await applications.applyInTx(
@@ -114,11 +119,10 @@ export function createUnderwritingService({ db, applications, scoring, members, 
         );
         const c = await ensureCase(tx, orgId, app, { actorType: 'USER', userId: actor.userId });
         // The amount and the product's maker approval limit are copied now and fixed from here (task 3).
-        const product = await products.lockProductForCopy(tx, orgId, app.product_id);
         const terms = {
           amount_minor: app.amount_minor,
           currency: app.currency,
-          approval_limit_minor: product.makerApprovalLimit?.amountMinor ?? null,
+          approval_limit_minor: product?.makerApprovalLimit?.amountMinor ?? null,
         };
         const saved = await repo.updateCase(tx, orgId, c.id, {
           status: 'QUEUED',

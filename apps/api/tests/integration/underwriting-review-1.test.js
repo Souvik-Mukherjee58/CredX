@@ -87,7 +87,7 @@ describe('finding 3 and 4: the copied limit and the checker rule hold against di
       asApp((tx) =>
         tx('underwriting_cases').where({ id: kase.id }).update({ status: 'NEW', assignee_id: null }),
       ),
-    ).rejects.toThrow(/never returns to NEW/);
+    ).rejects.toThrow(/never returns to NEW|cannot move from CLAIMED to NEW/);
   });
 
   it('a case starts as NEW, and leaves NEW only with its application amount and its product limit copied', async () => {

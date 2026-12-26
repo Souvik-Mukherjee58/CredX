@@ -23,6 +23,7 @@ export function createModules(deps) {
     organizations: organizations.service,
     borrowers: borrowers.service,
     products: products.service,
+    members: identity.service,
   });
   const documents = createDocumentsModule({
     ...deps,

@@ -2,7 +2,7 @@
 // consumer and the retention jobs. Each executes only its own reviewed platform functions and is refused the other's,
 // at run time and in the catalogue; the worker holds only the table access its jobs need, under row-level security.
 import { randomUUID } from 'node:crypto';
-import { createTestApp, registerOrg } from '../helpers/harness.js';
+import { createTestApp, registerOrg, seedLending, createApplication, bearer } from '../helpers/harness.js';
 import { createDb } from '../../src/platform/db.js';
 import { createRelay } from '../../src/platform/outbox.js';
 import { purgePublishedOutbox, purgeExpiredIdempotency } from '../../src/platform/retention.js';
@@ -135,15 +135,29 @@ describe('the worker role', () => {
   });
 
   it('runs its jobs: the relay claims and publishes, and the retention functions run', async () => {
-    await registerOrg(t.api());
+    const org = await registerOrg(t.api());
+    const seed = await seedLending(t.api(), org.token, 'ROLES1234Z');
+    const app = await createApplication(t.api(), org.token, seed);
+    const sub = await t
+      .api()
+      .post(`/api/v1/loan-applications/${app.id}/actions/submit`)
+      .set(bearer(org.token))
+      .set('If-Match', '"1"')
+      .send({});
+    expect(sub.status).toBe(200);
+    const event = await t
+      .admin('outbox_events')
+      .where({ aggregate_id: app.id, event_type: 'loan_application.submitted' })
+      .first('id');
     /** @type {string[]} */
     const published = [];
     const relay = createRelay({
       db: worker,
-      sink: { publish: async (e) => void published.push(e.eventId) },
+      sink: { publish: async (_topic, _key, e) => void published.push(e.eventId) },
       owner: `roles-${randomUUID()}`,
     });
-    await relay.tick();
+    while (!published.includes(event.id)) await relay.tick(); // older events may come first
+    expect(published).toContain(event.id);
     const now = new Date();
     expect(await purgePublishedOutbox(worker, { now })).toMatchObject({ deleted: expect.any(Number) });
     expect(await purgeExpiredIdempotency(worker, { now })).toMatchObject({ deleted: expect.any(Number) });

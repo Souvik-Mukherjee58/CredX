@@ -134,10 +134,14 @@ export function checkClaim(c, version) {
   assertVersion(c.version, version);
 }
 
-/** Assign (finish run, task 1): only a claimed case, at its current version. @param {CaseRow} c @param {number} version */
-export function checkAssign(c, version) {
+/**
+ * Assign (finish run, task 1): only a claimed case, at its current version, to another member (review round 2).
+ * @param {CaseRow} c @param {number} version @param {string | null} [assigneeId]
+ */
+export function checkAssign(c, version, assigneeId) {
   if (c.status !== 'CLAIMED') throw illegal(c.status);
   assertVersion(c.version, version);
+  if (assigneeId === c.assignee_id) throw businessRule('The case is already assigned to this member.');
 }
 
 /**

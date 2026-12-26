@@ -253,11 +253,18 @@ describe('three API processes and two workers share one state', () => {
     await until(
       async () => (await admin('underwriting_cases').whereIn('application_id', ids)).length === ids.length,
     );
-    const per = await admin('underwriting_cases')
-      .whereIn('application_id', ids)
-      .groupBy('application_id')
+    // One case per application is a unique constraint; what two workers could still do twice is create it twice and
+    // audit both: each case has exactly one creation event.
+    const cases = await admin('underwriting_cases').whereIn('application_id', ids).select('id');
+    const created = await admin('audit_events')
+      .whereIn(
+        'entity_id',
+        cases.map((c) => c.id),
+      )
+      .where({ action: 'underwriting_case.created' })
+      .groupBy('entity_id')
       .count('* as n');
-    expect(per.every((r) => Number(r.n) === 1)).toBe(true);
+    expect(created.map((r) => Number(r.n))).toEqual(cases.map(() => 1));
   }, 120_000);
 
   it('the audit chain written by three processes verifies, in sequence order without gaps', async () => {
@@ -310,12 +317,17 @@ describe('one API and one worker killed under load', () => {
         (await admin('underwriting_cases').whereIn('application_id', acknowledged)).length ===
         acknowledged.length,
     );
-    const twice = await admin('underwriting_cases')
-      .where({ organization_id: o.orgId })
-      .groupBy('application_id')
-      .havingRaw('count(*) > 1')
-      .select('application_id');
-    expect(twice).toEqual([]);
+    // No case created twice: each has exactly one creation event (the unique constraint stops a second row).
+    const cases = await admin('underwriting_cases').whereIn('application_id', acknowledged).select('id');
+    const created = await admin('audit_events')
+      .whereIn(
+        'entity_id',
+        cases.map((c) => c.id),
+      )
+      .where({ action: 'underwriting_case.created' })
+      .groupBy('entity_id')
+      .count('* as n');
+    expect(created.map((r) => Number(r.n))).toEqual(cases.map(() => 1));
     const result = await inOrgTx(appDb, o.orgId, (tx) => verifyChain(tx, o.orgId));
     expect(result.valid).toBe(true);
     process.stdout

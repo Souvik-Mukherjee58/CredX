@@ -95,9 +95,9 @@ async function recordTransition(tx, { orgId, row, saved, request, actor }) {
 
 /**
  * @param {{ db: import('knex').Knex, products: import('../loan-products/index.js').LoanProductsService,
- *   clock: { now: () => Date } }} deps
+ *   clock: { now: () => Date }, members?: import('../identity/index.js').MembersAccess }} deps
  */
-export function createTransitions({ db, products, clock }) {
+export function createTransitions({ db, products, clock, members }) {
   /** Guards registered by later modules (consent at SDE-2). @type {TransitionGuard[]} */
   const submitGuards = [];
   /** @type {SubmitHook[]} */
@@ -112,6 +112,10 @@ export function createTransitions({ db, products, clock }) {
    * @returns {Promise<ApplicationRow>}
    */
   async function applyInTx(tx, orgId, request, actor) {
+    // The acting member's row first (a share lock), before the application: the history row's foreign key would take a
+    // key-share lock on it after the application lock, the reverse of a deactivation (review round 2, finding 5).
+    if (actor.actorType === 'USER' && actor.userId && members)
+      await members.lockAccess(tx, orgId, actor.userId);
     const row = await lockApplication(tx, orgId, request.id);
     const to = checkTransition(row, request.action, request.version, { reason: request.reason });
     if (request.guard) await request.guard(tx, row, orgId);
