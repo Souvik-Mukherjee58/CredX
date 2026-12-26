@@ -87,3 +87,25 @@ re-encrypting. The blind-index key (`BLIND_INDEX_MASTER_KEY`) is not part of thi
 
 If step 5 stops with `No master key with id … is configured`, the previous key is missing. Earlier organizations are
 already done; fix the configuration and rerun. Tested by `apps/api/tests/security/key-rotation.test.js`.
+
+## Add the worker database role
+
+The worker (outbox relay, submission consumer, retention jobs) connects as its own role, `credx_worker`, with only the
+access those jobs need; the relay and retention functions are not executable by the API role `credx_app` (finish run,
+task 7). A new local or CI database gets the role from `infra/compose/postgres/init.sql`. An existing database needs
+it before migration `20261227000004_worker_role.js` runs; that migration refuses to run without it, so a deploy that
+skipped this stops at the migration step, before any process changes.
+
+1. As a role that may create roles (the cluster administrator, not `credx_migrator`), with a password from the secret
+   store: `CREATE ROLE credx_worker LOGIN PASSWORD '<from the secret store>' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;`
+   The migration refuses a role with SUPERUSER or BYPASSRLS: row-level security must apply to the worker.
+2. In the application database: `GRANT USAGE ON SCHEMA public TO credx_worker;`
+3. Set `WORKER_DATABASE_URL` (the new role's connection string) for the worker only; the API never gets it. The worker
+   refuses to start without it.
+4. Run the migrations (`node scripts/migrate.js`): `20261227000004` grants the worker its table and function
+   privileges and revokes the relay and retention functions from `credx_app`.
+5. Deploy the worker, then the API. Check: the worker heartbeat is fresh, `credx_outbox_pending_events` drains, and
+   `apps/api/tests/security/database-roles.test.js` describes what each role may and may not do.
+
+To go back, roll back that one batch (`node scripts/migrate.js rollback`): the functions return to `credx_app`, and the
+previous worker release can run with `DATABASE_URL` again.

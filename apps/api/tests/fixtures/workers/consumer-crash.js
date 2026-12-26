@@ -10,7 +10,8 @@ import { createSubmissionConsumer } from '../../../src/modules/underwriting/inde
 
 const config = loadConfig(process.env);
 const logger = createLogger({ level: 'silent' });
-const stores = await connectStores(config);
+// As the worker does: its own role (task 7).
+const stores = await connectStores({ ...config, DATABASE_URL: config.WORKER_DATABASE_URL ?? '' });
 const modules = createModules({ ...stores, config, logger, clock: { now: () => new Date() } });
 const kill = () => {
   process.kill(process.pid, 'SIGKILL');

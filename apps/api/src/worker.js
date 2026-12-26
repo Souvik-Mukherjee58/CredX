@@ -27,7 +27,10 @@ const errFields = (err) => ({ name: err instanceof Error ? err.name : 'unknown' 
 async function main() {
   const config = loadConfig(process.env);
   const logger = createLogger({ level: config.LOG_LEVEL });
-  const stores = await connectStores(config);
+  // The worker connects as its own role (task 7), never as the API's: the relay and retention functions are its only.
+  if (!config.WORKER_DATABASE_URL)
+    throw new ConfigError(['WORKER_DATABASE_URL (the worker connects as the credx_worker role)']);
+  const stores = await connectStores({ ...config, DATABASE_URL: config.WORKER_DATABASE_URL });
   const owner = `worker-${randomUUID()}`;
   const relay = createRelay({ db: stores.db, sink: redisStreamSink(stores.redis), owner });
   const modules = createModules({ ...stores, config, logger, clock: { now: () => new Date() } });

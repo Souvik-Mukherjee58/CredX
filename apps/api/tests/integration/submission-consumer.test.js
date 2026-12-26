@@ -70,7 +70,7 @@ const publish = (stream, envelope) =>
 /** @param {{ prefix: string, group: string }} l @param {string} [name] @param {Record<string, unknown>} [extra] */
 const consumerFor = (l, name = 'consumer-a', extra = {}) =>
   createSubmissionConsumer({
-    db: t.stores.db,
+    db: t.workerDb,
     redis,
     consumer: name,
     service: t.modules.services.underwriting,
@@ -105,7 +105,7 @@ describe('task 5: one case per submitted application', () => {
     const consumer = consumerFor(l);
     await consumer.ensureGroup();
     const relay = createRelay({
-      db: t.stores.db,
+      db: t.workerDb,
       sink: redisStreamSink(t.stores.redis, l.prefix),
       owner: 'relay-t5',
     });
@@ -239,7 +239,7 @@ describe('task 5: poison entries and capped retries', () => {
     const { envelope } = await submitted();
     let calls = 0;
     const consumer = createStreamConsumer({
-      db: t.stores.db,
+      db: t.workerDb,
       redis,
       stream: l.stream,
       group: l.group,
@@ -304,7 +304,7 @@ describe('review round 1, finding 6: outages, lost groups and dead-letter replay
     const subs = [await submitted(), await submitted(), await submitted()];
     const refused = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
     const flapping = /** @type {any} */ ({
-      raw: (/** @type {string} */ sql) => t.stores.db.raw(sql),
+      raw: (/** @type {string} */ sql) => t.workerDb.raw(sql),
       transaction: async () => {
         throw refused;
       },

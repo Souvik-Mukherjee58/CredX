@@ -29,16 +29,16 @@ async function rolledBack(orgId, fn) {
   return /** @type {T} */ (out);
 }
 
-/** The reviewed platform functions the application role may execute, and why (multi-tenancy.md, RLS section). */
+/**
+ * The reviewed platform functions the application role may execute, and why (multi-tenancy.md, RLS section). The relay
+ * and retention functions belong to the worker role since task 7 (tests/security/database-roles.test.js).
+ */
 const PLATFORM_FUNCTIONS = [
   'credx_invitation_tenant', // invitation acceptance presents only the token hash
   'credx_login_memberships', // login lists the active tenants of a user
   'credx_organization_ids', // the audit verification script walks every tenant's chain
   'credx_orgs_with_other_key', // master-key rotation spans tenants
-  'credx_outbox_claim', // the outbox relay claims due events of every tenant
   'credx_outbox_stats', // metrics: outbox depth and lag, no tenant in the labels
-  'credx_purge_expired_idempotency', // retention: expired idempotency records of every tenant, in batches
-  'credx_purge_published_outbox', // retention: old published outbox rows of every tenant, in batches
   'credx_recent_score_bins', // metrics: aggregate drift over every tenant
   'credx_refresh_token_tenant', // refresh presents only the token hash
   'credx_revoke_user_sessions', // logout-all revokes the user's sessions in every tenant

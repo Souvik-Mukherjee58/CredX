@@ -61,14 +61,14 @@ describe('task 6: outbox and idempotency purges', () => {
       ]);
     // Two runs at once, as two workers would: every old row is deleted exactly once, no run fails.
     const runs = await Promise.all([
-      purgePublishedOutbox(t.stores.db, { now: new Date(), batch: 5 }),
-      purgePublishedOutbox(t.stores.db, { now: new Date(), batch: 5 }),
+      purgePublishedOutbox(t.workerDb, { now: new Date(), batch: 5 }),
+      purgePublishedOutbox(t.workerDb, { now: new Date(), batch: 5 }),
     ]);
     expect(runs.every((r) => r.batches.every((n) => n <= 5))).toBe(true);
     const left = await t.admin('outbox_events').where({ event_type: `test.${tag}` });
     expect(left.length).toBe(7);
     expect(left.every((r) => r.published_at === null || r.published_at > old)).toBe(true);
-    expect(await purgePublishedOutbox(t.stores.db, { now: new Date(), batch: 5 })).toMatchObject({
+    expect(await purgePublishedOutbox(t.workerDb, { now: new Date(), batch: 5 })).toMatchObject({
       deleted: 0,
     });
   });
@@ -94,8 +94,8 @@ describe('task 6: outbox and idempotency purges', () => {
         ...Array.from({ length: 3 }, (_v, i) => row(a.orgId, future, 200 + i)),
       ]);
     const runs = await Promise.all([
-      purgeExpiredIdempotency(t.stores.db, { now: new Date(), batch: 4 }),
-      purgeExpiredIdempotency(t.stores.db, { now: new Date(), batch: 4 }),
+      purgeExpiredIdempotency(t.workerDb, { now: new Date(), batch: 4 }),
+      purgeExpiredIdempotency(t.workerDb, { now: new Date(), batch: 4 }),
     ]);
     expect(runs.every((r) => r.batches.every((n) => n <= 4))).toBe(true);
     const left = await t.admin('idempotency_keys').where('key', 'like', `life-${tag}-%`);

@@ -6,6 +6,7 @@ import { loadConfig } from '../../src/config/index.js';
 import { createLogger } from '../../src/platform/logger.js';
 import { connectStores } from '../../src/platform/stores.js';
 import { createApp } from '../../src/app.js';
+import { createDb } from '../../src/platform/db.js';
 import knex from 'knex';
 
 export const PASSWORD = 'correct-horse-battery-staple';
@@ -51,17 +52,21 @@ export async function createTestApp(overrides = {}, opts = {}) {
   const clock = { now: opts.now ?? (() => new Date()) };
   const built = createApp({ ...stores, config, logger, clock, queue: opts.queue });
   const admin = createAdminDb();
+  // The worker's own role (task 7): the relay, the consumer and the retention jobs run on this connection in tests.
+  const workerDb = createDb(config.WORKER_DATABASE_URL ?? '', 4);
   return {
     ...built,
     config,
     stores,
     /** Cross-tenant reads for assertions (table owner, platform scope); the app itself uses stores.db. */
     admin,
+    workerDb,
     logs,
     clock,
     api: () => request(built.app),
     close: async () => {
       await admin.destroy();
+      await workerDb.destroy();
       await stores.close();
     },
   };
