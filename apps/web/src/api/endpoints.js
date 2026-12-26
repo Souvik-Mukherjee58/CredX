@@ -44,6 +44,26 @@ export const applications = {
   /** @param {string} id @param {{ verb: string, version: number, body: unknown }} a */
   act: (id, a) =>
     api(`/loan-applications/${id}/actions/${a.verb}`, { method: 'POST', ifMatch: a.version, body: a.body }),
+  /** @param {string} id @param {number} version @param {unknown} body */
+  assess: (id, version, body) =>
+    api(`/loan-applications/${id}/assessment`, { method: 'POST', ifMatch: version, body }),
+};
+
+export const underwriting = {
+  /** @param {{ status?: string, cursor?: string, limit?: number }} p */
+  list: (p) => api(`/underwriting/cases${query(p)}`),
+  /** @param {string} id */ get: (id) => api(`/underwriting/cases/${id}`),
+  /** @param {string} id @param {number} version */
+  claim: (id, version) => api(`/underwriting/cases/${id}/claim`, { method: 'POST', ifMatch: version }),
+  /** @param {string} id @param {number} version @param {unknown} body */
+  decide: (id, version, body) =>
+    api(`/underwriting/cases/${id}/decisions`, { method: 'POST', ifMatch: version, body }),
+  /** @param {string} id @param {number} version */
+  checkerApprove: (id, version) =>
+    api(`/underwriting/cases/${id}/checker-approve`, { method: 'POST', ifMatch: version, body: {} }),
+  /** @param {string} id @param {number} version @param {unknown} body */
+  checkerReturn: (id, version, body) =>
+    api(`/underwriting/cases/${id}/checker-return`, { method: 'POST', ifMatch: version, body }),
 };
 
 export const products = {

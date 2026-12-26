@@ -15,6 +15,7 @@ export { ModelIntegrityError };
 // Registry operations for the model CLI (scripts/models.js); modules and scripts use the module index only.
 export { readRegistry, rollback, activate, writeRegistry, loadVerified } from './registry.js';
 /** @typedef {import('./scoring.service.js').LoadedModels} LoadedModels */
+/** @typedef {import('./scoring.service.js').ScoringService} ScoringService */
 
 /** Default model directory: apps/api/models. */
 export const MODEL_DIR = path.resolve(import.meta.dirname, '..', '..', '..', 'models');

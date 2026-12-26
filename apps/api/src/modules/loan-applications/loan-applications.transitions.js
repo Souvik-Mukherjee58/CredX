@@ -18,9 +18,13 @@ export const APPLICATION_TOPIC = 'credx.loan-applications.v1';
 const EVENTS = {
   submit: 'loan_application.submitted',
   withdraw: 'loan_application.withdrawn',
+  create_case: 'loan_application.assessed',
   approve: 'loan_application.approved',
   approve_with_conditions: 'loan_application.conditionally_approved',
   reject: 'loan_application.rejected',
+  refer_to_checker: 'loan_application.referred_to_checker',
+  checker_approve: 'loan_application.approved',
+  checker_return: 'loan_application.returned_to_underwriter',
   expire: 'loan_application.expired',
 };
 
@@ -29,7 +33,11 @@ const EVENTS = {
 /** @typedef {{ actorType: 'USER' | 'SYSTEM' | 'INTEGRATION', userId?: string, permissions: string[] }} Actor */
 /** @typedef {(tx: Tx, row: ApplicationRow, orgId: string) => Promise<void>} TransitionGuard */
 /** @typedef {(app: ApplicationRow, orgId: string) => Promise<void>} SubmitHook */
-/** @typedef {{ id: string, action: string, version: number | null, reason?: string }} TransitionRequest */
+/** @typedef {{ id: string, action: string, version: number | null, reason?: string, guard?: TransitionGuard }} TransitionRequest */
+/**
+ * Work that must commit with a transition (closing an underwriting case on withdraw), run inside its transaction.
+ * @typedef {(tx: Tx, t: { orgId: string, row: ApplicationRow, saved: ApplicationRow, request: TransitionRequest, actor: Actor }) => Promise<void>} TransitionEffect
+ */
 
 /** @param {Tx} tx @param {Record<string, unknown>} h */
 export const writeHistory = (tx, h) =>
@@ -92,6 +100,30 @@ export function createTransitions({ db, products, clock }) {
   const submitGuards = [];
   /** @type {SubmitHook[]} */
   const afterSubmit = [];
+  /** @type {TransitionEffect[]} */
+  const effects = [];
+
+  /**
+   * Applies a state-machine action inside the caller's transaction: row lock, legality and If-Match, the state
+   * history row, the audit event, the outbox event and every registered effect.
+   * @param {Tx} tx @param {string} orgId @param {TransitionRequest} request @param {Actor} actor
+   * @returns {Promise<ApplicationRow>}
+   */
+  async function applyInTx(tx, orgId, request, actor) {
+    const row = await lockApplication(tx, orgId, request.id);
+    const to = checkTransition(row, request.action, request.version, { reason: request.reason });
+    if (request.guard) await request.guard(tx, row, orgId);
+    const final = ['APPROVED', 'CONDITIONALLY_APPROVED', 'REJECTED'].includes(to);
+    const saved = await repo.update(tx, orgId, request.id, {
+      status: to,
+      version: row.version + 1,
+      ...(to === 'SUBMITTED' && !row.submitted_at ? { submitted_at: clock.now() } : {}),
+      ...(final ? { decided_at: clock.now() } : {}),
+    });
+    await recordTransition(tx, { orgId, row, saved, request, actor });
+    for (const effect of effects) await effect(tx, { orgId, row, saved, request, actor });
+    return saved;
+  }
 
   /**
    * Applies a state-machine action in one transaction with its history row and audit event.
@@ -99,15 +131,7 @@ export function createTransitions({ db, products, clock }) {
    */
   function transition(request, actor, guard) {
     return inTenantTx(db, async (tx, orgId) => {
-      const row = await lockApplication(tx, orgId, request.id);
-      const to = checkTransition(row, request.action, request.version, { reason: request.reason });
-      if (guard) await guard(tx, row, orgId);
-      const saved = await repo.update(tx, orgId, request.id, {
-        status: to,
-        version: row.version + 1,
-        ...(to === 'SUBMITTED' && !row.submitted_at ? { submitted_at: clock.now() } : {}),
-      });
-      await recordTransition(tx, { orgId, row, saved, request, actor });
+      const saved = await applyInTx(tx, orgId, { ...request, guard }, actor);
       const dto = toApplicationDto(saved, actor.permissions);
       await recordResponse(tx, orgId, dto);
       return { dto, row: saved };
@@ -140,7 +164,12 @@ export function createTransitions({ db, products, clock }) {
 
   return {
     transition,
+    applyInTx,
     act,
+    /** @param {TransitionEffect} e */
+    onTransition: (e) => {
+      effects.push(e);
+    },
     /** @param {TransitionGuard} g */
     registerSubmitGuard: (g) => {
       submitGuards.push(g);

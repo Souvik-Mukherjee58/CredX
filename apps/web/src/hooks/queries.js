@@ -12,6 +12,8 @@ export const keys = {
   users: () => ['users'],
   organization: () => ['organization'],
   dashboard: () => ['dashboard'],
+  cases: (/** @type {Record<string, string | undefined>} */ filter) => ['cases', filter],
+  case: (/** @type {string} */ id) => ['case', id],
 };
 
 /** @param {string} q */
@@ -48,6 +50,17 @@ export const useProducts = (status) =>
     queryKey: keys.products(status),
     queryFn: () => endpoints.products.list({ status, limit: 100 }),
   });
+
+/** The underwriting queue, one page at a time. @param {{ status?: string, cursor?: string }} filter */
+export const useCases = (filter) =>
+  useQuery({
+    queryKey: keys.cases(filter),
+    queryFn: () => endpoints.underwriting.list({ ...filter, limit: 25 }),
+  });
+
+/** @param {string} id */
+export const useCase = (id) =>
+  useQuery({ queryKey: keys.case(id), queryFn: () => endpoints.underwriting.get(id) });
 
 export const useUsers = () => useQuery({ queryKey: keys.users(), queryFn: endpoints.users.list });
 export const useOrganization = () =>

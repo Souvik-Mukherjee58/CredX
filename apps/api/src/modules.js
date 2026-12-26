@@ -10,6 +10,7 @@ import { createCalculationsModule } from './modules/calculations/index.js';
 import { createDashboardModule } from './modules/dashboard/index.js';
 import { createAuditModule } from './modules/audit/index.js';
 import { createScoringModule } from './modules/scoring/index.js';
+import { createUnderwritingModule } from './modules/underwriting/index.js';
 
 /** @param {import('./deps.js').AppDeps & { metrics?: import('./platform/metrics.js').Metrics }} deps */
 export function createModules(deps) {
@@ -41,6 +42,11 @@ export function createModules(deps) {
     borrowers: borrowers.service,
     products: products.service,
   });
+  const underwriting = createUnderwritingModule({
+    ...deps,
+    applications: applications.service,
+    scoring: scoring.service,
+  });
   const routes = [
     ...identity.routes,
     ...organizations.routes,
@@ -52,6 +58,7 @@ export function createModules(deps) {
     ...dashboard.routes,
     ...auditModule.routes,
     ...scoring.routes,
+    ...underwriting.routes,
   ];
   return {
     routes,
@@ -64,6 +71,7 @@ export function createModules(deps) {
       documents: documents.service,
       dashboard: dashboard.service,
       scoring: scoring.service,
+      underwriting: underwriting.service,
     },
   };
 }

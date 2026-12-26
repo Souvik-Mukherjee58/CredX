@@ -17,6 +17,7 @@ export default {
     'apps/api/src/modules/scoring/scorer.js',
     'apps/api/src/modules/scoring/drift.js',
     'apps/api/src/modules/scoring/records.js',
+    'apps/api/src/modules/underwriting/underwriting.model.js',
     'apps/api/src/platform/canonical-json.js',
     'apps/api/src/platform/concurrency.js',
     'apps/api/src/platform/idempotency.js:11-23',

@@ -1,4 +1,5 @@
-// UI kit (blueprint section 11): Button, Input, Select, Table, Badge, MoneyText, Modal, FormError, ErrorBoundary.
+// UI kit (blueprint section 11): Button, Input, TextArea, Select, Table, Pager, Badge, MoneyText, Modal, FormError,
+// ErrorBoundary.
 // Every control has a visible label and keyboard access (NFR-ACC-01).
 import { Component, useEffect, useId, useRef } from 'react';
 import { formatMoney } from '../lib/money.js';
@@ -29,7 +30,7 @@ function Field({ error, hint, children }) {
   );
 }
 
-export function Input({ label, error, hint, id, ...props }) {
+export function Input({ label, error, hint, id, as: Tag = 'input', ...props }) {
   const auto = useId();
   const fieldId = id ?? auto;
   return (
@@ -37,13 +38,42 @@ export function Input({ label, error, hint, id, ...props }) {
       <label htmlFor={fieldId} className="text-sm font-medium">
         {label}
       </label>
-      <input
+      <Tag
         id={fieldId}
         aria-invalid={error ? 'true' : undefined}
         className="rounded border border-slate-500 bg-white px-3 py-2"
         {...props}
       />
     </Field>
+  );
+}
+
+/** A multi-line Input. */
+export function TextArea(props) {
+  return <Input as="textarea" rows={3} {...props} />;
+}
+
+/** Next, previous and first page for a cursor list. @param {{ pages: ReturnType<typeof import('../hooks/useCursorPages.js').useCursorPages>, nextCursor?: string | null }} p */
+export function Pager({ pages, nextCursor }) {
+  if (pages.isFirst && !nextCursor) return null;
+  return (
+    <nav aria-label="Pages" className="mt-3 flex gap-2">
+      {!pages.isFirst && (
+        <>
+          <Button variant="secondary" onClick={pages.reset}>
+            First page
+          </Button>
+          <Button variant="secondary" onClick={pages.previous}>
+            Previous page
+          </Button>
+        </>
+      )}
+      {nextCursor && (
+        <Button variant="secondary" onClick={() => pages.next(nextCursor)}>
+          Next page
+        </Button>
+      )}
+    </nav>
   );
 }
 
@@ -103,6 +133,11 @@ export function Table({ caption, columns, rows, rowKey, empty = 'Nothing here ye
 
 const BADGE = {
   DRAFT: 'bg-slate-200 text-slate-900',
+  QUEUED: 'bg-blue-100 text-blue-900',
+  CLAIMED: 'bg-indigo-100 text-indigo-900',
+  PENDING_APPROVAL: 'bg-amber-100 text-amber-900',
+  APPROVED: 'bg-green-100 text-green-900',
+  REJECTED: 'bg-red-100 text-red-900',
   SUBMITTED: 'bg-blue-100 text-blue-900',
   WITHDRAWN: 'bg-amber-100 text-amber-900',
   ACTIVE: 'bg-green-100 text-green-900',

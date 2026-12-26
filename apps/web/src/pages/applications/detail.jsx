@@ -8,6 +8,7 @@ import { useAction } from '../../hooks/useAction.js';
 import { WithdrawForm, withdrawRequest } from '../../forms/application.forms.js';
 import { useCan } from '../../session.jsx';
 import { Button, Input, Table, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { AssessPanel } from './assess.jsx';
 
 const HISTORY_COLUMNS = [
   { key: 'at', label: 'When', render: (h) => new Date(h.at).toLocaleString('en-IN') },
@@ -110,6 +111,7 @@ export function ApplicationDetailPage() {
       </PageTitle>
       <Facts a={a} />
       <ActionsPanel app={a} />
+      <AssessPanel app={a} />
       <h2 className="mb-2 mt-8 text-lg font-semibold">History</h2>
       <Table
         caption="State history"

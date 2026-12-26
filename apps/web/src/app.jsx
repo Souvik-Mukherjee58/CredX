@@ -15,6 +15,8 @@ import { ApplicationDetailPage } from './pages/applications/detail.jsx';
 import { OrganizationPage } from './pages/admin/organization.jsx';
 import { UsersPage } from './pages/admin/users.jsx';
 import { ProductsPage } from './pages/admin/products.jsx';
+import { UnderwritingQueuePage } from './pages/underwriting/queue.jsx';
+import { UnderwritingCasePage } from './pages/underwriting/case.jsx';
 
 /** One client per app instance (tests create their own). */
 export const newQueryClient = () =>
@@ -33,6 +35,7 @@ const NAV = [
   ['/', 'Dashboard', 'dashboard:read'],
   ['/borrowers', 'Borrowers', 'borrowers:read'],
   ['/applications', 'Applications', 'applications:read'],
+  ['/underwriting', 'Underwriting', 'underwriting:read'],
   ['/products', 'Products', 'products:read'],
   ['/tools/calculators', 'Calculators', 'calculations:use'],
   ['/settings/organization', 'Organization', 'org:read'],
@@ -105,6 +108,8 @@ export function App() {
         <Route path="/applications/new" element={<ApplicationNewPage />} />
         <Route path="/applications/:id" element={<ApplicationDetailPage />} />
         <Route path="/applications/:id/edit" element={<ApplicationEditPage />} />
+        <Route path="/underwriting" element={<UnderwritingQueuePage />} />
+        <Route path="/underwriting/:id" element={<UnderwritingCasePage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/tools/calculators" element={<CalculatorsPage />} />
         <Route path="/settings/organization" element={<OrganizationPage />} />

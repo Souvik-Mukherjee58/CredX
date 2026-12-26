@@ -38,6 +38,7 @@ describe('08 cursor pagination', () => {
     `/borrowers/${seed.borrower.id}/documents`,
     `/loan-applications/${app.id}/history`,
     `/loan-applications/${app.id}/scores`,
+    '/underwriting/cases',
   ];
 
   it('every cursor list route is in this test (no list is missed)', () => {
@@ -53,6 +54,7 @@ describe('08 cursor pagination', () => {
         '/loan-applications/{id}/history',
         '/loan-applications/{id}/scores',
         '/loan-products',
+        '/underwriting/cases',
         '/users',
       ].sort(),
     );
@@ -60,8 +62,9 @@ describe('08 cursor pagination', () => {
 
   const ID = '00000000-0000-7000-8000-000000000000';
   const DATE = '2026-01-01T00:00:00.000Z';
-  /** History sorts ascending ('createdAt'); every other list newest first ('-createdAt'). @param {string} path */
-  const sortOf = (path) => (path.endsWith('/history') ? 'createdAt' : '-createdAt');
+  /** History and the underwriting queue sort ascending ('createdAt'); every other list newest first. @param {string} path */
+  const sortOf = (path) =>
+    path.endsWith('/history') || path === '/underwriting/cases' ? 'createdAt' : '-createdAt';
   const otherSort = (/** @type {string} */ path) =>
     sortOf(path) === 'createdAt' ? '-createdAt' : 'createdAt';
 
