@@ -1,5 +1,6 @@
 // Runs the k6 load test (load-tests/credx.js) in the pinned grafana/k6 image on the compose network, against the
-// running stack (npm run stack:up first). Usage: node scripts/quality/load.js smoke|strict
+// running stack (npm run stack:up first). Usage: node scripts/quality/load.js smoke|strict|capacity (capacity reads RATE,
+// DURATION and USERS from the environment)
 // The k6 end-of-test summary is written to reports/load/<mode>-summary.json without k6's `setup_data` (it holds the
 // synthetic users' access tokens, which must never be stored: hard rule on tokens, incident of 2026-12-15 in
 // docs/evidence/phase-2/load/README.md). The exit code is k6's (non-zero when a threshold fails).
@@ -21,7 +22,11 @@ export function scrubSummary(file) {
 }
 
 function main() {
-  const mode = process.argv[2] === 'strict' ? 'strict' : 'smoke';
+  const mode = ['strict', 'capacity'].includes(process.argv[2]) ? process.argv[2] : 'smoke';
+  const capacityEnv =
+    mode === 'capacity'
+      ? ['RATE', 'DURATION', 'USERS'].flatMap((k) => (process.env[k] ? ['-e', `${k}=${process.env[k]}`] : []))
+      : [];
   const root = path.resolve(import.meta.dirname, '..', '..');
   const out = path.join(root, 'reports', 'load');
   fs.mkdirSync(out, { recursive: true });
@@ -40,6 +45,7 @@ function main() {
       `${out}:/out`,
       '-e',
       `MODE=${mode}`,
+      ...capacityEnv,
       K6_IMAGE,
       'run',
       '--quiet',

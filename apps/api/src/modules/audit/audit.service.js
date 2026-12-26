@@ -3,6 +3,10 @@ import { currentContext } from '../../platform/context.js';
 import { uuidv7 } from '../../platform/ids.js';
 import { eventHash, verifyEvents } from './audit.chain.js';
 import * as repo from './audit.repository.js';
+import { timed } from '../../platform/timings.js';
+
+/** Timing name: how long advancing the chain head takes, including the wait for its row lock (task 8). */
+export const AUDIT_HEAD_TIMING = 'audit_chain_head';
 
 /**
  * @typedef {{ orgId: string | null, actorType?: 'USER' | 'SYSTEM' | 'INTEGRATION' | 'ANONYMOUS', actorId?: string | null,
@@ -43,7 +47,7 @@ const jsonOrNull = (v) => (v === null ? null : JSON.stringify(v));
 export async function record(tx, event) {
   const ctx = contextFields();
   const chainKey = event.orgId ?? 'platform';
-  const head = await repo.advanceHead(tx, chainKey);
+  const head = await timed(AUDIT_HEAD_TIMING, () => repo.advanceHead(tx, chainKey));
   if (!head) throw new Error('audit chain head missing');
   const row = {
     id: uuidv7(),

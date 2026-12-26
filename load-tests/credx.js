@@ -4,6 +4,9 @@
 // MODE=strict (pushes to main): a warm-up scenario, then a steady scenario whose latency and error rate must stay
 // inside thresholds.json. Those limits come from a measured baseline (docs/evidence/phase-2/load/) and are only
 // ever tightened.
+// MODE=capacity (task 8, run by hand): one constant arrival RATE (iterations per second) for DURATION over USERS
+// organizations, with no latency thresholds, to find where throughput stops rising. It needs a stack whose rate
+// limits are raised (a compose override), because one generator is one IP and one user's limit caps the rate.
 // Throughput is bounded by the API's own rate limits, which the test respects rather than bypasses: 300 requests
 // per user per minute, and 10 auth requests per IP per minute (one load generator is one IP). setup() therefore
 // registers USERS organizations, the steady rate keeps each user under its limit, and login runs at a low rate.
@@ -13,15 +16,15 @@ import exec from 'k6/execution';
 import { check, fail } from 'k6';
 
 const BASE = __ENV.BASE_URL || 'http://api:3000/api/v1';
-const MODE = __ENV.MODE === 'strict' ? 'strict' : 'smoke';
+const MODE = ['strict', 'capacity'].includes(__ENV.MODE) ? __ENV.MODE : 'smoke';
 const LIMITS = JSON.parse(open('./thresholds.json'));
-const USERS = 4;
+const USERS = MODE === 'capacity' ? Number(__ENV.USERS || 20) : 4;
 const PASSWORD = 'correct-horse-battery-staple';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const SYNTHETIC_PAN = 'LDTXZ0000Z';
 
 /** Iterations per second; each iteration is one list and one create. */
-const RATE = MODE === 'strict' ? LIMITS.iterationsPerSecond : 1;
+const RATE = { strict: LIMITS.iterationsPerSecond, capacity: Number(__ENV.RATE || 50), smoke: 1 }[MODE];
 
 const arrival = (rate, duration, startTime, timeUnit = '1s') => ({
   executor: 'constant-arrival-rate',
@@ -32,11 +35,17 @@ const arrival = (rate, duration, startTime, timeUnit = '1s') => ({
   preAllocatedVUs: 20,
   maxVUs: 50,
 });
+/** Capacity steps need more virtual users than the fixed-rate modes. */
+const wide = (scenario) => ({ ...scenario, preAllocatedVUs: 50, maxVUs: 600 });
 
 const SCENARIOS = {
   smoke: {
     smoke: { ...arrival(RATE, '15s', '0s'), exec: 'work' },
     login: { ...arrival(1, '15s', '0s', '15s'), exec: 'login' },
+  },
+  capacity: {
+    warmup: { ...wide(arrival(Math.ceil(RATE / 2), '10s', '0s')), exec: 'work' },
+    steady: { ...wide(arrival(RATE, __ENV.DURATION || '40s', '10s')), exec: 'work' },
   },
   strict: {
     warmup: { ...arrival(RATE, '20s', '0s'), exec: 'work' },
@@ -60,8 +69,18 @@ const STRICT_THRESHOLDS = {
 
 export const options = {
   scenarios: SCENARIOS[MODE],
-  thresholds:
-    MODE === 'strict' ? STRICT_THRESHOLDS : { http_req_failed: ['rate<0.01'], checks: ['rate>0.99'] },
+  thresholds: {
+    strict: STRICT_THRESHOLDS,
+    smoke: { http_req_failed: ['rate<0.01'], checks: ['rate>0.99'] },
+    // Capacity runs report what was measured; these sub-metrics exist only so the summary breaks them out.
+    capacity: {
+      'http_req_duration{scenario:steady,op:list}': ['max>=0'],
+      'http_req_duration{scenario:steady,op:create}': ['max>=0'],
+      'http_req_failed{scenario:steady}': ['rate>=0'],
+      'iterations{scenario:steady}': ['count>=0'],
+      'dropped_iterations{scenario:steady}': ['count>=0'],
+    },
+  }[MODE],
   summaryTrendStats: ['avg', 'med', 'p(95)', 'p(99)', 'max'],
 };
 
