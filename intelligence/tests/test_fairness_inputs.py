@@ -33,6 +33,65 @@ def test_numeric_string_and_boolean_groups_measure_the_same_gap(groups: np.ndarr
     assert r.within_limits is False
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (True, "true"),
+        (np.bool_(False), "false"),
+        (3, "3"),
+        (np.int64(-4), "-4"),
+        (2.0, "2"),
+        (np.float32(2.5), "2.5"),
+        (0.1, "0.1"),
+        (" 7 ", "7"),
+        ("7.0", "7"),
+        ("-1.5", "-1.5"),
+        ("Group A", "Group A"),
+        (" x ", "x"),
+        ("inf", "inf"),
+        ("+inf", "+inf"),
+        ("-Infinity", "-Infinity"),
+        ("1e3", "1000"),
+        (".5", "0.5"),
+        ("1.", "1"),
+        ("1.2.3", "1.2.3"),
+        (None, None),
+        (pd.NA, None),
+        (float("nan"), None),
+        (np.float64("nan"), None),
+        ("", None),
+        ("   ", None),
+        ("NaN", None),
+        ("null", None),
+        ("N/A", None),
+        ("none", None),
+        ("na", None),
+    ],
+)
+def test_label_is_one_canonical_text_per_value(value: object, expected: str | None) -> None:
+    assert fairness.label(value) == expected
+
+
+def test_labels_keeps_order_and_reports_the_attribute_name() -> None:
+    assert list(fairness.labels("g", np.array([2, "1", 2.0]), 3)) == ["2", "1", "2"]
+    with pytest.raises(fairness.FairnessInputError, match=r"^age: 2 attribute rows do not match 3 outcome rows$"):
+        fairness.labels("age", np.array([1, 2]), 3)
+    with pytest.raises(fairness.FairnessInputError, match=r"^age: missing values$"):
+        fairness.labels("age", np.array([1, None, 2], dtype=object), 3)
+    with pytest.raises(fairness.FairnessInputError, match=r"^age: needs at least two groups to compare$"):
+        fairness.labels("age", np.array([1, 1.0, "1"], dtype=object), 3)
+
+
+def test_attribute_report_names_the_attribute_it_refuses() -> None:
+    with pytest.raises(fairness.FairnessInputError, match=r"^region: needs at least two groups to compare$"):
+        fairness.attribute_report("region", Y, FAVOUR_FIRST, np.array(["x"] * 8))
+
+
+def test_no_approvals_in_any_group_is_an_impact_ratio_of_one() -> None:
+    r = fairness.attribute_report("g", Y, np.zeros(8, dtype=bool), np.array(["a"] * 4 + ["b"] * 4))
+    assert r.adverse_impact_ratio == 1.0
+
+
 def test_total_discrimination_fails_the_gate() -> None:
     groups = np.array([0, 0, 0, 0, 1, 1, 1, 1])
     approve = np.array([True] * 4 + [False] * 4)

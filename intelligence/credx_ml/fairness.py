@@ -15,6 +15,7 @@ passed vacuously: a missing value (None, NaN, empty), rows that do not match the
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 import numpy as np
@@ -22,6 +23,11 @@ import pandas as pd
 from sklearn.feature_selection import mutual_info_classif
 
 LIMITS: dict[str, float] = {"adverseImpactRatioMin": 0.80, "equalOpportunityDifferenceMax": 0.10}
+
+
+# Text that spreadsheets and CSV exports use for an empty cell: a missing value, never a group.
+MISSING_MARKERS = frozenset({"", "nan", "none", "null", "na", "n/a"})
+NUMBER = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
 
 
 class FairnessInputError(ValueError):
@@ -42,15 +48,14 @@ def label(value: object) -> str | None:
             return None
         return str(int(number)) if number.is_integer() else repr(number)
     text = str(value).strip()
-    return label(float(text)) if _is_number(text) else (text or None)
+    if text.lower() in MISSING_MARKERS:
+        return None
+    return label(float(text)) if _is_number(text) else text
 
 
 def _is_number(text: str) -> bool:
-    try:
-        float(text)
-    except ValueError:
-        return False
-    return text.lower() not in {"nan", "inf", "-inf", "infinity", "-infinity"}
+    """A finite decimal such as 1, -2.50 or 1e3 (never inf or nan, which float() would also accept)."""
+    return NUMBER.fullmatch(text) is not None
 
 
 def labels(attribute: str, groups: np.ndarray, rows: int) -> np.ndarray:
@@ -62,7 +67,7 @@ def labels(attribute: str, groups: np.ndarray, rows: int) -> np.ndarray:
         raise FairnessInputError(f"{attribute}: missing values")
     if len(set(out)) < 2:
         raise FairnessInputError(f"{attribute}: needs at least two groups to compare")
-    return np.array(out, dtype=object)
+    return np.array(out)
 
 
 @dataclass(frozen=True)

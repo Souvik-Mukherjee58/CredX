@@ -38,4 +38,9 @@ also_copy = [
   "credx_ml/synthetic.py",
   "credx_ml/train.py",
 ]
-pytest_add_cli_args_test_selection = ["tests/test_features_woe.py", "tests/test_metrics_fairness.py", "tests/test_exact_values.py"]
+pytest_add_cli_args_test_selection = [
+  "tests/test_features_woe.py",
+  "tests/test_metrics_fairness.py",
+  "tests/test_exact_values.py",
+  "tests/test_fairness_inputs.py",
+]
