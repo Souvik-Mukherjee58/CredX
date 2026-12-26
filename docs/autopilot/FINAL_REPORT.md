@@ -45,10 +45,12 @@ The previous run's report is in git history at `4d2a71d`. Nothing was merged, de
 - **Browser and load:** Playwright 5/5. `load:smoke` passed. `load:strict` passed: list p95 7.55 ms, create p95 17.86 ms, login p95 195 ms, 0 errors, 0 dropped.
 - **Mutation:** Stryker 95.14 % (break 95). Python: ruff, mypy and pytest (84) pass; mutmut 0.8994 (floor 0.89) in the CI image.
 - **Security:** `npm audit` high passes (5 moderate); gitleaks found no leaks.
+- **GitHub CI:** run 51986987297 on 17c2185 is green (static, integration, e2e, security, ml). The first push failed in the integration job: compose required `WORKER_DATABASE_URL` while starting only the stores. That is fixed in 17c2185. CI's mutation job runs on `main` only, so it was skipped; Stryker and mutmut ran locally (above).
 
 **Not run:**
 - **Capacity on separate hosts:** all three APIs, k6 and PostgreSQL shared one machine.
 - **mutmut on Windows:** it ran in the CI image instead.
+- **CI's main-only steps:** `load:strict` and the mutation job, which run only on pushes to `main`; both passed locally.
 
 ## Open defects and decisions
 

@@ -15,5 +15,5 @@ One line per task. A task is ticked only when its commit is on the branch and th
 - [x] 11 Failure recovery (PostgreSQL, Redis, MongoDB outages)
 - [x] Final checks
 - [x] Reviewer rounds
-- [ ] Push and CI
+- [x] Push and CI
 - [x] Report
