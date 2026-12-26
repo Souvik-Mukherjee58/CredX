@@ -77,7 +77,8 @@ services:
     command: ['node', 'src/worker.js']
     environment:
       # Its own role only (task 7): the API role's credentials are replaced, not kept beside it.
-      DATABASE_URL: ${WORKER_DATABASE_URL:?set WORKER_DATABASE_URL in infra/compose/.env}
+      # Empty when unset (jobs that start only the stores have no .env): the worker then refuses to start on its own.
+      DATABASE_URL: ${WORKER_DATABASE_URL:-}
       MIGRATION_DATABASE_URL: '' # the owner role's credentials: the migrate job only (review round 1)
     read_only: true
     tmpfs: [/tmp]
