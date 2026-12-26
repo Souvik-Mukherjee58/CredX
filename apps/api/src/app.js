@@ -7,6 +7,8 @@ import { buildRouter } from './http/router.js';
 import { createHealthRoutes } from './http/health.js';
 import { createModules } from './modules.js';
 import { createMetrics } from './platform/metrics.js';
+import { SUBMISSION_GROUP } from './modules/underwriting/index.js';
+import { APPLICATION_TOPIC } from './modules/loan-applications/index.js';
 
 /** @typedef {import('./deps.js').AppDeps} AppDeps */
 
@@ -45,7 +47,9 @@ export function createApp(deps) {
   app.use(helmet());
   app.use(cors(config.CORS_ALLOWED_ORIGINS));
   app.use(httpLogger(logger));
-  const metrics = createMetrics({ db: deps.db });
+  // The consumer groups whose delivery /metrics reports (the relay's stream prefix is events:).
+  const groups = [{ stream: `events:${APPLICATION_TOPIC}`, group: SUBMISSION_GROUP }];
+  const metrics = createMetrics({ db: deps.db, redis: deps.redis, groups });
   app.use(metrics.middleware());
   app.use(createHealthRoutes(deps));
   // Prometheus scrape endpoint on the API port; the edge (nginx) proxies /api/ only and compose publishes the API port on

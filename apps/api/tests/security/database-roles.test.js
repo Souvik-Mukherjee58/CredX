@@ -14,6 +14,7 @@ const REVIEWED = {
   credx_login_memberships: 'app', // login lists the active tenants of a user
   credx_organization_ids: 'app', // the audit verification script walks every tenant's chain
   credx_orgs_with_other_key: 'app', // master-key rotation spans tenants
+  credx_oldest_unclaimed_case: 'app', // /metrics: age of the oldest unclaimed case, a timestamp only
   credx_outbox_stats: 'app', // /metrics: outbox depth and lag, no tenant in the labels
   credx_recent_score_bins: 'app', // /metrics: aggregate drift over every tenant
   credx_refresh_token_tenant: 'app', // refresh presents only the token hash
@@ -88,7 +89,7 @@ describe('platform functions, by role', () => {
     const rows = (await definers()).filter(
       (r) => REVIEWED[/** @type {keyof typeof REVIEWED} */ (r.proname)] === 'app',
     );
-    expect(rows).toHaveLength(9);
+    expect(rows).toHaveLength(10);
     for (const r of rows)
       await expect(worker.raw(callOf(r.signature))).rejects.toThrow(
         `permission denied for function ${r.proname}`,

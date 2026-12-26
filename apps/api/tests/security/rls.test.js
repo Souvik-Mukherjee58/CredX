@@ -38,6 +38,7 @@ const PLATFORM_FUNCTIONS = [
   'credx_login_memberships', // login lists the active tenants of a user
   'credx_organization_ids', // the audit verification script walks every tenant's chain
   'credx_orgs_with_other_key', // master-key rotation spans tenants
+  'credx_oldest_unclaimed_case', // metrics: age of the oldest unclaimed case, a timestamp only (task 10)
   'credx_outbox_stats', // metrics: outbox depth and lag, no tenant in the labels
   'credx_recent_score_bins', // metrics: aggregate drift over every tenant
   'credx_refresh_token_tenant', // refresh presents only the token hash
