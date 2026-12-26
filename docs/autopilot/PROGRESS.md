@@ -13,7 +13,7 @@ One line per task. A task is ticked only when its commit is on the branch and th
 - [x] 9 PDF memory limit (refuse --max-old-space-size)
 - [x] 10 Tracing one request (request id end to end, consumer metrics)
 - [x] 11 Failure recovery (PostgreSQL, Redis, MongoDB outages)
-- [ ] Final checks
-- [ ] Reviewer rounds
+- [x] Final checks
+- [x] Reviewer rounds
 - [ ] Push and CI
-- [ ] Report
+- [x] Report
