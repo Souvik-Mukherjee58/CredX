@@ -11,6 +11,8 @@ import { currentContext } from '../../platform/context.js';
 import * as audit from '../audit/index.js';
 import * as repo from './underwriting.repository.js';
 import { createCaseLifecycle } from './underwriting-cases.service.js';
+import { PoisonMessageError } from '../../platform/stream-consumer.js';
+import { TERMINAL } from '../loan-applications/index.js';
 import {
   DECISIONS,
   isOverride,
@@ -88,6 +90,19 @@ export function createUnderwritingService({ db, applications, scoring }) {
 
   return {
     ensureCase,
+
+    /**
+     * Event consumer handler (loan_application.submitted): the application's case, created once, inside the event's
+     * tenant and the consumer's dedupe transaction. An application withdrawn before the event arrives needs no case.
+     * @param {Tx} tx @param {import('../../platform/outbox.js').Envelope} event
+     */
+    async onSubmitted(tx, event) {
+      const orgId = event.organizationId;
+      const app = await applications.findInTx(tx, orgId, event.aggregateId);
+      if (!app) throw new PoisonMessageError('the submitted application does not exist in its organization');
+      if (TERMINAL.includes(app.status)) return;
+      await ensureCase(tx, orgId, app, { actorType: 'SYSTEM' });
+    },
 
     /**
      * FR-ASM-01: SUBMITTED to IN_UNDERWRITING through IN_ASSESSMENT and ASSESSED, with the score (REFER with

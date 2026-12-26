@@ -6,8 +6,29 @@ import { route } from '../../http/router.js';
 import { sendData, sendList } from '../../http/respond.js';
 import { createUnderwritingService } from './underwriting.service.js';
 import { createUnderwritingQueries } from './underwriting-queries.service.js';
+import { createStreamConsumer } from '../../platform/stream-consumer.js';
+import { APPLICATION_TOPIC } from '../loan-applications/index.js';
 
 /** @typedef {import('./underwriting.service.js').UnderwritingService} UnderwritingService */
+
+/** The consumer group that opens a case for every submitted application (10 Event architecture). */
+export const SUBMISSION_GROUP = 'underwriting-cases';
+
+/**
+ * The submission consumer: reads the loan-applications stream in group SUBMISSION_GROUP and opens one case per
+ * submitted application. `prefix` is the relay sink's stream prefix.
+ * @param {Omit<Parameters<typeof createStreamConsumer>[0], 'stream' | 'group' | 'eventTypes' | 'handle'> &
+ *   { service: UnderwritingService, prefix?: string, group?: string }} deps
+ */
+export function createSubmissionConsumer({ service, prefix = 'events:', group = SUBMISSION_GROUP, ...rest }) {
+  return createStreamConsumer({
+    ...rest,
+    stream: `${prefix}${APPLICATION_TOPIC}`,
+    group,
+    eventTypes: ['loan_application.submitted'],
+    handle: service.onSubmitted,
+  });
+}
 
 const StatusList = z
   .string()

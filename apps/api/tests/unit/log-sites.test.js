@@ -19,6 +19,12 @@ const ALLOWED = {
   shadow: 'model version',
   port: 'number',
   published: 'count',
+  stream: 'Redis stream name, built from a fixed prefix and topic',
+  entryId: 'Redis stream entry id: a timestamp and a sequence number',
+  reason: 'dead-letter reason: one of the fixed strings in stream-consumer.js or PoisonMessageError messages written in code',
+  done: 'count',
+  dead: 'count',
+  retry: 'count',
 };
 const CALL = /\blogger\??\.(trace|debug|info|warn|error|fatal)\(/g;
 
