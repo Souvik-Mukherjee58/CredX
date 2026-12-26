@@ -96,4 +96,42 @@ describe('API contracts: underwriting (OpenAPI 3.1, ajv)', () => {
     );
     expect(SCORE.bureau.historyMonths).toBe(60);
   });
+  it('FR-UW-02 assign and the assignee list match their schemas (task 1)', async () => {
+    const { kase } = await w.claimed();
+    const senior = w.as.SENIOR_UNDERWRITER.token;
+    const list = c(
+      'get',
+      '/underwriting/assignees',
+      await w.t.api().get('/api/v1/underwriting/assignees').set(bearer(senior)),
+    );
+    expect(list.body.data.length).toBeGreaterThan(0);
+    c(
+      'get',
+      '/underwriting/assignees',
+      await w.t.api().get('/api/v1/underwriting/assignees').set(bearer(w.as.UNDERWRITER.token)),
+    );
+    const path = `${kase.id}/assign`;
+    c('post', '/underwriting/cases/{id}/assign', await w.act(path, senior, kase.version, {}));
+    c(
+      'post',
+      '/underwriting/cases/{id}/assign',
+      await w.act(path, senior, kase.version, { assigneeId: w.as.AUDITOR.userId }),
+    );
+    const moved = c(
+      'post',
+      '/underwriting/cases/{id}/assign',
+      await w.act(path, senior, kase.version, { assigneeId: w.as.UNDERWRITER_2.userId }),
+    );
+    expect(moved.body.data.assigneeId).toBe(w.as.UNDERWRITER_2.userId);
+    c(
+      'post',
+      '/underwriting/cases/{id}/assign',
+      await w.act(path, senior, kase.version, { assigneeId: null }),
+    );
+    c(
+      'post',
+      '/underwriting/cases/{id}/assign',
+      await w.act(path, senior, moved.body.data.version, { assigneeId: null }),
+    );
+  });
 });

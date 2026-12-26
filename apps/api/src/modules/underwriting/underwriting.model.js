@@ -39,18 +39,48 @@ export function isOverride(decision, recommendation) {
   return false;
 }
 
+/** A claimed case: the maker decisions for its assignee, assign for a holder of underwriting:assign. @param {CaseRow} c @param {Actor} actor */
+function claimedActions(c, actor) {
+  const can = (/** @type {string} */ p) => actor.permissions.includes(p);
+  return [
+    ...(c.assignee_id === actor.userId && can('underwriting:decide') ? MAKER_ACTIONS : []),
+    ...(can('underwriting:assign') ? ['assign'] : []),
+  ];
+}
+
 /** @param {CaseRow} c @param {Actor} actor @returns {string[]} the actions the caller may take on the case now */
 export function allowedCaseActions(c, actor) {
   const can = (/** @type {string} */ p) => actor.permissions.includes(p);
   if (c.status === 'QUEUED') return can('underwriting:claim') ? ['claim'] : [];
-  if (c.status === 'CLAIMED')
-    return c.assignee_id === actor.userId && can('underwriting:decide') ? [...MAKER_ACTIONS] : [];
+  if (c.status === 'CLAIMED') return claimedActions(c, actor);
   if (c.status !== 'PENDING_APPROVAL' || c.maker_id === actor.userId) return [];
   return [
     ...(can('underwriting:approve-as-checker') ? ['checker_approve'] : []),
     ...(can('underwriting:return') ? ['checker_return'] : []),
   ];
 }
+
+/**
+ * Each checker decision: the permission it needs, its decision kind and default reason code, its state-machine action
+ * and its audit action.
+ * @type {Readonly<Record<'approve' | 'return', { permission: string, kind: string, reasonCode: string, action: string, audited: string }>>}
+ */
+export const CHECKER = Object.freeze({
+  approve: {
+    permission: 'underwriting:approve-as-checker',
+    kind: 'CHECKER_APPROVE',
+    reasonCode: 'CHECKER_APPROVED',
+    action: 'checker_approve',
+    audited: 'underwriting_decision.checker_approved',
+  },
+  return: {
+    permission: 'underwriting:return',
+    kind: 'CHECKER_RETURN',
+    reasonCode: 'CHECKER_RETURNED',
+    action: 'checker_return',
+    audited: 'underwriting_decision.returned',
+  },
+});
 
 /** @param {string} status */
 const illegal = (status) => new AppError('INVALID_STATE_TRANSITION', `The case is ${status}.`);
@@ -59,6 +89,12 @@ const illegal = (status) => new AppError('INVALID_STATE_TRANSITION', `The case i
 export function checkClaim(c, version) {
   if (c.status === 'CLAIMED') throw new AppError('CONFLICT', 'The case is already claimed.');
   if (c.status !== 'QUEUED') throw illegal(c.status);
+  assertVersion(c.version, version);
+}
+
+/** Assign (finish run, task 1): only a claimed case, at its current version. @param {CaseRow} c @param {number} version */
+export function checkAssign(c, version) {
+  if (c.status !== 'CLAIMED') throw illegal(c.status);
   assertVersion(c.version, version);
 }
 
@@ -78,14 +114,15 @@ export function checkMakerDecision(c, actor, version, decision) {
 }
 
 /**
- * A checker decision (FR-UW-04): only on a referred case, and never by its maker (422), whatever the caller's
- * permissions. The database refuses the same through CHECK constraints. @param {CaseRow} c @param {Actor} actor
- * @param {number} version
+ * A checker decision (FR-UW-04): only on a referred case, and never by anyone who referred it, now or before it changed
+ * hands (422), whatever the caller's permissions. The database refuses the same (CHECK constraints and a trigger).
+ * @param {CaseRow} c @param {Actor} actor @param {number} version @param {string[]} makers everyone who referred the case
  */
-export function checkChecker(c, actor, version) {
+export function checkChecker(c, actor, version, makers) {
   if (c.status !== 'PENDING_APPROVAL') throw illegal(c.status);
   assertVersion(c.version, version);
-  if (c.maker_id === actor.userId) throw businessRule('The maker of a referral cannot check it.');
+  if (c.maker_id === actor.userId || makers.includes(actor.userId))
+    throw businessRule('A maker of the referral cannot check it.');
 }
 
 /** An override needs a justification (FR-UW-05). @param {boolean} override @param {string | undefined} justification */

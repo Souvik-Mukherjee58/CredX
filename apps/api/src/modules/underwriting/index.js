@@ -82,6 +82,13 @@ export function createUnderwritingModule(deps) {
     }),
     route({
       method: 'get',
+      path: '/underwriting/assignees',
+      access: 'underwriting:assign',
+      tenantScoped: true,
+      handler: async (_req, res) => sendData(res, 200, await queries.assignees()),
+    }),
+    route({
+      method: 'get',
       path: '/underwriting/cases/{id}',
       access: 'underwriting:read',
       tenantScoped: true,
@@ -103,6 +110,18 @@ export function createUnderwritingModule(deps) {
           res,
           await service.claim({ id: req.valid.params.id, version: req.valid.headers['if-match'] }, req.auth),
         ),
+    }),
+    route({
+      method: 'post',
+      path: '/underwriting/cases/{id}/assign',
+      access: 'underwriting:assign',
+      tenantScoped: true,
+      idempotent: 200,
+      schemas: { ...Versioned, body: schemas.CaseAssignRequest },
+      handler: async (req, res) => {
+        const ref = { id: req.valid.params.id, version: req.valid.headers['if-match'] };
+        sendCase(res, await service.assign({ ...ref, assigneeId: req.valid.body.assigneeId }, req.auth));
+      },
     }),
     route({
       method: 'post',

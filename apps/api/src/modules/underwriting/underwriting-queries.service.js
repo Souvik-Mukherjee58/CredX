@@ -9,10 +9,15 @@ import { toCaseDto, toDecisionDto } from './underwriting.model.js';
 
 /**
  * @param {{ db: import('knex').Knex, applications: import('../loan-applications/index.js').LoanApplicationsService,
- *   scoring: import('../scoring/index.js').ScoringService }} deps
+ *   scoring: import('../scoring/index.js').ScoringService, members: import('../identity/index.js').MembersAccess }} deps
  */
-export function createUnderwritingQueries({ db, applications, scoring }) {
+export function createUnderwritingQueries({ db, applications, scoring, members }) {
   return {
+    /** Who a case may be assigned to: active members holding underwriting:decide (task 1). */
+    assignees() {
+      return inTenantTx(db, (tx, orgId) => members.withPermission(tx, orgId, 'underwriting:decide'));
+    },
+
     /** @param {import('../../platform/db.js').PageRequest & { status?: string[] }} page @param {Actor} actor */
     list(page, actor) {
       return inTenantTx(db, async (tx, orgId) => {

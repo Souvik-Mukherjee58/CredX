@@ -103,12 +103,22 @@ describe('task 5: one case per submitted application', () => {
     const { app } = await submitted();
     const consumer = consumerFor(l);
     await consumer.ensureGroup();
-    await createRelay({
+    const relay = createRelay({
       db: t.stores.db,
       sink: redisStreamSink(t.stores.redis, l.prefix),
       owner: 'relay-t5',
-    }).tick();
-    for (let i = 0; i < 3 && (await casesOf(app.id)).length === 0; i += 1) await consumer.tick();
+    });
+    // The shared test database may hold older unpublished events; relay until this application's event is out.
+    const published = () =>
+      t
+        .admin('outbox_events')
+        .where({ aggregate_id: app.id, event_type: 'loan_application.submitted' })
+        .whereNotNull('published_at')
+        .first('id');
+    for (let i = 0; i < 50 && !(await published()); i += 1) await relay.tick();
+    expect(await published()).toBeDefined();
+    // The relay may have published older events into this lane first; consume until this application's case exists.
+    for (let i = 0; i < 50 && (await casesOf(app.id)).length === 0; i += 1) await consumer.tick();
     const cases = await casesOf(app.id);
     expect(cases.map((c) => c.status)).toEqual(['NEW']);
     expect(await pendingOf(l)).toBe(0);

@@ -3469,6 +3469,65 @@
         }
       }
     },
+    "/underwriting/assignees": {
+      "get": {
+        "operationId": "listUnderwritingAssignees",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "Members a case can be assigned to",
+        "description": "Active members whose role holds underwriting:decide, by name (at most 200). Permission: underwriting:assign. Level: SDE-2.",
+        "x-credx-permission": "underwriting:assign",
+        "x-credx-requirements": [
+          "FR-UW-02"
+        ],
+        "x-credx-level": "SDE-2",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assignable members.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Assignee"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/underwriting/cases/{id}": {
       "get": {
         "operationId": "getUnderwritingCase",
@@ -3576,6 +3635,106 @@
         "responses": {
           "200": {
             "description": "Case CLAIMED by the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UnderwritingCase"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current case version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/underwriting/cases/{id}/assign": {
+      "post": {
+        "operationId": "assignUnderwritingCase",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "Assign a claimed case to another member, or return it to the queue",
+        "description": "assigneeId null returns the case to the queue. 422 BUSINESS_RULE_VIOLATION when the assignee is not an active member holding underwriting:decide; 409 INVALID_STATE_TRANSITION unless the case is CLAIMED. A case returned by a checker keeps its maker, so its new assignee cannot approve it alone. Permission: underwriting:assign. Level: SDE-2.",
+        "x-credx-permission": "underwriting:assign",
+        "x-credx-requirements": [
+          "FR-UW-02"
+        ],
+        "x-credx-level": "SDE-2",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseAssignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Case CLAIMED by the assignee, or QUEUED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6103,6 +6262,7 @@
               "type": "string",
               "enum": [
                 "claim",
+                "assign",
                 "approve",
                 "approve_with_conditions",
                 "reject",
@@ -6337,6 +6497,44 @@
         },
         "required": [
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "Assignee": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userId",
+          "fullName"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        }
+      },
+      "CaseAssignRequest": {
+        "type": "object",
+        "properties": {
+          "assigneeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "assigneeId"
         ],
         "additionalProperties": false
       }

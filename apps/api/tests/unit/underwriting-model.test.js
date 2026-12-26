@@ -6,6 +6,7 @@ import {
   checkClaim,
   checkMakerDecision,
   checkChecker,
+  checkAssign,
   assertJustified,
   toCaseDto,
   toDecisionDto,
@@ -65,6 +66,22 @@ describe('allowed actions', () => {
     ]);
     expect(allowedCaseActions(c, user('UNDERWRITER', 'u2'))).toEqual([]);
     expect(allowedCaseActions(c, user('AUDITOR'))).toEqual([]);
+  });
+
+  it('a claimed case offers assign to a holder of underwriting:assign, assignee or not (task 1)', () => {
+    const c = kase({ status: 'CLAIMED', assignee_id: 'u1' });
+    expect(allowedCaseActions(c, user('SENIOR_UNDERWRITER', 'u2'))).toEqual(['assign']);
+    expect(allowedCaseActions(c, user('SENIOR_UNDERWRITER'))).toEqual([
+      'approve',
+      'approve_with_conditions',
+      'reject',
+      'refer_to_checker',
+      'assign',
+    ]);
+    for (const status of ['QUEUED', 'PENDING_APPROVAL', 'DECIDED'])
+      expect(allowedCaseActions(kase({ status, assignee_id: 'u1' }), user('ORG_OWNER', 'u9'))).not.toContain(
+        'assign',
+      );
   });
 
   it('a referred case offers checker actions to anyone but its maker, by permission', () => {
@@ -130,16 +147,36 @@ describe('checks before each action', () => {
 
   it('checker: a referred case, current version, never by its maker (422)', () => {
     const referred = kase({ status: 'PENDING_APPROVAL', assignee_id: 'u1', maker_id: 'u1' });
-    expect(codeOf(() => checkChecker(referred, user('SENIOR_UNDERWRITER', 'u2'), 3))).toBeNull();
-    expect(codeOf(() => checkChecker(referred, user('SENIOR_UNDERWRITER', 'u1'), 3))).toBe(
+    expect(codeOf(() => checkChecker(referred, user('SENIOR_UNDERWRITER', 'u2'), 3, []))).toBeNull();
+    expect(codeOf(() => checkChecker(referred, user('SENIOR_UNDERWRITER', 'u1'), 3, []))).toBe(
       'BUSINESS_RULE_VIOLATION',
     );
-    expect(codeOf(() => checkChecker(referred, user('SENIOR_UNDERWRITER', 'u2'), 1))).toBe(
+    expect(codeOf(() => checkChecker(referred, user('SENIOR_UNDERWRITER', 'u2'), 1, []))).toBe(
       'VERSION_MISMATCH',
     );
     expect(
-      codeOf(() => checkChecker(kase({ status: 'CLAIMED', assignee_id: 'u1' }), user('ORG_OWNER', 'u2'), 3)),
+      codeOf(() =>
+        checkChecker(kase({ status: 'CLAIMED', assignee_id: 'u1' }), user('ORG_OWNER', 'u2'), 3, []),
+      ),
     ).toBe('INVALID_STATE_TRANSITION');
+  });
+
+  it('checker: never anyone who referred the case before it changed hands (task 1)', () => {
+    const referred = kase({ status: 'PENDING_APPROVAL', assignee_id: 'u2', maker_id: 'u2' });
+    expect(codeOf(() => checkChecker(referred, user('SENIOR_UNDERWRITER', 'u1'), 3, ['u1', 'u2']))).toBe(
+      'BUSINESS_RULE_VIOLATION',
+    );
+    expect(
+      codeOf(() => checkChecker(referred, user('SENIOR_UNDERWRITER', 'u3'), 3, ['u1', 'u2'])),
+    ).toBeNull();
+  });
+
+  it('assign: a claimed case at the current version only (task 1)', () => {
+    const claimed = kase({ status: 'CLAIMED', assignee_id: 'u1' });
+    expect(codeOf(() => checkAssign(claimed, 3))).toBeNull();
+    expect(codeOf(() => checkAssign(claimed, 2))).toBe('VERSION_MISMATCH');
+    for (const status of ['NEW', 'QUEUED', 'PENDING_APPROVAL', 'DECIDED', 'CLOSED'])
+      expect(codeOf(() => checkAssign(kase({ status }), 3))).toBe('INVALID_STATE_TRANSITION');
   });
 });
 

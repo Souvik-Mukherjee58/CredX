@@ -1,6 +1,7 @@
-// The actions on an underwriting case the API allows the caller (allowedActions): claim, the maker's decision, and the
-// checker's approval or return. Every call sends the case version as If-Match.
-import { useQueryClient } from '@tanstack/react-query';
+// The actions on an underwriting case the API allows the caller (allowedActions): claim, assign, the maker's decision,
+// and the checker's approval or return. Every call sends the case version as If-Match.
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
 import { keys } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
@@ -92,6 +93,47 @@ function CheckerPanel({ kase, onDone }) {
   );
 }
 
+/** @param {{ kase: { id: string, version: number, allowedActions: string[] }, onDone: () => Promise<void> }} p */
+function AssignPanel({ kase, onDone }) {
+  const allowed = kase.allowedActions.includes('assign');
+  const members = useQuery({
+    queryKey: ['assignees'],
+    queryFn: () => endpoints.underwriting.assignees(),
+    enabled: allowed,
+  });
+  const options = (members.data?.data ?? []).map((/** @type {{ userId: string, fullName: string }} */ m) => ({
+    value: m.userId,
+    label: m.fullName,
+  }));
+  const [picked, setPicked] = useState('');
+  const assign = useAction(async (/** @type {string | null} */ to) => {
+    await endpoints.underwriting.assign(kase.id, kase.version, to);
+    await onDone();
+  });
+  if (!allowed) return null;
+  const target = picked || options[0]?.value || '';
+  return (
+    <section aria-label="Assign" className="flex max-w-xl flex-col gap-3 rounded bg-white p-4">
+      <h2 className="text-lg font-semibold">Assign</h2>
+      <FormError error={assign.error ?? members.error} />
+      <Select
+        label="Assign to"
+        options={options}
+        value={target}
+        onChange={(e) => setPicked(e.target.value)}
+      />
+      <div className="flex gap-2">
+        <Button disabled={assign.busy || !target} onClick={() => assign.run(target)}>
+          Assign case
+        </Button>
+        <Button variant="secondary" disabled={assign.busy} onClick={() => assign.run(null)}>
+          Return to queue
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 /** @param {{ kase: { id: string, version: number, allowedActions: string[] } }} p */
 export function CaseActions({ kase }) {
   const qc = useQueryClient();
@@ -113,6 +155,7 @@ export function CaseActions({ kase }) {
           </Button>
         </div>
       )}
+      <AssignPanel key={`a-${kase.version}`} kase={kase} onDone={onDone} />
       <DecisionPanel key={`d-${kase.version}`} kase={kase} onDone={onDone} />
       <CheckerPanel key={`c-${kase.version}`} kase={kase} onDone={onDone} />
     </div>

@@ -40,6 +40,22 @@ export const lockCase = (tx, orgId, id) => cases(tx, orgId).where({ id }).forUpd
 export const lockCaseOfApplication = (tx, orgId, applicationId) =>
   cases(tx, orgId).where({ application_id: applicationId }).forUpdate().first();
 
+/** Ids of the cases a member has claimed. @param {Tx} tx @param {string} orgId @param {string} userId @returns {Promise<string[]>} */
+export async function claimedBy(tx, orgId, userId) {
+  /** @type {{ id: string }[]} */
+  const rows = await cases(tx, orgId).where({ status: 'CLAIMED', assignee_id: userId }).select('id');
+  return rows.map((r) => r.id);
+}
+
+/** Everyone who referred the case to a checker, at any time. @param {Tx} tx @param {string} orgId @param {string} caseId @returns {Promise<string[]>} */
+export async function makersOf(tx, orgId, caseId) {
+  /** @type {{ decided_by: string }[]} */
+  const rows = await tx('underwriting_decisions')
+    .where({ organization_id: orgId, case_id: caseId, kind: 'REFER_TO_CHECKER' })
+    .distinct('decided_by');
+  return rows.map((r) => r.decided_by);
+}
+
 /** @param {Tx} tx @param {string} orgId @param {string} id @param {Record<string, unknown>} changes @returns {Promise<CaseRow>} */
 export async function updateCase(tx, orgId, id, changes) {
   const [saved] = await cases(tx, orgId).where({ id }).update(changes).returning('*');

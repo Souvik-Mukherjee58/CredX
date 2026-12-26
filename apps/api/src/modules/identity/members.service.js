@@ -6,6 +6,7 @@ import { canGrant } from '@credx/contracts/permissions';
 import { uuidv7, randomToken, sha256 } from '../../platform/ids.js';
 import { inTenantTx } from '../../platform/db.js';
 import * as repo from './identity.repository.js';
+import * as memberRepo from './members.repository.js';
 import * as audit from '../audit/index.js';
 
 const INVITE_TTL_MS = 72 * 60 * 60 * 1000;
@@ -14,6 +15,11 @@ const INVITE_TTL_MS = 72 * 60 * 60 * 1000;
 /** @typedef {import('./identity.repository.js').MemberView} MemberView */
 /** @typedef {{ userId: string, role: string }} Actor */
 /** @typedef {{ targetId: string, version: number, role?: string }} MemberChange */
+/**
+ * Work that must commit with a change to a member's access (an underwriting case going back to the queue when its
+ * assignee can no longer decide), run inside the change's transaction with the membership row locked.
+ * @typedef {(tx: Tx, c: { orgId: string, userId: string, actorId: string, status: string, permissions: string[] }) => Promise<void>} AccessEffect
+ */
 
 /** @param {MemberView} row */
 export function toMemberDto(row) {
@@ -50,9 +56,18 @@ async function systemRole(tx, name) {
 
 /** @param {{ db: import('knex').Knex, clock: { now: () => Date }, webBaseUrl: string }} deps */
 export function createMembersService({ db, clock, webBaseUrl }) {
+  /** @type {AccessEffect[]} */
+  const accessEffects = [];
+
+  /** @param {Tx} tx @param {{ orgId: string, userId: string, actorId: string, status: string, roleId: string }} c */
+  async function accessChanged(tx, { roleId, ...c }) {
+    const permissions = c.status === 'ACTIVE' ? await repo.rolePermissions(tx, roleId) : [];
+    for (const effect of accessEffects) await effect(tx, { ...c, permissions });
+  }
+
   /** Target checks shared by role change, deactivation and reactivation, in the documented order. @param {Tx} tx @param {string} orgId @param {Actor} actor @param {MemberChange} change */
   async function loadTarget(tx, orgId, actor, change) {
-    const target = await repo.lockMember(tx, orgId, change.targetId);
+    const target = await memberRepo.lockMember(tx, orgId, change.targetId);
     if (!target) throw notFound('Member');
     if (change.targetId === actor.userId) throw businessRule('You cannot change your own membership.');
     if (!canGrant(actor.role, target.role_name))
@@ -67,25 +82,27 @@ export function createMembersService({ db, clock, webBaseUrl }) {
   /** FR-ORG-05: never remove the last active owner. @param {Tx} tx @param {string} orgId @param {MemberView} target */
   async function assertNotLastOwner(tx, orgId, target) {
     if (target.role_name !== 'ORG_OWNER' || target.status !== 'ACTIVE') return;
-    const owners = await repo.lockActiveWithRole(tx, orgId, target.role_id);
+    const owners = await memberRepo.lockActiveWithRole(tx, orgId, target.role_id);
     if (owners.length <= 1) throw businessRule('The last active owner cannot be removed.');
   }
 
   /** @param {Tx} tx @param {string} orgId @param {string} userId */
   async function reload(tx, orgId, userId) {
-    const row = await repo.lockMember(tx, orgId, userId);
+    const row = await memberRepo.lockMember(tx, orgId, userId);
     if (!row) throw notFound('Member');
     return toMemberDto(row);
   }
 
   /** @param {Tx} tx @param {{ orgId: string, actor: Actor, target: MemberView, status: 'ACTIVE' | 'DEACTIVATED' }} c */
   async function setStatus(tx, { orgId, actor, target, status }) {
-    await repo.updateMembership(tx, orgId, target.id, {
+    await memberRepo.updateMembership(tx, orgId, target.id, {
       status,
       role_version: target.role_version + 1,
       version: target.version + 1,
     });
     if (status === 'DEACTIVATED') await repo.revokeOrgSessions(tx, orgId, target.user_id, 'USER_DEACTIVATED');
+    const access = { orgId, userId: target.user_id, actorId: actor.userId, roleId: target.role_id };
+    await accessChanged(tx, { ...access, status });
     await audit.record(tx, {
       orgId,
       actorId: actor.userId,
@@ -114,10 +131,27 @@ export function createMembersService({ db, clock, webBaseUrl }) {
   }
 
   return {
+    /** @param {AccessEffect} effect */
+    onAccessChange(effect) {
+      accessEffects.push(effect);
+    },
+
+    /**
+     * A member's status and permissions inside the caller's transaction, the membership share-locked until it ends.
+     * @param {Tx} tx @param {string} orgId @param {string} userId
+     */
+    lockAccess: (tx, orgId, userId) => memberRepo.lockMemberAccess(tx, orgId, userId),
+
+    /** Active members holding `permission`, by name. @param {Tx} tx @param {string} orgId @param {string} permission */
+    async withPermission(tx, orgId, permission) {
+      const rows = await memberRepo.activeWithPermission(tx, orgId, permission);
+      return rows.map((r) => ({ userId: r.user_id, fullName: r.full_name }));
+    },
+
     /** @param {import('../../platform/db.js').PageRequest} page */
     list(page) {
       return inTenantTx(db, async (tx, orgId) => {
-        const result = await repo.listMembers(tx, orgId, page);
+        const result = await memberRepo.listMembers(tx, orgId, page);
         return { data: result.rows.map(toMemberDto), nextCursor: result.nextCursor };
       });
     },
@@ -157,11 +191,13 @@ export function createMembersService({ db, clock, webBaseUrl }) {
         const target = await loadTarget(tx, orgId, actor, change);
         if (change.role !== 'ORG_OWNER') await assertNotLastOwner(tx, orgId, target);
         const role = await systemRole(tx, change.role);
-        await repo.updateMembership(tx, orgId, target.id, {
+        await memberRepo.updateMembership(tx, orgId, target.id, {
           role_id: role.id,
           role_version: target.role_version + 1,
           version: target.version + 1,
         });
+        const access = { orgId, userId: target.user_id, actorId: actor.userId, roleId: role.id };
+        await accessChanged(tx, { ...access, status: target.status });
         await audit.record(tx, {
           orgId,
           actorId: actor.userId,

@@ -46,11 +46,11 @@ This is the single list of permission strings. In code it lives in `packages/con
 | assessments:run | Run or re-run an assessment; batch reassessment | SDE-2 | POST /loan-applications/{id}/assessments |
 | assessments:read | Read assessments | SDE-2 | GET /assessments/{id} |
 | underwriting:read | See the case queue and case evidence (proposed, OD-10) | SDE-2 | GET /underwriting/cases |
-| underwriting:claim | Claim an open case | SDE-2 | POST /underwriting/cases/{id}/actions/claim |
-| underwriting:assign | Assign or reassign a case | SDE-2 | POST /underwriting/cases/{id}/actions/assign |
-| underwriting:decide | Decide a case within the authority limit | SDE-2 | POST /underwriting/cases/{id}/actions/decide |
-| underwriting:approve-as-checker | Approve a maker's above-threshold decision | SDE-2 | POST /underwriting/cases/{id}/actions/approve-as-checker |
-| underwriting:return | Return a case to its maker | SDE-2 | POST /underwriting/cases/{id}/actions/return |
+| underwriting:claim | Claim an open case | SDE-2 | POST /underwriting/cases/{id}/claim |
+| underwriting:assign | Assign or reassign a claimed case, or return it to the queue | SDE-2 | POST /underwriting/cases/{id}/assign, GET /underwriting/assignees |
+| underwriting:decide | Decide a case within the authority limit | SDE-2 | POST /underwriting/cases/{id}/decisions |
+| underwriting:approve-as-checker | Approve a maker's above-threshold decision | SDE-2 | POST /underwriting/cases/{id}/checker-approve |
+| underwriting:return | Return a case to its maker | SDE-2 | POST /underwriting/cases/{id}/checker-return |
 | audit:read | Read audit events, verify the chain, read dossiers | SDE-2 | GET /audit-events, GET /audit-events/verify, GET /loan-applications/{id}/dossier |
 | reports:create | Request CSV reports | SDE-2 | POST /reports |
 | reports:read | Read and download reports | SDE-2 | GET /reports/{id} |

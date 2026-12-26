@@ -207,6 +207,8 @@ export const CheckerReturnRequest = z.strictObject({
   reason: z.string().trim().min(1).max(1000),
   reasonCodes: z.array(DecisionReasonCode).min(1).max(10).optional(),
 });
+/** Moves a claimed case to another member who can decide, or back to the queue (null). */
+export const CaseAssignRequest = z.strictObject({ assigneeId: Uuid.nullable() });
 
 export const ListQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(25),
