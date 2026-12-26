@@ -1,7 +1,7 @@
-// UI kit (blueprint section 11): Button, Input, TextArea, Select, Table, Badge, MoneyText, Modal, FormError, ErrorBoundary.
+// UI kit (blueprint section 11): Button, Input, TextArea, Select, Table, Badge, MoneyText, FormError, ErrorBoundary.
 // List paging components are in lists.jsx.
 // Every control has a visible label and keyboard access (NFR-ACC-01).
-import { Component, useEffect, useId, useRef } from 'react';
+import { Component, useId } from 'react';
 import { formatMoney } from '../lib/money.js';
 
 const BTN = {
@@ -132,27 +132,6 @@ export function Badge({ value }) {
 export function MoneyText({ value }) {
   if (!value) return <span>-</span>;
   return <span className="tabular-nums">{formatMoney(value)}</span>;
-}
-
-export function Modal({ title, open, onClose, children }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
-  return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      aria-label={title}
-      className="rounded p-6 shadow-xl backdrop:bg-black/40"
-    >
-      <h2 className="mb-4 text-lg font-semibold">{title}</h2>
-      {children}
-    </dialog>
-  );
 }
 
 export function FormError({ error }) {
