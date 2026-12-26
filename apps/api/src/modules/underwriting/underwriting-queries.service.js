@@ -34,11 +34,19 @@ export function createUnderwritingQueries({ db, applications, scoring, members }
         if (!c) throw notFound('Underwriting case');
         const app = await applications.findInTx(tx, orgId, c.application_id);
         if (!app) throw notFound('Loan application');
+        const decisions = await repo.decisionsOf(tx, orgId, c.id);
+        // The same participants the service checks, so the screen never offers an action the API refuses (round 1).
+        const participants = [
+          c.assignee_id,
+          c.maker_id,
+          c.checker_id,
+          ...(await repo.participantsOf(tx, orgId, c.id)),
+        ];
         return {
-          case: toCaseDto(c, actor),
+          case: toCaseDto(c, actor, participants),
           application: applications.toDto(app, actor.permissions),
           score: await scoring.findInTx(tx, orgId, c.score_id),
-          decisions: (await repo.decisionsOf(tx, orgId, c.id)).map(toDecisionDto),
+          decisions: decisions.map(toDecisionDto),
         };
       });
     },

@@ -104,7 +104,10 @@ skipped this stops at the migration step, before any process changes.
    refuses to start without it.
 4. Run the migrations (`node scripts/migrate.js`): `20261227000004` grants the worker its table and function
    privileges and revokes the relay and retention functions from `credx_app`.
-5. Deploy the worker, then the API. Check: the worker heartbeat is fresh, `credx_outbox_pending_events` drains, and
+5. Deploy the worker, then the API. Between step 4 and the new worker, the old worker (still the API role) is refused
+   the relay and retention functions: its passes fail and are logged, events wait in the outbox and are published once
+   the new worker runs. Nothing is lost; deploy the new worker right after the migration to keep the gap short.
+   Then Check: the worker heartbeat is fresh, `credx_outbox_pending_events` drains, and
    `apps/api/tests/security/database-roles.test.js` describes what each role may and may not do.
 
 To go back, roll back that one batch (`node scripts/migrate.js rollback`): the functions return to `credx_app`, and the

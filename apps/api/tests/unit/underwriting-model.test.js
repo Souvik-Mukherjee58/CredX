@@ -248,6 +248,13 @@ describe('conditions met (task 4)', () => {
     expect(allowedCaseActions(c, user('SENIOR_UNDERWRITER', 'u3'))).toEqual(['conditions_met']);
   });
 
+  it('the screen uses the participants the service checks, when it is given them (review round 1)', () => {
+    const c = conditional({ ...above, maker_id: 'u2', assignee_id: 'u2', checker_id: 'u3' });
+    // u1 referred the case before it was reassigned: not on the row, but a participant.
+    expect(allowedCaseActions(c, user('SENIOR_UNDERWRITER', 'u1'))).toEqual(['conditions_met']);
+    expect(allowedCaseActions(c, user('SENIOR_UNDERWRITER', 'u1'), ['u1', 'u2', 'u3'])).toEqual([]);
+  });
+
   it('checks the state, the version, and above the limit every participant', () => {
     expect(codeOf(() => checkConditionsMet(conditional(), user('UNDERWRITER'), 3, ['u1']))).toBeNull();
     expect(codeOf(() => checkConditionsMet(conditional(), user('UNDERWRITER'), 2, []))).toBe(

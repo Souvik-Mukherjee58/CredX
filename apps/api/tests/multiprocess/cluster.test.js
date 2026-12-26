@@ -318,7 +318,6 @@ describe('one API and one worker killed under load', () => {
     expect(twice).toEqual([]);
     const result = await inOrgTx(appDb, o.orgId, (tx) => verifyChain(tx, o.orgId));
     expect(result.valid).toBe(true);
-    expect(failed).toBeGreaterThanOrEqual(0); // requests cut by the kill are never acknowledged, so never counted above
     process.stdout
       .write(`multiprocess kill: ${acknowledged.length} acknowledged, ${failed} failed during the kill
 `);

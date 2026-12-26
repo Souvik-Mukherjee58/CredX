@@ -41,9 +41,9 @@ export function createDocumentLifecycle({ db, storage, logger }) {
   async function isReferenced(file) {
     const { organizationId, documentId } = file.metadata ?? {};
     if (typeof organizationId !== 'string' || typeof documentId !== 'string') return false;
-    const row = await inOrgTx(db, organizationId, (tx) => repo.find(tx, organizationId, documentId)).catch(
-      () => null,
-    );
+    // A failed lookup is not "not referenced": it stops the sweep, so a database problem never deletes stored bytes
+    // (review round 1, finding 5).
+    const row = await inOrgTx(db, organizationId, (tx) => repo.find(tx, organizationId, documentId));
     return row?.storage_ref === file._id.toHexString();
   }
   /**

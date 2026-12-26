@@ -61,6 +61,12 @@ function mayConfirmConditions(c, actor, participants) {
   return !aboveLimit(c) || !participants.includes(actor.userId);
 }
 
+/** A decided case: conditions met, for whoever may confirm them. @param {CaseRow} c @param {Actor} actor @param {(string | null)[] | undefined} participants */
+const decidedActions = (c, actor, participants) =>
+  mayConfirmConditions(c, actor, participants ?? [c.assignee_id, c.maker_id, c.checker_id])
+    ? ['conditions_met']
+    : [];
+
 /** A claimed case: the maker decisions for its assignee, assign for a holder of underwriting:assign. @param {CaseRow} c @param {Actor} actor */
 function claimedActions(c, actor) {
   const can = (/** @type {string} */ p) => actor.permissions.includes(p);
@@ -71,15 +77,17 @@ function claimedActions(c, actor) {
   return [...(mine ? decisions : []), ...(can('underwriting:assign') ? ['assign'] : [])];
 }
 
-/** @param {CaseRow} c @param {Actor} actor @returns {string[]} the actions the caller may take on the case now */
-export function allowedCaseActions(c, actor) {
+/**
+ * @param {CaseRow} c @param {Actor} actor
+ * @param {(string | null)[]} [participants] everyone who took part in an approval of the case, when known (the case
+ *   screen passes them from the decisions); otherwise the people on the case row
+ * @returns {string[]} the actions the caller may take on the case now
+ */
+export function allowedCaseActions(c, actor, participants) {
   const can = (/** @type {string} */ p) => actor.permissions.includes(p);
   if (c.status === 'QUEUED') return can('underwriting:claim') ? ['claim'] : [];
   if (c.status === 'CLAIMED') return claimedActions(c, actor);
-  if (c.status === 'DECIDED')
-    return mayConfirmConditions(c, actor, [c.assignee_id, c.maker_id, c.checker_id])
-      ? ['conditions_met']
-      : [];
+  if (c.status === 'DECIDED') return decidedActions(c, actor, participants);
   if (c.status !== 'PENDING_APPROVAL' || c.maker_id === actor.userId) return [];
   return [
     ...(can('underwriting:approve-as-checker') ? ['checker_approve'] : []),
@@ -192,8 +200,8 @@ export function assertJustified(override, justification) {
 const money = (amountMinor, currency) =>
   typeof amountMinor === 'string' && typeof currency === 'string' ? { amountMinor, currency } : null;
 
-/** @param {CaseRow} c @param {Actor} actor */
-export const toCaseDto = (c, actor) => ({
+/** @param {CaseRow} c @param {Actor} actor @param {(string | null)[]} [participants] */
+export const toCaseDto = (c, actor, participants) => ({
   id: c.id,
   applicationId: c.application_id,
   productId: c.product_id,
@@ -208,7 +216,7 @@ export const toCaseDto = (c, actor) => ({
   outcome: c.outcome,
   conditionsMetBy: c.conditions_met_by,
   conditionsMetAt: c.conditions_met_at?.toISOString() ?? null,
-  allowedActions: allowedCaseActions(c, actor),
+  allowedActions: allowedCaseActions(c, actor, participants),
   version: c.version,
   createdAt: c.created_at.toISOString(),
   updatedAt: c.updated_at.toISOString(),

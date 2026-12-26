@@ -3,7 +3,6 @@
 // then the application, then the case), the case version is checked against If-Match, and the decision row, the
 // application's state change with its history row, the audit events, the outbox event and the idempotency record
 // commit together or not at all. Only these recorded human actions set a final outcome (FR-UW-07).
-import { notFound } from '@credx/contracts/errors';
 import { inTenantTx } from '../../platform/db.js';
 import { recordResponse } from '../../platform/idempotency.js';
 import * as audit from '../audit/index.js';
@@ -115,7 +114,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
         );
         const c = await ensureCase(tx, orgId, app, { actorType: 'USER', userId: actor.userId });
         // The amount and the product's maker approval limit are copied now and fixed from here (task 3).
-        const product = await products.requireProduct(tx, orgId, app.product_id);
+        const product = await products.lockProductForCopy(tx, orgId, app.product_id);
         const terms = {
           amount_minor: app.amount_minor,
           currency: app.currency,
@@ -155,8 +154,8 @@ export function createUnderwritingService({ db, applications, scoring, members, 
     claim({ id, version }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
         await lockActor(tx, orgId, actor, 'underwriting:claim');
-        const c = await repo.lockCase(tx, orgId, id);
-        if (!c) throw notFound('Underwriting case');
+        // The application before the case, like every case action and like withdraw (review round 1, finding 1).
+        const c = await lockForAction(tx, orgId, id);
         checkClaim(c, version);
         const changes = { status: 'CLAIMED', assignee_id: actor.userId };
         return saveCase(tx, orgId, { c, changes, action: 'underwriting_case.claimed', actor });

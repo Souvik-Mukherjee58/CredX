@@ -16,32 +16,41 @@ import { checkAssign } from './underwriting.model.js';
  */
 export function createCaseAssignment({ db, applications, members, steps }) {
   /**
-   * Returns one claimed case of `userId` to the queue, if it is still theirs once locked (application, then case).
-   * @param {Tx} tx @param {{ orgId: string, caseId: string, userId: string, actorId: string }} r
+   * Returns every claimed case of `userId` to the queue. Every application, then every case, is locked before any case
+   * changes or any audit event is written: the tenant's audit chain head (locked by the first audit write until commit)
+   * is then the last lock taken, as in every other action, so a withdrawal or an assign of one of these cases cannot
+   * deadlock with the release (review round 1, finding 2). Applications are locked in id order.
+   * @param {Tx} tx @param {{ orgId: string, userId: string, actorId: string }} r
    */
-  async function release(tx, { orgId, caseId, userId, actorId }) {
-    const found = await repo.findCase(tx, orgId, caseId);
-    if (!found) return;
-    await applications.lockInTx(tx, orgId, found.application_id);
-    const c = await repo.lockCase(tx, orgId, caseId);
-    if (c?.status !== 'CLAIMED' || c.assignee_id !== userId) return;
-    await repo.updateCase(tx, orgId, c.id, { status: 'QUEUED', assignee_id: null, version: c.version + 1 });
-    await audit.record(tx, {
-      orgId,
-      actorId,
-      action: 'underwriting_case.released',
-      entityType: 'underwriting_case',
-      entityId: c.id,
-      before: { status: c.status, assigneeId: userId },
-      after: { status: 'QUEUED', assigneeId: null },
-    });
+  async function releaseAll(tx, { orgId, userId, actorId }) {
+    const found = [];
+    for (const caseId of await repo.claimedBy(tx, orgId, userId)) {
+      const c = await repo.findCase(tx, orgId, caseId);
+      if (c) found.push(c);
+    }
+    found.sort((a, b) => (a.application_id < b.application_id ? -1 : 1));
+    for (const c of found) await applications.lockInTx(tx, orgId, c.application_id);
+    const locked = [];
+    for (const c of found) locked.push(await repo.lockCase(tx, orgId, c.id));
+    for (const c of locked) {
+      if (c?.status !== 'CLAIMED' || c.assignee_id !== userId) continue;
+      await repo.updateCase(tx, orgId, c.id, { status: 'QUEUED', assignee_id: null, version: c.version + 1 });
+      await audit.record(tx, {
+        orgId,
+        actorId,
+        action: 'underwriting_case.released',
+        entityType: 'underwriting_case',
+        entityId: c.id,
+        before: { status: c.status, assigneeId: userId },
+        after: { status: 'QUEUED', assigneeId: null },
+      });
+    }
   }
 
   // The membership row is locked for update by the access change, so no case action of this member runs meanwhile.
   members.onAccessChange(async (tx, { orgId, userId, actorId, status, permissions }) => {
     if (status === 'ACTIVE' && permissions.includes('underwriting:decide')) return;
-    for (const caseId of await repo.claimedBy(tx, orgId, userId))
-      await release(tx, { orgId, caseId, userId, actorId });
+    await releaseAll(tx, { orgId, userId, actorId });
   });
 
   return {

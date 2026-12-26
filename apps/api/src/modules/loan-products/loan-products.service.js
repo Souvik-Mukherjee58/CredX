@@ -167,6 +167,17 @@ export function createLoanProductsService({ db, organizations }) {
     return toProductDto(row);
   }
 
-  return { create, update, list, requireProduct };
+  /**
+   * The product share-locked until the caller's transaction ends, so its maker approval limit cannot change while it
+   * is copied to an underwriting case (review round 1). @param {import('knex').Knex.Transaction} tx @param {string} orgId
+   * @param {string} id
+   */
+  async function lockProductForCopy(tx, orgId, id) {
+    const row = await repo.share(tx, orgId, id);
+    if (!row) throw notFound('Loan product');
+    return toProductDto(row);
+  }
+
+  return { create, update, list, requireProduct, lockProductForCopy };
 }
 /** @typedef {ReturnType<typeof createLoanProductsService>} LoanProductsService */
