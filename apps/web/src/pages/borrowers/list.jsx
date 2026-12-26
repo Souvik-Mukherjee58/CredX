@@ -1,12 +1,14 @@
 // Borrower list, name-prefix filter and exact PAN or phone search (FR-BOR-02, FR-BOR-03).
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import * as endpoints from '../../api/endpoints.js';
 import { useBorrowers } from '../../hooks/queries.js';
+import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { SearchForm, searchRequest } from '../../forms/borrower.forms.js';
 import { useCan } from '../../session.jsx';
 import { Button, Input, Table, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Pager } from '../../components/lists.jsx';
 
 export const BORROWER_COLUMNS = [
   {
@@ -27,11 +29,24 @@ export function BorrowersPage() {
   const can = useCan();
   const [q, setQ] = useState('');
   const [found, setFound] = useState(null);
-  const list = useBorrowers(q);
+  const pages = useCursorPages();
+  const list = useBorrowers(q, { cursor: pages.cursor });
+  // Task 9: only the newest search may show its result; a new filter or an edited search clears an old result.
+  const latest = useRef(0);
+  const clearFound = () => {
+    latest.current += 1;
+    setFound(null);
+  };
   const search = useZodForm(SearchForm, {
     defaultValues: { exact: '' },
-    onSubmit: async (v) => setFound((await endpoints.borrowers.search(searchRequest(v))).data),
+    onSubmit: async (v) => {
+      latest.current += 1;
+      const mine = latest.current;
+      const data = (await endpoints.borrowers.search(searchRequest(v))).data;
+      if (mine === latest.current) setFound(data);
+    },
   });
+  const exact = search.field('exact');
   return (
     <section>
       <PageTitle
@@ -46,10 +61,25 @@ export function BorrowersPage() {
         Borrowers
       </PageTitle>
       <div className="mb-4 grid gap-4 md:grid-cols-2">
-        <Input label="Search by name prefix" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input
+          label="Search by name prefix"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            pages.reset();
+            clearFound();
+          }}
+        />
         <form onSubmit={search.submit} noValidate className="flex items-end gap-2">
           <div className="flex-1">
-            <Input label="Exact PAN or phone (+91…)" {...search.field('exact')} />
+            <Input
+              label="Exact PAN or phone (+91…)"
+              {...exact}
+              onChange={(e) => {
+                clearFound();
+                return exact.onChange(e);
+              }}
+            />
           </div>
           <Button type="submit" variant="secondary">
             Find
@@ -63,6 +93,7 @@ export function BorrowersPage() {
         rows={found ?? list.data?.data ?? []}
         rowKey={(b) => b.id}
       />
+      {!found && <Pager pages={pages} nextCursor={list.data?.meta?.nextCursor} />}
     </section>
   );
 }

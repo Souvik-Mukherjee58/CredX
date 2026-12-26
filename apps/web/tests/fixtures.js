@@ -176,3 +176,19 @@ export const caseDetail = (over = {}) => ({
   score,
   decisions: [],
 });
+
+export const document = {
+  id: '01900000-0000-7000-8000-000000000070',
+  borrowerId: BORROWER_ID,
+  applicationId: null,
+  type: 'BANK_STATEMENT',
+  status: 'UPLOADED',
+  contentType: 'application/pdf',
+  originalFilename: 'statement.pdf',
+  sha256: 'a'.repeat(64),
+  sizeBytes: 1024,
+  failureReason: null,
+  version: 1,
+  createdAt: at,
+  updatedAt: at,
+};

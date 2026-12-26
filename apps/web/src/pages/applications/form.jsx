@@ -54,8 +54,8 @@ function NewApplicationForm({ borrowers, products }) {
 }
 
 export function ApplicationNewPage() {
-  const products = useProducts('ACTIVE');
-  const borrowers = useBorrowers('');
+  const products = useProducts('ACTIVE', { limit: 100 });
+  const borrowers = useBorrowers('', { limit: 100 });
   if (products.isPending || borrowers.isPending) return <p>Loading…</p>;
   const productOptions = (products.data?.data ?? []).map((p) => ({
     value: p.id,

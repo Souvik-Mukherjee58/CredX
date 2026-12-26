@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useCases } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
-import { Select, Table, Badge, FormError, PageTitle, Pager } from '../../components/ui.jsx';
+import { Badge, FormError, PageTitle } from '../../components/ui.jsx';
+import { FilterSelect, PagedTable } from '../../components/lists.jsx';
 
 const STATUSES = [
   { value: 'QUEUED', label: 'Queued' },
@@ -35,25 +36,15 @@ export function UnderwritingQueuePage() {
   return (
     <section>
       <PageTitle>Underwriting queue</PageTitle>
-      <div className="mb-4 max-w-xs">
-        <Select
-          label="Status"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            pages.reset();
-          }}
-          options={STATUSES}
-        />
-      </div>
+      <FilterSelect label="Status" value={status} options={STATUSES} onChange={setStatus} pages={pages} />
       <FormError error={list.error} />
-      <Table
+      <PagedTable
         caption="Underwriting cases"
         columns={COLUMNS}
-        rows={list.data?.data ?? []}
+        result={list}
+        pages={pages}
         rowKey={(c) => c.id}
       />
-      <Pager pages={pages} nextCursor={list.data?.meta?.nextCursor} />
     </section>
   );
 }

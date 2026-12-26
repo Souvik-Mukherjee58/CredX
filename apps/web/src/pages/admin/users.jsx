@@ -4,11 +4,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ROLES } from '@credx/contracts/permissions';
 import * as endpoints from '../../api/endpoints.js';
 import { keys, useUsers } from '../../hooks/queries.js';
+import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
 import { InviteForm, inviteRequest, RoleForm, roleRequest } from '../../forms/admin.forms.js';
 import { useCan, useSession } from '../../session.jsx';
 import { Button, Input, Select, Table, Badge, FormError, PageTitle } from '../../components/ui.jsx';
+import { Pager } from '../../components/lists.jsx';
 
 const ROLE_OPTIONS = ROLES.map((r) => ({ value: r, label: r }));
 
@@ -78,7 +80,8 @@ function InvitePanel() {
 export function UsersPage() {
   const can = useCan();
   const { session } = useSession();
-  const users = useUsers();
+  const pages = useCursorPages();
+  const users = useUsers(pages.cursor);
   const columns = [
     { key: 'fullName', label: 'Name' },
     { key: 'email', label: 'Email' },
@@ -99,6 +102,7 @@ export function UsersPage() {
       {can('users:invite') && <InvitePanel />}
       <FormError error={users.error} />
       <Table caption="Members" columns={columns} rows={users.data?.data ?? []} rowKey={(u) => u.userId} />
+      <Pager pages={pages} nextCursor={users.data?.meta?.nextCursor} />
     </section>
   );
 }

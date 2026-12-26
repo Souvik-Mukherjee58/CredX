@@ -16,39 +16,48 @@ export const keys = {
   case: (/** @type {string} */ id) => ['case', id],
 };
 
-/** @param {string} q */
-export const useBorrowers = (q) =>
-  useQuery({ queryKey: keys.borrowers(q), queryFn: () => endpoints.borrowers.list({ q, limit: 100 }) });
+/** One page of borrowers; `limit` 100 serves a picker. @param {string} q @param {{ cursor?: string, limit?: number }} [page] */
+export const useBorrowers = (q, page = {}) =>
+  useQuery({
+    queryKey: [...keys.borrowers(q), page],
+    queryFn: () => endpoints.borrowers.list({ q, limit: page.limit ?? 25, cursor: page.cursor }),
+  });
 
 /** @param {string} id @param {boolean} unmask */
 export const useBorrower = (id, unmask) =>
   useQuery({ queryKey: keys.borrower(id, unmask), queryFn: () => endpoints.borrowers.get(id, unmask) });
 
-/** @param {string} id */
-export const useDocuments = (id) =>
-  useQuery({ queryKey: keys.documents(id), queryFn: () => endpoints.borrowers.documents(id) });
+/** @param {string} id @param {string} [cursor] */
+export const useDocuments = (id, cursor) =>
+  useQuery({
+    queryKey: [...keys.documents(id), cursor],
+    queryFn: () => endpoints.borrowers.documents(id, { cursor }),
+  });
 
-/** @param {{ status?: string, borrowerId?: string }} filter */
-export const useApplications = (filter) =>
-  useQuery({ queryKey: keys.applications(filter), queryFn: () => endpoints.applications.list(filter) });
+/** @param {{ status?: string, borrowerId?: string }} filter @param {string} [cursor] */
+export const useApplications = (filter, cursor) =>
+  useQuery({
+    queryKey: [...keys.applications(filter), cursor],
+    queryFn: () => endpoints.applications.list({ ...filter, cursor }),
+  });
 
 /** @param {string} id */
 export const useApplication = (id) =>
   useQuery({ queryKey: keys.application(id), queryFn: () => endpoints.applications.get(id) });
 
-/** History is refetched whenever the application's version changes. @param {string} id @param {number | undefined} version */
-export const useHistory = (id, version) =>
+/** History is refetched whenever the application's version changes. @param {string} id @param {number | undefined} version @param {string} [cursor] */
+export const useHistory = (id, version, cursor) =>
   useQuery({
-    queryKey: [...keys.application(id), 'history', version],
-    queryFn: () => endpoints.applications.history(id),
+    queryKey: [...keys.application(id), 'history', version, cursor],
+    queryFn: () => endpoints.applications.history(id, { cursor }),
     enabled: version !== undefined,
   });
 
-/** @param {string} status '' for every status */
-export const useProducts = (status) =>
+/** One page of products ('' for every status); `limit` 100 serves a picker. @param {string} status @param {{ cursor?: string, limit?: number }} [page] */
+export const useProducts = (status, page = {}) =>
   useQuery({
-    queryKey: keys.products(status),
-    queryFn: () => endpoints.products.list({ status, limit: 100 }),
+    queryKey: [...keys.products(status), page],
+    queryFn: () => endpoints.products.list({ status, limit: page.limit ?? 25, cursor: page.cursor }),
   });
 
 /** The underwriting queue, one page at a time. @param {{ status?: string, cursor?: string }} filter */
@@ -62,7 +71,9 @@ export const useCases = (filter) =>
 export const useCase = (id) =>
   useQuery({ queryKey: keys.case(id), queryFn: () => endpoints.underwriting.get(id) });
 
-export const useUsers = () => useQuery({ queryKey: keys.users(), queryFn: endpoints.users.list });
+/** @param {string} [cursor] */
+export const useUsers = (cursor) =>
+  useQuery({ queryKey: [...keys.users(), cursor], queryFn: () => endpoints.users.list({ cursor }) });
 export const useOrganization = () =>
   useQuery({ queryKey: keys.organization(), queryFn: endpoints.organization.get });
 export const useDashboard = () =>

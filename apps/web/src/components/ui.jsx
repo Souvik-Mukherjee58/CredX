@@ -1,5 +1,5 @@
-// UI kit (blueprint section 11): Button, Input, TextArea, Select, Table, Pager, Badge, MoneyText, Modal, FormError,
-// ErrorBoundary.
+// UI kit (blueprint section 11): Button, Input, TextArea, Select, Table, Badge, MoneyText, Modal, FormError, ErrorBoundary.
+// List paging components are in lists.jsx.
 // Every control has a visible label and keyboard access (NFR-ACC-01).
 import { Component, useEffect, useId, useRef } from 'react';
 import { formatMoney } from '../lib/money.js';
@@ -51,30 +51,6 @@ export function Input({ label, error, hint, id, as: Tag = 'input', ...props }) {
 /** A multi-line Input. */
 export function TextArea(props) {
   return <Input as="textarea" rows={3} {...props} />;
-}
-
-/** Next, previous and first page for a cursor list. @param {{ pages: ReturnType<typeof import('../hooks/useCursorPages.js').useCursorPages>, nextCursor?: string | null }} p */
-export function Pager({ pages, nextCursor }) {
-  if (pages.isFirst && !nextCursor) return null;
-  return (
-    <nav aria-label="Pages" className="mt-3 flex gap-2">
-      {!pages.isFirst && (
-        <>
-          <Button variant="secondary" onClick={pages.reset}>
-            First page
-          </Button>
-          <Button variant="secondary" onClick={pages.previous}>
-            Previous page
-          </Button>
-        </>
-      )}
-      {nextCursor && (
-        <Button variant="secondary" onClick={() => pages.next(nextCursor)}>
-          Next page
-        </Button>
-      )}
-    </nav>
-  );
 }
 
 export function Select({ label, options, error, id, ...props }) {

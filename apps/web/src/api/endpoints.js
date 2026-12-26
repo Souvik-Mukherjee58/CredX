@@ -15,16 +15,18 @@ export const auth = {
 };
 
 export const borrowers = {
-  /** @param {{ q?: string, limit?: number }} p */ list: (p) => api(`/borrowers${query(p)}`),
+  /** @param {{ q?: string, limit?: number, cursor?: string }} p */ list: (p) => api(`/borrowers${query(p)}`),
   /** @param {unknown} body */ search: (body) => api('/borrowers/search', { method: 'POST', body }),
-  /** @param {unknown} body */ create: (body) => api('/borrowers', { method: 'POST', body }),
+  /** @param {unknown} body */ create: (body) =>
+    api('/borrowers', { method: 'POST', body, idempotent: true }),
   /** @param {string} id @param {boolean} unmask */
   get: (id, unmask) => api(`/borrowers/${id}${unmask ? '?unmask=true' : ''}`),
   /** @param {string} id @param {number} version @param {unknown} body */
   update: (id, version, body) => api(`/borrowers/${id}`, { method: 'PATCH', ifMatch: version, body }),
   /** @param {string} id @param {number} version */
   remove: (id, version) => api(`/borrowers/${id}`, { method: 'DELETE', ifMatch: version }),
-  /** @param {string} id */ documents: (id) => api(`/borrowers/${id}/documents`),
+  /** @param {string} id @param {{ cursor?: string }} [p] */
+  documents: (id, p = {}) => api(`/borrowers/${id}/documents${query(p)}`),
   /** @param {string} id @param {FormData} form */
   upload: (id, form) => api(`/borrowers/${id}/documents`, { method: 'POST', form }),
 };
@@ -34,19 +36,26 @@ export const documents = {
 };
 
 export const applications = {
-  /** @param {{ status?: string, borrowerId?: string, limit?: number }} p */
+  /** @param {{ status?: string, borrowerId?: string, limit?: number, cursor?: string }} p */
   list: (p) => api(`/loan-applications${query(p)}`),
-  /** @param {unknown} body */ create: (body) => api('/loan-applications', { method: 'POST', body }),
+  /** @param {unknown} body */
+  create: (body) => api('/loan-applications', { method: 'POST', body, idempotent: true }),
   /** @param {string} id */ get: (id) => api(`/loan-applications/${id}`),
-  /** @param {string} id */ history: (id) => api(`/loan-applications/${id}/history?limit=100`),
+  /** @param {string} id @param {{ cursor?: string }} [p] */
+  history: (id, p = {}) => api(`/loan-applications/${id}/history${query(p)}`),
   /** @param {string} id @param {number} version @param {unknown} body */
   update: (id, version, body) => api(`/loan-applications/${id}`, { method: 'PATCH', ifMatch: version, body }),
   /** @param {string} id @param {{ verb: string, version: number, body: unknown }} a */
   act: (id, a) =>
-    api(`/loan-applications/${id}/actions/${a.verb}`, { method: 'POST', ifMatch: a.version, body: a.body }),
+    api(`/loan-applications/${id}/actions/${a.verb}`, {
+      method: 'POST',
+      ifMatch: a.version,
+      body: a.body,
+      idempotent: true,
+    }),
   /** @param {string} id @param {number} version @param {unknown} body */
   assess: (id, version, body) =>
-    api(`/loan-applications/${id}/assessment`, { method: 'POST', ifMatch: version, body }),
+    api(`/loan-applications/${id}/assessment`, { method: 'POST', ifMatch: version, body, idempotent: true }),
 };
 
 export const underwriting = {
@@ -54,21 +63,34 @@ export const underwriting = {
   list: (p) => api(`/underwriting/cases${query(p)}`),
   /** @param {string} id */ get: (id) => api(`/underwriting/cases/${id}`),
   /** @param {string} id @param {number} version */
-  claim: (id, version) => api(`/underwriting/cases/${id}/claim`, { method: 'POST', ifMatch: version }),
+  claim: (id, version) =>
+    api(`/underwriting/cases/${id}/claim`, { method: 'POST', ifMatch: version, idempotent: true }),
   /** @param {string} id @param {number} version @param {unknown} body */
   decide: (id, version, body) =>
-    api(`/underwriting/cases/${id}/decisions`, { method: 'POST', ifMatch: version, body }),
+    api(`/underwriting/cases/${id}/decisions`, { method: 'POST', ifMatch: version, body, idempotent: true }),
   /** @param {string} id @param {number} version */
   checkerApprove: (id, version) =>
-    api(`/underwriting/cases/${id}/checker-approve`, { method: 'POST', ifMatch: version, body: {} }),
+    api(`/underwriting/cases/${id}/checker-approve`, {
+      method: 'POST',
+      ifMatch: version,
+      body: {},
+      idempotent: true,
+    }),
   /** @param {string} id @param {number} version @param {unknown} body */
   checkerReturn: (id, version, body) =>
-    api(`/underwriting/cases/${id}/checker-return`, { method: 'POST', ifMatch: version, body }),
+    api(`/underwriting/cases/${id}/checker-return`, {
+      method: 'POST',
+      ifMatch: version,
+      body,
+      idempotent: true,
+    }),
 };
 
 export const products = {
-  /** @param {{ status?: string, limit?: number }} p */ list: (p) => api(`/loan-products${query(p)}`),
-  /** @param {unknown} body */ create: (body) => api('/loan-products', { method: 'POST', body }),
+  /** @param {{ status?: string, limit?: number, cursor?: string }} p */ list: (p) =>
+    api(`/loan-products${query(p)}`),
+  /** @param {unknown} body */ create: (body) =>
+    api('/loan-products', { method: 'POST', body, idempotent: true }),
 };
 
 export const organization = {
@@ -78,7 +100,7 @@ export const organization = {
 };
 
 export const users = {
-  list: () => api('/users?limit=100'),
+  /** @param {{ cursor?: string }} [p] */ list: (p = {}) => api(`/users${query(p)}`),
   /** @param {unknown} body */ invite: (body) => api('/auth/invitations', { method: 'POST', body }),
   /** @param {string} id @param {number} version @param {unknown} body */
   changeRole: (id, version, body) => api(`/users/${id}/role`, { method: 'PATCH', ifMatch: version, body }),
