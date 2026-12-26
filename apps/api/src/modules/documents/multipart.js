@@ -24,30 +24,52 @@ export function boundaryOf(header) {
   return m[1] ?? m[2];
 }
 
+/** An upload has one file and a few short fields; more parts, or a longer field, is refused before it costs anything. */
+export const MAX_PARTS = 10;
+export const MAX_FIELD_BYTES = 1024;
+const HEADER_END = Buffer.from([13, 10, 13, 10]);
+
+/** @param {string} message */
+const tooMuch = (message) => validation('The upload has an invalid form.', [{ path: 'file', message }]);
+
 /**
+ * One part: the file (`name="file"` with a filename) or a named text field of at most MAX_FIELD_BYTES; null without
+ * headers. @param {Buffer} part
+ */
+function parsePart(part) {
+  const headerEnd = part.subarray(0, MAX_FIELD_BYTES).indexOf(HEADER_END);
+  if (headerEnd === -1) return null;
+  const headers = part.subarray(0, headerEnd).toString('utf8');
+  const content = part.subarray(headerEnd + 4);
+  const name = /name="([^"]*)"/i.exec(headers)?.[1];
+  const filename = /filename="([^"]*)"/i.exec(headers)?.[1];
+  if (name === 'file' && filename !== undefined) return { file: { filename, data: content } };
+  if (name && content.length > MAX_FIELD_BYTES) throw tooMuch('field too large');
+  return { name, value: content.toString('utf8') };
+}
+
+/**
+ * Linear and bounded (review round 1): at most MAX_PARTS parts and MAX_FIELD_BYTES per text field.
  * @param {Buffer} body @param {string} boundary
  * @returns {{ fields: Record<string, string>, file: { filename: string, data: Buffer } | null }}
  */
 export function parseMultipart(body, boundary) {
   const delimiter = Buffer.from(`--${boundary}`);
   /** @type {Record<string, string>} */
-  const fields = {};
+  const fields = Object.create(null);
   /** @type {{ filename: string, data: Buffer } | null} */
   let file = null;
+  let parts = 0;
   let start = body.indexOf(delimiter);
   while (start !== -1) {
     const next = body.indexOf(delimiter, start + delimiter.length);
     if (next === -1) break;
+    parts += 1;
+    if (parts > MAX_PARTS) throw tooMuch('too many parts');
     const part = body.subarray(start + delimiter.length + 2, next - 2); // skip CRLF after delimiter, before next
-    const headerEnd = part.indexOf('\r\n\r\n');
-    if (headerEnd !== -1) {
-      const headers = part.subarray(0, headerEnd).toString('utf8');
-      const content = part.subarray(headerEnd + 4);
-      const name = /name="([^"]*)"/i.exec(headers)?.[1];
-      const filename = /filename="([^"]*)"/i.exec(headers)?.[1];
-      if (name === 'file' && filename !== undefined) file = { filename, data: content };
-      else if (name) fields[name] = content.toString('utf8');
-    }
+    const parsed = parsePart(part);
+    if (parsed?.file) file = parsed.file;
+    else if (parsed?.name) fields[parsed.name] = parsed.value;
     start = next;
   }
   return { fields, file };

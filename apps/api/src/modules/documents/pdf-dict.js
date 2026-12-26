@@ -2,7 +2,7 @@
 // nothing is re-read. Values kept: a name, an array of names, an integer, 'indirect' (`n g R`) or 'other'.
 
 /** @typedef {string[] | 'indirect' | 'other' | number} Value */
-/** @typedef {{ entries: Map<string, Value>, duplicate: boolean }} Dict */
+/** @typedef {{ entries: Map<string, Value>, duplicate: boolean, repeated: Set<string> }} Dict */
 /** @typedef {'name' | 'int' | 'word' | 'other'} Kind */
 
 export class DictReader {
@@ -10,6 +10,8 @@ export class DictReader {
     /** @type {Map<string, Value>} */
     this.entries = new Map();
     this.duplicate = false;
+    /** @type {Set<string>} keys that appear more than once */
+    this.repeated = new Set();
     /** @type {string | null} the key whose value is being read */
     this.key = null;
     /** @type {(number | null)[]} integers of the current value, to recognise `n g R` (null: too long to be one) */
@@ -20,7 +22,10 @@ export class DictReader {
 
   /** @param {string} key @param {Value} value */
   set(key, value) {
-    if (this.entries.has(key)) this.duplicate = true;
+    if (this.entries.has(key)) {
+      this.duplicate = true;
+      this.repeated.add(key);
+    }
     this.entries.set(key, value);
     this.key = null;
     this.ints = [];
@@ -80,6 +85,35 @@ export class DictReader {
   /** @returns {Dict} */
   done() {
     if (this.ints.length > 0) this.settleInts();
-    return { entries: this.entries, duplicate: this.duplicate };
+    return { entries: this.entries, duplicate: this.duplicate, repeated: this.repeated };
   }
+}
+
+/** Keys whose repetition or indirection changes what a viewer sees as a page. */
+const PAGE_KEYS = ['Type', 'Count', 'Kids', 'Parent'];
+
+/** An indirect /Type, or a repeated page-tree key. @param {Dict} dict */
+const isAmbiguousPage = (dict) =>
+  dict.entries.get('Type') === 'indirect' || PAGE_KEYS.some((k) => dict.repeated.has(k));
+
+/** A page-tree leaf with no /Type: a /Parent, no /Kids, and page content keys. @param {Dict} dict */
+const isLeaf = ({ entries: e }) =>
+  !e.has('Type') && e.has('Parent') && !e.has('Kids') && (e.has('Resources') || e.has('MediaBox'));
+
+/**
+ * What one top-level dictionary means for the page limit: a page when a viewer would show it as one (/Type /Page, or
+ * a page-tree leaf with no /Type: a /Parent, no /Kids, and page content keys); the /Count of a /Pages node; ambiguous
+ * when /Type or another page-tree key is indirect or repeated.
+ * @param {Dict} dict @returns {{ page: boolean, count: number, ambiguous: boolean }}
+ */
+export function pageFacts(dict) {
+  const e = dict.entries;
+  const type = e.get('Type');
+  const count = e.get('Count');
+  const pages = Array.isArray(type) && type.includes('Pages');
+  return {
+    page: (Array.isArray(type) && type.includes('Page')) || isLeaf(dict),
+    count: pages && typeof count === 'number' ? count : 0,
+    ambiguous: isAmbiguousPage(dict) || (pages && count === 'indirect'),
+  };
 }

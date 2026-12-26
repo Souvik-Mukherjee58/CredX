@@ -4,7 +4,7 @@
 // nested dictionaries and arrays. It refuses ('ambiguous') what a viewer could read differently: an unterminated
 // string, dictionary, array or stream, a stray or mismatched closing delimiter, a non-hex byte in a hex string, nesting
 // past MAX_DEPTH, a dictionary over MAX_DICT_BYTES, and a direct /Length that disagrees with the first `endstream`.
-import { DictReader } from './pdf-dict.js';
+import { DictReader, pageFacts } from './pdf-dict.js';
 
 export const MAX_DICT_BYTES = 128 * 1024;
 export const MAX_DEPTH = 32;
@@ -25,7 +25,10 @@ const INT = /^[+-]?\d+$/;
 
 /** @typedef {import('./pdf-dict.js').Dict} Dict */
 /** @typedef {{ dict: Dict | null, start: number, end: number }} Stream */
-/** @typedef {{ streams: Stream[], refused: 'ambiguous' | 'too many streams' | null }} Structure */
+/**
+ * Streams, the page objects counted from the dictionaries, the largest /Count of a page-tree node, or a refusal.
+ * @typedef {{ streams: Stream[], pages: number, maxCount: number, refused: 'ambiguous' | 'too many streams' | null }} Structure
+ */
 
 /** Decodes `#xx` hex escapes in a PDF name. @param {string} raw */
 export function decodeName(raw) {
@@ -49,6 +52,18 @@ class Lexer {
     this.streams = [];
     /** @type {Structure['refused']} */
     this.refused = null;
+    this.pages = 0;
+    this.maxCount = 0;
+    /** An indirect or repeated page-tree key; refused at the end, after streams are classified. */
+    this.pageAmbiguous = false;
+  }
+
+  /** A top-level dictionary closed: its page facts (pageFacts in pdf-dict.js). @param {Dict} dict */
+  notePage(dict) {
+    const facts = pageFacts(dict);
+    if (facts.ambiguous) this.pageAmbiguous = true;
+    if (facts.page) this.pages += 1;
+    this.maxCount = Math.max(this.maxCount, facts.count);
   }
 
   /** @returns {Structure} */
@@ -64,8 +79,8 @@ class Lexer {
       HANDLERS[buf[this.i]](this, before);
       if (this.stack[0] === '<<' && this.i - this.dictStart > MAX_DICT_BYTES) this.refuse();
     }
-    if (this.refused === null && this.stack.length > 0) this.refuse();
-    return { streams: this.streams, refused: this.refused };
+    if (this.refused === null && (this.stack.length > 0 || this.pageAmbiguous)) this.refuse();
+    return { streams: this.streams, pages: this.pages, maxCount: this.maxCount, refused: this.refused };
   }
 
   refuse() {
@@ -133,6 +148,7 @@ class Lexer {
     if (this.i - this.dictStart > MAX_DICT_BYTES) return this.refuse();
     this.lastDict = this.reader ? this.reader.done() : null;
     this.reader = null;
+    if (this.lastDict) this.notePage(this.lastDict);
   }
 
   closeArray() {

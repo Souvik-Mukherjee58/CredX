@@ -19,7 +19,8 @@ export const MAX_PAGES = 200;
 export const MAX_INFLATED_BYTES = 64 * 1024 * 1024;
 export const MAX_STREAMS = 20_000;
 const ACTIVE = new Set(['JS', 'JavaScript', 'EmbeddedFile', 'Launch', 'RichMedia', 'XFA']);
-const NAME = /\/([^\s/<>[\]()%{}]+)/g;
+// A name ends at PDF whitespace (which includes NUL, unlike JavaScript's \s) or a delimiter.
+const NAME = /\/([^\0\t\n\f\r /<>[\]()%{}]+)/g;
 
 /**
  * Why a PDF could not be checked. 'timed out' and 'too complex' come from the worker limits (pdf-scan.pool.js).
@@ -61,8 +62,21 @@ function kindOf(dict) {
   const type = valueOf(dict, 'Type');
   const filter = valueOf(dict, 'Filter');
   if (type === 'indirect' || filter === 'indirect') return 'unsupported compression';
-  if (!(Array.isArray(type) && type.includes('ObjStm'))) return 'skip';
+  const objStm = isObjectStream(dict, type);
+  if (objStm !== true) return objStm ? objStm : 'skip';
   return objectStreamKind(filter, valueOf(dict, 'DecodeParms'));
+}
+
+/**
+ * A viewer reads an object stream through the cross-reference stream and needs only /N and /First, so a stream with
+ * either one is an object stream whatever its /Type says; an indirect /N or /First cannot be checked.
+ * @param {Dict | null} dict @param {ReturnType<typeof valueOf>} type @returns {boolean | 'unsupported compression'}
+ */
+function isObjectStream(dict, type) {
+  const n = valueOf(dict, 'N');
+  const first = valueOf(dict, 'First');
+  if (n === 'indirect' || first === 'indirect') return 'unsupported compression';
+  return (Array.isArray(type) && type.includes('ObjStm')) || n !== null || first !== null;
 }
 
 /** @param {ReturnType<typeof valueOf>} filter @param {ReturnType<typeof valueOf>} parms */
@@ -78,7 +92,8 @@ function objectStreamKind(filter, parms) {
  */
 export function classify(text) {
   const { streams, refused } = readStructure(Buffer.from(`${text}\nstream\n\nendstream`, 'latin1'), 1);
-  return refused ?? kindOf(streams[0]?.dict ?? null);
+  const kind = streams[0] ? kindOf(streams[0].dict) : 'skip';
+  return kind === 'skip' ? (refused ?? kind) : kind;
 }
 
 /** @param {Buffer} data @param {number} budget @returns {Buffer | 'too large' | 'unreadable'} */
@@ -91,23 +106,62 @@ function inflate(data, budget) {
 }
 
 /** @param {Buffer} pdf @returns {ScanResult} */
+/**
+ * The contents of one object stream to scan: the plain data, or the data inflated within the budget; or a refusal.
+ * @param {Buffer} pdf @param {import('./pdf-lexer.js').Stream} s @param {'plain' | 'flate'} kind @param {number} budget
+ */
+const contentsOf = (pdf, s, kind, budget) =>
+  kind === 'plain' ? pdf.subarray(s.start, s.end) : inflate(pdf.subarray(s.start, s.end), budget);
+
+/**
+ * Scans one stream: an object stream's contents are name-scanned and lexed; any other stream is skipped.
+ * @param {Buffer} pdf @param {import('./pdf-lexer.js').Stream} s
+ * @param {{ budget: { left: number }, active: Set<string>, count: { raw: number },
+ *   lex: (data: Buffer, nested: boolean) => { refused: Refusal } }} st
+ * @returns {Refusal}
+ */
+function scanStream(pdf, s, { budget, active, count, lex }) {
+  const kind = kindOf(s.dict);
+  if (kind === 'skip') return null;
+  if (kind !== 'flate' && kind !== 'plain') return kind;
+  const data = contentsOf(pdf, s, kind, budget.left);
+  if (typeof data === 'string') return data;
+  if (kind === 'flate') {
+    budget.left -= data.length;
+    if (budget.left < 0) return 'too large';
+    count.raw += scanNames(data.toString('latin1'), active);
+  }
+  return lex(data, true).refused;
+}
+
+/** @param {Buffer} pdf @returns {ScanResult} */
 export function scanPdf(pdf) {
   /** @type {Set<string>} */
   const active = new Set();
-  let pages = scanNames(pdf.toString('latin1'), active);
-  const result = (/** @type {Refusal} */ refused) => ({ activeContent: [...active].sort(), pages, refused });
-  const { streams, refused } = readStructure(pdf, MAX_STREAMS);
-  if (refused) return result(refused);
-  let budget = MAX_INFLATED_BYTES;
-  for (const s of streams) {
-    const kind = kindOf(s.dict);
-    if (kind === 'skip' || kind === 'plain') continue; // a plain object stream is already in the raw scan
-    if (kind !== 'flate') return result(kind);
-    const inflated = inflate(pdf.subarray(s.start, s.end), budget);
-    if (typeof inflated === 'string') return result(inflated);
-    budget -= inflated.length;
-    if (budget < 0) return result('too large');
-    pages += scanNames(inflated.toString('latin1'), active);
+  // Pages two ways, keeping the larger: name pairs in the raw bytes, and dictionaries read by the lexer (which sees
+  // through comments, leaf pages without /Type and the page tree's /Count).
+  const count = { raw: scanNames(pdf.toString('latin1'), active), lexed: 0, tree: 0 };
+  const result = (/** @type {Refusal} */ refused) => ({
+    activeContent: [...active].sort(),
+    pages: Math.max(count.raw, count.lexed, count.tree),
+    refused,
+  });
+  /** Adds one lexed piece; a refusal, or a stream inside an object stream, stops the scan. @param {Buffer} data @param {boolean} nested */
+  const lex = (data, nested) => {
+    const s = readStructure(data, MAX_STREAMS);
+    count.lexed += s.pages;
+    count.tree = Math.max(count.tree, s.maxCount);
+    return {
+      streams: s.streams,
+      refused: s.refused ?? (nested && s.streams.length > 0 ? 'ambiguous' : null),
+    };
+  };
+  const top = lex(pdf, false);
+  if (top.refused) return result(top.refused);
+  const budget = { left: MAX_INFLATED_BYTES };
+  for (const s of top.streams) {
+    const refused = scanStream(pdf, s, { budget, active, count, lex });
+    if (refused) return result(refused);
   }
   return result(null);
 }
