@@ -10,7 +10,7 @@ One line per task. A task is ticked only when its commit is on the branch and th
 - [x] 6 Reliable tests (no fixed wall-clock limits; 5x unit and integration, 3x browser)
 - [x] 7 Separate worker database role (credx_worker)
 - [ ] 8 More than one process (3 API, 2 workers, kill under load, scaling numbers)
-- [ ] 9 PDF memory limit (refuse --max-old-space-size)
+- [x] 9 PDF memory limit (refuse --max-old-space-size)
 - [ ] 10 Tracing one request (request id end to end, consumer metrics)
 - [ ] 11 Failure recovery (PostgreSQL, Redis, MongoDB outages)
 - [ ] Final checks

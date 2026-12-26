@@ -6,6 +6,7 @@
 // Every refusal fails closed: a file the scan could not finish is never stored.
 import { Worker } from 'node:worker_threads';
 import { AppError } from '@credx/contracts/errors';
+import { YOUNG_MB } from './pdf-scan.limits.js';
 
 /** @typedef {import('./pdf-scan.js').ScanResult} ScanResult */
 /**
@@ -65,7 +66,11 @@ export function createScanPool({
       try {
         worker = new Worker(workerUrl, {
           workerData: { pdf: new Uint8Array(pdf.buffer, pdf.byteOffset, pdf.byteLength) },
-          resourceLimits: { maxOldGenerationSizeMb: memoryMb, maxYoungGenerationSizeMb: 16, stackSizeMb: 4 },
+          resourceLimits: {
+            maxOldGenerationSizeMb: memoryMb,
+            maxYoungGenerationSizeMb: YOUNG_MB,
+            stackSizeMb: 4,
+          },
         });
       } catch (err) {
         onExit(); // no thread was started, so its slot is free at once

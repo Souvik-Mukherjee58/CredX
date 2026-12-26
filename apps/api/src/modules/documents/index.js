@@ -8,6 +8,8 @@ import { readLimited, boundaryOf, parseMultipart } from './multipart.js';
 import { createDocumentsService, toDocumentDto, MAX_UPLOAD_BYTES } from './documents.service.js';
 import { createScanPool } from './pdf-scan.pool.js';
 
+export { assertScanHeapLimit, ScanLimitError } from './pdf-scan.limits.js';
+
 export { toDocumentDto, MAX_UPLOAD_BYTES };
 /** @typedef {import('./documents.service.js').DocumentsService} DocumentsService */
 
