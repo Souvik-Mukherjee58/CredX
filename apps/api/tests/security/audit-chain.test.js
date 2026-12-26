@@ -58,7 +58,9 @@ describe('FR-AUD-02 audit hash chain', () => {
     const results = await verifyAll(t.stores.db, null);
     expect(results.find((r) => r.orgId === victim.orgId)).toMatchObject({ valid: false, brokenAtSeq: '2' });
     expect(results.find((r) => r.orgId === bystander.orgId)).toMatchObject({ valid: true });
-  });
+    // verifyAll walks every tenant of the database, so its time grows with the (shared, never reset) test database:
+    // the bound is the work, not a fixed 30 s (finish run, task 6).
+  }, 300_000);
 
   it('a deleted event breaks the chain at the gap', async () => {
     const o = await registerOrg(t.api());

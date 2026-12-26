@@ -1,6 +1,6 @@
 // State transitions of a loan application (FR-APP-02, FR-APP-03): one locked row, one state-history row and one
 // audit event per transition, in the same transaction. Legality comes from the pure state machine (model.js).
-import { notFound } from '@credx/contracts/errors';
+import { AppError, notFound } from '@credx/contracts/errors';
 import { inTenantTx } from '../../platform/db.js';
 import { uuidv7 } from '../../platform/ids.js';
 import { recordResponse } from '../../platform/idempotency.js';
@@ -98,6 +98,20 @@ async function recordTransition(tx, { orgId, row, saved, request, actor }) {
  *   clock: { now: () => Date }, members?: import('../identity/index.js').MembersAccess }} deps
  */
 export function createTransitions({ db, products, clock, members }) {
+  /** Members already locked in a transaction, so the lock and its lookup run once per transaction. @type {WeakMap<Tx, Set<string>>} */
+  const lockedIn = new WeakMap();
+
+  /**
+   * The acting member's row, share-locked, and still active: a deactivation committed after the request's access check
+   * is seen here (review round 3, finding 4). @param {Tx} tx @param {string} orgId @param {string} userId
+   */
+  async function lockActingMember(tx, orgId, userId) {
+    if (!members || lockedIn.get(tx)?.has(userId)) return;
+    const access = await members.lockAccess(tx, orgId, userId);
+    if (access?.status !== 'ACTIVE') throw new AppError('UNAUTHENTICATED', 'Authentication required.');
+    lockedIn.set(tx, new Set([...(lockedIn.get(tx) ?? []), userId]));
+  }
+
   /** Guards registered by later modules (consent at SDE-2). @type {TransitionGuard[]} */
   const submitGuards = [];
   /** @type {SubmitHook[]} */
@@ -114,8 +128,7 @@ export function createTransitions({ db, products, clock, members }) {
   async function applyInTx(tx, orgId, request, actor) {
     // The acting member's row first (a share lock), before the application: the history row's foreign key would take a
     // key-share lock on it after the application lock, the reverse of a deactivation (review round 2, finding 5).
-    if (actor.actorType === 'USER' && actor.userId && members)
-      await members.lockAccess(tx, orgId, actor.userId);
+    if (actor.actorType === 'USER' && actor.userId) await lockActingMember(tx, orgId, actor.userId);
     const row = await lockApplication(tx, orgId, request.id);
     const to = checkTransition(row, request.action, request.version, { reason: request.reason });
     if (request.guard) await request.guard(tx, row, orgId);

@@ -44,12 +44,19 @@ export const activeWithPermission = (q, orgId, permission) =>
     .limit(200)
     .select('m.user_id', 'u.full_name');
 
-/** Active members holding a role, locked (last-owner rule). @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} roleId @returns {Promise<{ id: string }[]>} */
+/** Active members holding a role (last-owner rule; serialized by lockOwnerChanges, not by row locks). @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} roleId @returns {Promise<{ id: string }[]>} */
 export const lockActiveWithRole = (tx, orgId, roleId) =>
-  tx('memberships')
-    .where({ organization_id: orgId, role_id: roleId, status: 'ACTIVE' })
-    .forUpdate()
-    .select('id');
+  tx('memberships').where({ organization_id: orgId, role_id: roleId, status: 'ACTIVE' }).select('id');
+
+/**
+ * Serializes the changes that can remove an owner (deactivation, role change) within one organization, until the
+ * transaction ends. Taken before any membership row lock: the last-owner count then needs no lock on the other owners'
+ * rows, which a case action holding them in share mode would otherwise deadlock against (review round 3, finding 3).
+ * @param {import('knex').Knex.Transaction} tx @param {string} orgId
+ */
+export async function lockOwnerChanges(tx, orgId) {
+  await tx.raw('SELECT pg_advisory_xact_lock(hashtextextended(?, 7262019003))', [orgId]);
+}
 
 /** @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} membershipId @param {Record<string, unknown>} changes */
 export async function updateMembership(tx, orgId, membershipId, changes) {

@@ -188,6 +188,7 @@ export function createMembersService({ db, clock, webBaseUrl }) {
     /** @param {Actor} actor @param {MemberChange & { role: string }} change */
     changeRole(actor, change) {
       return inTenantTx(db, async (tx, orgId) => {
+        await memberRepo.lockOwnerChanges(tx, orgId);
         const target = await loadTarget(tx, orgId, actor, change);
         if (change.role !== 'ORG_OWNER') await assertNotLastOwner(tx, orgId, target);
         const role = await systemRole(tx, change.role);
@@ -217,6 +218,7 @@ export function createMembersService({ db, clock, webBaseUrl }) {
         // Before the member row lock (a rotation's insert takes a key-share lock on it): a refresh racing this
         // deactivation then either finishes first and is revoked below, or sees the membership deactivated.
         await repo.lockUserSessions(tx, change.targetId);
+        await memberRepo.lockOwnerChanges(tx, orgId);
         const target = await loadTarget(tx, orgId, actor, change);
         if (target.status !== 'ACTIVE')
           throw new AppError('INVALID_STATE_TRANSITION', 'Member is already deactivated.');
