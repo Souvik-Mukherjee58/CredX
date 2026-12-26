@@ -7,6 +7,7 @@ import {
   checkMakerDecision,
   checkChecker,
   checkAssign,
+  aboveLimit,
   assertJustified,
   toCaseDto,
   toDecisionDto,
@@ -29,6 +30,9 @@ const kase = (over = {}) => ({
   maker_id: null,
   checker_id: null,
   outcome: null,
+  amount_minor: null,
+  currency: null,
+  approval_limit_minor: null,
   version: 3,
   created_at: at,
   updated_at: at,
@@ -180,6 +184,47 @@ describe('checks before each action', () => {
   });
 });
 
+describe('the maker approval limit (task 3)', () => {
+  const limited = (/** @type {string} */ amount) =>
+    kase({
+      status: 'CLAIMED',
+      assignee_id: 'u1',
+      amount_minor: amount,
+      currency: 'INR',
+      approval_limit_minor: '1000',
+    });
+
+  it('compares integer minor units exactly: equal is within, one more is above', () => {
+    expect(aboveLimit(limited('999'))).toBe(false);
+    expect(aboveLimit(limited('1000'))).toBe(false);
+    expect(aboveLimit(limited('1001'))).toBe(true);
+    expect(aboveLimit(limited('900719925474099300'))).toBe(true);
+    expect(aboveLimit(kase({ amount_minor: '999999999', approval_limit_minor: null }))).toBe(false);
+  });
+
+  it('above the limit the maker may reject or refer, never approve alone', () => {
+    const above = limited('1001');
+    expect(allowedCaseActions(above, user('UNDERWRITER'))).toEqual(['reject', 'refer_to_checker']);
+    for (const d of ['APPROVE', 'APPROVE_WITH_CONDITIONS'])
+      expect(codeOf(() => checkMakerDecision(above, user('UNDERWRITER'), 3, /** @type {any} */ (d)))).toBe(
+        'BUSINESS_RULE_VIOLATION',
+      );
+    for (const d of ['REJECT', 'REFER_TO_CHECKER'])
+      expect(
+        codeOf(() => checkMakerDecision(above, user('UNDERWRITER'), 3, /** @type {any} */ (d))),
+      ).toBeNull();
+    expect(codeOf(() => checkMakerDecision(limited('1000'), user('UNDERWRITER'), 3, 'APPROVE'))).toBeNull();
+  });
+
+  it('the case shows its copied amount and limit, or null for a case queued without them', () => {
+    expect(toCaseDto(limited('1001'), user('UNDERWRITER'))).toMatchObject({
+      amount: { amountMinor: '1001', currency: 'INR' },
+      approvalLimit: { amountMinor: '1000', currency: 'INR' },
+    });
+    expect(toCaseDto(kase(), user('UNDERWRITER'))).toMatchObject({ amount: null, approvalLimit: null });
+  });
+});
+
 describe('FR-UW-05 overrides', () => {
   it.each([
     ['APPROVE', 'DECLINE', true],
@@ -222,6 +267,9 @@ describe('shapes', () => {
       maker_id: 'm',
       checker_id: 'k',
       assignee_id: 'm',
+      amount_minor: '5000',
+      currency: 'INR',
+      approval_limit_minor: '9000',
     });
     expect(toCaseDto(c, user('AUDITOR'))).toEqual({
       id: 'c',
@@ -230,6 +278,8 @@ describe('shapes', () => {
       status: 'DECIDED',
       recommendation: 'REFER',
       scoreId: null,
+      amount: { amountMinor: '5000', currency: 'INR' },
+      approvalLimit: { amountMinor: '9000', currency: 'INR' },
       assigneeId: 'm',
       makerId: 'm',
       checkerId: 'k',

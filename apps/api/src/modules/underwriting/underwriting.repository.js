@@ -5,7 +5,8 @@ import { paginate } from '../../platform/db.js';
 /**
  * @typedef {{ organization_id: string, id: string, application_id: string, product_id: string, status: string,
  *   recommendation: string | null, score_id: string | null, assignee_id: string | null, maker_id: string | null,
- *   checker_id: string | null, outcome: string | null, version: number, created_at: Date, updated_at: Date }} CaseRow
+ *   checker_id: string | null, outcome: string | null, amount_minor: string | null, currency: string | null,
+ *   approval_limit_minor: string | null, version: number, created_at: Date, updated_at: Date }} CaseRow
  */
 /**
  * @typedef {{ organization_id: string, id: string, case_id: string, application_id: string, kind: string,

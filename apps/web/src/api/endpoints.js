@@ -100,6 +100,8 @@ export const products = {
     api(`/loan-products${query(p)}`),
   /** @param {unknown} body */ create: (body) =>
     api('/loan-products', { method: 'POST', body, idempotent: true }),
+  /** @param {string} id @param {number} version @param {unknown} body */
+  update: (id, version, body) => api(`/loan-products/${id}`, { method: 'PATCH', ifMatch: version, body }),
 };
 
 export const organization = {

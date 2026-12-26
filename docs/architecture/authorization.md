@@ -139,12 +139,14 @@ Code: `apps/api/src/modules/identity/members.service.js` (`loadTarget`). Tests: 
 
 These rules depend on the case, so they are checked **in the underwriting service**, not in middleware.
 
-- **Authority limit:**
-  - **What it is:** the maximum amount a role may approve, per tenant, in `role_authority_limits` (SDE-2).
-  - **No limit:** a role without a row has a limit of zero, so it cannot approve anything.
-  - **Above the limit:** a decision returns `422 BUSINESS_RULE_VIOLATION` (FR-UW-03).
+- **Maker approval limit (built, finish run task 3):**
+  - **What it is:** an optional amount per loan product, `loan_products.maker_approval_limit_minor`. Above it a maker cannot approve or conditionally approve alone and must refer the case to a checker.
+  - **When it applies:** the amount and the limit are copied to the case when it is queued and are fixed from then; a limit changed later does not change a queued case.
+  - **No limit:** the earlier behaviour, a maker approves any amount alone; the product screen warns about it.
+  - **Above the limit:** the decision returns `422 BUSINESS_RULE_VIOLATION`. The database refuses the same: CHECK `ck_underwriting_cases_approval_limit` and trigger `trg_underwriting_cases_limit`, which also needs a recorded CHECKER_APPROVE decision by the case's checker.
+- **Authority limit (planned):** the maximum amount a role may approve, per tenant, in `role_authority_limits` (SDE-2). It is not built; until it is, the product limit above is the only amount rule.
 - **Maker-checker (FR-UW-04):** an approval above the published policy's maker-checker threshold moves to PENDING_APPROVAL. The checker must:
-  1. be a different user from the maker. A violation returns `422 BUSINESS_RULE_VIOLATION`; the database also enforces `CHECK (checker_id <> decided_by)`;
+  1. be a different user from every maker of the case, including one who referred it before it was reassigned. A violation returns `422 BUSINESS_RULE_VIOLATION`; the database also enforces it (CHECK constraints and trigger `trg_underwriting_decisions_checker_not_earlier_maker`);
   2. hold `underwriting:approve-as-checker` through SENIOR_UNDERWRITER (or a custom role with it), otherwise `403 FORBIDDEN`;
   3. have an authority limit covering the amount, otherwise `422 BUSINESS_RULE_VIOLATION`.
 - **Overrides (FR-UW-05):**

@@ -126,9 +126,17 @@ const CASES = [
       maxTenure: '60',
       minRate: '10',
       maxRate: '24.5',
+      makerApprovalLimit: '500000',
     },
     build: adminForms.productRequest,
     api: schemas.LoanProductCreate,
+  },
+  {
+    name: 'product limit',
+    form: adminForms.LimitForm,
+    input: { productId: '01900000-0000-7000-8000-000000000003', limit: '250000' },
+    build: (/** @type {{ limit: string }} */ v) => adminForms.limitRequest(v.limit),
+    api: schemas.LoanProductUpdate,
   },
   {
     name: 'EMI',

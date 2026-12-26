@@ -33,9 +33,10 @@ import {
 
 /**
  * @param {{ db: import('knex').Knex, applications: import('../loan-applications/index.js').LoanApplicationsService,
- *   scoring: import('../scoring/index.js').ScoringService, members: import('../identity/index.js').MembersAccess }} deps
+ *   scoring: import('../scoring/index.js').ScoringService, members: import('../identity/index.js').MembersAccess,
+ *   products: import('../loan-products/index.js').LoanProductsService }} deps
  */
-export function createUnderwritingService({ db, applications, scoring, members }) {
+export function createUnderwritingService({ db, applications, scoring, members, products }) {
   /** @param {Actor} actor @returns {{ actorType: 'USER', userId: string, permissions: string[] }} */
   const asUser = (actor) => ({ actorType: 'USER', ...actor });
   const steps = createCaseSteps({ applications, members });
@@ -106,10 +107,18 @@ export function createUnderwritingService({ db, applications, scoring, members }
           asUser(actor),
         );
         const c = await ensureCase(tx, orgId, app, { actorType: 'USER', userId: actor.userId });
+        // The amount and the product's maker approval limit are copied now and fixed from here (task 3).
+        const product = await products.requireProduct(tx, orgId, app.product_id);
+        const terms = {
+          amount_minor: app.amount_minor,
+          currency: app.currency,
+          approval_limit_minor: product.makerApprovalLimit?.amountMinor ?? null,
+        };
         const saved = await repo.updateCase(tx, orgId, c.id, {
           status: 'QUEUED',
           recommendation: score.recommendation,
           score_id: score.id,
+          ...terms,
           version: c.version + 1,
         });
         await audit.record(tx, {
@@ -118,7 +127,12 @@ export function createUnderwritingService({ db, applications, scoring, members }
           action: 'underwriting_case.queued',
           entityType: 'underwriting_case',
           entityId: c.id,
-          after: { recommendation: score.recommendation, scoreId: score.id },
+          after: {
+            recommendation: score.recommendation,
+            scoreId: score.id,
+            amountMinor: terms.amount_minor,
+            approvalLimitMinor: terms.approval_limit_minor,
+          },
         });
         const dto = {
           score,

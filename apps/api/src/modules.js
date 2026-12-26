@@ -47,6 +47,7 @@ export function createModules(deps) {
     applications: applications.service,
     scoring: scoring.service,
     members: identity.service,
+    products: products.service,
   });
   const routes = [
     ...identity.routes,

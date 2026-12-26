@@ -112,6 +112,8 @@ const productFields = {
   processingFeeRate: Rate.optional(),
   processingFeeFlat: Money.optional(),
   eligibleBorrowerTypes: z.array(BorrowerType).min(1),
+  /** Above it a maker must refer to a checker; null or absent means no limit (finish run, task 3). */
+  makerApprovalLimit: Money.nullable().optional(),
 };
 export const LoanProductCreate = z.strictObject({
   code: z.string().regex(/^[A-Z0-9_-]{2,32}$/),
@@ -130,6 +132,7 @@ export const LoanProductUpdate = z
     processingFeeRate: Rate.optional(),
     processingFeeFlat: Money.optional(),
     eligibleBorrowerTypes: productFields.eligibleBorrowerTypes.optional(),
+    makerApprovalLimit: productFields.makerApprovalLimit,
     status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
     description: z.string().max(1000).optional(),
   })

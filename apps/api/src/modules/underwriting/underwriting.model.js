@@ -39,13 +39,25 @@ export function isOverride(decision, recommendation) {
   return false;
 }
 
+/**
+ * Above the maker approval limit copied to the case (task 3); a case without a copied limit has none. Amounts are
+ * integer minor units compared as BigInt, never as floats. @param {CaseRow} c
+ */
+export const aboveLimit = (c) =>
+  typeof c.approval_limit_minor === 'string' &&
+  BigInt(c.amount_minor ?? '0') > BigInt(c.approval_limit_minor);
+
+/** A maker may approve alone: the case was not returned by a checker and is within the limit. @param {CaseRow} c */
+const makerMayApprove = (c) => !c.maker_id && !aboveLimit(c);
+
 /** A claimed case: the maker decisions for its assignee, assign for a holder of underwriting:assign. @param {CaseRow} c @param {Actor} actor */
 function claimedActions(c, actor) {
   const can = (/** @type {string} */ p) => actor.permissions.includes(p);
-  return [
-    ...(c.assignee_id === actor.userId && can('underwriting:decide') ? MAKER_ACTIONS : []),
-    ...(can('underwriting:assign') ? ['assign'] : []),
-  ];
+  const mine = c.assignee_id === actor.userId && can('underwriting:decide');
+  const decisions = makerMayApprove(c)
+    ? MAKER_ACTIONS
+    : MAKER_ACTIONS.filter((a) => !a.startsWith('approve'));
+  return [...(mine ? decisions : []), ...(can('underwriting:assign') ? ['assign'] : [])];
 }
 
 /** @param {CaseRow} c @param {Actor} actor @returns {string[]} the actions the caller may take on the case now */
@@ -100,16 +112,22 @@ export function checkAssign(c, version) {
 
 /**
  * A maker decision: only on a case the caller has claimed. A case a checker returned (maker_id set) cannot be approved
- * by its maker alone: it can be referred again or rejected (review round 1, finding 5).
+ * by its maker alone: it can be referred again or rejected (review round 1, finding 5); nor can a case above the maker
+ * approval limit copied to it (task 3).
  * @param {CaseRow} c @param {Actor} actor @param {number} version @param {MakerDecision} decision
  */
 export function checkMakerDecision(c, actor, version, decision) {
   if (c.status !== 'CLAIMED') throw illegal(c.status);
   if (c.assignee_id !== actor.userId) throw new AppError('CONFLICT', 'The case is claimed by another user.');
   assertVersion(c.version, version);
-  if (c.maker_id && decision.startsWith('APPROVE'))
+  if (!decision.startsWith('APPROVE')) return;
+  if (c.maker_id)
     throw businessRule(
       'A case returned by a checker is approved only by a checker: refer it again or reject it.',
+    );
+  if (aboveLimit(c))
+    throw businessRule(
+      'The amount is above the product’s maker approval limit: refer the case to a checker.',
     );
 }
 
@@ -133,6 +151,10 @@ export function assertJustified(override, justification) {
     ]);
 }
 
+/** @param {string | null} amountMinor @param {string | null} currency */
+const money = (amountMinor, currency) =>
+  typeof amountMinor === 'string' && typeof currency === 'string' ? { amountMinor, currency } : null;
+
 /** @param {CaseRow} c @param {Actor} actor */
 export const toCaseDto = (c, actor) => ({
   id: c.id,
@@ -141,6 +163,8 @@ export const toCaseDto = (c, actor) => ({
   status: c.status,
   recommendation: c.recommendation,
   scoreId: c.score_id,
+  amount: money(c.amount_minor, c.currency),
+  approvalLimit: money(c.approval_limit_minor, c.currency),
   assigneeId: c.assignee_id,
   makerId: c.maker_id,
   checkerId: c.checker_id,

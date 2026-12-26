@@ -6,7 +6,8 @@ import { paginate } from '../../platform/db.js';
  * @typedef {{ organization_id: string, id: string, code: string, name: string, description: string | null,
  *   currency: string, min_amount_minor: string, max_amount_minor: string, min_tenure_months: number,
  *   max_tenure_months: number, min_annual_rate: string, max_annual_rate: string, processing_fee_rate: string,
- *   processing_fee_flat_minor: string, eligible_borrower_types: string[], status: string, created_by: string,
+ *   processing_fee_flat_minor: string, eligible_borrower_types: string[], maker_approval_limit_minor: string | null,
+ *   status: string, created_by: string,
  *   created_at: Date, updated_at: Date, version: number }} ProductRow
  */
 

@@ -3800,7 +3800,7 @@
           "Underwriting"
         ],
         "summary": "Approve, approve with conditions, reject, or refer to a checker",
-        "description": "Only on a case the caller claimed (409 CONFLICT otherwise). Reason codes are required, conditions for a conditional approval, a justification for a decision against the recommendation. Permission: underwriting:decide. Level: SDE-3.",
+        "description": "Only on a case the caller claimed (409 CONFLICT otherwise). Reason codes are required, conditions for a conditional approval, a justification for a decision against the recommendation. Permission: underwriting:decide. Level: SDE-3. 422 BUSINESS_RULE_VIOLATION for an approval or conditional approval above the maker approval limit copied to the case: refer it to a checker.",
         "x-credx-permission": "underwriting:decide",
         "x-credx-requirements": [
           "FR-UW-03",
@@ -5069,6 +5069,7 @@
           "processingFeeRate",
           "processingFeeFlat",
           "eligibleBorrowerTypes",
+          "makerApprovalLimit",
           "status",
           "version",
           "createdAt",
@@ -5121,6 +5122,17 @@
               "$ref": "#/components/schemas/BorrowerType"
             },
             "minItems": 1
+          },
+          "makerApprovalLimit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Above it a maker must refer a case to a checker; null means no limit (a maker approves any amount alone)."
           },
           "status": {
             "type": "string",
@@ -5241,6 +5253,31 @@
               ]
             }
           },
+          "makerApprovalLimit": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "amountMinor": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,18}$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amountMinor",
+                  "currency"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "description": {
             "type": "string",
             "maxLength": 1000
@@ -5353,6 +5390,31 @@
                 "SOLE_PROPRIETOR"
               ]
             }
+          },
+          "makerApprovalLimit": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "amountMinor": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,18}$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amountMinor",
+                  "currency"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "type": "string",
@@ -6181,6 +6243,8 @@
           "status",
           "recommendation",
           "scoreId",
+          "amount",
+          "approvalLimit",
           "assigneeId",
           "makerId",
           "checkerId",
@@ -6221,6 +6285,28 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "amount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The application amount, copied when the case was queued; null for a case queued before task 3."
+          },
+          "approvalLimit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The product's maker approval limit, copied when the case was queued and fixed from then; null means none."
           },
           "assigneeId": {
             "type": [

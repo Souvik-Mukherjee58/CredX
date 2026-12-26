@@ -65,7 +65,9 @@ describe('POST /loan-applications/{id}/scores while a case is open', () => {
       const [assessed, scored] = await Promise.all([w.assess(app), score(app.id)]);
       expect(assessed.status).toBe(201);
       expect([201, 422]).toContain(scored.status);
-      const rows = await scoreRows(app.id);
+      // By id, not created_at: ids are uuidv7 taken at insert, while created_at is the transaction's start time, so
+      // an assessment that began first but waited on the application lock carries the older timestamp.
+      const rows = await w.t.admin('credit_scores').where({ application_id: app.id }).orderBy('id');
       const kase = await w.t.admin('underwriting_cases').where({ application_id: app.id }).first();
       expect(rows.at(-1)?.id).toBe(kase.score_id);
     }

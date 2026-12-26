@@ -59,6 +59,7 @@ export const product = {
   processingFeeRate: '0.000000',
   processingFeeFlat: inr('0'),
   eligibleBorrowerTypes: ['INDIVIDUAL'],
+  makerApprovalLimit: null,
   status: 'ACTIVE',
   version: 1,
   createdAt: at,

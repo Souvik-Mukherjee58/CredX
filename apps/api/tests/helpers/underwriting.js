@@ -28,10 +28,14 @@ export async function createUnderwritingWorld() {
   as.UNDERWRITER_2 = await addMember(t.api(), o.token, 'UNDERWRITER');
   as.SENIOR_2 = await addMember(t.api(), o.token, 'SENIOR_UNDERWRITER');
 
-  /** A submitted application of a fresh borrower. */
-  async function submitted() {
+  /**
+   * A submitted application of a fresh borrower, on a fresh product with an optional maker approval limit.
+   * @param {{ amountMinor?: string, limitMinor?: string | null }} [opts]
+   */
+  async function submitted(opts = {}) {
     const seed = await seedLending(t.api(), o.token, nextPan());
-    const app = await createApplication(t.api(), o.token, seed);
+    if (opts.limitMinor !== undefined) await setLimit(seed.product, opts.limitMinor);
+    const app = await createApplication(t.api(), o.token, seed, opts.amountMinor);
     const res = await t
       .api()
       .post(`/api/v1/loan-applications/${app.id}/actions/submit`)
@@ -39,6 +43,24 @@ export async function createUnderwritingWorld() {
       .set('If-Match', '"1"')
       .send({});
     if (res.status !== 200) throw new Error(`submit ${res.status}`);
+    return res.body.data;
+  }
+
+  /**
+   * Sets a product's maker approval limit (null removes it). @param {{ id: string }} product
+   * @param {string | null} limitMinor
+   */
+  async function setLimit(product, limitMinor) {
+    const current = await t.admin('loan_products').where({ id: product.id }).first('version');
+    const res = await t
+      .api()
+      .patch(`/api/v1/loan-products/${product.id}`)
+      .set(bearer(o.token))
+      .set('If-Match', `"${current.version}"`)
+      .send({
+        makerApprovalLimit: limitMinor === null ? null : { amountMinor: limitMinor, currency: 'INR' },
+      });
+    if (res.status !== 200) throw new Error(`limit ${res.status} ${JSON.stringify(res.body)}`);
     return res.body.data;
   }
 
@@ -51,9 +73,9 @@ export async function createUnderwritingWorld() {
       .set('If-Match', `"${app.version}"`)
       .send(SCORE);
 
-  /** A case ready in the queue. */
-  async function queued() {
-    const app = await submitted();
+  /** A case ready in the queue. @param {Parameters<typeof submitted>[0]} [opts] */
+  async function queued(opts) {
+    const app = await submitted(opts);
     const res = await assess(app);
     if (res.status !== 201) throw new Error(`assess ${res.status} ${JSON.stringify(res.body)}`);
     return { app, kase: res.body.data.case };
@@ -74,9 +96,9 @@ export async function createUnderwritingWorld() {
   /** @param {{ id: string, version: number }} kase @param {string} token @param {Record<string, unknown>} body */
   const decide = (kase, token, body) => act(`${kase.id}/decisions`, token, kase.version, body);
 
-  /** A case claimed by `who`. */
-  async function claimed(who = as.UNDERWRITER) {
-    const { app, kase } = await queued();
+  /** A case claimed by `who`. @param {Parameters<typeof submitted>[0]} [opts] */
+  async function claimed(who = as.UNDERWRITER, opts = undefined) {
+    const { app, kase } = await queued(opts);
     const res = await claim(kase, who.token);
     if (res.status !== 200) throw new Error(`claim ${res.status}`);
     return { app, kase: res.body.data };
@@ -85,5 +107,5 @@ export async function createUnderwritingWorld() {
   /** @param {string} id */
   const appStatus = async (id) => (await t.admin('loan_applications').where({ id }).first('status')).status;
 
-  return { t, o, as, submitted, assess, queued, act, claim, decide, claimed, appStatus };
+  return { t, o, as, submitted, setLimit, assess, queued, act, claim, decide, claimed, appStatus };
 }
