@@ -6,6 +6,7 @@
 // - after the restart the API recovers without being restarted itself.
 import net from 'node:net';
 import { createTestApp, registerOrg, bearer } from '../helpers/harness.js';
+import { pause } from '../helpers/waits.js';
 
 const DB_URL = process.env.DATABASE_URL ?? '';
 
@@ -95,13 +96,14 @@ describe('PostgreSQL restart', () => {
 
   it('after the restart the API recovers by itself', async () => {
     await proxy.restore();
+    // Until it works: the pool's reconnect decides how long; the test timeout is the only bound.
     let status = 0;
-    for (let i = 0; i < 10 && status !== 200; i += 1) {
+    while (status !== 200) {
       status = (await get()).status;
       expect([200, 503]).toContain(status);
+      if (status !== 200) await pause(100);
     }
-    expect(status).toBe(200);
-  });
+  }, 60_000);
 
   it('a request in flight when every connection drops ends in 200 or 503, never 500', async () => {
     const inFlight = viaProxy

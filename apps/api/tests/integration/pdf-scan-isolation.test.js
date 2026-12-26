@@ -1,6 +1,7 @@
 // R3-F-01: a hostile 20 MB upload never blocks the API. The scan runs on a worker thread with a time limit, so
 // /healthz keeps answering while it runs, and a scan that runs out of time is refused, never stored.
 import { createTestApp, registerOrg, bearer, seedLending, unique } from '../helpers/harness.js';
+import { until } from '../helpers/waits.js';
 
 const MB = 1024 * 1024;
 
@@ -27,7 +28,9 @@ const upload = (data) =>
     .attach('file', data, 'statement.pdf');
 
 /**
- * Probes /healthz back to back until `work` settles; returns the work's result and the slowest probe.
+ * Probes /healthz back to back until `work` settles. Returns the work's result, the probes, and how many probes were
+ * answered while a scan was running in the worker pool: a scan on the main thread would let none be answered until
+ * it ended. A count of events, not a latency limit, so a slow machine cannot fail it (task 6).
  * @template T @param {Promise<T>} work
  */
 async function probeWhile(work) {
@@ -35,16 +38,17 @@ async function probeWhile(work) {
   const settled = work.finally(() => {
     done = true;
   });
-  let worstMs = 0;
+  const { scans } = t.modules.services.documentActivity;
   let probes = 0;
+  let duringScan = 0;
   while (!done) {
-    const started = performance.now();
+    const scanning = scans().running > 0;
     const res = await t.api().get('/healthz');
     expect(res.status).toBe(200);
-    worstMs = Math.max(worstMs, performance.now() - started);
     probes += 1;
+    if (scanning && scans().running > 0) duringScan += 1; // a scan ran before and after this whole probe
   }
-  return { result: await settled, worstMs, probes };
+  return { result: await settled, probes, duringScan };
 }
 
 describe('R3-F-01 a hostile upload cannot block the API', () => {
@@ -53,10 +57,10 @@ describe('R3-F-01 a hostile upload cannot block the API', () => {
     ['20 MB of streams inside one object', () => Buffer.from('stream\nx\nendstream\n'.repeat(1.1e6)), 400],
   ])('%s: /healthz stays responsive and the outcome is fixed', async (_name, body, status) => {
     const hostile = Buffer.concat([Buffer.from(`%PDF-1.4\n% ${unique()}\n`, 'latin1'), body()]);
-    const { result, worstMs, probes } = await probeWhile(Promise.resolve(upload(hostile)));
+    const { result, probes, duringScan } = await probeWhile(Promise.resolve(upload(hostile)));
     expect(result.status).toBe(status);
     expect(probes).toBeGreaterThan(1);
-    expect(worstMs).toBeLessThan(250);
+    expect(duringScan).toBeGreaterThan(0);
   });
 });
 
@@ -108,7 +112,8 @@ describe('review round 2, finding 4: upload bodies in flight are bounded', () =>
       });
       held.on('error', () => undefined);
       held.write('--held\r\nContent-Disposition: form-data; name="file"; filename="a.pdf"\r\n\r\n%PDF-1.4\n');
-      await new Promise((r) => setTimeout(r, 300));
+      // The server is reading the held body: it holds the only slot (an event, not a 300 ms guess).
+      await until(() => one.modules.services.documentActivity.reading() === 1);
       const res = await one
         .api()
         .post(`/api/v1/borrowers/${borrowerId}/documents`)

@@ -18,6 +18,7 @@ import { redisStreamSink } from '../../src/platform/outbox-sink.js';
 import { createStreamConsumer, replayStreamDeadLetters } from '../../src/platform/stream-consumer.js';
 import { createSubmissionConsumer, SUBMISSION_GROUP } from '../../src/modules/underwriting/index.js';
 import { APPLICATION_TOPIC } from '../../src/modules/loan-applications/index.js';
+import { signal, lockWaiter } from '../helpers/waits.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -198,19 +199,18 @@ describe('review round 1, finding 8: the consumer reads the application under it
     const consumer = consumerFor(l);
     await consumer.ensureGroup();
     await publish(l.stream, envelope);
-    /** @type {() => void} */
-    let release = () => undefined;
+    const locked = signal();
+    const release = signal();
     const held = t.admin.transaction(async (tx) => {
       await tx('loan_applications').where({ id: app.id }).forUpdate().first();
       await tx('loan_applications').where({ id: app.id }).update({ status: 'WITHDRAWN' });
-      await new Promise((r) => {
-        release = () => r(undefined);
-      });
+      locked.fire();
+      await release.fired;
     });
-    await new Promise((r) => setTimeout(r, 100));
+    await locked.fired;
     const tick = consumer.tick();
-    await new Promise((r) => setTimeout(r, 300));
-    release();
+    await lockWaiter(t.admin, ['transactionid', 'tuple']); // the consumer waits on the application row lock
+    release.fire();
     await held;
     expect(await tick).toEqual({ done: 1, dead: 0, retry: 0 });
     expect(await casesOf(app.id)).toEqual([]);

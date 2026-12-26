@@ -15,6 +15,7 @@ import {
   MAX_ATTEMPTS,
   CLAIM_LOCK,
 } from '../../src/platform/outbox.js';
+import { signal, lockWaiter } from '../helpers/waits.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -165,12 +166,20 @@ describe('NFR-FIN-07 transactional outbox', () => {
     const app = await submittedApplication('OUTBD1234F');
     const sink = recordingSink();
     sink.setFail(true);
-    const relay = createRelay({ db: t.stores.db, sink, owner: 'relay-f', now });
+    // The clock readings the relay took: the backoff is measured from the relay's own clock, never from this test's.
+    /** @type {number[]} */
+    const readings = [];
+    const clock = () => {
+      const at = now();
+      readings.push(at.getTime());
+      return at;
+    };
+    const relay = createRelay({ db: t.stores.db, sink, owner: 'relay-f', now: clock });
     expect(await relay.tick()).toBe(0);
     let row = await t.admin('outbox_events').where({ aggregate_id: app.id }).first();
     expect(row.publish_attempts).toBe(1);
     expect(row.last_error).toBe('broker unavailable');
-    expect(row.next_attempt_at.getTime() - Date.now()).toBeGreaterThan(backoffMs(1) - 2000);
+    expect(readings.map((at) => at + backoffMs(1))).toContain(row.next_attempt_at.getTime());
     expect(await relay.tick()).toBe(0); // not due yet: no attempt
     row = await t.admin('outbox_events').where({ aggregate_id: app.id }).first();
     expect(row.publish_attempts).toBe(1);
@@ -307,19 +316,18 @@ describe('R2-F-04 claims are serialized across relays', () => {
       .orderBy([{ column: 'created_at' }, { column: 'id' }])
       .first();
     // Relay A's claim in flight: it holds the claim lock and has leased (uncommitted) the first event only.
-    /** @type {() => void} */
-    let releaseA = () => undefined;
+    const aHolds = signal();
+    const releaseA = signal();
     // Relay A stands in for credx_outbox_claim, so it runs with the claim function's platform scope.
     const aDone = t.admin.transaction(async (tx) => {
       await tx.raw('SELECT pg_advisory_xact_lock(?)', [CLAIM_LOCK]);
       await tx('outbox_events')
         .where({ id: first.id })
         .update({ lease_owner: 'relay-a', lease_until: new Date(Date.now() + 60_000) });
-      await new Promise((resolve) => {
-        releaseA = () => resolve(undefined);
-      });
+      aHolds.fire();
+      await releaseA.fired;
     });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await aHolds.fired;
     const sink = recordingSink();
     let bFinished = false;
     const bTick = createRelay({ db: t.stores.db, sink, owner: 'relay-b', now })
@@ -328,9 +336,9 @@ describe('R2-F-04 claims are serialized across relays', () => {
         bFinished = true;
         return n;
       });
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await lockWaiter(t.admin, ['advisory']); // B is blocked on A's claim lock, wherever the machine's speed
     expect(bFinished).toBe(false); // B waits for A's claim to commit
-    releaseA();
+    releaseA.fire();
     await aDone;
     await bTick;
     // B saw A's lease on the first event, so it did not publish the second one ahead of it.

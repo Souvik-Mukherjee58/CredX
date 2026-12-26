@@ -71,6 +71,7 @@ export function createModules(deps) {
       products: products.service,
       applications: applications.service,
       documents: documents.service,
+      documentActivity: documents.activity,
       dashboard: dashboard.service,
       scoring: scoring.service,
       underwriting: underwriting.service,

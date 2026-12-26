@@ -7,7 +7,7 @@ One line per task. A task is ticked only when its commit is on the branch and th
 - [x] 3 Approval limit (product limit, copied to the case, enforced in service and database)
 - [x] 4 Conditional approvals (conditions_met action)
 - [x] 5 Migrations (rollback one batch, rollback-all guarded, upgrade from main)
-- [ ] 6 Reliable tests (no fixed wall-clock limits; 5x unit and integration, 3x browser)
+- [x] 6 Reliable tests (no fixed wall-clock limits; 5x unit and integration, 3x browser)
 - [ ] 7 Separate worker database role (credx_worker)
 - [ ] 8 More than one process (3 API, 2 workers, kill under load, scaling numbers)
 - [ ] 9 PDF memory limit (refuse --max-old-space-size)

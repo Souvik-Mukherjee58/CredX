@@ -1,6 +1,6 @@
 // Task 9 edges: every list pages by the API's cursor; a borrower search never shows stale results; a supported request
 // that is retried (after a silent refresh or a network failure) sends the same Idempotency-Key.
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { renderAt, heading } from './render.jsx';
 import { server } from './msw.js';
@@ -69,11 +69,19 @@ describe('task 9: borrower search', () => {
 
   it('a slow earlier search that answers after a newer one is ignored', async () => {
     let call = 0;
+    // The first answer is held until the second is on screen, then released: the order is forced, not timed.
+    /** @type {() => void} */
+    let releaseFirst = () => undefined;
+    const firstHeld = new Promise((resolve) => {
+      releaseFirst = () => resolve(undefined);
+    });
+    let firstAnswered = false;
     server.use(
       http.post(`${f.BASE}/borrowers/search`, async () => {
         call += 1;
         const mine = call;
-        if (mine === 1) await new Promise((r) => setTimeout(r, 300));
+        if (mine === 1) await firstHeld;
+        if (mine === 1) firstAnswered = true;
         return HttpResponse.json(f.envelope([{ ...f.borrower, id: `r${mine}`, fullName: `Result ${mine}` }]));
       }),
     );
@@ -83,8 +91,12 @@ describe('task 9: borrower search', () => {
     await user.click(screen.getByRole('button', { name: 'Find' }));
     await user.click(screen.getByRole('button', { name: 'Find' }));
     expect(await screen.findByRole('link', { name: 'Result 2' })).toBeInTheDocument();
-    await new Promise((r) => setTimeout(r, 400));
+    releaseFirst();
+    await vi.waitFor(() => expect(firstAnswered).toBe(true));
+    // Let the late answer reach the client and React: a few turns of the task queue, not a wall-clock wait.
+    for (let i = 0; i < 5; i += 1) await act(() => new Promise((r) => setTimeout(r, 0)));
     expect(screen.queryByRole('link', { name: 'Result 1' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Result 2' })).toBeInTheDocument();
   });
 });
 

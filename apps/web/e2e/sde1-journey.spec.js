@@ -1,10 +1,11 @@
 // SDE-1 gate journey through the UI (03 "SDE-1 gate journey steps" G1-1 to G1-7), with axe on every screen.
 import { test, expect } from '@playwright/test';
-import { checkpoint, unique, PASSWORD } from './helpers.js';
+import { checkpoint, unique, PASSWORD, submitPolitely } from './helpers.js';
 
 test('G1 register, log in, create a borrower and an application, retrieve, update and withdraw it', async ({
   page,
 }) => {
+  test.setTimeout(240_000); // the public auth routes share 10 calls a minute per IP: may wait out a window or two
   const tag = unique();
   const email = `owner-${tag}@example.com`;
 
@@ -15,16 +16,15 @@ test('G1 register, log in, create a borrower and an application, retrieve, updat
   await page.getByLabel('Work email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await checkpoint(page, 'G1-01-register');
-  await page.getByRole('button', { name: 'Create organization' }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  const dashboard = page.getByRole('heading', { name: 'Dashboard' });
+  await submitPolitely(page, page.getByRole('button', { name: 'Create organization' }), dashboard);
 
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await checkpoint(page, 'G1-02-login');
-  await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await submitPolitely(page, page.getByRole('button', { name: 'Log in' }), dashboard);
 
   await page.getByRole('link', { name: 'Products' }).click();
   await page.getByLabel('Code').fill(`PL${tag.toUpperCase()}`);
