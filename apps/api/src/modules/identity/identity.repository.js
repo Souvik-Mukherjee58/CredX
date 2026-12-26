@@ -59,6 +59,20 @@ export function findMembership(q, orgId, userId) {
     );
 }
 
+/**
+ * The access check of a request in one round trip (platform function credx_session_access, task 8): the membership of
+ * the token's (organization, user), its role and permissions, and the organization's status.
+ * @param {Q} q @param {string} orgId @param {string} userId
+ * @returns {Promise<{ status: string, role_version: number, role_name: string, org_status: string, permissions: string[] } | undefined>}
+ */
+export async function sessionAccess(q, orgId, userId) {
+  const { rows } = await q.raw(
+    'SELECT status, role_version, role_name, org_status, permissions FROM credx_session_access(?, ?)',
+    [orgId, userId],
+  );
+  return rows[0];
+}
+
 /** Active memberships in active organizations, for login (platform function). @param {Q} q @param {string} userId @returns {Promise<{ organization_id: string, slug: string }[]>} */
 export async function activeMemberships(q, userId) {
   const { rows } = await q.raw('SELECT organization_id, slug FROM credx_login_memberships(?)', [userId]);

@@ -188,3 +188,11 @@ describe('review round 2: encrypted PDFs', () => {
     expect(scanPdf(Buffer.from('%PDF-1.5\n1 0 obj << /T (/Encrypt) >> endobj\n%%EOF\n')).refused).toBeNull();
   });
 });
+
+describe('long names are not decoded, at no cost to detection', () => {
+  it('the longest active name fully escaped (36 raw bytes) is still found', () => {
+    const escaped = [...'EmbeddedFile'].map((ch) => `#${ch.charCodeAt(0).toString(16)}`).join('');
+    expect(escaped).toHaveLength(36);
+    expect(scanPdf(Buffer.from(`<< /Type /${escaped} >>`)).activeContent).toEqual(['EmbeddedFile']);
+  });
+});

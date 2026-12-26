@@ -18,6 +18,7 @@ export { decodeName, MAX_DICT_BYTES, MAX_DEPTH };
 export const MAX_PAGES = 200;
 export const MAX_INFLATED_BYTES = 64 * 1024 * 1024;
 export const MAX_STREAMS = 20_000;
+const MAX_RAW_NAME = 36;
 const ACTIVE = new Set(['JS', 'JavaScript', 'EmbeddedFile', 'Launch', 'RichMedia', 'XFA']);
 // A name ends at PDF whitespace (which includes NUL, unlike JavaScript's \s) or a delimiter.
 const NAME = /\/([^\0\t\n\f\r /<>[\]()%{}]+)/g;
@@ -35,7 +36,9 @@ function scanNames(text, active) {
   let pages = 0;
   let previous = '';
   for (const m of text.matchAll(NAME)) {
-    const name = decodeName(m[1]);
+    // No name the scan looks for is longer than 12 characters, and each takes at most 3 raw bytes (#xx), so a longer
+    // raw name is never decoded: a 20 MB name of escapes costs a pass, not 7 million replacements.
+    const name = m[1].length > MAX_RAW_NAME ? '' : decodeName(m[1]);
     if (ACTIVE.has(name)) active.add(name);
     if (name === 'Page' && previous === 'Type') pages += 1;
     previous = name;

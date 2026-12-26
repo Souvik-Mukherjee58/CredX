@@ -12,7 +12,7 @@ import {
   DRIFT_SAMPLE,
   within,
   featuresOf,
-  shadowJson,
+  shadowColumns,
   outcomeFields,
   toScoreDto,
 } from './records.js';
@@ -24,6 +24,7 @@ import * as audit from '../audit/index.js';
 /** @typedef {import('./scorer.js').ScoreResult} ScoreResult */
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').ScoreRequest>} ScoreRequest */
 /** @typedef {{ active: Model | null, shadow: Model | null, integrityError: string | null }} LoadedModels */
+
 /** @typedef {(model: Model, input: Record<string, number | string>) => ScoreResult | Promise<ScoreResult>} Scorer */
 
 /**
@@ -105,7 +106,7 @@ export function createScoringService({
       id: uuidv7(),
       application_id: app.id,
       ...outcomeFields(await served(input)),
-      shadow: shadowJson(shadowOf(input)),
+      ...shadowColumns(shadowOf(input)),
       latency_ms: Math.ceil(performance.now() - started),
       created_by: actor.userId,
     });

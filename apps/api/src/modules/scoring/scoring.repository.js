@@ -52,7 +52,7 @@ export async function recentBinsAllTenants(db, { version, shadow, limit }) {
 async function binsOf(base, { version, shadow, limit }) {
   if (shadow) {
     const rows = await base
-      .whereRaw("shadow->>'version' = ?", [version])
+      .where({ shadow_version: version })
       .select('shadow')
       .orderBy('created_at', 'desc')
       .limit(limit);

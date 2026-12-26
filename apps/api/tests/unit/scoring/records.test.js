@@ -5,6 +5,7 @@ import {
   outcomeFields,
   toScoreDto,
   shadowJson,
+  shadowColumns,
   SCORABLE,
 } from '../../../src/modules/scoring/records.js';
 import { psi, level, featureDrift, PSI_WARN, PSI_ALERT } from '../../../src/modules/scoring/drift.js';
@@ -101,6 +102,11 @@ describe('stored shapes', () => {
     });
     expect(shadowJson(null)).toBeNull();
     expect(shadowJson({ a: 1 })).toBe('{"a":1}');
+    expect(shadowColumns(null)).toEqual({ shadow: null, shadow_version: null });
+    expect(shadowColumns({ version: '1.1.0' })).toEqual({
+      shadow: '{"version":"1.1.0"}',
+      shadow_version: '1.1.0',
+    });
   });
 
   it('the DTO hides the bins and the shadow result', () => {
