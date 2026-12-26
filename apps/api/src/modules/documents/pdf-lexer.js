@@ -4,8 +4,8 @@
 // nested dictionaries and arrays. It refuses ('ambiguous') what a viewer could read differently: an unterminated
 // string, dictionary, array or stream, a stray or mismatched closing delimiter, a non-hex byte in a hex string, nesting
 // past MAX_DEPTH, a dictionary over MAX_DICT_BYTES, and a direct /Length that disagrees with the first `endstream`.
-import { DictReader, pageFacts } from './pdf-dict.js';
-
+import { DictReader, pageFacts, isEncrypted, decodeName } from './pdf-dict.js';
+export { decodeName };
 export const MAX_DICT_BYTES = 128 * 1024;
 export const MAX_DEPTH = 32;
 /** Atoms longer than this are never keys, filters or lengths we act on (PDF names stop at 127 bytes). */
@@ -27,13 +27,9 @@ const INT = /^[+-]?\d+$/;
 /** @typedef {{ dict: Dict | null, start: number, end: number }} Stream */
 /**
  * Streams, the page objects counted from the dictionaries, the largest /Count of a page-tree node, or a refusal.
- * @typedef {{ streams: Stream[], pages: number, maxCount: number, refused: 'ambiguous' | 'too many streams' | null }} Structure
+ * @typedef {{ streams: Stream[], pages: number, maxCount: number,
+ *   refused: 'ambiguous' | 'too many streams' | 'encrypted' | null }} Structure
  */
-
-/** Decodes `#xx` hex escapes in a PDF name. @param {string} raw */
-export function decodeName(raw) {
-  return raw.replace(/#([0-9A-Fa-f]{2})/g, (_m, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
-}
 
 class Lexer {
   /** @param {Buffer} buf @param {number} maxStreams */
@@ -56,10 +52,13 @@ class Lexer {
     this.maxCount = 0;
     /** An indirect or repeated page-tree key; refused at the end, after streams are classified. */
     this.pageAmbiguous = false;
+    /** An /Encrypt key: the scan would read ciphertext, so the file is refused (review round 2). */
+    this.encrypted = false;
   }
 
   /** A top-level dictionary closed: its page facts (pageFacts in pdf-dict.js). @param {Dict} dict */
   notePage(dict) {
+    if (isEncrypted(dict)) this.encrypted = true;
     const facts = pageFacts(dict);
     if (facts.ambiguous) this.pageAmbiguous = true;
     if (facts.page) this.pages += 1;
@@ -79,8 +78,14 @@ class Lexer {
       HANDLERS[buf[this.i]](this, before);
       if (this.stack[0] === '<<' && this.i - this.dictStart > MAX_DICT_BYTES) this.refuse();
     }
-    if (this.refused === null && (this.stack.length > 0 || this.pageAmbiguous)) this.refuse();
+    if (this.refused === null) this.refused = this.endRefusal();
     return { streams: this.streams, pages: this.pages, maxCount: this.maxCount, refused: this.refused };
+  }
+
+  /** What the whole file is refused for once read: encryption, an open container, or ambiguous page structure. */
+  endRefusal() {
+    if (this.encrypted) return 'encrypted';
+    return this.stack.length > 0 || this.pageAmbiguous ? 'ambiguous' : null;
   }
 
   refuse() {

@@ -1,5 +1,6 @@
 // documents module (FR-DOC-01, FR-DOC-02): routes over the documents service.
 import { schemas } from '@credx/contracts';
+import { AppError } from '@credx/contracts/errors';
 import { z } from 'zod';
 import { route } from '../../http/router.js';
 import { sendData, sendList } from '../../http/respond.js';
@@ -27,6 +28,8 @@ export function createDocumentsModule(deps) {
     maxQueued: config.PDF_SCAN_QUEUE,
   });
   const service = createDocumentsService({ ...deps, scanner });
+  // Bodies being read now: memory is bounded to UPLOAD_CONCURRENCY x 20 MB whatever the per-user rate limits allow.
+  let reading = 0;
   const routes = [
     route({
       method: 'post',
@@ -39,7 +42,16 @@ export function createDocumentsModule(deps) {
         // A foreign borrower is 404 before anything about the body is checked (multi-tenancy rule).
         await service.requireBorrower(req.valid.params.id);
         const headers = MultipartHeaders.parse(req.headers);
-        const body = await readLimited(req, MAX_UPLOAD_BYTES + 64 * 1024);
+        if (reading >= config.UPLOAD_CONCURRENCY)
+          throw new AppError('SERVICE_UNAVAILABLE', 'Too many uploads are in progress; retry shortly.');
+        reading += 1;
+        /** @type {Buffer} */
+        let body;
+        try {
+          body = await readLimited(req, MAX_UPLOAD_BYTES + 64 * 1024);
+        } finally {
+          reading -= 1;
+        }
         const upload = parseMultipart(body, boundaryOf(headers['content-type']));
         const doc = await service.upload(req.valid.params.id, upload, req.auth.userId);
         sendData(res, doc.status === 'UPLOADED' ? 201 : 202, doc, doc.version);

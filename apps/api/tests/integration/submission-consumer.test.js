@@ -289,6 +289,26 @@ describe('review round 1, finding 6: outages, lost groups and dead-letter replay
     expect(await casesOf(app.id)).toHaveLength(1);
   });
 
+  it('review round 2: transactions failing while select 1 still answers spend no attempt, even for untried entries', async () => {
+    const l = lane();
+    const subs = [await submitted(), await submitted(), await submitted()];
+    const refused = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+    const flapping = /** @type {any} */ ({
+      raw: (/** @type {string} */ sql) => t.stores.db.raw(sql),
+      transaction: async () => {
+        throw refused;
+      },
+    });
+    const outage = consumerFor(l, 'consumer-a', { db: flapping, minIdleMs: 0, maxDeliveries: 2 });
+    await outage.ensureGroup();
+    for (const s of subs) await publish(l.stream, s.envelope);
+    for (let i = 0; i < 6; i += 1) expect((await outage.tick()).dead).toBe(0);
+    expect(await redis.xlen(outage.dlq)).toBe(0);
+    const back = consumerFor(l, 'consumer-a', { minIdleMs: 0, maxDeliveries: 2 });
+    expect(await back.tick()).toEqual({ done: 3, dead: 0, retry: 0 });
+    for (const s of subs) expect(await casesOf(s.app.id)).toHaveLength(1);
+  });
+
   it('a stream or group that disappeared (Redis restart without persistence) is recreated, not a permanent failure', async () => {
     const l = lane();
     const consumer = consumerFor(l);

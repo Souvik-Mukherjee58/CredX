@@ -5,11 +5,11 @@
 //   acknowledgement leaves the entry pending, and its redelivery finds the dedupe row and only acknowledges. So each
 //   side effect happens exactly once.
 // - Abandoned entries: XAUTOCLAIM takes over entries another consumer has held longer than minIdleMs.
-// - Poison: an entry that is not a valid envelope, or whose handler refuses it as permanent (PoisonMessageError), or that
-//   has been delivered maxDeliveries times, is copied to the dead-letter stream `<stream>:dlq` and acknowledged, so it
+// - Poison: an entry that is not a valid envelope, or whose handler refuses it as permanent (PoisonMessageError), or whose
+//   handler has been attempted more than maxDeliveries times, is copied to the dead-letter stream `<stream>:dlq` and acknowledged, so it
 //   never blocks the group. A transient failure is left pending and retried on its next claim.
-// - Outages (review round 1): while PostgreSQL is unreachable the consumer neither claims nor reads, so an outage never
-//   spends an entry's deliveries or dead-letters it; a connection error mid-batch stops the batch. A stream or group
+// - Outages (review rounds 1 and 2): while PostgreSQL is unreachable the consumer neither claims nor reads; a connection
+//   error mid-batch stops the batch and gives that attempt back, so an outage never spends attempts or dead-letters. A stream or group
 //   that disappeared (Redis restarted without persistence) is recreated. replayStreamDeadLetters puts dead letters back.
 import { z } from 'zod';
 import { consume } from './outbox.js';
@@ -68,12 +68,6 @@ const isEntry = (e) =>
 /** The entries of an XREADGROUP or XAUTOCLAIM reply (deleted entries come back without fields and are skipped). @param {unknown} list */
 const entriesOf = (list) => (Array.isArray(list) ? list.filter(isEntry) : []);
 
-/** Times delivered, from an XPENDING extended reply. @param {unknown} rows */
-const deliveryCount = (rows) => {
-  const first = Array.isArray(rows) ? rows[0] : null;
-  return Array.isArray(first) && typeof first[3] === 'number' ? first[3] : 1;
-};
-
 /**
  * @param {{ db: import('knex').Knex, redis: import('ioredis').Redis, stream: string, group: string, consumer: string,
  *   eventTypes: string[], handle: (tx: Tx, event: Envelope) => Promise<void>, logger?: import('pino').Logger,
@@ -95,21 +89,21 @@ export function createStreamConsumer(opts) {
   async function deadLetter(id, fields, reason) {
     await redis.xadd(dlq, '*', 'sourceId', id, 'group', group, 'reason', reason.slice(0, 500), ...fields);
     await redis.xack(stream, group, id);
+    await redis.hdel(attemptsKey, id);
     logger?.warn({ stream, group, entryId: id, reason }, 'event moved to the dead-letter stream');
   }
 
-  /** How many times the group has delivered the entry. @param {string} id */
-  async function deliveries(id) {
-    return deliveryCount(await redis.xpending(stream, group, id, id, 1));
-  }
-
+  // Attempts are counted here, not from XPENDING delivery counts (review round 2): an attempt is counted when the
+  // handler starts (so a crash counts) and given back when it fails because the database is unreachable (so an outage
+  // never counts); entries fetched but never tried are never counted.
+  const attemptsKey = `${stream}:attempts:${group}`;
   /** Handles one entry. @param {StreamEntry} entry @returns {Promise<'done' | 'dead' | 'retry' | 'stop'>} */
   async function process([id, fields]) {
     const event = envelopeOfEntry(fields);
     if (!event) return deadLetter(id, fields, 'not a valid event envelope').then(() => 'dead');
     if (!eventTypes.includes(event.eventType)) return redis.xack(stream, group, id).then(() => 'done');
-    if ((await deliveries(id)) > maxDeliveries)
-      return deadLetter(id, fields, `delivered more than ${maxDeliveries} times`).then(() => 'dead');
+    if ((await redis.hincrby(attemptsKey, id, 1)) > maxDeliveries)
+      return deadLetter(id, fields, `attempted more than ${maxDeliveries} times`).then(() => 'dead');
     try {
       await consume(db, group, event, async (tx, e) => {
         await handle(tx, e);
@@ -117,7 +111,7 @@ export function createStreamConsumer(opts) {
       });
     } catch (err) {
       if (err instanceof PoisonMessageError) return deadLetter(id, fields, err.message).then(() => 'dead');
-      if (isUnavailable(err)) return 'stop';
+      if (isUnavailable(err)) return redis.hincrby(attemptsKey, id, -1).then(() => 'stop');
       logger?.warn(
         { stream, group, entryId: id, err: { name: err instanceof Error ? err.name : 'unknown' } },
         'event will be retried',
@@ -126,6 +120,7 @@ export function createStreamConsumer(opts) {
     }
     await hooks.beforeAck?.();
     await redis.xack(stream, group, id);
+    await redis.hdel(attemptsKey, id);
     return 'done';
   }
 

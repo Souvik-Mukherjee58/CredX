@@ -35,7 +35,10 @@ async function refreshRequest() {
     headers: { 'X-CSRF': '1' },
   });
   const body = await r.json().catch(() => null);
-  if (!r.ok) throw new ApiError(r.status, body);
+  if (!r.ok)
+    throw Object.assign(new ApiError(r.status, body), {
+      retryAfter: r.headers.get('retry-after') ?? undefined,
+    });
   setSession(body.data);
   return body.data;
 }

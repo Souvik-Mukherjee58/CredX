@@ -174,3 +174,17 @@ describe('review round 1: hiding active content and pages', () => {
     expect(scanPdf(pdf('10 0 obj << /Type /Annot /Type /Page >> endobj')).refused).toBe('ambiguous');
   });
 });
+
+describe('review round 2: encrypted PDFs', () => {
+  it('a PDF with /Encrypt in its trailer or cross-reference stream is refused (the scan would read ciphertext)', () => {
+    const trailer = Buffer.from(
+      '%PDF-1.5\n1 0 obj << /Type /Page >> endobj\ntrailer << /Size 2 /Encrypt 5 0 R >>\n%%EOF\n',
+    );
+    expect(scanPdf(trailer).refused).toBe('encrypted');
+    const xref = Buffer.from(
+      '%PDF-1.5\n9 0 obj << /Type /XRef /Encrypt 5 0 R /Size 1 >>\nstream\n\nendstream\nendobj\n%%EOF\n',
+    );
+    expect(scanPdf(xref).refused).toBe('encrypted');
+    expect(scanPdf(Buffer.from('%PDF-1.5\n1 0 obj << /T (/Encrypt) >> endobj\n%%EOF\n')).refused).toBeNull();
+  });
+});

@@ -24,7 +24,7 @@ const NAME = /\/([^\0\t\n\f\r /<>[\]()%{}]+)/g;
 
 /**
  * Why a PDF could not be checked. 'timed out' and 'too complex' come from the worker limits (pdf-scan.pool.js).
- * @typedef {'too large' | 'unreadable' | 'unsupported compression' | 'too many streams' | 'ambiguous' | 'timed out'
+ * @typedef {'too large' | 'unreadable' | 'unsupported compression' | 'too many streams' | 'ambiguous' | 'encrypted' | 'timed out'
  *   | 'too complex' | null} Refusal
  */
 /** @typedef {{ activeContent: string[], pages: number, refused: Refusal }} ScanResult */

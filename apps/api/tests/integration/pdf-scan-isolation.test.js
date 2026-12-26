@@ -87,3 +87,42 @@ describe('R3-F-01 scan limits on the upload route', () => {
     expect([res.status, res.body.error?.details?.[0]?.message]).toEqual([400, 'ambiguous structure']);
   });
 });
+
+describe('review round 2, finding 4: upload bodies in flight are bounded', () => {
+  it('beyond UPLOAD_CONCURRENCY bodies being read, an upload is 503 with Retry-After, before its body is read', async () => {
+    const http = await import('node:http');
+    const one = await createTestApp({ UPLOAD_CONCURRENCY: '1' });
+    const server = one.app.listen(0);
+    try {
+      const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
+      // A slow client: headers and the start of a body, then nothing, holding the only reading slot.
+      const held = http.request({
+        port,
+        method: 'POST',
+        path: `/api/v1/borrowers/${borrowerId}/documents`,
+        headers: {
+          Authorization: `Bearer ${o.token}`,
+          'Content-Type': 'multipart/form-data; boundary=held',
+          'Content-Length': String(10 * MB),
+        },
+      });
+      held.on('error', () => undefined);
+      held.write('--held\r\nContent-Disposition: form-data; name="file"; filename="a.pdf"\r\n\r\n%PDF-1.4\n');
+      await new Promise((r) => setTimeout(r, 300));
+      const res = await one
+        .api()
+        .post(`/api/v1/borrowers/${borrowerId}/documents`)
+        .set(bearer(o.token))
+        .attach('file', Buffer.from(`%PDF-1.4\n% ${unique()}\n`), 'b.pdf');
+      expect([res.status, res.body.error?.code, res.headers['retry-after']]).toEqual([
+        503,
+        'SERVICE_UNAVAILABLE',
+        '5',
+      ]);
+      held.destroy();
+    } finally {
+      server.close();
+      await one.close();
+    }
+  });
+});

@@ -43,6 +43,8 @@ const schema = z.object({
   PDF_SCAN_MEMORY_MB: z.coerce.number().int().min(16).default(256),
   PDF_SCAN_CONCURRENCY: z.coerce.number().int().min(1).default(2),
   PDF_SCAN_QUEUE: int(16),
+  // Uploads whose bodies may be read at once (each buffers up to 20 MB): beyond it, 503 (review round 2, finding 4).
+  UPLOAD_CONCURRENCY: z.coerce.number().int().min(1).default(8),
 });
 
 /** @typedef {z.infer<typeof schema>} Config */

@@ -1,6 +1,11 @@
 // Reads the direct entries of one PDF stream dictionary as the lexer's tokens go by (R3-F-01). Each token is seen once;
 // nothing is re-read. Values kept: a name, an array of names, an integer, 'indirect' (`n g R`) or 'other'.
 
+/** Decodes `#xx` hex escapes in a PDF name. @param {string} raw */
+export function decodeName(raw) {
+  return raw.replace(/#([0-9A-Fa-f]{2})/g, (_m, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
+}
+
 /** @typedef {string[] | 'indirect' | 'other' | number} Value */
 /** @typedef {{ entries: Map<string, Value>, duplicate: boolean, repeated: Set<string> }} Dict */
 /** @typedef {'name' | 'int' | 'word' | 'other'} Kind */
@@ -99,6 +104,9 @@ const isAmbiguousPage = (dict) =>
 /** A page-tree leaf with no /Type: a /Parent, no /Kids, and page content keys. @param {Dict} dict */
 const isLeaf = ({ entries: e }) =>
   !e.has('Type') && e.has('Parent') && !e.has('Kids') && (e.has('Resources') || e.has('MediaBox'));
+
+/** A trailer or cross-reference stream naming an encryption dictionary: the objects are ciphertext. @param {Dict} dict */
+export const isEncrypted = (dict) => dict.entries.has('Encrypt');
 
 /**
  * What one top-level dictionary means for the page limit: a page when a viewer would show it as one (/Type /Page, or

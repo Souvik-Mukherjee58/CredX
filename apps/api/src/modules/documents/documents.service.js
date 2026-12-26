@@ -53,6 +53,7 @@ const REFUSAL_MESSAGE = {
   'unsupported compression': 'compressed content unsupported compression',
   'too many streams': 'compressed content too many streams',
   ambiguous: 'ambiguous structure',
+  encrypted: 'encrypted PDFs are not accepted',
   'timed out': 'scan timed out',
   'too complex': 'too complex to check',
 };
