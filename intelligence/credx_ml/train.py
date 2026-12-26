@@ -178,7 +178,12 @@ def main(argv: list[str]) -> int:
         else {"source": "csv", "file": args.csv.name}
     )
     source["dataSha256"] = data_sha256(df)
-    report, card, oot = run(df, protected, args.seed, source, tuple(args.exclude_feature))
+    try:
+        report, card, oot = run(df, protected, args.seed, source, tuple(args.exclude_feature))
+    except fairness.FairnessInputError as err:
+        # An attribute the gate cannot judge fails the gate (task 7): no model is written.
+        print(f"FAIL: the fairness gate cannot judge a protected attribute: {err}", file=sys.stderr)
+        return 2
     threshold = report["threshold"]
     meta = {
         "name": MODEL_NAME,
