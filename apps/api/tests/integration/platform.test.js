@@ -82,7 +82,7 @@ describe('FR-IAM-02 token checks', () => {
   it('FR-ORG-03 a suspended organization gets 403 and logins return 401', async () => {
     const org = await registerOrg(t.api());
     await seedLending(t.api(), org.token);
-    await t.stores.db('organizations').where({ id: org.orgId }).update({ status: 'SUSPENDED' });
+    await t.admin('organizations').where({ id: org.orgId }).update({ status: 'SUSPENDED' });
     expect((await t.api().get('/api/v1/borrowers').set(bearer(org.token))).status).toBe(403);
     expect(
       (

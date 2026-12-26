@@ -29,7 +29,7 @@ This document specifies how CredX keeps many lenders' data separate in one share
 |---|---|---|---|
 | 1. Token | The tenant comes only from the verified JWT `org` claim. A request field named `organizationId` is rejected by strict validation (400). | A client trying to choose another tenant, or mass assignment of the tenant field | SDE-1 |
 | 2. Repository | Every tenant repository method reads `orgId` from the AsyncLocalStorage context and adds `WHERE organization_id = :orgId`. A missing context throws before any query runs. A unit test scans repositories for unscoped queries. | A developer forgetting a tenant filter in a service | SDE-1 |
-| 3. Database | Composite unique `(organization_id, id)` and composite foreign keys make cross-tenant links impossible. Planned for SDE-2 and **not enabled yet** (DECISIONS-PENDING 25): row-level security with `SET LOCAL app.org_id` blocking reads and writes of other tenants' rows even if a query forgets the filter ([RLS plan](07-database-architecture.md)). | A repository bug that slips through review; cross-tenant references through a forged id | SDE-1 (keys), SDE-2 (RLS) |
+| 3. Database | Composite unique `(organization_id, id)` and composite foreign keys make cross-tenant links impossible. Row-level security, enabled and forced on every tenant table, keyed on the transaction-local `app.org_id`, blocks reads and writes of other tenants' rows even if a query forgets the filter ([RLS](07-database-architecture.md)). | A repository bug that slips through review; cross-tenant references through a forged id | SDE-1 (keys), SDE-2 (RLS) |
 | 4. Test | The isolation suite runs on every CI build (NFR-SEC-01). | A regression in any of the above | SDE-1 |
 
 **Cross-tenant side effects through global users (CX-A.R07, closes PA-F-27):**
@@ -50,7 +50,7 @@ This document specifies how CredX keeps many lenders' data separate in one share
 |---|---|---|
 | PostgreSQL | As in the layers above. Actor columns reference `memberships (organization_id, user_id)`, proving the actor belongs to the tenant. | SDE-1 |
 | MongoDB | Repositories inject `organizationId` into every filter and insert, and refuse to run without it. GridFS file metadata carries `organizationId`, and file reads check that it matches the Postgres row's tenant. | SDE-1 |
-| Redis | Every tenant key contains the orgId: `perm:{orgId}:...`, `lock:idem:{orgId}:...`, `conc:{queue}:{orgId}`. Global keys (`rl:{route}:{ip}`) hold no tenant data. | SDE-1 |
+| Redis | Every tenant key contains the orgId: `lock:idem:{orgId}:...`, `conc:{queue}:{orgId}`. Global keys (`rl:{route}:{ip}`) hold no tenant data. | SDE-1 |
 | BullMQ jobs | Job data must contain `orgId`; the producer helper refuses to enqueue without it. The processor restores the AsyncLocalStorage tenant context (and RLS `SET LOCAL`) from it before calling any service. Job data holds ids, never PII. | SDE-2 |
 | Kafka | `organizationId` is in every envelope and in the message headers ([10 Event architecture](10-event-architecture.md)). Consumers open the tenant context from it, and reject an event whose aggregate does not exist in that tenant. | SDE-3 |
 | Logs | Every log line carries `orgId` from the context, never borrower PII. Log access is restricted to operators. | SDE-1 |

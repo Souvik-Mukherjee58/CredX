@@ -4,6 +4,8 @@ import { applicationRoutes } from './routes.js';
 import { toApplicationDto } from './model.js';
 
 export { toApplicationDto };
+export { TERMINAL } from './state-machine.js';
+export { APPLICATION_TOPIC } from './loan-applications.transitions.js';
 /** @typedef {import('./loan-applications.service.js').LoanApplicationsService} LoanApplicationsService */
 /** @typedef {import('./loan-applications.repository.js').ApplicationRow} ApplicationRow */
 

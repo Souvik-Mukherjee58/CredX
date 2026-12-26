@@ -133,3 +133,62 @@ export const page = (data) => ({
 export const apiError = (code, message, details = []) => ({
   error: { code, message, details, requestId: '01900000-0000-7000-8000-0000000000ff' },
 });
+
+export const CASE_ID = '01900000-0000-7000-8000-000000000050';
+export const SCORE_ID = '01900000-0000-7000-8000-000000000060';
+
+/** An underwriting case. @param {Record<string, unknown>} [over] */
+export const underwritingCase = (over = {}) => ({
+  id: CASE_ID,
+  applicationId: APP_ID,
+  productId: PRODUCT_ID,
+  status: 'QUEUED',
+  recommendation: 'REFER',
+  scoreId: SCORE_ID,
+  assigneeId: null,
+  makerId: null,
+  checkerId: null,
+  outcome: null,
+  allowedActions: ['claim'],
+  version: 2,
+  createdAt: at,
+  updatedAt: at,
+  ...over,
+});
+
+export const score = {
+  id: SCORE_ID,
+  applicationId: APP_ID,
+  model: null,
+  pd: null,
+  score: null,
+  recommendation: 'REFER',
+  flags: ['POLICY_ONLY', 'NO_ACTIVE_MODEL'],
+  reasons: [{ code: 'NO_ACTIVE_MODEL', text: 'No approved model is serving; a human decides.' }],
+  latencyMs: 3,
+  createdAt: at,
+};
+
+/** The case detail the API returns. @param {Record<string, unknown>} [over] */
+export const caseDetail = (over = {}) => ({
+  case: underwritingCase(over),
+  application: application('IN_UNDERWRITING'),
+  score,
+  decisions: [],
+});
+
+export const document = {
+  id: '01900000-0000-7000-8000-000000000070',
+  borrowerId: BORROWER_ID,
+  applicationId: null,
+  type: 'BANK_STATEMENT',
+  status: 'UPLOADED',
+  contentType: 'application/pdf',
+  originalFilename: 'statement.pdf',
+  sha256: 'a'.repeat(64),
+  sizeBytes: 1024,
+  failureReason: null,
+  version: 1,
+  createdAt: at,
+  updatedAt: at,
+};

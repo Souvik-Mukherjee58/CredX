@@ -8,11 +8,12 @@
 //   outbox_dead_letters, which the tenant-scoped replay command can put back (dry run by default).
 import { uuidv7 } from './ids.js';
 import { currentContext } from './context.js';
+import { inOrgTx } from './db.js';
 
 export const MAX_ATTEMPTS = 8;
 export const BASE_BACKOFF_MS = 1000;
 export const MAX_BACKOFF_MS = 5 * 60 * 1000;
-/** PostgreSQL advisory-lock key that serializes relay claims (any fixed 64-bit number unique to this use). */
+/** PostgreSQL advisory-lock key that serializes relay claims; credx_outbox_claim (migration 20261226000002) takes it. */
 export const CLAIM_LOCK = 7_262_019_001;
 
 /** @typedef {import('knex').Knex} Knex */
@@ -77,34 +78,19 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
    */
   async function claim() {
     const at = now();
-    // Claims are serialized across relays (R2-F-04): the advisory lock is held until this transaction commits, and the
-    // UPDATE's snapshot is taken after it is granted, so a second relay always sees the first relay's leases and its
-    // NOT EXISTS checks block the successors. Publishing itself still runs in parallel.
+    // Claims are serialized across relays (R2-F-04): credx_outbox_claim takes the advisory lock, held until this
+    // transaction commits, and its UPDATE's snapshot is taken after it is granted, so a second relay always sees the
+    // first relay's leases and its NOT EXISTS checks block the successors. Publishing itself still runs in parallel.
+    // The claim spans tenants, so it is a reviewed platform function (row-level security, migration 20261226000002).
     /** @type {OutboxRow[]} */
-    let rows = [];
-    await db.transaction(async (tx) => {
-      await tx.raw('SELECT pg_advisory_xact_lock(?)', [CLAIM_LOCK]);
-      const result = await tx.raw(
-        `UPDATE outbox_events SET lease_owner = ?, lease_until = ?
-       WHERE id IN (
-         SELECT o.id FROM outbox_events o
-         WHERE o.published_at IS NULL AND o.next_attempt_at <= GREATEST(?::timestamptz, now())
-           AND (o.lease_until IS NULL OR o.lease_until < GREATEST(?::timestamptz, now()))
-           AND NOT EXISTS (
-             SELECT 1 FROM outbox_events e
-             WHERE e.aggregate_type = o.aggregate_type AND e.aggregate_id = o.aggregate_id
-               AND e.published_at IS NULL AND (e.created_at, e.id) < (o.created_at, o.id)
-               AND (e.next_attempt_at > GREATEST(?::timestamptz, now())
-                    OR e.lease_until >= GREATEST(?::timestamptz, now())))
-           AND NOT EXISTS (
-             SELECT 1 FROM outbox_dead_letters d
-             WHERE d.aggregate_type = o.aggregate_type AND d.aggregate_id = o.aggregate_id
-               AND d.replayed_at IS NULL AND (d.created_at, d.id) < (o.created_at, o.id))
-         ORDER BY o.created_at, o.id LIMIT ? FOR UPDATE OF o SKIP LOCKED)
-       RETURNING *`,
-        [owner, new Date(at.getTime() + leaseMs), at, at, at, at, batch],
-      );
-      rows = result.rows;
+    const rows = await db.transaction(async (tx) => {
+      const result = await tx.raw('SELECT * FROM credx_outbox_claim(?, ?, ?, ?)', [
+        owner,
+        new Date(at.getTime() + leaseMs),
+        at,
+        batch,
+      ]);
+      return result.rows;
     });
     return rows.sort(
       (/** @type {OutboxRow} */ a, /** @type {OutboxRow} */ b) =>
@@ -114,16 +100,18 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
 
   /** @param {OutboxRow} r */
   async function markPublished(r) {
-    await db('outbox_events')
-      .where({ id: r.id, lease_owner: owner })
-      .update({ published_at: now(), lease_owner: null, lease_until: null });
+    await inOrgTx(db, r.organization_id, (tx) =>
+      tx('outbox_events')
+        .where({ organization_id: r.organization_id, id: r.id, lease_owner: owner })
+        .update({ published_at: now(), lease_owner: null, lease_until: null }),
+    );
   }
 
   /** @param {OutboxRow} r @param {unknown} err */
   async function markFailed(r, err) {
     const attempts = r.publish_attempts + 1;
     const message = err instanceof Error ? err.message.slice(0, 500) : 'publish failed';
-    await db.transaction(async (tx) => {
+    await inOrgTx(db, r.organization_id, async (tx) => {
       if (attempts >= MAX_ATTEMPTS) {
         await tx('outbox_dead_letters')
           .insert({
@@ -144,11 +132,11 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
           // A replayed event that dies again updates its earlier dead-letter row.
           .onConflict('id')
           .merge();
-        await tx('outbox_events').where({ id: r.id }).delete();
+        await tx('outbox_events').where({ organization_id: r.organization_id, id: r.id }).delete();
         return;
       }
       await tx('outbox_events')
-        .where({ id: r.id, lease_owner: owner })
+        .where({ organization_id: r.organization_id, id: r.id, lease_owner: owner })
         .update({
           publish_attempts: attempts,
           last_error: message,
@@ -161,7 +149,8 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
 
   /** Publishes one claimed batch; a failure stops later events of the same aggregate. @param {OutboxRow[]} rows */
   async function publishBatch(rows) {
-    const blocked = new Set();
+    /** @type {Map<string, string>} blocked aggregate id -> its tenant */
+    const blocked = new Map();
     let published = 0;
     for (const r of rows) {
       if (blocked.has(r.aggregate_id)) continue;
@@ -170,16 +159,18 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
         await markPublished(r);
         published += 1;
       } catch (err) {
-        blocked.add(r.aggregate_id);
+        blocked.set(r.aggregate_id, r.organization_id);
         await markFailed(r, err);
       }
     }
-    // Rows skipped behind a failure keep their lease until it expires; release them now.
-    await db('outbox_events')
-      .whereIn('aggregate_id', [...blocked])
-      .whereNull('published_at')
-      .where({ lease_owner: owner })
-      .update({ lease_owner: null, lease_until: null });
+    // Rows skipped behind a failure keep their lease until it expires; release them now, inside each tenant.
+    for (const [aggregateId, orgId] of blocked)
+      await inOrgTx(db, orgId, (tx) =>
+        tx('outbox_events')
+          .where({ organization_id: orgId, aggregate_id: aggregateId, lease_owner: owner })
+          .whereNull('published_at')
+          .update({ lease_owner: null, lease_until: null }),
+      );
     return published;
   }
 
@@ -192,12 +183,13 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
 }
 
 /**
- * Processes an event at most once per consumer group: the dedupe row and the side effect share a transaction.
+ * Processes an event at most once per consumer group: the dedupe row and the side effect share a transaction, which
+ * runs inside the event's tenant, so the handler can only touch that tenant's rows (row-level security).
  * @param {Knex} db @param {string} group @param {Envelope} event @param {(tx: Tx, event: Envelope) => Promise<void>} handler
  * @returns {Promise<boolean>} true when the side effect ran
  */
 export async function consume(db, group, event, handler) {
-  return db.transaction(async (tx) => {
+  return inOrgTx(db, event.organizationId, async (tx) => {
     const inserted = await tx('processed_events')
       .insert({
         consumer_group: group,
@@ -220,7 +212,7 @@ export async function consume(db, group, event, handler) {
  * @returns {Promise<{ ids: string[] }>}
  */
 export async function replayDeadLetters(db, orgId, { execute }) {
-  return db.transaction(async (tx) => {
+  return inOrgTx(db, orgId, async (tx) => {
     const rows = await tx('outbox_dead_letters')
       .where({ organization_id: orgId })
       .whereNull('replayed_at')

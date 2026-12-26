@@ -4,7 +4,7 @@
 /** @typedef {import('zod').ZodType} Schema */
 /** @typedef {{ body?: Schema, query?: Schema, params?: Schema, headers?: Schema }} RouteSchemas */
 /** @typedef {'get' | 'post' | 'patch' | 'delete'} Method */
-/** @typedef {'auth' | 'upload'} LimitGroup */
+/** @typedef {'auth' | 'upload' | 'refresh'} LimitGroup */
 
 /**
  * The parsed value of one request part, or unknown when the route has no schema for it.
@@ -37,9 +37,9 @@
  */
 
 /**
- * A public route as written in a module (no authentication; IP rate limit).
+ * A public route as written in a module (no authentication; IP rate limit, the refresh budget when limit is 'refresh').
  * @template {RouteSchemas} S
- * @typedef {{ method: Method, path: string, schemas?: S,
+ * @typedef {{ method: Method, path: string, limit?: LimitGroup, schemas?: S,
  *   handler: (req: PublicRequest<S>, res: ApiResponse) => HandlerResult }} PublicSpec
  */
 

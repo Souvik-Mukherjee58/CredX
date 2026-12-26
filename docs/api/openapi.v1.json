@@ -43,6 +43,10 @@
     {
       "name": "Scoring",
       "description": "PD scorecard, model registry and drift (ADR-0019, classic ML only)."
+    },
+    {
+      "name": "Underwriting",
+      "description": "Assessment, case queue, decisions and maker-checker (FR-ASM-01, FR-UW-01 to FR-UW-07)."
     }
   ],
   "security": [
@@ -3288,6 +3292,649 @@
           }
         }
       }
+    },
+    "/loan-applications/{id}/assessment": {
+      "post": {
+        "operationId": "assessLoanApplication",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "Assess a submitted application and queue its underwriting case",
+        "description": "One transaction: SUBMITTED to IN_UNDERWRITING through IN_ASSESSMENT and ASSESSED, the score (REFER with POLICY_ONLY when no model serves) and the case queued with its recommendation. 409 INVALID_STATE_TRANSITION unless SUBMITTED. Permission: assessments:run. Level: SDE-3.",
+        "x-credx-permission": "assessments:run",
+        "x-credx-requirements": [
+          "FR-ASM-01",
+          "FR-UW-01"
+        ],
+        "x-credx-level": "SDE-3",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Assessed; case queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Assessment"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/underwriting/cases": {
+      "get": {
+        "operationId": "listUnderwritingCases",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "The underwriting queue, oldest first",
+        "description": "Filter with ?status=QUEUED,CLAIMED. Permission: underwriting:read. Level: SDE-3.",
+        "x-credx-permission": "underwriting:read",
+        "x-credx-requirements": [
+          "FR-UW-01"
+        ],
+        "x-credx-level": "SDE-3",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z_]+(,[A-Z_]+)*$"
+            },
+            "description": "Comma-separated case statuses."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cases, oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/UnderwritingCase"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/underwriting/cases/{id}": {
+      "get": {
+        "operationId": "getUnderwritingCase",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "One case with its application, latest score and reasons, and decisions",
+        "description": "allowedActions are the caller's. Permission: underwriting:read. Level: SDE-3.",
+        "x-credx-permission": "underwriting:read",
+        "x-credx-requirements": [
+          "FR-UW-02"
+        ],
+        "x-credx-level": "SDE-3",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The case and its evidence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UnderwritingCaseDetail"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current case version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/underwriting/cases/{id}/claim": {
+      "post": {
+        "operationId": "claimUnderwritingCase",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "Claim a queued case",
+        "description": "409 CONFLICT when someone already claimed it. Permission: underwriting:claim. Level: SDE-3.",
+        "x-credx-permission": "underwriting:claim",
+        "x-credx-requirements": [
+          "FR-UW-02"
+        ],
+        "x-credx-level": "SDE-3",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Case CLAIMED by the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UnderwritingCase"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current case version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/underwriting/cases/{id}/decisions": {
+      "post": {
+        "operationId": "decideUnderwritingCase",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "Approve, approve with conditions, reject, or refer to a checker",
+        "description": "Only on a case the caller claimed (409 CONFLICT otherwise). Reason codes are required, conditions for a conditional approval, a justification for a decision against the recommendation. Permission: underwriting:decide. Level: SDE-3.",
+        "x-credx-permission": "underwriting:decide",
+        "x-credx-requirements": [
+          "FR-UW-03",
+          "FR-UW-05",
+          "FR-UW-07"
+        ],
+        "x-credx-level": "SDE-3",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnderwritingDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decision recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UnderwritingCase"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current case version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/underwriting/cases/{id}/checker-approve": {
+      "post": {
+        "operationId": "checkerApproveUnderwritingCase",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "Approve a referred case as checker",
+        "description": "422 BUSINESS_RULE_VIOLATION when the caller is the maker of the referral. Permission: underwriting:approve-as-checker. Level: SDE-3.",
+        "x-credx-permission": "underwriting:approve-as-checker",
+        "x-credx-requirements": [
+          "FR-UW-04"
+        ],
+        "x-credx-level": "SDE-3",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckerApproveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Application APPROVED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UnderwritingCase"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current case version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/underwriting/cases/{id}/checker-return": {
+      "post": {
+        "operationId": "checkerReturnUnderwritingCase",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "Return a referred case to its maker",
+        "description": "A reason is required. 422 BUSINESS_RULE_VIOLATION when the caller is the maker of the referral. Permission: underwriting:return. Level: SDE-3.",
+        "x-credx-permission": "underwriting:return",
+        "x-credx-requirements": [
+          "FR-UW-04"
+        ],
+        "x-credx-level": "SDE-3",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckerReturnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Case back with its maker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UnderwritingCase"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current case version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5354,6 +6001,344 @@
             }
           }
         }
+      },
+      "CaseStatus": {
+        "type": "string",
+        "enum": [
+          "NEW",
+          "QUEUED",
+          "CLAIMED",
+          "PENDING_APPROVAL",
+          "DECIDED",
+          "CLOSED"
+        ]
+      },
+      "UnderwritingCase": {
+        "type": "object",
+        "required": [
+          "id",
+          "applicationId",
+          "productId",
+          "status",
+          "recommendation",
+          "scoreId",
+          "assigneeId",
+          "makerId",
+          "checkerId",
+          "outcome",
+          "allowedActions",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "applicationId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "productId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CaseStatus"
+          },
+          "recommendation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "APPROVE",
+              "DECLINE",
+              "REFER",
+              null
+            ]
+          },
+          "scoreId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "assigneeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "makerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "checkerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "APPROVED",
+              "CONDITIONALLY_APPROVED",
+              "REJECTED",
+              "WITHDRAWN",
+              null
+            ]
+          },
+          "allowedActions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "claim",
+                "approve",
+                "approve_with_conditions",
+                "reject",
+                "refer_to_checker",
+                "checker_approve",
+                "checker_return"
+              ]
+            }
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UnderwritingDecision": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "decidedBy",
+          "makerId",
+          "reasonCodes",
+          "conditions",
+          "justification",
+          "isOverride",
+          "recommendation",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "APPROVE_WITH_CONDITIONS",
+              "REJECT",
+              "REFER_TO_CHECKER",
+              "CHECKER_APPROVE",
+              "CHECKER_RETURN"
+            ]
+          },
+          "decidedBy": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "makerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "reasonCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "justification": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isOverride": {
+            "type": "boolean"
+          },
+          "recommendation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UnderwritingCaseDetail": {
+        "type": "object",
+        "required": [
+          "case",
+          "application",
+          "score",
+          "decisions"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/UnderwritingCase"
+          },
+          "application": {
+            "$ref": "#/components/schemas/LoanApplication"
+          },
+          "score": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CreditScore"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnderwritingDecision"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Assessment": {
+        "type": "object",
+        "required": [
+          "score",
+          "case",
+          "application"
+        ],
+        "properties": {
+          "score": {
+            "$ref": "#/components/schemas/CreditScore"
+          },
+          "case": {
+            "$ref": "#/components/schemas/UnderwritingCase"
+          },
+          "application": {
+            "$ref": "#/components/schemas/LoanApplication"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UnderwritingDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "APPROVE_WITH_CONDITIONS",
+              "REJECT",
+              "REFER_TO_CHECKER"
+            ]
+          },
+          "reasonCodes": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+            }
+          },
+          "conditions": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "justification": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "decision",
+          "reasonCodes"
+        ],
+        "additionalProperties": false
+      },
+      "CheckerApproveRequest": {
+        "type": "object",
+        "properties": {
+          "reasonCodes": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+            }
+          },
+          "justification": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "additionalProperties": false
+      },
+      "CheckerReturnRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "reasonCodes": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+            }
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
       }
     },
     "responses": {

@@ -1,10 +1,12 @@
 // documents module (FR-DOC-01, FR-DOC-02): routes over the documents service.
 import { schemas } from '@credx/contracts';
+import { AppError } from '@credx/contracts/errors';
 import { z } from 'zod';
 import { route } from '../../http/router.js';
 import { sendData, sendList } from '../../http/respond.js';
 import { readLimited, boundaryOf, parseMultipart } from './multipart.js';
 import { createDocumentsService, toDocumentDto, MAX_UPLOAD_BYTES } from './documents.service.js';
+import { createScanPool } from './pdf-scan.pool.js';
 
 export { toDocumentDto, MAX_UPLOAD_BYTES };
 /** @typedef {import('./documents.service.js').DocumentsService} DocumentsService */
@@ -13,9 +15,22 @@ const MultipartHeaders = z.object({
   'content-type': z.string().regex(/^multipart\/form-data;/i, 'must be multipart/form-data'),
 });
 
-/** @param {Parameters<typeof createDocumentsService>[0]} deps */
+/**
+ * @param {Omit<Parameters<typeof createDocumentsService>[0], 'scanner'> & { config: import('../../config/index.js').Config,
+ *   logger?: import('pino').Logger }} deps
+ */
 export function createDocumentsModule(deps) {
-  const service = createDocumentsService(deps);
+  const { config } = deps;
+  const scanner = createScanPool({
+    timeoutMs: config.PDF_SCAN_TIMEOUT_MS,
+    memoryMb: config.PDF_SCAN_MEMORY_MB,
+    maxConcurrent: config.PDF_SCAN_CONCURRENCY,
+    maxQueued: config.PDF_SCAN_QUEUE,
+  });
+  const service = createDocumentsService({ ...deps, scanner });
+  // Bodies being read now, at most UPLOAD_CONCURRENCY. After reading, a body waits for the scan pool (2 running, 16
+  // queued, beyond that 503), so the buffered uploads stay bounded by both limits together.
+  let reading = 0;
   const routes = [
     route({
       method: 'post',
@@ -28,7 +43,16 @@ export function createDocumentsModule(deps) {
         // A foreign borrower is 404 before anything about the body is checked (multi-tenancy rule).
         await service.requireBorrower(req.valid.params.id);
         const headers = MultipartHeaders.parse(req.headers);
-        const body = await readLimited(req, MAX_UPLOAD_BYTES + 64 * 1024);
+        if (reading >= config.UPLOAD_CONCURRENCY)
+          throw new AppError('SERVICE_UNAVAILABLE', 'Too many uploads are in progress; retry shortly.');
+        reading += 1;
+        /** @type {Buffer} */
+        let body;
+        try {
+          body = await readLimited(req, MAX_UPLOAD_BYTES + 64 * 1024);
+        } finally {
+          reading -= 1;
+        }
         const upload = parseMultipart(body, boundaryOf(headers['content-type']));
         const doc = await service.upload(req.valid.params.id, upload, req.auth.userId);
         sendData(res, doc.status === 'UPLOADED' ? 201 : 202, doc, doc.version);
@@ -65,11 +89,11 @@ export function createDocumentsModule(deps) {
       tenantScoped: true,
       schemas: { params: schemas.IdParams },
       handler: async (req, res) => {
-        const { row, stream } = await service.content(req.valid.params.id, req.auth.userId);
+        const { row, data } = await service.content(req.valid.params.id, req.auth.userId);
         const ext = row.content_type === 'text/csv' ? '.csv' : '.pdf';
         res.setHeader('Content-Type', row.content_type);
         res.setHeader('Content-Disposition', `attachment; filename="document-${row.id}${ext}"`);
-        await new Promise((resolve, reject) => stream.on('error', reject).pipe(res).on('finish', resolve));
+        res.send(data);
       },
     }),
   ];

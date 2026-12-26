@@ -1,0 +1,129 @@
+// Pure underwriting rules (FR-UW-02 to FR-UW-05): which actions a case allows for a user, the checks before each action,
+// overrides, and the case shape returned by the API. No I/O.
+import { AppError, businessRule, validation } from '@credx/contracts/errors';
+import { assertVersion } from '../../platform/concurrency.js';
+
+/** @typedef {import('./underwriting.repository.js').CaseRow} CaseRow */
+/** @typedef {{ userId: string, permissions: string[] }} Actor */
+/** @typedef {'APPROVE' | 'APPROVE_WITH_CONDITIONS' | 'REJECT' | 'REFER_TO_CHECKER'} MakerDecision */
+
+/** Case statuses that still need work; a case in any other status is finished. */
+export const OPEN = Object.freeze(['NEW', 'QUEUED', 'CLAIMED', 'PENDING_APPROVAL']);
+
+/**
+ * Each maker decision: the state-machine action it applies to the application, and the case outcome (none for a
+ * referral, which waits for a checker). @type {Readonly<Record<MakerDecision, { action: string, outcome: string | null }>>}
+ */
+export const DECISIONS = Object.freeze({
+  APPROVE: { action: 'approve', outcome: 'APPROVED' },
+  APPROVE_WITH_CONDITIONS: { action: 'approve_with_conditions', outcome: 'CONDITIONALLY_APPROVED' },
+  REJECT: { action: 'reject', outcome: 'REJECTED' },
+  REFER_TO_CHECKER: { action: 'refer_to_checker', outcome: null },
+});
+
+export const MAKER_ACTIONS = Object.freeze([
+  'approve',
+  'approve_with_conditions',
+  'reject',
+  'refer_to_checker',
+]);
+
+/**
+ * A decision against the recommendation (FR-UW-05): approving what the model declines, or rejecting what it
+ * approves. A REFER recommendation (no model, or a policy-only result) is never overridden: a human decides.
+ * @param {MakerDecision} decision @param {string | null} recommendation
+ */
+export function isOverride(decision, recommendation) {
+  if (recommendation === 'DECLINE') return decision === 'APPROVE' || decision === 'APPROVE_WITH_CONDITIONS';
+  if (recommendation === 'APPROVE') return decision === 'REJECT';
+  return false;
+}
+
+/** @param {CaseRow} c @param {Actor} actor @returns {string[]} the actions the caller may take on the case now */
+export function allowedCaseActions(c, actor) {
+  const can = (/** @type {string} */ p) => actor.permissions.includes(p);
+  if (c.status === 'QUEUED') return can('underwriting:claim') ? ['claim'] : [];
+  if (c.status === 'CLAIMED')
+    return c.assignee_id === actor.userId && can('underwriting:decide') ? [...MAKER_ACTIONS] : [];
+  if (c.status !== 'PENDING_APPROVAL' || c.maker_id === actor.userId) return [];
+  return [
+    ...(can('underwriting:approve-as-checker') ? ['checker_approve'] : []),
+    ...(can('underwriting:return') ? ['checker_return'] : []),
+  ];
+}
+
+/** @param {string} status */
+const illegal = (status) => new AppError('INVALID_STATE_TRANSITION', `The case is ${status}.`);
+
+/** Claim (FR-UW-02): only a queued case; a case claimed by someone is 409 CONFLICT. @param {CaseRow} c @param {number} version */
+export function checkClaim(c, version) {
+  if (c.status === 'CLAIMED') throw new AppError('CONFLICT', 'The case is already claimed.');
+  if (c.status !== 'QUEUED') throw illegal(c.status);
+  assertVersion(c.version, version);
+}
+
+/**
+ * A maker decision: only on a case the caller has claimed. A case a checker returned (maker_id set) cannot be approved
+ * by its maker alone: it can be referred again or rejected (review round 1, finding 5).
+ * @param {CaseRow} c @param {Actor} actor @param {number} version @param {MakerDecision} decision
+ */
+export function checkMakerDecision(c, actor, version, decision) {
+  if (c.status !== 'CLAIMED') throw illegal(c.status);
+  if (c.assignee_id !== actor.userId) throw new AppError('CONFLICT', 'The case is claimed by another user.');
+  assertVersion(c.version, version);
+  if (c.maker_id && decision.startsWith('APPROVE'))
+    throw businessRule(
+      'A case returned by a checker is approved only by a checker: refer it again or reject it.',
+    );
+}
+
+/**
+ * A checker decision (FR-UW-04): only on a referred case, and never by its maker (422), whatever the caller's
+ * permissions. The database refuses the same through CHECK constraints. @param {CaseRow} c @param {Actor} actor
+ * @param {number} version
+ */
+export function checkChecker(c, actor, version) {
+  if (c.status !== 'PENDING_APPROVAL') throw illegal(c.status);
+  assertVersion(c.version, version);
+  if (c.maker_id === actor.userId) throw businessRule('The maker of a referral cannot check it.');
+}
+
+/** An override needs a justification (FR-UW-05). @param {boolean} override @param {string | undefined} justification */
+export function assertJustified(override, justification) {
+  if (override && !justification)
+    throw validation('A decision against the recommendation needs a justification.', [
+      { path: 'justification', message: 'Required for an override' },
+    ]);
+}
+
+/** @param {CaseRow} c @param {Actor} actor */
+export const toCaseDto = (c, actor) => ({
+  id: c.id,
+  applicationId: c.application_id,
+  productId: c.product_id,
+  status: c.status,
+  recommendation: c.recommendation,
+  scoreId: c.score_id,
+  assigneeId: c.assignee_id,
+  makerId: c.maker_id,
+  checkerId: c.checker_id,
+  outcome: c.outcome,
+  allowedActions: allowedCaseActions(c, actor),
+  version: c.version,
+  createdAt: c.created_at.toISOString(),
+  updatedAt: c.updated_at.toISOString(),
+});
+
+/** @param {import('./underwriting.repository.js').DecisionRow} d */
+export const toDecisionDto = (d) => ({
+  id: d.id,
+  kind: d.kind,
+  decidedBy: d.decided_by,
+  makerId: d.maker_id,
+  reasonCodes: d.reason_codes,
+  conditions: d.conditions,
+  justification: d.justification,
+  isOverride: d.is_override,
+  recommendation: d.recommendation,
+  createdAt: d.created_at.toISOString(),
+});

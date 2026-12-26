@@ -20,16 +20,17 @@ const PLATFORM_WIDE = {
   'identity.repository.js findUserById': 'users are global; memberships carry the tenant',
   'identity.repository.js findSystemRole': 'system roles are global',
   'identity.repository.js rolePermissions': 'system roles are global',
-  'identity.repository.js activeMemberships': 'login lists the tenants of a user',
-  'identity.repository.js findRefreshTokenForUpdate': 'refresh presents only the token hash',
+  'identity.repository.js activeMemberships': 'login lists the tenants of a user (platform function)',
+  'identity.repository.js refreshTokenTenant': 'refresh presents only the token hash (platform function)',
+  'identity.repository.js invitationTenant': 'acceptance presents only the token hash (platform function)',
   'identity.repository.js revokeFamily': 'session family id from the verified refresh token',
-  'identity.repository.js revokeUserSessions': 'password change revokes every session of the user',
-  'identity.repository.js findInvitationForUpdate': 'acceptance presents only the token hash',
-  'identity.repository.js revokePresented': 'logout of the presented refresh token',
+  'identity.repository.js revokeUserSessions':
+    'logout-all revokes every session of the user (platform function)',
+  'identity.repository.js lockUserSessions': 'advisory lock on the verified user of a session operation',
   'identity.repository.js updateUser': 'users are global',
-  'organizations.repository.js findBySlug': 'login by organization slug, before a tenant is known',
-  'organizations.repository.js wrappedWithOtherKey': 'master-key rotation spans tenants (runbooks)',
-  'scoring.repository.js recentBinsAllTenants': 'aggregate drift gauge, no tenant in its labels',
+  'organizations.repository.js wrappedWithOtherKey': 'master-key rotation spans tenants (platform function)',
+  'scoring.repository.js recentBinsAllTenants':
+    'aggregate drift gauge, no tenant in its labels (platform function)',
 };
 const EXPORT = /export (?:async )?(?:function (\w+)\(([^)]*)\)|const (\w+) = (?:async )?\(([^)]*)\))/g;
 

@@ -8,6 +8,7 @@ import { IdempotencyHeaders } from '@credx/contracts/schemas';
 import { requestHash, findRecord, LOCK_TTL_MS } from '../platform/idempotency.js';
 import { extendContext } from '../platform/context.js';
 import { withTimeout } from '../platform/timeout.js';
+import { inOrgTx } from '../platform/db.js';
 import { reqId } from './middleware.js';
 import { claimsOf, validOf } from './request-state.js';
 
@@ -38,8 +39,9 @@ export function idempotency({ db, redis, status, now }) {
         { path: 'idempotency-key', message: 'must be 8-128 URL-safe characters' },
       ]);
     const key = parsed.data['idempotency-key'];
-    const { orgId } = claimsOf(req);
-    const hash = requestHash(req.method, req.originalUrl.split('?')[0], validOf(req).body);
+    const { orgId, userId } = claimsOf(req);
+    // The caller is part of the hash: another member using the same key never gets this member's stored response.
+    const hash = requestHash(req.method, req.originalUrl.split('?')[0], validOf(req).body, userId);
     const lock = `lock:idem:${orgId}:${key}`;
     // Without Redis the in-flight lock cannot be taken, so an idempotent request fails closed (ADR-0021).
     const owner = reqId();
@@ -54,7 +56,7 @@ export function idempotency({ db, redis, status, now }) {
       // Release only our own lock: a request that outlived the TTL must not delete a newer request's lock (G2-F-07).
       redis.eval(RELEASE_IF_OWNER, 1, lock, owner).catch(() => undefined);
     });
-    const record = await findRecord(db, orgId, key, now());
+    const record = await inOrgTx(db, orgId, (tx) => findRecord(tx, orgId, key, now()));
     if (record && !record.request_hash.equals(hash))
       throw new AppError('IDEMPOTENCY_KEY_REUSED', 'This Idempotency-Key was used with a different request.');
     if (record) {

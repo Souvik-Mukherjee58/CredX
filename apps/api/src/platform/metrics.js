@@ -2,6 +2,7 @@
 // RED per route (rate, errors, duration) with the route pattern as label, never the raw URL (no ids, no PII);
 // outbox depth and lag read from PostgreSQL at scrape time; model drift read at scrape time from the scoring module.
 import client from 'prom-client';
+import { onTiming } from './timings.js';
 
 /** @typedef {{ db: import('knex').Knex }} MetricsDeps */
 
@@ -13,6 +14,25 @@ export const labelRoute = (pattern) => (req, _res, next) => {
   patterns.set(req, pattern);
   next();
 };
+
+/**
+ * Observes how long each connection request waits in knex's pool (tarn events acquireRequest and acquireSuccess).
+ * @param {import('knex').Knex} db @param {(seconds: number) => void} observe
+ */
+function watchPool(db, observe) {
+  const pool = db.client?.pool;
+  if (!pool || typeof pool.on !== 'function') return;
+  /** @type {Map<number, number>} */
+  const started = new Map();
+  pool.on('acquireRequest', (/** @type {number} */ id) => started.set(id, performance.now()));
+  const done = (/** @type {number} */ id) => {
+    const at = started.get(id);
+    started.delete(id);
+    if (at !== undefined) observe((performance.now() - at) / 1000);
+  };
+  pool.on('acquireSuccess', done);
+  pool.on('acquireFail', (/** @type {number} */ id) => started.delete(id));
+}
 
 /** @param {MetricsDeps} deps */
 export function createMetrics({ db }) {
@@ -31,13 +51,20 @@ export function createMetrics({ db }) {
     buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2],
     registers: [registry],
   });
+  /** Outbox depth and oldest unpublished event over every tenant (platform function; numbers only). */
+  const outboxStats = async () => {
+    const { rows } = await db.raw('SELECT pending, oldest FROM credx_outbox_stats()');
+    return {
+      pending: Number(rows[0]?.pending ?? 0),
+      oldest: rows[0]?.oldest ? new Date(rows[0].oldest) : null,
+    };
+  };
   new client.Gauge({
     name: 'credx_outbox_pending_events',
     help: 'Outbox events not yet published (queue depth)',
     registers: [registry],
     async collect() {
-      const row = await db('outbox_events').whereNull('published_at').count({ n: '*' }).first();
-      this.set(Number(row?.n ?? 0));
+      this.set((await outboxStats()).pending);
     },
   });
   new client.Gauge({
@@ -45,11 +72,26 @@ export function createMetrics({ db }) {
     help: 'Age of the oldest unpublished outbox event (relay lag); alert above 60 s',
     registers: [registry],
     async collect() {
-      const row = await db('outbox_events').whereNull('published_at').min({ oldest: 'created_at' }).first();
-      const oldest = row?.oldest ? new Date(row.oldest).getTime() : null;
-      this.set(oldest === null ? 0 : Math.max((Date.now() - oldest) / 1000, 0));
+      const { oldest } = await outboxStats();
+      this.set(oldest === null ? 0 : Math.max((Date.now() - oldest.getTime()) / 1000, 0));
     },
   });
+  // Task 8: the two places a write can wait, measured apart: a free connection from the pool, and the tenant's audit
+  // chain head (its row lock serializes the tenant's audited writes until commit).
+  const poolWait = new client.Histogram({
+    name: 'credx_db_pool_acquire_seconds',
+    help: 'Time a query waited for a free PostgreSQL connection from the pool',
+    buckets: [0.0005, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5],
+    registers: [registry],
+  });
+  const auditHead = new client.Histogram({
+    name: 'credx_audit_chain_head_seconds',
+    help: 'Time to advance a tenant audit chain head, including the wait for its row lock',
+    buckets: [0.0005, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5],
+    registers: [registry],
+  });
+  onTiming('audit_chain_head', (s) => auditHead.observe(s));
+  watchPool(db, (s) => poolWait.observe(s));
   /** @type {() => Promise<{ model: string, feature: string, psi: number }[]>} */
   let driftSource = async () => [];
   new client.Gauge({

@@ -1,7 +1,7 @@
 // organizations service: the tenant row, its settings and its wrapped data key (FR-ORG-02, NFR-FIN-05).
 import { AppError, businessRule, duplicate, notFound } from '@credx/contracts/errors';
 import { uuidv7 } from '../../platform/ids.js';
-import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
+import { inTenantTx, isUniqueViolation, setTenant } from '../../platform/db.js';
 import * as repo from './organizations.repository.js';
 import * as audit from '../audit/index.js';
 
@@ -64,6 +64,7 @@ export function createOrganizationsService({ db, keyRing }) {
     async create(tx, input) {
       const id = uuidv7();
       const key = keyRing.newTenantKey();
+      await setTenant(tx, id); // the new tenant's rows pass row-level security from the first insert
       try {
         const row = await repo.insert(tx, {
           id,
@@ -83,7 +84,6 @@ export function createOrganizationsService({ db, keyRing }) {
       }
     },
     findById: repo.findById,
-    findBySlug: repo.findBySlug,
     /** Locks currency and time zone on the tenant's first application. */
     lockFinancialSettings: repo.lockFinancialSettings,
     /** The tenant's data-encryption key. @param {Tx} tx @param {string} orgId @returns {Promise<Buffer>} */

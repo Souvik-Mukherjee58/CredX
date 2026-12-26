@@ -3,9 +3,11 @@ import { useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
 import { keys, useDocuments } from '../../hooks/queries.js';
+import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useAction } from '../../hooks/useAction.js';
 import { useCan } from '../../session.jsx';
 import { Button, Input, Table, Badge, FormError } from '../../components/ui.jsx';
+import { Pager } from '../../components/lists.jsx';
 
 /** @param {{ id: string, originalFilename: string }} doc */
 async function download(doc) {
@@ -20,7 +22,8 @@ export function DocumentsPanel({ borrowerId }) {
   const can = useCan();
   const qc = useQueryClient();
   const fileInput = useRef(null);
-  const docs = useDocuments(borrowerId);
+  const pages = useCursorPages();
+  const docs = useDocuments(borrowerId, pages.cursor);
   const upload = useAction(async () => {
     const file = fileInput.current?.files?.[0];
     if (!file) throw new Error('Choose a PDF or CSV file to upload.');
@@ -66,6 +69,7 @@ export function DocumentsPanel({ borrowerId }) {
       )}
       <FormError error={upload.error ?? fetchFile.error ?? docs.error} />
       <Table caption="Documents" columns={cols} rows={docs.data?.data ?? []} rowKey={(d) => d.id} />
+      <Pager pages={pages} nextCursor={docs.data?.meta?.nextCursor} />
     </section>
   );
 }

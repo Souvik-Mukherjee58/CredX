@@ -20,7 +20,7 @@ let B;
 
 /** Checksum of tenant A's rows and audit chain, to prove no side effects. */
 async function snapshotA() {
-  const db = t.stores.db;
+  const db = t.admin;
   const tables = [
     'borrowers',
     'loan_products',
@@ -30,6 +30,8 @@ async function snapshotA() {
     'invitations',
     'application_state_history',
     'credit_scores',
+    'underwriting_cases',
+    'underwriting_decisions',
   ];
   /** @type {Record<string, unknown>} */
   const out = {};
@@ -58,12 +60,27 @@ beforeAll(async () => {
     .set(bearer(A.token))
     .attach('file', Buffer.from('%PDF-1.4 tenant A\n'), 'a.pdf');
   const member = await addMember(t.api(), A.token, 'CREDIT_ANALYST');
+  // A second application of A, submitted and assessed, so A has an underwriting case.
+  const assessed = await createApplication(t.api(), A.token, seed, '20000000');
+  await t
+    .api()
+    .post(`/api/v1/loan-applications/${assessed.id}/actions/submit`)
+    .set(bearer(A.token))
+    .set('If-Match', '"1"')
+    .send({});
+  const assessment = await t
+    .api()
+    .post(`/api/v1/loan-applications/${assessed.id}/assessment`)
+    .set(bearer(A.token))
+    .set('If-Match', '"2"')
+    .send(SCORE_BODY);
   A.ids = {
     borrowers: seed.borrower.id,
     'loan-products': seed.product.id,
     'loan-applications': app.id,
     documents: doc.body.data.id,
     users: member.userId,
+    underwriting: assessment.body.data.case.id,
   };
   await seedLending(t.api(), B.token);
 });
@@ -132,7 +149,7 @@ describe('NFR-SEC-01 endpoint sweep', () => {
       .field('applicationId', A.ids['loan-applications']);
     expect(up.status).toBe(404);
     expect(
-      await t.stores.db('loan_applications').where({ organization_id: B.orgId }).count({ n: '*' }).first(),
+      await t.admin('loan_applications').where({ organization_id: B.orgId }).count({ n: '*' }).first(),
     ).toEqual({ n: '0' });
     expect(await snapshotA()).toBe(before);
   });
@@ -150,7 +167,7 @@ describe('NFR-SEC-01 endpoint sweep', () => {
   });
 
   it('NFR-SEC-01 GridFS content is checked against the row tenant', async () => {
-    const row = await t.stores.db('documents').where({ id: A.ids.documents }).first();
+    const row = await t.admin('documents').where({ id: A.ids.documents }).first();
     const meta = await t.stores.mongo.collection('documents.files').findOne({});
     expect(meta).not.toBeNull();
     expect(row.storage_ref).toMatch(/^[0-9a-f]{24}$/);
@@ -172,7 +189,7 @@ describe('NFR-SEC-01 CX-A.R07 cross-tenant side effects through a global user', 
       .send({ token: invB.body.data.acceptUrl.split('#token=')[1], password: PASSWORD });
     expect(accB.status).toBe(201);
     const bCookie = refreshCookie(accB);
-    const db = t.stores.db;
+    const db = t.admin;
     const bTokensBefore = JSON.stringify(
       await db('refresh_tokens').where({ organization_id: B.orgId, user_id: inA.userId }).orderBy('id'),
     );
@@ -213,6 +230,19 @@ describe('NFR-SEC-01 CX-A.R07 cross-tenant side effects through a global user', 
   });
 });
 
+const SCORE_BODY = {
+  monthlyObligations: inr('100000'),
+  bureau: { historyMonths: 12, delinquencies24m: 0, utilization: '0.1000', inquiries6m: 0 },
+};
+
+/** @type {Record<string, unknown>} */
+const EXACT_BODIES = {
+  '/loan-applications/{id}/scores': SCORE_BODY,
+  '/loan-applications/{id}/assessment': SCORE_BODY,
+  '/underwriting/cases/{id}/decisions': { decision: 'APPROVE', reasonCodes: ['TEST_CODE'] },
+  '/underwriting/cases/{id}/checker-return': { reason: 'test' },
+};
+
 /** Minimal valid-looking bodies so a 404 is not masked by a 400. @param {string} path */
 function bodyFor(path) {
   if (path.startsWith('/users/{id}/role')) return { role: 'AUDITOR' };
@@ -220,11 +250,7 @@ function bodyFor(path) {
   if (path.startsWith('/borrowers/{id}')) return { fullName: 'Y Example' };
   if (path.startsWith('/loan-products/{id}')) return { name: 'Y' };
   if (path.includes('/actions/')) return { reason: 'test' };
-  if (path === '/loan-applications/{id}/scores')
-    return {
-      monthlyObligations: inr('100000'),
-      bureau: { historyMonths: 12, delinquencies24m: 0, utilization: '0.1000', inquiries6m: 0 },
-    };
+  if (path in EXACT_BODIES) return EXACT_BODIES[path];
   if (path.startsWith('/loan-applications/{id}')) return { purpose: 'y' };
   return {};
 }

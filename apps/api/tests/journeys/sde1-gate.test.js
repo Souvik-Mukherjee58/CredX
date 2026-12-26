@@ -122,8 +122,8 @@ it('G1 FR-IAM-01 FR-IAM-02 FR-BOR-01 FR-APP-01 FR-APP-02 register, log in, creat
     200,
   );
   expect(withdrawn.status).toBe('WITHDRAWN');
-  const chain = await t.stores
-    .db('audit_events')
+  const chain = await t
+    .admin('audit_events')
     .where({ organization_id: session.organization.id })
     .orderBy('seq');
   expect(chain.map((/** @type {any} */ e) => e.action)).toEqual([

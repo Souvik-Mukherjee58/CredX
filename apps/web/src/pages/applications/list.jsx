@@ -2,8 +2,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useApplications } from '../../hooks/queries.js';
+import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useCan } from '../../session.jsx';
-import { Select, Table, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { FilterSelect, PagedTable } from '../../components/lists.jsx';
 
 const STATUSES = ['', 'DRAFT', 'SUBMITTED', 'WITHDRAWN'].map((s) => ({
   value: s,
@@ -28,7 +30,8 @@ const COLUMNS = [
 export function ApplicationsPage() {
   const can = useCan();
   const [status, setStatus] = useState('');
-  const list = useApplications(status ? { status } : {});
+  const pages = useCursorPages();
+  const list = useApplications(status ? { status } : {}, pages.cursor);
   return (
     <section>
       <PageTitle
@@ -42,16 +45,9 @@ export function ApplicationsPage() {
       >
         Applications
       </PageTitle>
-      <div className="mb-4 max-w-xs">
-        <Select
-          label="Status"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          options={STATUSES}
-        />
-      </div>
+      <FilterSelect label="Status" value={status} options={STATUSES} onChange={setStatus} pages={pages} />
       <FormError error={list.error} />
-      <Table caption="Applications" columns={COLUMNS} rows={list.data?.data ?? []} rowKey={(a) => a.id} />
+      <PagedTable caption="Applications" columns={COLUMNS} result={list} pages={pages} rowKey={(a) => a.id} />
     </section>
   );
 }

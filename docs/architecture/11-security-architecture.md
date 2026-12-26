@@ -98,7 +98,9 @@ Cross-Origin-Opener-Policy: same-origin
 2. **Size:** at most 20 MB, enforced while streaming; the stream is aborted at the limit.
 3. **Active content:** PDFs containing JavaScript (`/JS`, `/JavaScript`), embedded files (`/EmbeddedFile`) or launch actions (`/Launch`) are rejected at upload (400 VALIDATION_FAILED) by a byte-level scan. **Limits of this scan (CX-A.R03, PA-F-09):**
    - **Escaped names:** PDF names may use `#xx` hex escapes (for example `/J#61vaScript`). The scan first normalises every `#xx` escape in names to its character, then matches.
-   - **Object streams:** names inside compressed object streams (`/ObjStm`) are not visible to a byte scan. The upload scan is therefore a first filter only. The full check happens at SDE-2 parsing in the intelligence service, which inspects decompressed objects and ends the document REJECTED if active content is found (NFR-SEC-07).
+   - **Object streams:** an object stream (`/ObjStm`) is inflated and scanned when it is unfiltered or plain `/FlateDecode`; any other encoding, an indirect `/Type` or `/Filter`, or more than 64 MB inflated is refused.
+   - **Structure:** the scan reads the file in one linear pass that understands comments, strings and nested dictionaries. It refuses ambiguous structure (unterminated strings, dictionaries or streams, stray delimiters, nesting over 32, a dictionary over 128 KB, a duplicate key in a stream dictionary, a `/Length` that disagrees with `endstream`) and more than 20,000 streams.
+   - **Isolation:** the scan runs in a worker thread, never on the API event loop, with a time limit (`PDF_SCAN_TIMEOUT_MS`, 5 s; the thread is terminated), a heap limit (`PDF_SCAN_MEMORY_MB`, 256 MB) and bounded concurrency (`PDF_SCAN_CONCURRENCY`, 2, with `PDF_SCAN_QUEUE`, 16, waiting; beyond that 503 with Retry-After). A file the scan could not finish is refused, never stored.
    - **SDE-1:** no parsing happens at SDE-1, and files are only stored and served back as attachments, so the residual risk is limited to download.
 4. **Parsing limits (SDE-2):**
    - at most 200 pages (target);

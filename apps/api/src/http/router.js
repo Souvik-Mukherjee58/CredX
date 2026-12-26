@@ -96,12 +96,23 @@ function limiters({ redis, config, clock, logger }) {
   /** @param {import('express').Request} r */
   const byUser = (r) => claimsOf(r).userId;
   return {
+    // Login, registration and invitation acceptance: strict, per IP, fail closed (credential guessing).
     ip: rateLimit({
       redis,
       group: 'auth',
       now: clock.now,
       failClosed: true,
       limit: config.AUTH_RATE_LIMIT_PER_MINUTE,
+      key: (r) => r.ip ?? 'unknown',
+    }),
+    // Refresh presents a 256-bit secret, not a guessable credential: its own per-IP budget, so a busy office behind one
+    // IP never spends the login budget by refreshing; fail closed like the other public routes (ADR-0021).
+    refresh: rateLimit({
+      redis,
+      group: 'refresh',
+      now: clock.now,
+      failClosed: true,
+      limit: config.REFRESH_RATE_LIMIT_PER_MINUTE,
       key: (r) => r.ip ?? 'unknown',
     }),
     user: rateLimit({
@@ -139,7 +150,7 @@ export function buildRouter(routes, deps) {
   for (const r of routes) {
     /** @type {RequestHandler[]} */
     const chain = [labelRoute(`/api/v1${r.path.replace(/\{(\w+)\}/g, ':$1')}`)];
-    if (r.kind === 'public') chain.push(limit.ip);
+    if (r.kind === 'public') chain.push(r.limit === 'refresh' ? limit.refresh : limit.ip);
     else
       chain.push(
         authenticate(deps.auth),

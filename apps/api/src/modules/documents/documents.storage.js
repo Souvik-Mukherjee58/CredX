@@ -28,6 +28,35 @@ export function createDocumentStorage(mongo) {
     },
     /** @param {ObjectId} id */
     remove: (id) => bucket.delete(id).catch(() => undefined),
+    /**
+     * Deletes a file; false when it was already gone (another sweep got there first). @param {ObjectId} id
+     * @returns {Promise<boolean>}
+     */
+    removeIfPresent: (id) =>
+      bucket.delete(id).then(
+        () => true,
+        () => false,
+      ),
+    /**
+     * Files uploaded before `before`, oldest first, after the (uploadDate, _id) position `after`.
+     * @param {Date} before @param {{ uploadDate: Date, id: ObjectId } | null} after @param {number} limit
+     */
+    filesBefore: (before, after, limit) =>
+      bucket
+        .find(
+          after
+            ? {
+                uploadDate: { $lt: before },
+                $or: [
+                  { uploadDate: { $gt: after.uploadDate } },
+                  { uploadDate: after.uploadDate, _id: { $gt: after.id } },
+                ],
+              }
+            : { uploadDate: { $lt: before } },
+        )
+        .sort({ uploadDate: 1, _id: 1 })
+        .limit(limit)
+        .toArray(),
     /** @param {StoredRef} ref */
     async open(ref) {
       return bucket.openDownloadStream(await checkedId(ref));

@@ -5,6 +5,7 @@
 // design; it logs only organization ids and key ids, never key material.
 import { timingSafeEqual } from 'node:crypto';
 import * as repo from './organizations.repository.js';
+import { inOrgTx } from '../../platform/db.js';
 
 /**
  * @param {import('knex').Knex} db @param {import('../../platform/crypto.js').KeyRing} keyRing
@@ -18,9 +19,11 @@ export async function rotateMasterKey(db, keyRing, { execute, orgIds }) {
   for (const row of pending) {
     // An unknown key id stops the run at this tenant (earlier ones are done; a rerun continues). A dry run opens
     // every pending key first, so it finds a missing retiring key before anything is written.
-    const dek = keyRing.openDek(row.dek_wrapped);
+    const current = await inOrgTx(db, row.id, (tx) => repo.findById(tx, row.id));
+    if (!current) continue;
+    const dek = keyRing.openDek(current.dek_wrapped);
     if (execute) {
-      await db.transaction(async (tx) => {
+      await inOrgTx(db, row.id, async (tx) => {
         const locked = await repo.lockById(tx, row.id);
         if (!locked || locked.dek_key_id === keyRing.masterKeyId) return; // deleted, or another run got there first
         const next = keyRing.wrapDek(keyRing.openDek(locked.dek_wrapped));

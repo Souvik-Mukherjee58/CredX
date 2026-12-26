@@ -89,6 +89,15 @@ export function featuresOf(app, body) {
 export const shadowJson = (shadow) => (shadow === null ? null : JSON.stringify(shadow));
 
 /**
+ * The shadow result as stored: its JSON, and its model version in a column of its own, which the drift gauge's index
+ * can use under row-level security (task 8). @param {{ version: string } | null} shadow
+ */
+export const shadowColumns = (shadow) => ({
+  shadow: shadowJson(shadow),
+  shadow_version: shadow?.version ?? null,
+});
+
+/**
  * Columns of the served outcome: the model's result, or REFER with its flags and no model.
  * @param {{ model: Model | null, result: ScoreResult | null, flags: string[] }} outcome
  */

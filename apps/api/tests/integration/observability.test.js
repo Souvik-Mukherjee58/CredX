@@ -37,6 +37,16 @@ describe('NFR-OBS-01 metrics and health', () => {
     expect(res.text).toMatch(/^credx_outbox_oldest_unpublished_age_seconds [\d.e+-]+$/m);
   });
 
+  it('task 8: connection-pool waits and audit-chain head time are measured apart', async () => {
+    const o = await registerOrg(t.api());
+    await t.api().get('/api/v1/borrowers').set(bearer(o.token));
+    const res = await t.api().get('/metrics');
+    const count = (/** @type {string} */ name) =>
+      Number(new RegExp(String.raw`^${name}_count (\d+)$`, 'm').exec(res.text)?.[1]);
+    expect(count('credx_db_pool_acquire_seconds')).toBeGreaterThan(0);
+    expect(count('credx_audit_chain_head_seconds')).toBeGreaterThan(0);
+  });
+
   it('every response carries a request id; an inbound UUID is kept, anything else is replaced', async () => {
     const id = '01900000-0000-7000-8000-00000000abcd';
     expect((await t.api().get('/healthz').set('X-Request-Id', id)).headers['x-request-id']).toBe(id);

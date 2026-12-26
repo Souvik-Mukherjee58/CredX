@@ -6,8 +6,34 @@ import { loadConfig } from '../../src/config/index.js';
 import { createLogger } from '../../src/platform/logger.js';
 import { connectStores } from '../../src/platform/stores.js';
 import { createApp } from '../../src/app.js';
+import knex from 'knex';
 
 export const PASSWORD = 'correct-horse-battery-staple';
+
+/**
+ * A connection for test assertions that look across tenants: the migration (table-owner) role with app.scope
+ * 'platform', which the platform row-level-security policy admits. The application role never gets this access.
+ * @returns {import('knex').Knex}
+ */
+export function createAdminDb() {
+  const url =
+    process.env.TEST_MIGRATION_DATABASE_URL ??
+    'postgres://credx_migrator:migrator_local_only@localhost:5432/credx_test';
+  return knex({
+    client: 'pg',
+    connection: url,
+    pool: {
+      min: 0,
+      max: 3,
+      afterCreate: (
+        /** @type {import('pg').Client} */ conn,
+        /** @type {(err: Error | null, c: unknown) => void} */ done,
+      ) => {
+        conn.query("SET app.scope = 'platform'", (err) => done(err ?? null, conn));
+      },
+    },
+  });
+}
 
 /** @param {Record<string, string>} [overrides] @param {{ now?: () => Date, queue?: any }} [opts] */
 export async function createTestApp(overrides = {}, opts = {}) {
@@ -24,14 +50,20 @@ export async function createTestApp(overrides = {}, opts = {}) {
   const stores = await connectStores(config);
   const clock = { now: opts.now ?? (() => new Date()) };
   const built = createApp({ ...stores, config, logger, clock, queue: opts.queue });
+  const admin = createAdminDb();
   return {
     ...built,
     config,
     stores,
+    /** Cross-tenant reads for assertions (table owner, platform scope); the app itself uses stores.db. */
+    admin,
     logs,
     clock,
     api: () => request(built.app),
-    close: () => stores.close(),
+    close: async () => {
+      await admin.destroy();
+      await stores.close();
+    },
   };
 }
 

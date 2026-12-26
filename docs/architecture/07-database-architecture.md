@@ -543,7 +543,7 @@ Full specifications are written in the prompts of the level that introduces each
 | financial_profiles | organization_id, id, borrower_id, version, as_of, monthly_income_median_minor, income_cv, monthly_obligations_minor, dti NUMERIC(7,4), avg_balance_minor, min_balance_minor, bounce_count, reconciled, analysis_ref, analysis_sha256, analysis_version, code_version, input_document_ids | Unique (organization_id, borrower_id, version); immutable (update trigger) | SDE-2 |
 | policies, policy_versions | product_id, version, status, rules JSONB (schema-validated), published_by, published_at | One ACTIVE version per policy (partial unique); immutable once ACTIVE or RETIRED | SDE-2 |
 | credit_assessments, assessment_reasons | application_id, profile_id, policy_version_id, model_version_id, score, pd, risk_grade, recommendation, recommended_amount_minor, recommended_tenure_months, flags | Immutable (update trigger); reasons ordered by weight | SDE-2 |
-| underwriting_cases, underwriting_decisions, decision_conditions | application_id, assignee_id, status, priority, decision, decided_by, checker_id, justification, is_override | `CHECK (checker_id <> decided_by)`; partial unique: one open case per application | SDE-2 |
+| underwriting_cases, underwriting_decisions (built: migration `20261226000003`; conditions are a column of the decision, no priority yet) | case: application_id, status, recommendation, score_id, assignee_id, maker_id, checker_id, outcome; decision: kind, decided_by, maker_id, reason_codes, conditions, justification, is_override | Unique case per application; `CHECK (checker_id <> maker_id)` on the case and `CHECK (decided_by <> maker_id)` on checker decisions; decisions append-only; forced RLS | SDE-2 |
 | sanction_offers (added CX-A.03) | organization_id, application_id, amount_minor, annual_rate, tenure_months, emi_minor, schedule JSONB, valid_until | One current offer per application (FR-UW-06) | SDE-2 |
 | loans, repayment_schedules, repayment_events | loan_id, status, instalment_no, due_date, principal_minor, interest_minor, external_event_id, paid_amount_minor, paid_on | Unique (organization_id, loan_id, external_event_id); repayment_events append-only | SDE-2 |
 | integration_keys (added CX-A.03) | organization_id, id, key_id, secret_enc, status, rotated_at | Per-tenant HMAC key for LMS events (FR-PF-01) | SDE-2 |
@@ -752,7 +752,7 @@ Money inside Mongo payloads is stored as decimal strings of minor units, never a
 | Pattern | Purpose | TTL | Level |
 |---|---|---|---|
 | `rl:{route-group}:{ip or userId}` | Rate-limit counters | Window length | SDE-1 |
-| `perm:{orgId}:{userId}:{roleVersion}` | Cached permission set | 5 minutes | SDE-1 |
+| `perm:{orgId}:{userId}:{roleVersion}` | Removed (task 8): the access check reads membership and permissions in one round trip (`credx_session_access`) | - | SDE-1 |
 | `cache:policy:{policyVersionId}` | Parsed published policy (immutable, so safe to cache) | 1 hour | SDE-2 |
 | `lock:idem:{orgId}:{key}` | In-flight idempotency lock; the stored result lives in Postgres | 30 seconds | SDE-2 |
 | `bull:{queue}:*` | BullMQ queues | Managed by BullMQ | SDE-2 |
@@ -776,23 +776,19 @@ There is no transaction across stores (ADR-004), so CredX uses a fixed write ord
 | Postgres row exists, payload missing or hash mismatch | Integrity error on read | Alert; reprocess the document (SDE-2) |
 | Redis lost | Queued jobs and caches lost | Stuck-job sweep re-enqueues from Postgres state |
 
-## Row Level Security plan (SDE-2)
+## Row Level Security (built: migration `20261226000002_row_level_security.js`)
 
 RLS is a second line of defence behind repository scoping (ADR-002, FR-ORG-01).
 
 1. **Roles:**
-   - `credx_migrator` owns the tables, runs migrations and bypasses RLS.
-   - `credx_app` is used by the API and worker, does not own tables, and has `NOBYPASSRLS`.
-   - `credx_readonly` is for support queries and is subject to RLS.
-2. **Policies:** each tenant table gets `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY`, plus the policy `organization_id = current_setting('app.org_id')::uuid` for SELECT, INSERT, UPDATE and DELETE.
-3. **Setting the tenant:** the repository layer opens every tenant transaction with `SET LOCAL app.org_id = $1` from the AsyncLocalStorage context. `SET LOCAL` ends with the transaction.
-4. **Pooled-connection risk:** a session-level `SET`, or a query outside a transaction, could leave a tenant id on a pooled connection for the next request.
-   - **Mitigation:** only `SET LOCAL` is allowed (a lint rule bans `SET app.org_id`), all tenant queries run inside a transaction, and the pool resets the setting on release.
-   - **Test:** a test runs two requests from different tenants on a single-connection pool and asserts isolation.
-5. **No tenant set:** `current_setting('app.org_id', true)` is NULL, so the policy matches no rows. A missing tenant fails closed.
-6. **Platform-level jobs** (the stuck-document sweep, the orphan sweeper) run as `credx_app` per tenant, or through narrowly scoped `SECURITY DEFINER` functions reviewed at SDE-2.
-7. **User-level session revocation (PA-F-34):** logout-all and password reset act on the user's own sessions in every organization. Under RLS they call one reviewed `SECURITY DEFINER` function, `revoke_user_sessions(user_id, reason)`, which updates only `refresh_tokens` rows of that user and nothing else. Test at SDE-2: a user with sessions in two organizations calls logout-all with RLS on, and both organizations' sessions are revoked.
-7. **Gate evidence:** RLS blocks a deliberately unscoped query (blueprint SDE-2 gate).
+   - `credx_migrator` owns the tables and runs migrations. RLS is FORCED, so the owner is subject to it too: it sees rows only through the `platform_access` policy, which requires `app.scope = 'platform'`.
+   - `credx_app` is used by the API and worker, owns nothing, and has `NOBYPASSRLS`.
+2. **Policies:** every tenant table (every table with `organization_id`, and `organizations` by `id`) has `ENABLE` and `FORCE ROW LEVEL SECURITY` and the policy `tenant_isolation`: `organization_id = app_current_org()` for reads and writes. `app_current_org()` reads `current_setting('app.org_id', true)`. Exceptions: system roles (`organization_id IS NULL`) are readable by everyone; platform audit-chain rows (`organization_id IS NULL`) are visible only when no tenant is set. `role_permissions` has no tenant column: a row is visible when its role is (system roles and the tenant's own).
+3. **Setting the tenant:** `inTenantTx` and `inOrgTx` open every tenant transaction with `set_config('app.org_id', $1, true)`, which ends with the transaction.
+4. **Pooled-connection risk:** the setting is transaction-local and tenant queries run inside a transaction. **Test:** one pooled connection used by tenant A, then B, then with no tenant, leaks nothing (`tests/security/rls.test.js`).
+5. **No tenant set:** `app_current_org()` is NULL, so the policy matches no rows. A missing tenant fails closed.
+6. **Platform-wide work** goes through reviewed `SECURITY DEFINER` functions owned by the migration role, each the one query its caller needs; each opens `app.scope` for its own statements and clears it before returning: `credx_login_memberships` (login), `credx_refresh_token_tenant` and `credx_invitation_tenant` (a token hash names the tenant; the rest runs inside it), `credx_revoke_user_sessions` (logout-all, PA-F-34), `credx_outbox_claim` (outbox relay), `credx_outbox_stats` and `credx_recent_score_bins` (metrics and drift), `credx_orgs_with_other_key` (key rotation) and `credx_organization_ids` (audit verification). A test fails if the application role can execute any other definer function.
+7. **Gate evidence:** an unfiltered query as the application role reads, updates and deletes only the current tenant's rows, cannot insert into another tenant, and sees nothing without a tenant; a test fails if a tenant table has no forced policy (`tests/security/rls.test.js`).
 
 ## Migration strategy
 

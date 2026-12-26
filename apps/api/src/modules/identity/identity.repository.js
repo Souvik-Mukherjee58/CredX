@@ -1,5 +1,7 @@
 // identity repository: users (global), roles, memberships, refresh tokens, invitations.
 // Membership, token and invitation queries always carry organization_id; user rows are global by design (OD-13).
+// Row-level security hides every other tenant's rows; the few lookups that start without a tenant (login, a token
+// hash, logout-all) call the reviewed platform functions of migration 20261226000002.
 import { paginate } from '../../platform/db.js';
 
 /** @typedef {import('knex').Knex | import('knex').Knex.Transaction} Q */
@@ -17,7 +19,8 @@ import { paginate } from '../../platform/db.js';
 /** @typedef {MembershipRow & { email: string, full_name: string, role_name: string }} MemberView */
 /**
  * @typedef {{ organization_id: string, id: string, user_id: string, family_id: string, expires_at: Date,
- *   family_expires_at: Date, replaced_by: string | null, revoked_at: Date | null }} RefreshTokenRow
+ *   family_expires_at: Date, replaced_by: string | null, replaced_at: Date | null, grace_reissues: number,
+ *   revoked_at: Date | null, ip: string | null, user_agent: string | null }} RefreshTokenRow
  */
 /**
  * @typedef {{ organization_id: string, id: string, email: string, role_id: string, role_name: string, invited_by: string,
@@ -56,12 +59,36 @@ export function findMembership(q, orgId, userId) {
     );
 }
 
-/** Active memberships in active organizations, for login. @param {Q} q @param {string} userId @returns {Promise<{ organization_id: string, slug: string }[]>} */
-export function activeMemberships(q, userId) {
-  return q('memberships as m')
-    .join('organizations as o', 'o.id', 'm.organization_id')
-    .where({ 'm.user_id': userId, 'm.status': 'ACTIVE', 'o.status': 'ACTIVE' })
-    .select('m.organization_id', 'o.slug');
+/**
+ * The access check of a request in one round trip (platform function credx_session_access, task 8): the membership of
+ * the token's (organization, user), its role and permissions, and the organization's status.
+ * @param {Q} q @param {string} orgId @param {string} userId
+ * @returns {Promise<{ status: string, role_version: number, role_name: string, org_status: string, permissions: string[] } | undefined>}
+ */
+export async function sessionAccess(q, orgId, userId) {
+  const { rows } = await q.raw(
+    'SELECT status, role_version, role_name, org_status, permissions FROM credx_session_access(?, ?)',
+    [orgId, userId],
+  );
+  return rows[0];
+}
+
+/** Active memberships in active organizations, for login (platform function). @param {Q} q @param {string} userId @returns {Promise<{ organization_id: string, slug: string }[]>} */
+export async function activeMemberships(q, userId) {
+  const { rows } = await q.raw('SELECT organization_id, slug FROM credx_login_memberships(?)', [userId]);
+  return rows;
+}
+
+/** The tenant of a presented refresh token, or null (platform function). @param {Q} q @param {Buffer} hash @returns {Promise<string | null>} */
+export async function refreshTokenTenant(q, hash) {
+  const { rows } = await q.raw('SELECT credx_refresh_token_tenant(?) AS org', [hash]);
+  return rows[0]?.org ?? null;
+}
+
+/** The tenant of a presented invitation token, or null (platform function). @param {Q} q @param {Buffer} hash @returns {Promise<string | null>} */
+export async function invitationTenant(q, hash) {
+  const { rows } = await q.raw('SELECT credx_invitation_tenant(?) AS org', [hash]);
+  return rows[0]?.org ?? null;
 }
 
 /** @param {Q} q @param {Record<string, unknown>} row @returns {Promise<UserRow>} */
@@ -79,9 +106,32 @@ export async function insertMembership(q, row) {
 /** @param {Q} q @param {Record<string, unknown>} row */
 export const insertRefreshToken = (q, row) => q('refresh_tokens').insert(row);
 
-/** @param {Q} q @param {Buffer} hash @returns {Promise<RefreshTokenRow | undefined>} */
-export const findRefreshTokenForUpdate = (q, hash) =>
-  q('refresh_tokens').where({ token_hash: hash }).forUpdate().first();
+/** @param {Q} q @param {string} orgId @param {Buffer} hash @returns {Promise<RefreshTokenRow | undefined>} */
+export const findRefreshTokenForUpdate = (q, orgId, hash) =>
+  q('refresh_tokens').where({ organization_id: orgId, token_hash: hash }).forUpdate().first();
+
+/**
+ * Serializes every change to one user's sessions (rotation, grace reissue, logout, logout-all, deactivation) until the
+ * transaction ends. A revocation that runs after this lock sees every token a concurrent rotation issued, so no
+ * successor can outlive it (READ COMMITTED takes a new snapshot per statement). Take it before any token row lock.
+ * @param {import('knex').Knex.Transaction} tx @param {string} userId
+ */
+export async function lockUserSessions(tx, userId) {
+  await tx.raw('SELECT pg_advisory_xact_lock(hashtextextended(?, 7262019002))', [userId]);
+}
+
+/** The owner of a presented refresh token, unlocked (to take lockUserSessions first). @param {Q} q @param {string} orgId @param {Buffer} hash @returns {Promise<{ user_id: string } | undefined>} */
+export const findRefreshTokenUser = (q, orgId, hash) =>
+  q('refresh_tokens').where({ organization_id: orgId, token_hash: hash }).first('user_id');
+
+/** A token of the tenant by id (the successor of a rotated token). @param {Q} q @param {string} orgId @param {string} id @returns {Promise<RefreshTokenRow | undefined>} */
+export const findRefreshToken = (q, orgId, id) =>
+  q('refresh_tokens').where({ organization_id: orgId, id }).first();
+
+/** Counts one grace reissue of a rotated token. @param {Q} q @param {string} orgId @param {string} id */
+export async function countGraceReissue(q, orgId, id) {
+  await q('refresh_tokens').where({ organization_id: orgId, id }).increment('grace_reissues', 1);
+}
 
 /** @param {Q} q @param {string} familyId @param {string} reason */
 export const revokeFamily = (q, familyId, reason) =>
@@ -97,18 +147,16 @@ export const revokeOrgSessions = (q, orgId, userId, reason) =>
     .whereNull('revoked_at')
     .update({ revoked_at: q.fn.now(), revoked_reason: reason });
 
-/** The user's own sessions in every organization (logout-all). @param {Q} q @param {string} userId @param {string} reason */
-export const revokeUserSessions = (q, userId, reason) =>
-  q('refresh_tokens')
-    .where({ user_id: userId })
-    .whereNull('revoked_at')
-    .update({ revoked_at: q.fn.now(), revoked_reason: reason });
+/** The user's own sessions in every organization (logout-all; platform function). @param {Q} q @param {string} userId @param {string} reason */
+export async function revokeUserSessions(q, userId, reason) {
+  await q.raw('SELECT credx_revoke_user_sessions(?, ?)', [userId, reason]);
+}
 
-/** @param {Q} q @param {Buffer} hash @returns {Promise<InvitationView | undefined>} */
-export const findInvitationForUpdate = (q, hash) =>
+/** @param {Q} q @param {string} orgId @param {Buffer} hash @returns {Promise<InvitationView | undefined>} */
+export const findInvitationForUpdate = (q, orgId, hash) =>
   q('invitations as i')
     .join('roles as r', 'r.id', 'i.role_id')
-    .where({ 'i.token_hash': hash })
+    .where({ 'i.organization_id': orgId, 'i.token_hash': hash })
     .forUpdate('i')
     .first('i.*', 'r.name as role_name');
 
@@ -167,19 +215,23 @@ export async function updateInvitation(q, orgId, invitationId, changes) {
   await q('invitations').where({ organization_id: orgId, id: invitationId }).update(changes);
 }
 
-/** @param {Q} q @param {string} orgId @param {string} tokenId @param {string} replacedBy */
-export async function markReplaced(q, orgId, tokenId, replacedBy) {
+/** @param {Q} q @param {string} orgId @param {{ id: string, replacedBy: string, at: Date }} r */
+export async function markReplaced(q, orgId, r) {
   await q('refresh_tokens')
-    .where({ organization_id: orgId, id: tokenId })
-    .update({ replaced_by: replacedBy });
+    .where({ organization_id: orgId, id: r.id })
+    .update({ replaced_by: r.replacedBy, replaced_at: r.at });
 }
 
-/** Revokes the presented token if it is the caller's (logout). @param {Q} q @param {{ orgId: string, userId: string }} auth @param {Buffer} hash */
-export async function revokePresented(q, auth, hash) {
-  await q('refresh_tokens')
-    .where({ organization_id: auth.orgId, user_id: auth.userId, token_hash: hash })
-    .whereNull('revoked_at')
-    .update({ revoked_at: q.fn.now(), revoked_reason: 'LOGOUT' });
+/**
+ * The session family of the presented token when it is the caller's (logout revokes the whole family: every tab of
+ * that browser, and any successor a racing refresh issued). @param {Q} q @param {string} orgId @param {string} userId
+ * @param {Buffer} hash @returns {Promise<string | undefined>}
+ */
+export async function findPresentedFamily(q, orgId, userId, hash) {
+  const row = await q('refresh_tokens')
+    .where({ organization_id: orgId, user_id: userId, token_hash: hash })
+    .first('family_id');
+  return row?.family_id;
 }
 
 /** @param {Q} q @param {string} userId @param {Record<string, unknown>} changes */

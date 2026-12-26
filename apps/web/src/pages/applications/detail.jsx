@@ -3,11 +3,14 @@ import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
 import { keys, useApplication, useHistory } from '../../hooks/queries.js';
+import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
 import { WithdrawForm, withdrawRequest } from '../../forms/application.forms.js';
 import { useCan } from '../../session.jsx';
-import { Button, Input, Table, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, Input, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { PagedTable } from '../../components/lists.jsx';
+import { AssessPanel } from './assess.jsx';
 
 const HISTORY_COLUMNS = [
   { key: 'at', label: 'When', render: (h) => new Date(h.at).toLocaleString('en-IN') },
@@ -88,7 +91,8 @@ export function ApplicationDetailPage() {
   const can = useCan();
   const app = useApplication(id);
   const a = app.data?.data;
-  const history = useHistory(id, a?.version);
+  const pages = useCursorPages();
+  const history = useHistory(id, a?.version, pages.cursor);
   if (app.error) return <FormError error={app.error} />;
   if (!a) return <p>Loading…</p>;
   const editable = a.status === 'DRAFT' && can('applications:write');
@@ -110,11 +114,13 @@ export function ApplicationDetailPage() {
       </PageTitle>
       <Facts a={a} />
       <ActionsPanel app={a} />
+      <AssessPanel app={a} />
       <h2 className="mb-2 mt-8 text-lg font-semibold">History</h2>
-      <Table
+      <PagedTable
         caption="State history"
         columns={HISTORY_COLUMNS}
-        rows={history.data?.data ?? []}
+        result={history}
+        pages={pages}
         rowKey={(h) => h.id}
       />
     </section>

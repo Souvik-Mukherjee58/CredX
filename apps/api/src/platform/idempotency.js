@@ -15,16 +15,18 @@ export const RECORD_TTL_MS = 24 * 3600 * 1000;
 /** @typedef {import('knex').Knex.Transaction} Tx */
 /** @typedef {{ request_hash: Buffer, response_status: number, response_body: unknown }} IdempotencyRecord */
 
-/** SHA-256 of method, path and canonical body. @param {string} method @param {string} path @param {unknown} body */
-export function requestHash(method, path, body) {
+/** SHA-256 of method, path, canonical body and the caller (keys are per user). @param {string} method @param {string} path @param {unknown} body @param {string} [userId] */
+export function requestHash(method, path, body, userId) {
   return createHash('sha256')
-    .update(`${method.toUpperCase()} ${path}\n${canonicalJson(body ?? null)}`)
+    .update(
+      `${method.toUpperCase()} ${path}\n${canonicalJson(body ?? null)}${userId ? `\nuser ${userId}` : ''}`,
+    )
     .digest();
 }
 
-/** The live (unexpired) record for a key. @param {Knex} db @param {string} orgId @param {string} key @param {Date} now @returns {Promise<IdempotencyRecord | undefined>} */
-export function findRecord(db, orgId, key, now) {
-  return db('idempotency_keys')
+/** The live (unexpired) record for a key, inside the tenant's transaction. @param {Knex | Tx} q @param {string} orgId @param {string} key @param {Date} now @returns {Promise<IdempotencyRecord | undefined>} */
+export function findRecord(q, orgId, key, now) {
+  return q('idempotency_keys')
     .where({ organization_id: orgId, key })
     .where('expires_at', '>', now)
     .first('request_hash', 'response_status', 'response_body');

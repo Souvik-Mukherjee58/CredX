@@ -2,11 +2,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
 import { useProducts } from '../../hooks/queries.js';
+import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { ProductForm, productRequest } from '../../forms/admin.forms.js';
 import { rateToPercent } from '../../lib/money.js';
 import { useCan } from '../../session.jsx';
 import { Button, Input, Table, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Pager } from '../../components/lists.jsx';
 
 const EMPTY = {
   code: '',
@@ -71,7 +73,8 @@ function CreateProduct() {
 
 export function ProductsPage() {
   const can = useCan();
-  const products = useProducts('');
+  const pages = useCursorPages();
+  const products = useProducts('', { cursor: pages.cursor });
   return (
     <section>
       <PageTitle>Loan products</PageTitle>
@@ -83,6 +86,7 @@ export function ProductsPage() {
         rows={products.data?.data ?? []}
         rowKey={(p) => p.id}
       />
+      <Pager pages={pages} nextCursor={products.data?.meta?.nextCursor} />
     </section>
   );
 }

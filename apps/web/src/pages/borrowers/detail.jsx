@@ -2,8 +2,10 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useApplications, useBorrower } from '../../hooks/queries.js';
+import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useCan } from '../../session.jsx';
 import { Button, Table, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { PagedTable } from '../../components/lists.jsx';
 import { DocumentsPanel } from './documents.jsx';
 
 const APPLICATION_COLUMNS = [
@@ -45,7 +47,8 @@ export function BorrowerDetailPage() {
   const can = useCan();
   const [unmask, setUnmask] = useState(false);
   const b = useBorrower(id, unmask);
-  const apps = useApplications({ borrowerId: id });
+  const pages = useCursorPages();
+  const apps = useApplications({ borrowerId: id }, pages.cursor);
   if (b.error) return <FormError error={b.error} />;
   const d = b.data?.data;
   if (!d) return <p>Loading…</p>;
@@ -69,10 +72,11 @@ export function BorrowerDetailPage() {
         </Button>
       )}
       <h2 className="mb-2 mt-8 text-lg font-semibold">Applications</h2>
-      <Table
+      <PagedTable
         caption="Applications"
         columns={APPLICATION_COLUMNS}
-        rows={apps.data?.data ?? []}
+        result={apps}
+        pages={pages}
         rowKey={(a) => a.id}
       />
       <DocumentsPanel borrowerId={id} />

@@ -23,27 +23,60 @@ export function setSession(session) {
   onSession?.(session);
 }
 
-let refreshing = null;
-export async function refresh() {
-  refreshing ??= fetch(`${BASE}/auth/refresh`, {
+/** Web Lock that serializes refresh across the tabs of one browser (they share the refresh cookie). */
+export const REFRESH_LOCK = 'credx-session-refresh';
+/** How long a tab waits for another tab's refresh before refreshing anyway. */
+const LOCK_WAIT_MS = 10_000;
+
+async function refreshRequest() {
+  const r = await fetch(`${BASE}/auth/refresh`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'X-CSRF': '1' },
-  })
-    .then(async (r) => {
-      const body = await r.json().catch(() => null);
-      if (!r.ok) throw new ApiError(r.status, body);
-      setSession(body.data);
-      return body.data;
-    })
-    .finally(() => {
-      refreshing = null;
+  });
+  const body = await r.json().catch(() => null);
+  if (!r.ok)
+    throw Object.assign(new ApiError(r.status, body), {
+      retryAfter: r.headers.get('retry-after') ?? undefined,
     });
+  setSession(body.data);
+  return body.data;
+}
+
+/**
+ * Runs `fn` while holding the cross-tab refresh lock, so a second tab refreshes only after the first one's response has
+ * set the new cookie, and presents that cookie. Safe fallback: without the Web Locks API, or when the lock is not granted
+ * within LOCK_WAIT_MS (a stuck tab), `fn` runs directly; the server's grace window covers that race.
+ * @template T @param {() => Promise<T>} fn @returns {Promise<T>}
+ */
+async function withTabLock(fn) {
+  const locks = globalThis.navigator?.locks;
+  if (typeof locks?.request !== 'function') return fn();
+  const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(LOCK_WAIT_MS) : undefined;
+  let granted = false;
+  try {
+    return await locks.request(REFRESH_LOCK, { signal }, () => {
+      granted = true;
+      return fn();
+    });
+  } catch (err) {
+    if (granted) throw err; // the refresh itself failed
+    return fn();
+  }
+}
+
+let refreshing = null;
+/** One refresh per tab at a time, and one per browser at a time across tabs. */
+export async function refresh() {
+  refreshing ??= withTabLock(refreshRequest).finally(() => {
+    refreshing = null;
+  });
   return refreshing;
 }
 
 function headersFor(path, opts) {
   const headers = {};
+  if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (opts.ifMatch !== undefined) headers['If-Match'] = `"${opts.ifMatch}"`;
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -54,15 +87,17 @@ function headersFor(path, opts) {
 const bodyFor = (opts) => opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined);
 
 /**
- * @param {string} path @param {{ method?: string, body?: unknown, ifMatch?: number, form?: FormData, raw?: boolean }} [opts]
+ * One API call. A request the API accepts an Idempotency-Key for (`idempotent`) gets one key for its whole life: the
+ * retry after a silent refresh, and one retry after a network failure, send the same key, so the server applies it
+ * at most once (task 9).
+ * @param {string} path
+ * @param {{ method?: string, body?: unknown, ifMatch?: number, form?: FormData, raw?: boolean, idempotent?: boolean,
+ *   idempotencyKey?: string }} [opts]
  */
 export async function api(path, opts = {}, retried = false) {
-  const res = await fetch(`${BASE}${path}`, {
-    method: opts.method ?? 'GET',
-    headers: headersFor(path, opts),
-    credentials: 'include',
-    body: bodyFor(opts),
-  });
+  opts = withKey(opts);
+  const res = await send(path, opts, retried);
+  if (res === RETRY) return api(path, opts, true);
   if (opts.raw && res.ok) return res;
   const body = await readBody(res);
   if (!retried && isExpired(res, body)) {
@@ -71,6 +106,27 @@ export async function api(path, opts = {}, retried = false) {
   }
   if (!res.ok) throw new ApiError(res.status, body);
   return body;
+}
+
+const RETRY = Symbol('retry');
+
+/** An idempotent request gets its key once, before the first attempt. */
+const withKey = (opts) =>
+  opts.idempotent && !opts.idempotencyKey ? { ...opts, idempotencyKey: crypto.randomUUID() } : opts;
+
+/** The fetch; a network failure of an idempotent request asks for one retry (with the same key). */
+async function send(path, opts, retried) {
+  try {
+    return await fetch(`${BASE}${path}`, {
+      method: opts.method ?? 'GET',
+      headers: headersFor(path, opts),
+      credentials: 'include',
+      body: bodyFor(opts),
+    });
+  } catch (err) {
+    if (opts.idempotent && !retried) return RETRY;
+    throw err;
+  }
 }
 
 const readBody = (res) => (res.status === 204 ? null : res.json().catch(() => null));

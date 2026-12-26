@@ -18,9 +18,6 @@ export async function insert(q, row) {
 /** @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>} */
 export const findById = (q, orgId) => q('organizations').where({ id: orgId }).first();
 
-/** @param {Q} q @param {string} slug @returns {Promise<OrganizationRow | undefined>} */
-export const findBySlug = (q, slug) => q('organizations').where({ slug }).first();
-
 /** @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>} */
 export const lockById = (q, orgId) => q('organizations').where({ id: orgId }).forUpdate().first();
 
@@ -39,13 +36,13 @@ export async function lockFinancialSettings(tx, orgId) {
 }
 
 /**
- * Organizations whose data key is wrapped with another master key: platform-wide, or only `orgIds` (a canary run).
- * @param {Q} q @param {string} keyId @param {string[]} [orgIds]
+ * Organizations whose data key is wrapped with another master key: platform-wide (platform function), or only `orgIds`
+ * (a canary run). Ids and key ids only; each wrapped key is read inside its own tenant.
+ * @param {Q} q @param {string} keyId @param {string[]} [orgIds] @returns {Promise<{ id: string, dek_key_id: string }[]>}
  */
-export function wrappedWithOtherKey(q, keyId, orgIds) {
-  const query = q('organizations').whereNot({ dek_key_id: keyId });
-  if (orgIds) query.whereIn('id', orgIds);
-  return query.orderBy('id').select('id', 'dek_wrapped', 'dek_key_id');
+export async function wrappedWithOtherKey(q, keyId, orgIds) {
+  const { rows } = await q.raw('SELECT id, dek_key_id FROM credx_orgs_with_other_key(?)', [keyId]);
+  return orgIds ? rows.filter((/** @type {{ id: string }} */ r) => orgIds.includes(r.id)) : rows;
 }
 
 /** @param {Q} q @param {string} orgId @param {{ wrapped: Buffer, keyId: string }} key */

@@ -12,7 +12,7 @@ import {
   DRIFT_SAMPLE,
   within,
   featuresOf,
-  shadowJson,
+  shadowColumns,
   outcomeFields,
   toScoreDto,
 } from './records.js';
@@ -24,6 +24,7 @@ import * as audit from '../audit/index.js';
 /** @typedef {import('./scorer.js').ScoreResult} ScoreResult */
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').ScoreRequest>} ScoreRequest */
 /** @typedef {{ active: Model | null, shadow: Model | null, integrityError: string | null }} LoadedModels */
+
 /** @typedef {(model: Model, input: Record<string, number | string>) => ScoreResult | Promise<ScoreResult>} Scorer */
 
 /**
@@ -92,32 +93,48 @@ export function createScoringService({
     };
   }
 
+  /**
+   * Scores an application inside the caller's transaction and records the result and its audit event.
+   * @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {{ id: string, body: ScoreRequest }} req
+   * @param {{ userId: string }} actor
+   */
+  async function scoreInTx(tx, orgId, { id, body }, actor) {
+    const started = performance.now();
+    const { app, input } = await inputsFor(tx, orgId, id, body);
+    const row = await repo.insert(tx, {
+      organization_id: orgId,
+      id: uuidv7(),
+      application_id: app.id,
+      ...outcomeFields(await served(input)),
+      ...shadowColumns(shadowOf(input)),
+      latency_ms: Math.ceil(performance.now() - started),
+      created_by: actor.userId,
+    });
+    const dto = toScoreDto(row);
+    await audit.record(tx, {
+      orgId,
+      actorId: actor.userId,
+      action: 'application.scored',
+      entityType: 'loan_application',
+      entityId: app.id,
+      after: { scoreId: dto.id, model: dto.model, recommendation: dto.recommendation, flags: dto.flags },
+    });
+    return dto;
+  }
+
   /** @param {string} id @param {ScoreRequest} body @param {{ userId: string }} actor */
   function scoreApplication(id, body, actor) {
     return inTenantTx(db, async (tx, orgId) => {
-      const started = performance.now();
-      const { app, input } = await inputsFor(tx, orgId, id, body);
-      const row = await repo.insert(tx, {
-        organization_id: orgId,
-        id: uuidv7(),
-        application_id: app.id,
-        ...outcomeFields(await served(input)),
-        shadow: shadowJson(shadowOf(input)),
-        latency_ms: Math.ceil(performance.now() - started),
-        created_by: actor.userId,
-      });
-      const dto = toScoreDto(row);
-      await audit.record(tx, {
-        orgId,
-        actorId: actor.userId,
-        action: 'application.scored',
-        entityType: 'loan_application',
-        entityId: app.id,
-        after: { scoreId: dto.id, model: dto.model, recommendation: dto.recommendation, flags: dto.flags },
-      });
+      const dto = await scoreInTx(tx, orgId, { id, body }, actor);
       await recordResponse(tx, orgId, dto);
       return dto;
     });
+  }
+
+  /** The latest score of an application, or null. @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} id */
+  async function latestInTx(tx, orgId, id) {
+    const page = await repo.list(tx, orgId, id, { limit: 1 });
+    return page.rows[0] ? toScoreDto(page.rows[0]) : null;
   }
 
   /** @param {string} id @param {{ limit: number, cursor?: string }} page */
@@ -169,6 +186,6 @@ export function createScoringService({
     return out;
   }
 
-  return { scoreApplication, list, drift, platformDrift };
+  return { scoreApplication, scoreInTx, latestInTx, list, drift, platformDrift };
 }
 /** @typedef {ReturnType<typeof createScoringService>} ScoringService */

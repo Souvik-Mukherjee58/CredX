@@ -6,6 +6,7 @@ import * as borrowerForms from '../src/forms/borrower.forms.js';
 import * as applicationForms from '../src/forms/application.forms.js';
 import * as adminForms from '../src/forms/admin.forms.js';
 import * as calculatorForms from '../src/forms/calculator.forms.js';
+import * as underwritingForms from '../src/forms/underwriting.forms.js';
 import * as f from './fixtures.js';
 
 /** Each form: its schema, a valid synthetic input, the request builder and the API schema it must satisfy. */
@@ -142,6 +143,50 @@ const CASES = [
     input: { income: '100000', obligations: '', emi: '5000' },
     build: calculatorForms.dtiRequest,
     api: schemas.DtiRequest,
+  },
+  {
+    name: 'underwriting decision (conditional approval)',
+    form: underwritingForms.DecisionForm,
+    input: {
+      decision: 'APPROVE_WITH_CONDITIONS',
+      reasonCodes: 'income_verified, low_dti',
+      conditions: ['Salary slips', 'Bank statement'].join('\n'),
+      justification: '',
+    },
+    build: underwritingForms.decisionRequest,
+    api: schemas.UnderwritingDecisionRequest,
+  },
+  {
+    name: 'underwriting decision (override with justification)',
+    form: underwritingForms.DecisionForm,
+    input: {
+      decision: 'REJECT',
+      reasonCodes: 'DTI_TOO_HIGH',
+      conditions: 'ignored',
+      justification: 'Verified',
+    },
+    build: underwritingForms.decisionRequest,
+    api: schemas.UnderwritingDecisionRequest,
+  },
+  {
+    name: 'checker return',
+    form: underwritingForms.CheckerReturnForm,
+    input: { reason: 'Verify employer' },
+    build: underwritingForms.checkerReturnRequest,
+    api: schemas.CheckerReturnRequest,
+  },
+  {
+    name: 'assessment',
+    form: underwritingForms.AssessmentForm,
+    input: {
+      monthlyObligations: '15,000',
+      historyMonths: '60',
+      delinquencies24m: '0',
+      utilization: '1.5',
+      inquiries6m: '1',
+    },
+    build: underwritingForms.assessmentRequest,
+    api: schemas.ScoreRequest,
   },
 ];
 

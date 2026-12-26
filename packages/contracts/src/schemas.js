@@ -177,6 +177,37 @@ export const ScoreRequest = z.strictObject({
   }),
 });
 
+// Underwriting (FR-UW-01 to FR-UW-05): human decisions on a case, with reason codes, conditions and justification.
+export const DecisionReasonCode = z
+  .string()
+  .regex(/^[A-Z][A-Z0-9_]{2,63}$/, 'must be an upper-case code such as DTI_TOO_HIGH');
+export const CaseStatus = z.enum(['NEW', 'QUEUED', 'CLAIMED', 'PENDING_APPROVAL', 'DECIDED', 'CLOSED']);
+export const MakerDecision = z.enum(['APPROVE', 'APPROVE_WITH_CONDITIONS', 'REJECT', 'REFER_TO_CHECKER']);
+const Condition = z.string().trim().min(1).max(500);
+export const UnderwritingDecisionRequest = z
+  .strictObject({
+    decision: MakerDecision,
+    reasonCodes: z.array(DecisionReasonCode).min(1).max(10),
+    conditions: z.array(Condition).max(20).optional(),
+    justification: z.string().trim().min(1).max(2000).optional(),
+  })
+  .refine((d) => d.decision !== 'APPROVE_WITH_CONDITIONS' || (d.conditions?.length ?? 0) > 0, {
+    path: ['conditions'],
+    message: 'a conditional approval needs at least one condition',
+  })
+  .refine((d) => d.decision === 'APPROVE_WITH_CONDITIONS' || !d.conditions?.length, {
+    path: ['conditions'],
+    message: 'conditions belong to a conditional approval only',
+  });
+export const CheckerApproveRequest = z.strictObject({
+  reasonCodes: z.array(DecisionReasonCode).min(1).max(10).optional(),
+  justification: z.string().trim().min(1).max(2000).optional(),
+});
+export const CheckerReturnRequest = z.strictObject({
+  reason: z.string().trim().min(1).max(1000),
+  reasonCodes: z.array(DecisionReasonCode).min(1).max(10).optional(),
+});
+
 export const ListQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(25),
   cursor: z.string().max(200).optional(),

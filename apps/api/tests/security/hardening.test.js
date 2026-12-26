@@ -1,5 +1,4 @@
 // NFR-SEC-11 log redaction, FR-IAM-04 rate-limit order, NFR-AUD-02 append-only, NFR-FIN-07 atomic writes.
-import knex from 'knex';
 import {
   createTestApp,
   registerOrg,
@@ -11,6 +10,7 @@ import {
   PAN,
   PHONE,
   unique,
+  createAdminDb,
 } from '../helpers/harness.js';
 
 describe('NFR-SEC-11 log redaction', () => {
@@ -86,8 +86,8 @@ describe('FR-IAM-04 rate-limit order (SC-28, T-29)', () => {
       expect(limited.status).toBe(429);
       expect(limited.body.error.code).toBe('RATE_LIMITED');
       expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
-      const failures = await t.stores
-        .db('audit_events')
+      const failures = await t
+        .admin('audit_events')
         .whereNull('organization_id')
         .where({ action: 'user.login_failed', ip })
         .count({ n: '*' })
@@ -131,12 +131,7 @@ describe('NFR-AUD-02 append-only tables and NFR-FIN-07 atomic writes', () => {
   let migrator;
   beforeAll(async () => {
     t = await createTestApp();
-    migrator = knex({
-      client: 'pg',
-      connection:
-        process.env.TEST_MIGRATION_DATABASE_URL ??
-        'postgres://credx_migrator:migrator_local_only@localhost:5432/credx_test',
-    });
+    migrator = createAdminDb();
   });
   afterAll(async () => {
     await migrator.destroy();
@@ -181,7 +176,7 @@ describe('NFR-AUD-02 append-only tables and NFR-FIN-07 atomic writes', () => {
       expect(res.status).toBe(500);
       expect(res.body.error.message).not.toMatch(/injected|insert|audit/i);
       expect(
-        await t.stores.db('borrowers').where({ organization_id: org.orgId }).count({ n: '*' }).first(),
+        await t.admin('borrowers').where({ organization_id: org.orgId }).count({ n: '*' }).first(),
       ).toEqual({ n: '0' });
     } finally {
       await migrator.raw(

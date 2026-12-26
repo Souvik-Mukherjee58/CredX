@@ -69,7 +69,7 @@ describe('FR-IAM-06 logout edges', () => {
     const o = await registerOrg(t.api());
     const res = await t.api().post('/api/v1/auth/logout').set(bearer(o.token)).set('X-CSRF', '1');
     expect(res.status).toBe(204);
-    const actions = await t.stores.db('audit_events').where({ organization_id: o.orgId }).pluck('action');
+    const actions = await t.admin('audit_events').where({ organization_id: o.orgId }).pluck('action');
     expect(actions).toContain('user.logged_out');
   });
 });
@@ -81,7 +81,7 @@ describe('FR-IAM-04 lockout under concurrency', () => {
       t.api().post('/api/v1/auth/login').send({ email: o.email, password: 'wrong-password-123' });
     const results = await Promise.all(Array.from({ length: 8 }, wrong));
     expect(results.every((r) => r.status === 401)).toBe(true);
-    const user = await t.stores.db('users').where({ email: o.email }).first();
+    const user = await t.admin('users').where({ email: o.email }).first();
     expect(user.failed_login_count).toBeGreaterThanOrEqual(5);
     expect(user.locked_until).not.toBeNull();
     const right = await t.api().post('/api/v1/auth/login').send({ email: o.email, password: PASSWORD });
@@ -92,7 +92,7 @@ describe('FR-IAM-04 lockout under concurrency', () => {
 describe('FR-IAM-04 attempt reservation', () => {
   it('QR2-F-01 eight parallel reservations allow exactly five password checks and refuse three', async () => {
     const o = await registerOrg(t.api());
-    const user = await t.stores.db('users').where({ email: o.email }).first();
+    const user = await t.admin('users').where({ email: o.email }).first();
     const lockout = createLockout({ db: t.stores.db, clock: t.clock });
     const results = await Promise.all(Array.from({ length: 8 }, () => lockout.reserveAttempt(user.id)));
     expect(results.filter((r) => !r.blocked)).toHaveLength(5);
@@ -106,7 +106,7 @@ describe('FR-IAM-04 attempt reservation', () => {
       await t.api().post('/api/v1/auth/login').send({ email: o.email, password: 'wrong-password-123' });
     const ok = await t.api().post('/api/v1/auth/login').send({ email: o.email, password: PASSWORD });
     expect(ok.status).toBe(200);
-    const user = await t.stores.db('users').where({ email: o.email }).first();
+    const user = await t.admin('users').where({ email: o.email }).first();
     expect([user.failed_login_count, user.locked_until]).toEqual([0, null]);
     const lockout = createLockout({ db: t.stores.db, clock: t.clock });
     await expect(
@@ -122,7 +122,7 @@ describe('FR-IAM-04 attempt reservation', () => {
     const o = await registerOrg(t.api());
     await t.api().post('/api/v1/auth/login').send({ email: o.email, password: 'wrong-password-123' });
     await t.api().post('/api/v1/auth/login').send({ email: o.email, password: PASSWORD });
-    const user = await t.stores.db('users').where({ email: o.email }).first();
+    const user = await t.admin('users').where({ email: o.email }).first();
     expect([user.failed_login_count, user.locked_until]).toEqual([0, null]);
   });
 });
@@ -130,7 +130,7 @@ describe('FR-IAM-04 attempt reservation', () => {
 describe('FR-IAM-02 login edges', () => {
   it('NFR-SEC-03 rehashes a password stored with a lower cost on the next login', async () => {
     const o = await registerOrg(t.api());
-    const before = await t.stores.db('users').where({ email: o.email }).first('password_hash');
+    const before = await t.admin('users').where({ email: o.email }).first('password_hash');
     expect(before.password_hash.startsWith('$2b$04$')).toBe(true);
     const stronger = await createTestApp({ PASSWORD_HASH_COST: '5' });
     try {
@@ -142,7 +142,7 @@ describe('FR-IAM-02 login edges', () => {
     } finally {
       await stronger.close();
     }
-    const after = await t.stores.db('users').where({ email: o.email }).first('password_hash');
+    const after = await t.admin('users').where({ email: o.email }).first('password_hash');
     expect(after.password_hash.startsWith('$2b$05$')).toBe(true);
   });
 });

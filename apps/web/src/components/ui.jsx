@@ -1,6 +1,7 @@
-// UI kit (blueprint section 11): Button, Input, Select, Table, Badge, MoneyText, Modal, FormError, ErrorBoundary.
+// UI kit (blueprint section 11): Button, Input, TextArea, Select, Table, Badge, MoneyText, FormError, ErrorBoundary.
+// List paging components are in lists.jsx.
 // Every control has a visible label and keyboard access (NFR-ACC-01).
-import { Component, useEffect, useId, useRef } from 'react';
+import { Component, useId } from 'react';
 import { formatMoney } from '../lib/money.js';
 
 const BTN = {
@@ -29,7 +30,7 @@ function Field({ error, hint, children }) {
   );
 }
 
-export function Input({ label, error, hint, id, ...props }) {
+export function Input({ label, error, hint, id, as: Tag = 'input', ...props }) {
   const auto = useId();
   const fieldId = id ?? auto;
   return (
@@ -37,7 +38,7 @@ export function Input({ label, error, hint, id, ...props }) {
       <label htmlFor={fieldId} className="text-sm font-medium">
         {label}
       </label>
-      <input
+      <Tag
         id={fieldId}
         aria-invalid={error ? 'true' : undefined}
         className="rounded border border-slate-500 bg-white px-3 py-2"
@@ -45,6 +46,11 @@ export function Input({ label, error, hint, id, ...props }) {
       />
     </Field>
   );
+}
+
+/** A multi-line Input. */
+export function TextArea(props) {
+  return <Input as="textarea" rows={3} {...props} />;
 }
 
 export function Select({ label, options, error, id, ...props }) {
@@ -103,6 +109,11 @@ export function Table({ caption, columns, rows, rowKey, empty = 'Nothing here ye
 
 const BADGE = {
   DRAFT: 'bg-slate-200 text-slate-900',
+  QUEUED: 'bg-blue-100 text-blue-900',
+  CLAIMED: 'bg-indigo-100 text-indigo-900',
+  PENDING_APPROVAL: 'bg-amber-100 text-amber-900',
+  APPROVED: 'bg-green-100 text-green-900',
+  REJECTED: 'bg-red-100 text-red-900',
   SUBMITTED: 'bg-blue-100 text-blue-900',
   WITHDRAWN: 'bg-amber-100 text-amber-900',
   ACTIVE: 'bg-green-100 text-green-900',
@@ -121,27 +132,6 @@ export function Badge({ value }) {
 export function MoneyText({ value }) {
   if (!value) return <span>-</span>;
   return <span className="tabular-nums">{formatMoney(value)}</span>;
-}
-
-export function Modal({ title, open, onClose, children }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
-  return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      aria-label={title}
-      className="rounded p-6 shadow-xl backdrop:bg-black/40"
-    >
-      <h2 className="mb-4 text-lg font-semibold">{title}</h2>
-      {children}
-    </dialog>
-  );
 }
 
 export function FormError({ error }) {

@@ -24,7 +24,7 @@ const act = (token, userId, verb, version) =>
 
 /** @param {string} orgId */
 const auditActions = async (orgId) =>
-  (await t.stores.db('audit_events').where({ organization_id: orgId }).select('action')).map((r) => r.action);
+  (await t.admin('audit_events').where({ organization_id: orgId }).select('action')).map((r) => r.action);
 
 describe('PA-F-26 check order for member changes', () => {
   it('PA-F-26 an ORG_ADMIN acting on itself gets 422 even with a stale version (self before grant and version)', async () => {

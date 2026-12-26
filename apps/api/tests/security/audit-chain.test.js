@@ -1,8 +1,14 @@
 // FR-AUD-02 tamper evidence (quality run 2.5): the per-tenant hash chain verifies after normal activity, and a
 // change made behind the application's back (trigger disabled by the table owner) is detected by both the API
 // route and the verify command, at the exact event changed.
-import knex from 'knex';
-import { createTestApp, registerOrg, bearer, seedLending, addMember } from '../helpers/harness.js';
+import {
+  createTestApp,
+  registerOrg,
+  bearer,
+  seedLending,
+  addMember,
+  createAdminDb,
+} from '../helpers/harness.js';
 import { verifyAll } from '../../scripts/verify-audit.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
@@ -12,7 +18,7 @@ let owner;
 
 beforeAll(async () => {
   t = await createTestApp();
-  owner = knex({ client: 'pg', connection: process.env.MIGRATION_DATABASE_URL, pool: { min: 0, max: 1 } });
+  owner = createAdminDb();
 });
 afterAll(async () => {
   await owner.destroy();

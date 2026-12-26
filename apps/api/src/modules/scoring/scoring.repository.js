@@ -36,18 +36,23 @@ export async function recentBins(tx, orgId, { version, shadow, limit }) {
 }
 
 /**
- * The same over every tenant, for the platform drift gauge (aggregate only: no tenant appears in its labels).
- * @param {Knex} db @param {{ version: string, shadow: boolean, limit: number }} q @returns {Promise<number[][]>}
+ * The same over every tenant, for the platform drift gauge (platform function; aggregate only: no tenant appears in
+ * its labels). @param {Knex} db @param {{ version: string, shadow: boolean, limit: number }} q @returns {Promise<number[][]>}
  */
-export function recentBinsAllTenants(db, q) {
-  return binsOf(db('credit_scores'), q);
+export async function recentBinsAllTenants(db, { version, shadow, limit }) {
+  const { rows } = await db.raw('SELECT bins FROM credx_recent_score_bins(?, ?, ?) AS bins', [
+    version,
+    shadow,
+    limit,
+  ]);
+  return rows.map((/** @type {{ bins: number[] }} */ r) => r.bins);
 }
 
 /** @param {import('knex').Knex.QueryBuilder} base @param {{ version: string, shadow: boolean, limit: number }} q */
 async function binsOf(base, { version, shadow, limit }) {
   if (shadow) {
     const rows = await base
-      .whereRaw("shadow->>'version' = ?", [version])
+      .where({ shadow_version: version })
       .select('shadow')
       .orderBy('created_at', 'desc')
       .limit(limit);

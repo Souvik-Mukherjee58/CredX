@@ -24,7 +24,7 @@ describe('borrowers', () => {
     const { borrower } = await seedLending(t.api(), o.token);
     expect(borrower.panMasked).toBe('XXXXXX234F');
     expect(borrower.pan).toBeUndefined();
-    const row = await t.stores.db('borrowers').where({ id: borrower.id }).first();
+    const row = await t.admin('borrowers').where({ id: borrower.id }).first();
     expect(row.pan_enc.includes(Buffer.from(PAN))).toBe(false);
     expect(row.pan_bidx.length).toBe(32);
   });
@@ -66,7 +66,7 @@ describe('borrowers', () => {
     const res = await t.api().get(`/api/v1/borrowers/${borrower.id}?unmask=true`).set(bearer(o.token));
     expect(res.body.data.pan).toBe(PAN);
     expect(res.body.data.phone).toBe('+910000000000');
-    const ev = await t.stores.db('audit_events').where({ organization_id: o.orgId, action: 'pii.unmasked' });
+    const ev = await t.admin('audit_events').where({ organization_id: o.orgId, action: 'pii.unmasked' });
     expect(ev).toHaveLength(1);
   });
 

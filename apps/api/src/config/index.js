@@ -32,11 +32,19 @@ const schema = z.object({
   WEB_BASE_URL: z.url(),
   PASSWORD_HASH_COST: z.coerce.number().int().min(4).max(15).default(12),
   AUTH_RATE_LIMIT_PER_MINUTE: int(10),
+  REFRESH_RATE_LIMIT_PER_MINUTE: int(300),
   USER_RATE_LIMIT_PER_MINUTE: int(300),
   UPLOAD_RATE_LIMIT_PER_MINUTE: int(20),
   // Scoring (ADR-0019): the model registry directory (default apps/api/models) and the scorer time budget.
   MODEL_DIR: z.string().min(1).optional(),
   SCORE_BUDGET_MS: int(200),
+  // PDF scan worker limits (R3-F-01): time per scan, V8 heap per worker, parallel scans, scans allowed to wait.
+  PDF_SCAN_TIMEOUT_MS: z.coerce.number().int().min(1).default(5000),
+  PDF_SCAN_MEMORY_MB: z.coerce.number().int().min(16).default(256),
+  PDF_SCAN_CONCURRENCY: z.coerce.number().int().min(1).default(2),
+  PDF_SCAN_QUEUE: int(16),
+  // Uploads whose bodies may be read at once (each buffers up to 20 MB): beyond it, 503 (review round 2, finding 4).
+  UPLOAD_CONCURRENCY: z.coerce.number().int().min(1).default(8),
 });
 
 /** @typedef {z.infer<typeof schema>} Config */

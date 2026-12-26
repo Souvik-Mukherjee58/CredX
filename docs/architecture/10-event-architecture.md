@@ -95,7 +95,7 @@ Kafka message headers repeat `eventId`, `eventType`, `schemaVersion`, `organizat
 
 | Topic | Domain events |
 |---|---|
-| credx.loan-applications.v1 | loan_application.submitted, loan_application.withdrawn, credit_assessment.completed, loan_application.approved, loan_application.conditionally_approved, loan_application.rejected, loan_application.expired, loan.booked |
+| credx.loan-applications.v1 | loan_application.submitted, loan_application.withdrawn, loan_application.assessed (built), loan_application.referred_to_checker (built), loan_application.returned_to_underwriter (built), credit_assessment.completed, loan_application.approved, loan_application.conditionally_approved, loan_application.rejected, loan_application.expired, loan.booked |
 | credx.underwriting-decisions.v1 | underwriting_decision.recorded, sanction_offer.generated |
 | credx.lms-loan-events.v1 | loan.booked, repayment.received, loan.status_changed |
 
@@ -144,7 +144,7 @@ Kafka message headers repeat `eventId`, `eventType`, `schemaVersion`, `organizat
 | last_error | TEXT | Last relay error (no PII) |
 
 - **Index:** `idx_outbox_events_unpublished (created_at, id) WHERE published_at IS NULL`.
-- **Tenant handling:** the outbox is written under the tenant's RLS context. The relay reads it through a narrowly scoped role reviewed at SDE-3.
+- **Tenant handling:** the outbox is written under the tenant's RLS context. The relay claims due rows of every tenant through the reviewed `SECURITY DEFINER` function `credx_outbox_claim`, then marks each row inside its own tenant (multi-tenancy layer 3).
 
 **Writing.** The owning service inserts the outbox row **in the same Postgres transaction** as the state change and its audit event (NFR-FIN-07). Either all three commit, or none does.
 
@@ -160,7 +160,9 @@ Kafka message headers repeat `eventId`, `eventType`, `schemaVersion`, `organizat
 
 ## Node consumers
 
-**Client and configuration:**
+**Built until Kafka exists (ADR-0020):** the worker's submission consumer reads `events:credx.loan-applications.v1` in the Redis consumer group `underwriting-cases` and opens one underwriting case per `loan_application.submitted` (`apps/api/src/platform/stream-consumer.js`). It follows the steps below with Redis Streams in place of kafkajs: `XREADGROUP` delivers an entry to one consumer; the dedupe row and the case share one transaction in the event's tenant; `XACK` only after the commit; `XAUTOCLAIM` takes over entries idle for 30 seconds; an invalid envelope, an unknown application, or a fifth delivery goes to `<stream>:dlq` and is acknowledged. Kill tests at both crash points prove exactly one case.
+
+**Client and configuration (Kafka, SDE-3 target):**
 - **Library:** kafkajs (mandated at SDE-3).
 - **Per consumer group:** `autoCommit: false`; each message processed in order within its partition.
 

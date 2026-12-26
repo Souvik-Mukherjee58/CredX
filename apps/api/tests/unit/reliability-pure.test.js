@@ -64,6 +64,8 @@ describe('requestHash', () => {
       sha('POST /api/v1/x\n{"a":1,"b":2}'),
     );
     expect(requestHash('POST', '/p', undefined).toString('hex')).toBe(sha('POST /p\nnull'));
+    expect(requestHash('POST', '/p', undefined, 'u1').toString('hex')).toBe(sha('POST /p\nnull\nuser u1'));
+    expect(requestHash('POST', '/p', {}, 'u1').equals(requestHash('POST', '/p', {}, 'u2'))).toBe(false);
     expect(requestHash('POST', '/p', null).toString('hex')).toBe(sha('POST /p\nnull'));
   });
 

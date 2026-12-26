@@ -1,0 +1,40 @@
+// Underwriting reads (FR-UW-01, FR-UW-02): the case queue and one case with the evidence an underwriter decides on, the
+// application, its latest score with reason codes, and every decision so far.
+import { notFound } from '@credx/contracts/errors';
+import { inTenantTx } from '../../platform/db.js';
+import * as repo from './underwriting.repository.js';
+import { toCaseDto, toDecisionDto } from './underwriting.model.js';
+
+/** @typedef {import('./underwriting.model.js').Actor} Actor */
+
+/**
+ * @param {{ db: import('knex').Knex, applications: import('../loan-applications/index.js').LoanApplicationsService,
+ *   scoring: import('../scoring/index.js').ScoringService }} deps
+ */
+export function createUnderwritingQueries({ db, applications, scoring }) {
+  return {
+    /** @param {import('../../platform/db.js').PageRequest & { status?: string[] }} page @param {Actor} actor */
+    list(page, actor) {
+      return inTenantTx(db, async (tx, orgId) => {
+        const result = await repo.listCases(tx, orgId, page);
+        return { data: result.rows.map((c) => toCaseDto(c, actor)), nextCursor: result.nextCursor };
+      });
+    },
+
+    /** @param {string} id @param {Actor} actor */
+    get(id, actor) {
+      return inTenantTx(db, async (tx, orgId) => {
+        const c = await repo.findCase(tx, orgId, id);
+        if (!c) throw notFound('Underwriting case');
+        const app = await applications.findInTx(tx, orgId, c.application_id);
+        if (!app) throw notFound('Loan application');
+        return {
+          case: toCaseDto(c, actor),
+          application: applications.toDto(app, actor.permissions),
+          score: await scoring.latestInTx(tx, orgId, c.application_id),
+          decisions: (await repo.decisionsOf(tx, orgId, c.id)).map(toDecisionDto),
+        };
+      });
+    },
+  };
+}

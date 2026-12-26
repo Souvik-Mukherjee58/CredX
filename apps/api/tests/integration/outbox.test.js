@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 /** Clears every pending outbox row so each test sees only its own events. */
-const drain = () => t.stores.db('outbox_events').whereNull('published_at').delete();
+const drain = () => t.admin('outbox_events').whereNull('published_at').delete();
 
 /** @param {string} pan */
 async function submittedApplication(pan) {
@@ -73,7 +73,7 @@ describe('NFR-FIN-07 transactional outbox', () => {
   it('a transition writes its event in the same transaction; a refused transition writes none', async () => {
     await drain();
     const app = await submittedApplication('OUTBA1234F');
-    const rows = await t.stores.db('outbox_events').where({ aggregate_id: app.id });
+    const rows = await t.admin('outbox_events').where({ aggregate_id: app.id });
     expect(rows.map((r) => [r.event_type, r.topic, r.organization_id])).toEqual([
       ['loan_application.submitted', 'credx.loan-applications.v1', o.orgId],
     ]);
@@ -90,7 +90,7 @@ describe('NFR-FIN-07 transactional outbox', () => {
       .set('If-Match', '"2"')
       .send({});
     expect(refused.status).toBe(409);
-    expect(await t.stores.db('outbox_events').where({ aggregate_id: app.id })).toHaveLength(1);
+    expect(await t.admin('outbox_events').where({ aggregate_id: app.id })).toHaveLength(1);
   });
 
   it('the relay publishes in order and marks each event published', async () => {
@@ -110,10 +110,7 @@ describe('NFR-FIN-07 transactional outbox', () => {
       'loan_application.withdrawn',
     ]);
     expect(sink.published.every((p) => p.key === app.id)).toBe(true);
-    const pending = await t.stores
-      .db('outbox_events')
-      .where({ aggregate_id: app.id })
-      .whereNull('published_at');
+    const pending = await t.admin('outbox_events').where({ aggregate_id: app.id }).whereNull('published_at');
     expect(pending).toHaveLength(0);
     expect(await relay.tick()).toBe(0);
   });
@@ -160,7 +157,7 @@ describe('NFR-FIN-07 transactional outbox', () => {
     offsetMs = 31_000;
     expect(await survivor.tick()).toBe(1); // lease expired: delivered again
     expect([...effects.values()]).toEqual([1]); // ...but applied exactly once
-    expect(await t.stores.db('processed_events').where({ consumer_group: group })).toHaveLength(1);
+    expect(await t.admin('processed_events').where({ consumer_group: group })).toHaveLength(1);
   });
 
   it('a failing sink retries with backoff, blocks later events of the aggregate, then dead-letters', async () => {
@@ -170,19 +167,19 @@ describe('NFR-FIN-07 transactional outbox', () => {
     sink.setFail(true);
     const relay = createRelay({ db: t.stores.db, sink, owner: 'relay-f', now });
     expect(await relay.tick()).toBe(0);
-    let row = await t.stores.db('outbox_events').where({ aggregate_id: app.id }).first();
+    let row = await t.admin('outbox_events').where({ aggregate_id: app.id }).first();
     expect(row.publish_attempts).toBe(1);
     expect(row.last_error).toBe('broker unavailable');
     expect(row.next_attempt_at.getTime() - Date.now()).toBeGreaterThan(backoffMs(1) - 2000);
     expect(await relay.tick()).toBe(0); // not due yet: no attempt
-    row = await t.stores.db('outbox_events').where({ aggregate_id: app.id }).first();
+    row = await t.admin('outbox_events').where({ aggregate_id: app.id }).first();
     expect(row.publish_attempts).toBe(1);
     for (let i = 2; i <= MAX_ATTEMPTS; i += 1) {
       offsetMs += backoffMs(i - 1) + 1000;
       await relay.tick();
     }
-    expect(await t.stores.db('outbox_events').where({ aggregate_id: app.id })).toHaveLength(0);
-    const dead = await t.stores.db('outbox_dead_letters').where({ aggregate_id: app.id }).first();
+    expect(await t.admin('outbox_events').where({ aggregate_id: app.id })).toHaveLength(0);
+    const dead = await t.admin('outbox_dead_letters').where({ aggregate_id: app.id }).first();
     expect([dead.publish_attempts, dead.event_type]).toEqual([MAX_ATTEMPTS, 'loan_application.submitted']);
   });
 
@@ -193,18 +190,18 @@ describe('NFR-FIN-07 transactional outbox', () => {
 
   it('replay is a dry run by default, tenant-scoped, and puts events back once with --execute', async () => {
     const other = await registerOrg(t.api());
-    const mine = await t.stores
-      .db('outbox_dead_letters')
+    const mine = await t
+      .admin('outbox_dead_letters')
       .where({ organization_id: o.orgId })
       .whereNull('replayed_at');
     expect(mine.length).toBeGreaterThan(0);
     const dry = await replayDeadLetters(t.stores.db, o.orgId, { execute: false });
     expect(dry.ids.sort()).toEqual(mine.map((r) => r.id).sort());
-    expect(await t.stores.db('outbox_events').whereIn('id', dry.ids)).toHaveLength(0);
+    expect(await t.admin('outbox_events').whereIn('id', dry.ids)).toHaveLength(0);
     expect((await replayDeadLetters(t.stores.db, other.orgId, { execute: true })).ids).toEqual([]);
     const done = await replayDeadLetters(t.stores.db, o.orgId, { execute: true });
     expect(done.ids.sort()).toEqual(dry.ids.sort());
-    expect(await t.stores.db('outbox_events').whereIn('id', done.ids)).toHaveLength(done.ids.length);
+    expect(await t.admin('outbox_events').whereIn('id', done.ids)).toHaveLength(done.ids.length);
     expect((await replayDeadLetters(t.stores.db, o.orgId, { execute: true })).ids).toEqual([]);
     const sink = recordingSink();
     expect(await createRelay({ db: t.stores.db, sink, owner: 'relay-r', now }).tick()).toBe(done.ids.length);
@@ -226,7 +223,7 @@ describe('NFR-FIN-07 transactional outbox', () => {
       },
     };
     expect(await createRelay({ db: t.stores.db, sink, owner: 'relay-s', now }).tick()).toBe(0);
-    const rows = await t.stores.db('outbox_events').where({ aggregate_id: app.id }).orderBy('created_at');
+    const rows = await t.admin('outbox_events').where({ aggregate_id: app.id }).orderBy('created_at');
     expect(rows.map((r) => [r.event_type, r.publish_attempts, r.last_error, r.lease_owner])).toEqual([
       ['loan_application.submitted', 1, 'publish failed', null],
       ['loan_application.withdrawn', 0, null, null],
@@ -269,20 +266,20 @@ describe('G2-F-02 per-aggregate order across retries and dead letters', () => {
   it('a later event waits while an earlier one is dead-lettered, and follows it after the replay', async () => {
     await drain();
     const app = await twoEvents('ORDRB0000Z');
-    const first = await t.stores
-      .db('outbox_events')
+    const first = await t
+      .admin('outbox_events')
       .where({ aggregate_id: app.id })
       .orderBy([{ column: 'created_at' }, { column: 'id' }])
       .first();
-    await t.stores
-      .db('outbox_events')
+    await t
+      .admin('outbox_events')
       .where({ id: first.id })
       .update({ publish_attempts: MAX_ATTEMPTS - 1 });
     const sink = recordingSink();
     sink.setFail(true);
     await createRelay({ db: t.stores.db, sink, owner: 'relay-d1', now }).tick();
     expect(
-      await t.stores.db('outbox_dead_letters').where({ id: first.id }).whereNull('replayed_at'),
+      await t.admin('outbox_dead_letters').where({ id: first.id }).whereNull('replayed_at'),
     ).toHaveLength(1);
     sink.setFail(false);
     offsetMs = backoffMs(MAX_ATTEMPTS) + 1000;
@@ -304,15 +301,16 @@ describe('R2-F-04 claims are serialized across relays', () => {
       .set(bearer(o.token))
       .set('If-Match', '"2"')
       .send({ reason: 'Changed plans' });
-    const first = await t.stores
-      .db('outbox_events')
+    const first = await t
+      .admin('outbox_events')
       .where({ aggregate_id: app.id })
       .orderBy([{ column: 'created_at' }, { column: 'id' }])
       .first();
     // Relay A's claim in flight: it holds the claim lock and has leased (uncommitted) the first event only.
     /** @type {() => void} */
     let releaseA = () => undefined;
-    const aDone = t.stores.db.transaction(async (tx) => {
+    // Relay A stands in for credx_outbox_claim, so it runs with the claim function's platform scope.
+    const aDone = t.admin.transaction(async (tx) => {
       await tx.raw('SELECT pg_advisory_xact_lock(?)', [CLAIM_LOCK]);
       await tx('outbox_events')
         .where({ id: first.id })
