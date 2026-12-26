@@ -794,8 +794,10 @@ RLS is a second line of defence behind repository scoping (ADR-002, FR-ORG-01).
 
 - **Tool:** knex migrations in `apps/api/migrations`, run by the migrator role as a Kubernetes Job before the Deployment rollout.
 - **Forward-only in production.** Each migration also has a `down` used only in development.
+- **Commands** (`node scripts/migrate.js`, finish run task 5): `latest` (the default) applies every pending migration as one batch; `rollback` undoes the latest batch only; `rollback-all` undoes every migration and refuses to run without `--yes`, and always when `NODE_ENV=production`. Any other command or option is refused (exit 2).
+- **Upgrade test:** `tests/integration/migrations.test.js` builds a scratch database at main's three migrations, writes rows in main's schema, upgrades it to the newest schema and checks the rows, row-level security and the app on them.
 - **Expand and contract.** For example, to rename a column: add the new column, dual-write, backfill, switch reads, then drop the old column in a later release. The old and new application versions must both work against the expanded schema.
-- **CI checks:** migrations run up from an empty database, and up from the previous release's schema. Constraint tests assert every CHECK, unique and foreign key named in this document.
+- **CI checks:** migrations run up from an empty database (the test database), and up from main's schema with rows (the upgrade test). Constraint tests assert every CHECK, unique and foreign key named in this document.
 - **Reference data in migrations:** system roles and their permissions, and the platform audit chain head.
 - **Seed data (development only):** obviously fake data (organization "Demo Lender", PAN ABCDE1234F, phone +91 90000 00000). It is loaded by a separate seed command that refuses to run when `NODE_ENV=production`.
 - **Large-table changes** (SDE-3 and later): indexes are created `CONCURRENTLY` in their own migration; backfills run in batches.
