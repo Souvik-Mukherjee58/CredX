@@ -1,6 +1,7 @@
 // Case lifecycle outside the case actions (FR-UW-01): exactly one case per application, created by whichever comes
-// first, the submission event consumer or the assessment; and a withdrawn application closes its open case in the
-// withdrawal's own transaction.
+// first, the submission event consumer or the assessment; a withdrawn application closes its open case in the
+// withdrawal's own transaction; and an open case refuses a new score (task 2), so the case is decided on its own.
+import { businessRule } from '@credx/contracts/errors';
 import { uuidv7 } from '../../platform/ids.js';
 import * as audit from '../audit/index.js';
 import * as repo from './underwriting.repository.js';
@@ -9,8 +10,11 @@ import { OPEN } from './underwriting.model.js';
 /** @typedef {import('knex').Knex.Transaction} Tx */
 /** @typedef {import('./underwriting.repository.js').CaseRow} CaseRow */
 
-/** @param {{ applications: import('../loan-applications/index.js').LoanApplicationsService }} deps */
-export function createCaseLifecycle({ applications }) {
+/**
+ * @param {{ applications: import('../loan-applications/index.js').LoanApplicationsService,
+ *   scoring: import('../scoring/index.js').ScoringService }} deps
+ */
+export function createCaseLifecycle({ applications, scoring }) {
   /**
    * The application's case, created when missing (one per application). @param {Tx} tx @param {string} orgId
    * @param {{ id: string, product_id: string }} app @param {{ actorType: 'USER' | 'SYSTEM', userId?: string }} by
@@ -54,6 +58,15 @@ export function createCaseLifecycle({ applications }) {
       before: { status: c.status },
       after: { status: 'CLOSED', outcome: 'WITHDRAWN' },
     });
+  });
+
+  // The application row is locked first, as the assessment locks it: a score and an assessment of one application
+  // run one after the other, so a score never lands after the assessment queued its case.
+  scoring.registerScoreGuard(async (tx, orgId, applicationId) => {
+    await applications.lockInTx(tx, orgId, applicationId);
+    const c = await repo.findCaseOfApplication(tx, orgId, applicationId);
+    if (c && OPEN.includes(c.status))
+      throw businessRule('The application has an open underwriting case: it is decided on the case’s score.');
   });
 
   return { ensureCase };

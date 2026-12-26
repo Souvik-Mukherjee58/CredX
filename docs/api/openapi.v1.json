@@ -3154,7 +3154,7 @@
           "Scoring"
         ],
         "summary": "Score a submitted application with the active PD scorecard",
-        "description": "422 BUSINESS_RULE_VIOLATION for an application that is not submitted and undecided, obligations in another currency, or a borrower with no declared income. Permission: assessments:run. Level: SDE-3.",
+        "description": "422 BUSINESS_RULE_VIOLATION for an application that is not submitted and undecided, obligations in another currency, a borrower with no declared income, or an application with an open underwriting case (its case is decided on the score it was queued with). Permission: assessments:run. Level: SDE-3.",
         "x-credx-permission": "assessments:run",
         "x-credx-requirements": [
           "FR-ASM-02",
@@ -3535,7 +3535,7 @@
           "Underwriting"
         ],
         "summary": "One case with its application, latest score and reasons, and decisions",
-        "description": "allowedActions are the caller's. Permission: underwriting:read. Level: SDE-3.",
+        "description": "score is the one the case was queued with (case.scoreId), null before assessment, never a later score. allowedActions are the caller's. Permission: underwriting:read. Level: SDE-3.",
         "x-credx-permission": "underwriting:read",
         "x-credx-requirements": [
           "FR-UW-02"

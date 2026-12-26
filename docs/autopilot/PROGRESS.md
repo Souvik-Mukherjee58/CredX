@@ -3,7 +3,7 @@
 One line per task. A task is ticked only when its commit is on the branch and the branch is green.
 
 - [x] 1 Stuck cases (assign, release on deactivate or role change)
-- [ ] 2 Stale score (422 while a case is open; case shows its own score)
+- [x] 2 Stale score (422 while a case is open; case shows its own score)
 - [ ] 3 Approval limit (product limit, copied to the case, enforced in service and database)
 - [ ] 4 Conditional approvals (conditions_met action)
 - [ ] 5 Migrations (rollback one batch, rollback-all guarded, upgrade from main)

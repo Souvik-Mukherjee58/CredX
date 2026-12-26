@@ -1,5 +1,6 @@
 // Underwriting reads (FR-UW-01, FR-UW-02): the case queue and one case with the evidence an underwriter decides on, the
-// application, its latest score with reason codes, and every decision so far.
+// application, the score the case was queued with (case.score_id, never a later one) with its reason codes, and every
+// decision so far.
 import { notFound } from '@credx/contracts/errors';
 import { inTenantTx } from '../../platform/db.js';
 import * as repo from './underwriting.repository.js';
@@ -36,7 +37,7 @@ export function createUnderwritingQueries({ db, applications, scoring, members }
         return {
           case: toCaseDto(c, actor),
           application: applications.toDto(app, actor.permissions),
-          score: await scoring.latestInTx(tx, orgId, c.application_id),
+          score: await scoring.findInTx(tx, orgId, c.score_id),
           decisions: (await repo.decisionsOf(tx, orgId, c.id)).map(toDecisionDto),
         };
       });

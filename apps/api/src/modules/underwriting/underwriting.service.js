@@ -42,7 +42,7 @@ export function createUnderwritingService({ db, applications, scoring, members }
   const { lockActor, lockForAction, recordDecision, saveCase } = steps;
   const assignment = createCaseAssignment({ db, applications, members, steps });
 
-  const { ensureCase } = createCaseLifecycle({ applications });
+  const { ensureCase } = createCaseLifecycle({ applications, scoring });
 
   /**
    * The maker of a case, share-locked before the application and case locks (the lock order): a returned case goes back

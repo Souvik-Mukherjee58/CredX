@@ -37,6 +37,10 @@ export const findCase = (tx, orgId, id) => cases(tx, orgId).where({ id }).first(
 export const lockCase = (tx, orgId, id) => cases(tx, orgId).where({ id }).forUpdate().first();
 
 /** @param {Tx} tx @param {string} orgId @param {string} applicationId @returns {Promise<CaseRow | undefined>} */
+export const findCaseOfApplication = (tx, orgId, applicationId) =>
+  cases(tx, orgId).where({ application_id: applicationId }).first();
+
+/** @param {Tx} tx @param {string} orgId @param {string} applicationId @returns {Promise<CaseRow | undefined>} */
 export const lockCaseOfApplication = (tx, orgId, applicationId) =>
   cases(tx, orgId).where({ application_id: applicationId }).forUpdate().first();
 
