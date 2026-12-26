@@ -5,6 +5,7 @@ import { route } from '../../http/router.js';
 import { sendData, sendList } from '../../http/respond.js';
 import { readLimited, boundaryOf, parseMultipart } from './multipart.js';
 import { createDocumentsService, toDocumentDto, MAX_UPLOAD_BYTES } from './documents.service.js';
+import { createScanPool } from './pdf-scan.pool.js';
 
 export { toDocumentDto, MAX_UPLOAD_BYTES };
 /** @typedef {import('./documents.service.js').DocumentsService} DocumentsService */
@@ -13,9 +14,16 @@ const MultipartHeaders = z.object({
   'content-type': z.string().regex(/^multipart\/form-data;/i, 'must be multipart/form-data'),
 });
 
-/** @param {Parameters<typeof createDocumentsService>[0]} deps */
+/** @param {Omit<Parameters<typeof createDocumentsService>[0], 'scanner'> & { config: import('../../config/index.js').Config }} deps */
 export function createDocumentsModule(deps) {
-  const service = createDocumentsService(deps);
+  const { config } = deps;
+  const scanner = createScanPool({
+    timeoutMs: config.PDF_SCAN_TIMEOUT_MS,
+    memoryMb: config.PDF_SCAN_MEMORY_MB,
+    maxConcurrent: config.PDF_SCAN_CONCURRENCY,
+    maxQueued: config.PDF_SCAN_QUEUE,
+  });
+  const service = createDocumentsService({ ...deps, scanner });
   const routes = [
     route({
       method: 'post',

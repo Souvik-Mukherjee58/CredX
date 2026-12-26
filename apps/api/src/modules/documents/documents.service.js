@@ -6,7 +6,7 @@ import { uuidv7 } from '../../platform/ids.js';
 import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
 import { requireOrgId } from '../../platform/context.js';
 import { readLimited, sniffContentType } from './multipart.js';
-import { scanPdf, MAX_PAGES } from './pdf-scan.js';
+import { MAX_PAGES } from './pdf-scan.js';
 import { createDocumentStorage } from './documents.storage.js';
 import * as repo from './documents.repository.js';
 import * as audit from '../audit/index.js';
@@ -45,6 +45,17 @@ function parseFields(fields) {
   return { applicationId: parsed.data ?? null, type: type.data ?? 'UNCLASSIFIED' };
 }
 
+/** Detail message per scan refusal; the first four keep their published wording. */
+const REFUSAL_MESSAGE = {
+  'too large': 'compressed content too large',
+  unreadable: 'compressed content unreadable',
+  'unsupported compression': 'compressed content unsupported compression',
+  'too many streams': 'compressed content too many streams',
+  ambiguous: 'ambiguous structure',
+  'timed out': 'scan timed out',
+  'too complex': 'too complex to check',
+};
+
 /** @param {Upload['file']} file @returns {{ filename: string, data: Buffer, contentType: string }} */
 function checkFile(file) {
   if (!file || file.data.length === 0)
@@ -54,16 +65,17 @@ function checkFile(file) {
   const contentType = sniffContentType(file.data, file.filename);
   if (!contentType)
     throw validation('Only PDF and CSV files are accepted.', [{ path: 'file', message: 'unsupported type' }]);
-  if (contentType === 'application/pdf') assertSafePdf(file.data);
   return { filename: (file.filename || 'upload').slice(0, 255), data: file.data, contentType };
 }
 
-/** Active content and the page limit (11 Security architecture rule 3; data-processing "Limits"). @param {Buffer} data */
-function assertSafePdf(data) {
-  const scan = scanPdf(data);
+/**
+ * Active content and the page limit (11 Security architecture rule 3; data-processing "Limits").
+ * @param {import('./pdf-scan.js').ScanResult} scan
+ */
+function assertSafePdf(scan) {
   if (scan.refused)
     throw validation('The PDF could not be checked for active content.', [
-      { path: 'file', message: `compressed content ${scan.refused}` },
+      { path: 'file', message: REFUSAL_MESSAGE[scan.refused] },
     ]);
   if (scan.activeContent.length > 0)
     throw validation('PDFs with JavaScript, embedded files or launch actions are not accepted.', [
@@ -77,9 +89,10 @@ function assertSafePdf(data) {
 
 /**
  * @param {{ db: import('knex').Knex, mongo: import('mongodb').Db, borrowers: import('../borrowers/index.js').BorrowersService,
- *   applications: import('../loan-applications/index.js').LoanApplicationsService }} deps
+ *   applications: import('../loan-applications/index.js').LoanApplicationsService,
+ *   scanner: import('./pdf-scan.pool.js').ScanPool }} deps
  */
-export function createDocumentsService({ db, mongo, borrowers, applications }) {
+export function createDocumentsService({ db, mongo, borrowers, applications, scanner }) {
   const storage = createDocumentStorage(mongo);
   /** @type {UploadHook[]} */
   const afterUpload = [];
@@ -105,6 +118,8 @@ export function createDocumentsService({ db, mongo, borrowers, applications }) {
   async function uploadDocument(borrowerId, upload, actorId) {
     const orgId = requireOrgId();
     const file = checkFile(upload.file);
+    // The scan runs on a worker thread with time and memory limits, never on the event loop (R3-F-01).
+    if (file.contentType === 'application/pdf') assertSafePdf(await scanner.scan(file.data));
     const { applicationId, type } = parseFields(upload.fields);
     const sha256 = createHash('sha256').update(file.data).digest('hex');
     await assertTarget(orgId, { borrowerId, applicationId, sha256 });
