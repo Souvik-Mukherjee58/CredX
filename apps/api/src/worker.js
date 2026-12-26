@@ -42,6 +42,8 @@ async function main() {
   });
   await consumer.ensureGroup();
   let running = true;
+  /** When the consumer loop last finished a pass: liveness covers both loops (review round 1, finding 6). */
+  let consumerAlive = Date.now();
   const stop = () => {
     running = false;
   };
@@ -56,8 +58,8 @@ async function main() {
         return 0;
       });
       if (published > 0) logger.info({ published }, 'outbox events published');
-      // Liveness for the container health check: a pass finished recently.
-      writeFileSync(HEARTBEAT, String(Date.now()));
+      // Liveness for the container health check: a relay pass finished now and a consumer pass recently.
+      if (Date.now() - consumerAlive < 15_000) writeFileSync(HEARTBEAT, String(Date.now()));
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
   };
@@ -68,6 +70,7 @@ async function main() {
         await new Promise((resolve) => setTimeout(resolve, 1000));
         return null;
       });
+      consumerAlive = Date.now();
       if (counts && counts.done + counts.dead > 0)
         logger.info(
           { done: counts.done, dead: counts.dead, retry: counts.retry },

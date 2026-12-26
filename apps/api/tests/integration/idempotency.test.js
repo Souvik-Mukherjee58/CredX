@@ -1,6 +1,14 @@
 // Idempotency-Key (NFR-FIN-03, 08 "Idempotency and concurrency", quality run 2.1). Data is SYNTHETIC.
 import { inOrgTx } from '../../src/platform/db.js';
-import { createTestApp, registerOrg, bearer, seedLending, inr, unique } from '../helpers/harness.js';
+import {
+  createTestApp,
+  registerOrg,
+  bearer,
+  seedLending,
+  inr,
+  unique,
+  addMember,
+} from '../helpers/harness.js';
 import { recordResponse, requestHash } from '../../src/platform/idempotency.js';
 import { runWithContext } from '../../src/platform/context.js';
 
@@ -80,6 +88,14 @@ describe('NFR-FIN-03 Idempotency-Key', () => {
       .set('Idempotency-Key', key)
       .send({ ...body(), borrowerId: otherSeed.borrower.id, productId: otherSeed.product.id });
     expect([theirs.status, theirs.headers['idempotent-replayed']]).toEqual([201, undefined]);
+  });
+
+  it('review round 1, finding 11: keys are scoped to the user, so another member never gets my stored response', async () => {
+    const analyst = await addMember(t.api(), o.token, 'CREDIT_ANALYST');
+    const key = `key-${unique()}`;
+    expect((await create(key, body())).status).toBe(201);
+    const theirs = await create(key, body(), analyst.token);
+    expect([theirs.status, theirs.body.error?.code]).toEqual([409, 'IDEMPOTENCY_KEY_REUSED']);
   });
 
   it('a failed request records nothing, so the same key can be used again', async () => {
@@ -171,7 +187,7 @@ describe('NFR-FIN-03 Idempotency-Key', () => {
     await t.admin('idempotency_keys').insert({
       organization_id: o.orgId,
       key,
-      request_hash: requestHash('POST', '/api/v1/loan-applications', body()),
+      request_hash: requestHash('POST', '/api/v1/loan-applications', body(), o.session.user.id),
       response_status: 201,
       response_body: JSON.stringify(['no-version']),
       expires_at: new Date(Date.now() + 3600e3),

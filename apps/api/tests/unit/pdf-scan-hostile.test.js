@@ -146,14 +146,15 @@ describe('review round 1: hiding active content and pages', () => {
 
   it('a Flate stream with /N and /First is scanned as an object stream even without /Type /ObjStm', () => {
     const hidden = '5 0 << /S /JavaScript /JS (x) >>';
-    expect(scanPdf(flate('<< /N 1 /First 4 /Filter /FlateDecode /Length LEN >>', hidden)).activeContent).toEqual([
-      'JS',
-      'JavaScript',
-    ]);
-    expect(scanPdf(flate('<< /Type /XObject /N 1 /First 4 /Filter /FlateDecode /Length LEN >>', hidden)).refused).toBe(
-      null,
+    expect(
+      scanPdf(flate('<< /N 1 /First 4 /Filter /FlateDecode /Length LEN >>', hidden)).activeContent,
+    ).toEqual(['JS', 'JavaScript']);
+    expect(
+      scanPdf(flate('<< /Type /XObject /N 1 /First 4 /Filter /FlateDecode /Length LEN >>', hidden)).refused,
+    ).toBe(null);
+    expect(scanPdf(flate('<< /N 1 0 R /First 4 /Filter /FlateDecode >>', hidden)).refused).toBe(
+      'unsupported compression',
     );
-    expect(scanPdf(flate('<< /N 1 0 R /First 4 /Filter /FlateDecode >>', hidden)).refused).toBe('unsupported compression');
   });
 
   it('pages are counted from dictionaries: comments between key and value, leaf pages without /Type, /Count', () => {
@@ -161,11 +162,15 @@ describe('review round 1: hiding active content and pages', () => {
     expect(scanPdf(pdf(pageObjs(201, () => '<< /Parent 2 0 R /MediaBox [0 0 1 1] >>'))).pages).toBe(201);
     expect(scanPdf(pdf('2 0 obj << /Type /Pages /Kids [] /Count 500 >> endobj')).pages).toBe(500);
     const inStream = Array.from({ length: 201 }, () => '<< /Type %c\n/Page >>').join('\n');
-    expect(scanPdf(flate('<< /Type /ObjStm /N 201 /First 4 /Filter /FlateDecode >>', inStream)).pages).toBe(201);
+    expect(scanPdf(flate('<< /Type /ObjStm /N 201 /First 4 /Filter /FlateDecode >>', inStream)).pages).toBe(
+      201,
+    );
   });
 
   it('an indirect /Type, or a repeated /Type, is ambiguous and refused', () => {
-    expect(scanPdf(pdf('10 0 obj << /Type 1000 0 R >> endobj\n1000 0 obj /Page endobj')).refused).toBe('ambiguous');
+    expect(scanPdf(pdf('10 0 obj << /Type 1000 0 R >> endobj\n1000 0 obj /Page endobj')).refused).toBe(
+      'ambiguous',
+    );
     expect(scanPdf(pdf('10 0 obj << /Type /Annot /Type /Page >> endobj')).refused).toBe('ambiguous');
   });
 });

@@ -62,11 +62,19 @@ export function checkClaim(c, version) {
   assertVersion(c.version, version);
 }
 
-/** A maker decision: only on a case the caller has claimed. @param {CaseRow} c @param {Actor} actor @param {number} version */
-export function checkMakerDecision(c, actor, version) {
+/**
+ * A maker decision: only on a case the caller has claimed. A case a checker returned (maker_id set) cannot be approved
+ * by its maker alone: it can be referred again or rejected (review round 1, finding 5).
+ * @param {CaseRow} c @param {Actor} actor @param {number} version @param {MakerDecision} decision
+ */
+export function checkMakerDecision(c, actor, version, decision) {
   if (c.status !== 'CLAIMED') throw illegal(c.status);
   if (c.assignee_id !== actor.userId) throw new AppError('CONFLICT', 'The case is claimed by another user.');
   assertVersion(c.version, version);
+  if (c.maker_id && decision.startsWith('APPROVE'))
+    throw businessRule(
+      'A case returned by a checker is approved only by a checker: refer it again or reject it.',
+    );
 }
 
 /**

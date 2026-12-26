@@ -106,10 +106,26 @@ describe('checks before each action', () => {
 
   it('maker decision: on the caller’s own claimed case at the current version', () => {
     const mine = kase({ status: 'CLAIMED', assignee_id: 'u1' });
-    expect(codeOf(() => checkMakerDecision(mine, user('UNDERWRITER'), 3))).toBeNull();
-    expect(codeOf(() => checkMakerDecision(mine, user('UNDERWRITER'), 4))).toBe('VERSION_MISMATCH');
-    expect(codeOf(() => checkMakerDecision(mine, user('UNDERWRITER', 'u2'), 3))).toBe('CONFLICT');
-    expect(codeOf(() => checkMakerDecision(kase(), user('UNDERWRITER'), 3))).toBe('INVALID_STATE_TRANSITION');
+    expect(codeOf(() => checkMakerDecision(mine, user('UNDERWRITER'), 3, 'APPROVE'))).toBeNull();
+    expect(codeOf(() => checkMakerDecision(mine, user('UNDERWRITER'), 4, 'APPROVE'))).toBe(
+      'VERSION_MISMATCH',
+    );
+    expect(codeOf(() => checkMakerDecision(mine, user('UNDERWRITER', 'u2'), 3, 'APPROVE'))).toBe('CONFLICT');
+    expect(codeOf(() => checkMakerDecision(kase(), user('UNDERWRITER'), 3, 'APPROVE'))).toBe(
+      'INVALID_STATE_TRANSITION',
+    );
+  });
+
+  it('a returned case (maker set) can be referred again or rejected by its maker, never approved alone', () => {
+    const returned = kase({ status: 'CLAIMED', assignee_id: 'u1', maker_id: 'u1' });
+    for (const d of ['APPROVE', 'APPROVE_WITH_CONDITIONS'])
+      expect(codeOf(() => checkMakerDecision(returned, user('UNDERWRITER'), 3, /** @type {any} */ (d)))).toBe(
+        'BUSINESS_RULE_VIOLATION',
+      );
+    for (const d of ['REJECT', 'REFER_TO_CHECKER'])
+      expect(
+        codeOf(() => checkMakerDecision(returned, user('UNDERWRITER'), 3, /** @type {any} */ (d))),
+      ).toBeNull();
   });
 
   it('checker: a referred case, current version, never by its maker (422)', () => {

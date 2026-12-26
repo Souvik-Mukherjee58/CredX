@@ -15,7 +15,7 @@ import {
 } from '../helpers/harness.js';
 import { createRelay, envelopeOf } from '../../src/platform/outbox.js';
 import { redisStreamSink } from '../../src/platform/outbox-sink.js';
-import { createStreamConsumer } from '../../src/platform/stream-consumer.js';
+import { createStreamConsumer, replayStreamDeadLetters } from '../../src/platform/stream-consumer.js';
 import { createSubmissionConsumer, SUBMISSION_GROUP } from '../../src/modules/underwriting/index.js';
 import { APPLICATION_TOPIC } from '../../src/modules/loan-applications/index.js';
 
@@ -181,6 +181,32 @@ describe('task 5: one case per submitted application', () => {
   });
 });
 
+describe('review round 1, finding 8: the consumer reads the application under its row lock', () => {
+  it('a withdrawal that commits while the consumer waits leaves no open case', async () => {
+    const l = lane();
+    const { app, envelope } = await submitted();
+    const consumer = consumerFor(l);
+    await consumer.ensureGroup();
+    await publish(l.stream, envelope);
+    /** @type {() => void} */
+    let release = () => undefined;
+    const held = t.admin.transaction(async (tx) => {
+      await tx('loan_applications').where({ id: app.id }).forUpdate().first();
+      await tx('loan_applications').where({ id: app.id }).update({ status: 'WITHDRAWN' });
+      await new Promise((r) => {
+        release = () => r(undefined);
+      });
+    });
+    await new Promise((r) => setTimeout(r, 100));
+    const tick = consumer.tick();
+    await new Promise((r) => setTimeout(r, 300));
+    release();
+    await held;
+    expect(await tick).toEqual({ done: 1, dead: 0, retry: 0 });
+    expect(await casesOf(app.id)).toEqual([]);
+  });
+});
+
 describe('task 5: poison entries and capped retries', () => {
   it('a malformed entry and an event for an unknown application go to the dead letters, acknowledged', async () => {
     const l = lane();
@@ -234,5 +260,59 @@ describe('task 5: poison entries and capped retries', () => {
 
   it('the production group name is the documented one', () => {
     expect(SUBMISSION_GROUP).toBe('underwriting-cases');
+  });
+});
+
+describe('review round 1, finding 6: outages, lost groups and dead-letter replay', () => {
+  it('while the database is down nothing is claimed or dead-lettered; when it is back the entry is processed once', async () => {
+    const l = lane();
+    const { app, envelope } = await submitted();
+    const refused = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+    const down = /** @type {any} */ ({
+      raw: async () => {
+        throw refused;
+      },
+      transaction: async () => {
+        throw refused;
+      },
+    });
+    const outage = consumerFor(l, 'consumer-a', { db: down, minIdleMs: 0, maxDeliveries: 2 });
+    await outage.ensureGroup();
+    await publish(l.stream, envelope);
+    for (let i = 0; i < 6; i += 1) expect(await outage.tick()).toEqual({ done: 0, dead: 0, retry: 0 });
+    expect(await redis.xlen(outage.dlq)).toBe(0);
+    expect(await consumerFor(l, 'consumer-a', { minIdleMs: 0, maxDeliveries: 2 }).tick()).toEqual({
+      done: 1,
+      dead: 0,
+      retry: 0,
+    });
+    expect(await casesOf(app.id)).toHaveLength(1);
+  });
+
+  it('a stream or group that disappeared (Redis restart without persistence) is recreated, not a permanent failure', async () => {
+    const l = lane();
+    const consumer = consumerFor(l);
+    await consumer.ensureGroup();
+    await redis.del(l.stream);
+    await expect(consumer.tick()).resolves.toEqual({ done: 0, dead: 0, retry: 0 });
+    const { app, envelope } = await submitted();
+    await publish(l.stream, envelope);
+    expect(await consumer.tick()).toEqual({ done: 1, dead: 0, retry: 0 });
+    expect(await casesOf(app.id)).toHaveLength(1);
+  });
+
+  it('dead-lettered entries can be replayed into the stream (dry run first), and are then processed', async () => {
+    const l = lane();
+    const { app, envelope } = await submitted();
+    const failing = consumerFor(l, 'consumer-a', { maxDeliveries: 0 });
+    await failing.ensureGroup();
+    await publish(l.stream, envelope);
+    expect(await failing.tick()).toEqual({ done: 0, dead: 1, retry: 0 });
+    expect(await replayStreamDeadLetters(redis, l.stream, { execute: false })).toEqual({ replayed: 1 });
+    expect(await redis.xlen(failing.dlq)).toBe(1);
+    expect(await replayStreamDeadLetters(redis, l.stream, { execute: true })).toEqual({ replayed: 1 });
+    expect(await redis.xlen(failing.dlq)).toBe(0);
+    expect(await consumerFor(l).tick()).toEqual({ done: 1, dead: 0, retry: 0 });
+    expect(await casesOf(app.id)).toHaveLength(1);
   });
 });

@@ -98,8 +98,12 @@ export function createUnderwritingService({ db, applications, scoring }) {
      */
     async onSubmitted(tx, event) {
       const orgId = event.organizationId;
-      const app = await applications.findInTx(tx, orgId, event.aggregateId);
-      if (!app) throw new PoisonMessageError('the submitted application does not exist in its organization');
+      // Locked, so a withdrawal cannot commit between this read and the case insert (review round 1, finding 8).
+      const app = await applications.lockInTx(tx, orgId, event.aggregateId).catch((err) => {
+        if (err?.code === 'NOT_FOUND')
+          throw new PoisonMessageError('the submitted application does not exist in its organization');
+        throw err;
+      });
       if (TERMINAL.includes(app.status)) return;
       await ensureCase(tx, orgId, app, { actorType: 'SYSTEM' });
     },
@@ -165,7 +169,7 @@ export function createUnderwritingService({ db, applications, scoring }) {
     decide({ id, version, body }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
         const c = await lockForAction(tx, orgId, id);
-        checkMakerDecision(c, actor, version);
+        checkMakerDecision(c, actor, version, body.decision);
         const override = isOverride(body.decision, c.recommendation);
         assertJustified(override, body.justification);
         await recordDecision(tx, orgId, c, {
@@ -195,18 +199,23 @@ export function createUnderwritingService({ db, applications, scoring }) {
 
     /**
      * FR-UW-04: a checker who is not the maker approves a referred case, or returns it to its maker with a reason.
-     * @param {CaseRef & { approve: boolean, reason?: string, reasonCodes?: string[] }} req @param {Actor} actor
+     * An approval against a DECLINE recommendation is an override the checker must justify (finding 4).
+     * @param {CaseRef & { approve: boolean, reason?: string, reasonCodes?: string[], justification?: string }} req
+     * @param {Actor} actor
      */
-    check({ id, version, approve, reason, reasonCodes }, actor) {
+    check({ id, version, approve, reason, reasonCodes, justification }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
         const c = await lockForAction(tx, orgId, id);
         checkChecker(c, actor, version);
+        const override = approve && isOverride('APPROVE', c.recommendation);
+        assertJustified(override, justification);
         await recordDecision(tx, orgId, c, {
           kind: approve ? 'CHECKER_APPROVE' : 'CHECKER_RETURN',
           decided_by: actor.userId,
           maker_id: c.maker_id,
           reason_codes: reasonCodes ?? [approve ? 'CHECKER_APPROVED' : 'CHECKER_RETURNED'],
-          justification: reason ?? null,
+          justification: (approve ? justification : reason) ?? null,
+          is_override: override,
           recommendation: c.recommendation,
         });
         const action = approve ? 'checker_approve' : 'checker_return';

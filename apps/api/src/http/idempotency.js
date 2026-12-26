@@ -39,8 +39,9 @@ export function idempotency({ db, redis, status, now }) {
         { path: 'idempotency-key', message: 'must be 8-128 URL-safe characters' },
       ]);
     const key = parsed.data['idempotency-key'];
-    const { orgId } = claimsOf(req);
-    const hash = requestHash(req.method, req.originalUrl.split('?')[0], validOf(req).body);
+    const { orgId, userId } = claimsOf(req);
+    // The caller is part of the hash: another member using the same key never gets this member's stored response.
+    const hash = requestHash(req.method, req.originalUrl.split('?')[0], validOf(req).body, userId);
     const lock = `lock:idem:${orgId}:${key}`;
     // Without Redis the in-flight lock cannot be taken, so an idempotent request fails closed (ADR-0021).
     const owner = reqId();

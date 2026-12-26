@@ -65,11 +65,43 @@ describe('FR-UW-04 maker-checker', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ status: 'CLAIMED', assigneeId: w.as.UNDERWRITER.userId });
     expect(await w.appStatus(app.id)).toBe('IN_UNDERWRITING');
-    const approved = await w.decide(res.body.data, w.as.UNDERWRITER.token, {
+    // Review round 1, finding 5: a returned case cannot be approved by its maker alone; it can be referred again.
+    const alone = await w.decide(res.body.data, w.as.UNDERWRITER.token, {
       decision: 'APPROVE',
       reasonCodes: ['OK_CODE'],
     });
-    expect(approved.status).toBe(200);
+    expect([alone.status, alone.body.error.code]).toEqual([422, 'BUSINESS_RULE_VIOLATION']);
+    const again = await w.decide(res.body.data, w.as.UNDERWRITER.token, {
+      decision: 'REFER_TO_CHECKER',
+      reasonCodes: ['FIXED_EMPLOYER'],
+    });
+    expect(again.body.data.status).toBe('PENDING_APPROVAL');
+    const approved = await w.act(`${kase.id}/checker-approve`, w.as.SENIOR_2.token, again.body.data.version);
+    expect(approved.body.data.outcome).toBe('APPROVED');
+  });
+
+  it('review round 1, finding 4: a checker approving against a DECLINE needs a justification and is an override', async () => {
+    const { kase: claimedCase } = await w.claimed(w.as.UNDERWRITER);
+    await w.t.admin('underwriting_cases').where({ id: claimedCase.id }).update({ recommendation: 'DECLINE' });
+    const ref = await w.decide(claimedCase, w.as.UNDERWRITER.token, {
+      decision: 'REFER_TO_CHECKER',
+      reasonCodes: ['NEEDS_SECOND_VIEW'],
+    });
+    const pending = ref.body.data;
+    const bare = await w.act(`${pending.id}/checker-approve`, w.as.SENIOR_2.token, pending.version);
+    expect([bare.status, bare.body.error.details?.[0]?.path]).toEqual([400, 'justification']);
+    const ok = await w.act(`${pending.id}/checker-approve`, w.as.SENIOR_2.token, pending.version, {
+      justification: 'Income verified directly with the employer',
+    });
+    expect(ok.status).toBe(200);
+    const row = await w.t
+      .admin('underwriting_decisions')
+      .where({ case_id: pending.id, kind: 'CHECKER_APPROVE' })
+      .first();
+    expect([row.is_override, row.justification]).toEqual([
+      true,
+      'Income verified directly with the employer',
+    ]);
   });
 
   it('the database refuses a checker who is the maker, on the case and on the decision', async () => {
@@ -92,5 +124,28 @@ describe('FR-UW-04 maker-checker', () => {
       }),
     );
     await expect(onDecision).rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('the database refuses a referred case approved without a checker, and an unflagged approval against DECLINE', async () => {
+    const { kase } = await referred(w.as.UNDERWRITER);
+    const alone = inOrgTx(w.t.stores.db, w.o.orgId, (tx) =>
+      tx('underwriting_cases').where({ id: kase.id }).update({ status: 'DECIDED', outcome: 'APPROVED' }),
+    );
+    await expect(alone).rejects.toMatchObject({ code: '23514' });
+    const unflagged = inOrgTx(w.t.stores.db, w.o.orgId, (tx) =>
+      tx('underwriting_decisions').insert({
+        organization_id: w.o.orgId,
+        id: randomUUID(),
+        case_id: kase.id,
+        application_id: kase.applicationId,
+        kind: 'CHECKER_APPROVE',
+        decided_by: w.as.SENIOR_2.userId,
+        maker_id: w.as.UNDERWRITER.userId,
+        reason_codes: ['CHECKER_APPROVED'],
+        recommendation: 'DECLINE',
+        case_version: kase.version,
+      }),
+    );
+    await expect(unflagged).rejects.toMatchObject({ code: '23514' });
   });
 });

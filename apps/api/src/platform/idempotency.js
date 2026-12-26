@@ -15,10 +15,12 @@ export const RECORD_TTL_MS = 24 * 3600 * 1000;
 /** @typedef {import('knex').Knex.Transaction} Tx */
 /** @typedef {{ request_hash: Buffer, response_status: number, response_body: unknown }} IdempotencyRecord */
 
-/** SHA-256 of method, path and canonical body. @param {string} method @param {string} path @param {unknown} body */
-export function requestHash(method, path, body) {
+/** SHA-256 of method, path, canonical body and the caller (keys are per user). @param {string} method @param {string} path @param {unknown} body @param {string} [userId] */
+export function requestHash(method, path, body, userId) {
   return createHash('sha256')
-    .update(`${method.toUpperCase()} ${path}\n${canonicalJson(body ?? null)}`)
+    .update(
+      `${method.toUpperCase()} ${path}\n${canonicalJson(body ?? null)}${userId ? `\nuser ${userId}` : ''}`,
+    )
     .digest();
 }
 

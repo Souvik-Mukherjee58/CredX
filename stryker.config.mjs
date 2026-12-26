@@ -20,7 +20,7 @@ export default {
     'apps/api/src/modules/underwriting/underwriting.model.js',
     'apps/api/src/platform/canonical-json.js',
     'apps/api/src/platform/concurrency.js',
-    'apps/api/src/platform/idempotency.js:11-23',
+    'apps/api/src/platform/idempotency.js:11-25',
     'apps/api/src/platform/outbox.js:13-15',
     'apps/api/src/platform/outbox.js:47-64',
   ],

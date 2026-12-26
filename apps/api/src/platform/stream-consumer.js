@@ -8,8 +8,12 @@
 // - Poison: an entry that is not a valid envelope, or whose handler refuses it as permanent (PoisonMessageError), or that
 //   has been delivered maxDeliveries times, is copied to the dead-letter stream `<stream>:dlq` and acknowledged, so it
 //   never blocks the group. A transient failure is left pending and retried on its next claim.
+// - Outages (review round 1): while PostgreSQL is unreachable the consumer neither claims nor reads, so an outage never
+//   spends an entry's deliveries or dead-letters it; a connection error mid-batch stops the batch. A stream or group
+//   that disappeared (Redis restarted without persistence) is recreated. replayStreamDeadLetters puts dead letters back.
 import { z } from 'zod';
 import { consume } from './outbox.js';
+import { isUnavailable } from './db.js';
 
 /** A failure that no retry can fix (unknown aggregate, malformed payload): the entry goes to the dead letters. */
 export class PoisonMessageError extends Error {
@@ -99,7 +103,7 @@ export function createStreamConsumer(opts) {
     return deliveryCount(await redis.xpending(stream, group, id, id, 1));
   }
 
-  /** Handles one entry. @param {StreamEntry} entry @returns {Promise<'done' | 'dead' | 'retry'>} */
+  /** Handles one entry. @param {StreamEntry} entry @returns {Promise<'done' | 'dead' | 'retry' | 'stop'>} */
   async function process([id, fields]) {
     const event = envelopeOfEntry(fields);
     if (!event) return deadLetter(id, fields, 'not a valid event envelope').then(() => 'dead');
@@ -113,6 +117,7 @@ export function createStreamConsumer(opts) {
       });
     } catch (err) {
       if (err instanceof PoisonMessageError) return deadLetter(id, fields, err.message).then(() => 'dead');
+      if (isUnavailable(err)) return 'stop';
       logger?.warn(
         { stream, group, entryId: id, err: { name: err instanceof Error ? err.name : 'unknown' } },
         'event will be retried',
@@ -127,8 +132,43 @@ export function createStreamConsumer(opts) {
   /** @param {StreamEntry[]} entries */
   async function processAll(entries) {
     const counts = { done: 0, dead: 0, retry: 0 };
-    for (const entry of entries) counts[await process(entry)] += 1;
+    for (const entry of entries) {
+      const outcome = await process(entry);
+      if (outcome === 'stop') {
+        counts.retry += 1;
+        break; // the database went away: leave the rest pending, untouched
+      }
+      counts[outcome] += 1;
+    }
     return counts;
+  }
+
+  /** True when PostgreSQL answers. */
+  const databaseUp = () =>
+    db.raw('select 1').then(
+      () => true,
+      () => false,
+    );
+  let claimCursor = '0-0';
+
+  /** Entries to handle: abandoned ones (resuming the XAUTOCLAIM cursor), then new ones. */
+  async function fetch() {
+    const claimed = await redis.xautoclaim(stream, group, consumer, minIdleMs, claimCursor, 'COUNT', batch);
+    claimCursor = Array.isArray(claimed) && typeof claimed[0] === 'string' ? claimed[0] : '0-0';
+    const read = await redis.xreadgroup(
+      'GROUP',
+      group,
+      consumer,
+      'COUNT',
+      batch,
+      'BLOCK',
+      blockMs,
+      'STREAMS',
+      stream,
+      '>',
+    );
+    const fresh = Array.isArray(read) && Array.isArray(read[0]) ? read[0][1] : [];
+    return [...entriesOf(Array.isArray(claimed) ? claimed[1] : []), ...entriesOf(fresh)];
   }
 
   return {
@@ -139,21 +179,36 @@ export function createStreamConsumer(opts) {
      * @returns {Promise<{ done: number, dead: number, retry: number }>}
      */
     async tick() {
-      const claimed = await redis.xautoclaim(stream, group, consumer, minIdleMs, '0-0', 'COUNT', batch);
-      const read = await redis.xreadgroup(
-        'GROUP',
-        group,
-        consumer,
-        'COUNT',
-        batch,
-        'BLOCK',
-        blockMs,
-        'STREAMS',
-        stream,
-        '>',
-      );
-      const fresh = Array.isArray(read) && Array.isArray(read[0]) ? read[0][1] : [];
-      return processAll([...entriesOf(Array.isArray(claimed) ? claimed[1] : []), ...entriesOf(fresh)]);
+      const idle = { done: 0, dead: 0, retry: 0 };
+      if (!(await databaseUp())) {
+        await new Promise((resolve) => setTimeout(resolve, blockMs));
+        return idle;
+      }
+      try {
+        return await processAll(await fetch());
+      } catch (err) {
+        if (!String(err instanceof Error ? err.message : err).includes('NOGROUP')) throw err;
+        await ensureGroup();
+        claimCursor = '0-0';
+        return idle;
+      }
     },
   };
+}
+
+/**
+ * Puts a stream's dead letters back on the stream as new entries (their original fields), for every group to process
+ * again; consume() deduplicates what a group already did. Dry run unless `execute`.
+ * @param {import('ioredis').Redis} redis @param {string} stream @param {{ execute: boolean }} opts
+ */
+export async function replayStreamDeadLetters(redis, stream, { execute }) {
+  const dlq = `${stream}:dlq`;
+  const entries = entriesOf(await redis.xrange(dlq, '-', '+'));
+  if (execute)
+    for (const [id, fields] of entries) {
+      const original = fields.slice(6); // sourceId, group and reason come first (deadLetter)
+      await redis.xadd(stream, '*', ...original);
+      await redis.xdel(dlq, id);
+    }
+  return { replayed: entries.length };
 }

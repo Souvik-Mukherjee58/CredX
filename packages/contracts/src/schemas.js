@@ -201,6 +201,7 @@ export const UnderwritingDecisionRequest = z
   });
 export const CheckerApproveRequest = z.strictObject({
   reasonCodes: z.array(DecisionReasonCode).min(1).max(10).optional(),
+  justification: z.string().trim().min(1).max(2000).optional(),
 });
 export const CheckerReturnRequest = z.strictObject({
   reason: z.string().trim().min(1).max(1000),
