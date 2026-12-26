@@ -226,15 +226,25 @@ describe('R2-F-02 and R2-F-03: fail-closed object streams, linear time', () => {
     expect(scanPdf(image).refused).toBeNull();
   });
 
-  it('linear: 20 MB of adversarial tokens scans in seconds, not hours; too many streams is refused', () => {
-    const size = 20 * 1024 * 1024;
+  it('linear: time grows with size up to 20 MB of adversarial tokens; too many streams is refused', () => {
+    // A ratio, not a wall-clock limit: coverage instrumentation on a busy CI runner slows every size alike. From 5 MB
+    // to 20 MB a linear scan grows about 4x and a quadratic one 16x. Best of two runs; short runs floored at 20 ms.
+    const best = (/** @type {Buffer} */ pdf) => {
+      let ms = Infinity;
+      for (let run = 0; run < 2; run += 1) {
+        const started = performance.now();
+        scanPdf(pdf);
+        ms = Math.min(ms, performance.now() - started);
+      }
+      return Math.max(ms, 20);
+    };
+    const build = (/** @type {string} */ unit, /** @type {number} */ mb) =>
+      Buffer.from(unit.repeat(Math.floor((mb * 1024 * 1024) / unit.length)), 'latin1');
     for (const unit of ['stream\n', '1 0 obj ', 'stream\nendstream\n']) {
-      const pdf = Buffer.from(unit.repeat(Math.floor(size / unit.length)), 'latin1');
-      const started = performance.now();
-      const r = scanPdf(pdf);
-      expect({ unit, fast: performance.now() - started < 3000 }).toEqual({ unit, fast: true });
-      if (unit === 'stream\nendstream\n') expect(r.refused).toBe('too many streams');
+      const growth = best(build(unit, 20)) / best(build(unit, 5));
+      expect({ unit, growth, linear: growth < 9 }).toMatchObject({ unit, linear: true });
     }
+    expect(scanPdf(build('stream\nendstream\n', 20)).refused).toBe('too many streams');
     expect(scanPdf(Buffer.from('stream\nendstream\n'.repeat(MAX_STREAMS), 'latin1')).refused).toBeNull();
   });
 });

@@ -5,7 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
-import { checkpoint, unique, PASSWORD, postPolitely } from './helpers.js';
+import { checkpoint, unique, PASSWORD, postPolitely, logInPolitely } from './helpers.js';
 
 const SHOTS = fileURLToPath(new URL('../../../docs/evidence/sde-3/screenshots/', import.meta.url));
 mkdirSync(SHOTS, { recursive: true });
@@ -66,22 +66,14 @@ async function seed(request) {
   return { owner, senior, appId: app.id };
 }
 
-/** @param {import('@playwright/test').Page} page @param {{ email: string, password: string }} who */
-async function logIn(page, who) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(who.email);
-  await page.getByLabel('Password').fill(who.password);
-  await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-}
-
 test('UW assess, claim, refer to a checker, and a different senior underwriter approves', async ({
   page,
   request,
 }) => {
+  test.setTimeout(240_000); // may wait out a rate-limit window (Retry-After)
   const { owner, senior, appId } = await seed(request);
 
-  await logIn(page, owner);
+  await logInPolitely(page, owner);
   await page.goto(`/applications/${appId}`);
   await expect(page.getByRole('heading', { name: /^Application APP-/ })).toBeVisible();
   await page.getByLabel('Monthly obligations (₹)').fill('15000');
@@ -114,7 +106,7 @@ test('UW assess, claim, refer to a checker, and a different senior underwriter a
 
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
-  await logIn(page, senior);
+  await logInPolitely(page, senior);
   await page.getByRole('link', { name: 'Underwriting' }).click();
   await expect(page.getByRole('heading', { name: 'Underwriting queue' })).toBeVisible();
   await page.getByLabel('Status').selectOption('PENDING_APPROVAL');

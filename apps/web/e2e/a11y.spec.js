@@ -2,7 +2,7 @@
 // Data is SYNTHETIC and created through the API of the running stack.
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
-import { unique, PASSWORD, postPolitely } from './helpers.js';
+import { unique, PASSWORD, postPolitely, logInPolitely } from './helpers.js';
 
 /**
  * Opens a page and runs axe. Signed-in pages are opened by in-app navigation (history push), as a user
@@ -69,7 +69,7 @@ async function seed(request, token) {
 }
 
 test('every page has no serious or critical axe violation', async ({ page, request }) => {
-  test.setTimeout(180_000); // sixteen pages, each with a full axe run
+  test.setTimeout(300_000); // sixteen pages, each with a full axe run, and up to two rate-limit waits
   const tag = unique();
   const email = `a11y-${tag}@example.com`;
   await scan(page, '/register', 'Register your organization');
@@ -84,11 +84,7 @@ test('every page has no serious or critical axe violation', async ({ page, reque
   expect(reg.status()).toBe(201);
   const ids = await seed(request, (await reg.json()).data.accessToken);
 
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await logInPolitely(page, { email, password: PASSWORD });
 
   const pages = [
     ['/', 'Dashboard'],
