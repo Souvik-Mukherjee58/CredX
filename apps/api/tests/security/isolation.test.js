@@ -242,6 +242,7 @@ const EXACT_BODIES = {
   '/underwriting/cases/{id}/decisions': { decision: 'APPROVE', reasonCodes: ['TEST_CODE'] },
   '/underwriting/cases/{id}/checker-return': { reason: 'test' },
   '/underwriting/cases/{id}/assign': { assigneeId: null },
+  '/underwriting/cases/{id}/conditions-met': { reason: 'test' },
 };
 
 /** Minimal valid-looking bodies so a 404 is not masked by a 400. @param {string} path */

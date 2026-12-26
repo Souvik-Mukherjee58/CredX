@@ -61,7 +61,19 @@ export function UnderwritingCasePage() {
           <Badge value={kase.status} />
         </dd>
         <dt className="font-medium">Outcome</dt>
-        <dd>{kase.outcome ?? '-'}</dd>
+        <dd>
+          {kase.outcome ?? '-'}
+          {kase.conditionsMetAt &&
+            ` (Conditions met ${new Date(kase.conditionsMetAt).toLocaleString('en-IN')})`}
+        </dd>
+        {kase.approvalLimit && (
+          <>
+            <dt className="font-medium">Maker approval limit</dt>
+            <dd>
+              <MoneyText value={kase.approvalLimit} />
+            </dd>
+          </>
+        )}
         <dt className="font-medium">Application</dt>
         <dd>
           <Link className="text-blue-800 underline" to={`/applications/${a.id}`}>

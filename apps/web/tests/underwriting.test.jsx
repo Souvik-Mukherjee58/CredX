@@ -141,6 +141,54 @@ describe('UnderwritingCasePage', () => {
     expect(calls[1].body).toEqual({ assigneeId: null });
   });
 
+  it('confirms the conditions of a conditional approval with a reason and If-Match (task 4)', async () => {
+    serveCase({ status: 'DECIDED', outcome: 'CONDITIONALLY_APPROVED', allowedActions: ['conditions_met'] });
+    const calls = capture('post', '/underwriting/cases/:id/conditions-met', {
+      body: f.envelope(f.underwritingCase()),
+    });
+    const { user } = renderAt(`/underwriting/${f.CASE_ID}`, { role: 'UNDERWRITER' });
+    await heading(/^Case /);
+    const panel = screen.getByRole('region', { name: 'Conditions' });
+    await user.click(within(panel).getByRole('button', { name: 'Confirm conditions met' }));
+    expect(await within(panel).findByText('A reason is required')).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+    await user.type(within(panel).getByLabelText('How the conditions were met'), 'Salary slip checked');
+    await user.click(within(panel).getByRole('button', { name: 'Confirm conditions met' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toEqual({ reason: 'Salary slip checked' });
+    expect(calls[0].headers.get('if-match')).toBe('"2"');
+  });
+
+  it('shows who confirmed the conditions and offers no confirmation without the action', async () => {
+    serveCase({
+      status: 'DECIDED',
+      outcome: 'CONDITIONALLY_APPROVED',
+      conditionsMetBy: f.MEMBER_ID,
+      conditionsMetAt: '2026-12-27T10:00:00.000Z',
+      allowedActions: [],
+    });
+    renderAt(`/underwriting/${f.CASE_ID}`, { role: 'UNDERWRITER' });
+    await heading(/^Case /);
+    expect(screen.getByText(/Conditions met/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Conditions' })).not.toBeInTheDocument();
+  });
+
+  it('a checker approves a referral with conditions (task 4)', async () => {
+    serveCase({ status: 'PENDING_APPROVAL', makerId: f.MEMBER_ID, allowedActions: ['checker_approve'] });
+    const approve = capture('post', '/underwriting/cases/:id/checker-approve', {
+      body: f.envelope(f.underwritingCase()),
+    });
+    const { user } = renderAt(`/underwriting/${f.CASE_ID}`, { role: 'SENIOR_UNDERWRITER' });
+    await heading(/^Case /);
+    await user.type(
+      screen.getByLabelText('Conditions for approval (one per line, optional)'),
+      'Guarantor{enter}ITR',
+    );
+    await user.click(screen.getByRole('button', { name: 'Approve as checker' }));
+    await waitFor(() => expect(approve).toHaveLength(1));
+    expect(approve[0].body).toEqual({ conditions: ['Guarantor', 'ITR'] });
+  });
+
   it('offers no assign panel without the assign action', async () => {
     serveCase({ status: 'CLAIMED', assigneeId: f.USER_ID, allowedActions: ['reject'] });
     renderAt(`/underwriting/${f.CASE_ID}`, { role: 'UNDERWRITER' });

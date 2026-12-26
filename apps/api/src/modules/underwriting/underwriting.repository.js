@@ -6,7 +6,8 @@ import { paginate } from '../../platform/db.js';
  * @typedef {{ organization_id: string, id: string, application_id: string, product_id: string, status: string,
  *   recommendation: string | null, score_id: string | null, assignee_id: string | null, maker_id: string | null,
  *   checker_id: string | null, outcome: string | null, amount_minor: string | null, currency: string | null,
- *   approval_limit_minor: string | null, version: number, created_at: Date, updated_at: Date }} CaseRow
+ *   approval_limit_minor: string | null, conditions_met_by: string | null, conditions_met_at: Date | null,
+ *   version: number, created_at: Date, updated_at: Date }} CaseRow
  */
 /**
  * @typedef {{ organization_id: string, id: string, case_id: string, application_id: string, kind: string,
@@ -57,6 +58,19 @@ export async function makersOf(tx, orgId, caseId) {
   /** @type {{ decided_by: string }[]} */
   const rows = await tx('underwriting_decisions')
     .where({ organization_id: orgId, case_id: caseId, kind: 'REFER_TO_CHECKER' })
+    .distinct('decided_by');
+  return rows.map((r) => r.decided_by);
+}
+
+/**
+ * Everyone who took part in an approval of the case: its makers, anyone who referred it and its checkers.
+ * @param {Tx} tx @param {string} orgId @param {string} caseId @returns {Promise<string[]>}
+ */
+export async function participantsOf(tx, orgId, caseId) {
+  /** @type {{ decided_by: string }[]} */
+  const rows = await tx('underwriting_decisions')
+    .where({ organization_id: orgId, case_id: caseId })
+    .whereIn('kind', ['APPROVE_WITH_CONDITIONS', 'REFER_TO_CHECKER', 'CHECKER_APPROVE'])
     .distinct('decided_by');
   return rows.map((r) => r.decided_by);
 }

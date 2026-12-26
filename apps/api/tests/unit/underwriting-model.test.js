@@ -7,6 +7,8 @@ import {
   checkMakerDecision,
   checkChecker,
   checkAssign,
+  checkConditionsMet,
+  CHECKER,
   aboveLimit,
   assertJustified,
   toCaseDto,
@@ -33,6 +35,8 @@ const kase = (over = {}) => ({
   amount_minor: null,
   currency: null,
   approval_limit_minor: null,
+  conditions_met_by: null,
+  conditions_met_at: null,
   version: 3,
   created_at: at,
   updated_at: at,
@@ -225,6 +229,65 @@ describe('the maker approval limit (task 3)', () => {
   });
 });
 
+describe('conditions met (task 4)', () => {
+  const conditional = (/** @type {Record<string, unknown>} */ over = {}) =>
+    kase({ status: 'DECIDED', outcome: 'CONDITIONALLY_APPROVED', assignee_id: 'u1', ...over });
+  const above = { amount_minor: '1001', currency: 'INR', approval_limit_minor: '1000' };
+
+  it('is offered once, to holders of underwriting:decide, on a conditional approval only', () => {
+    expect(allowedCaseActions(conditional(), user('UNDERWRITER'))).toEqual(['conditions_met']);
+    expect(allowedCaseActions(conditional(), user('UNDERWRITER', 'u7'))).toEqual(['conditions_met']);
+    expect(allowedCaseActions(conditional(), user('AUDITOR'))).toEqual([]);
+    expect(allowedCaseActions(conditional({ conditions_met_by: 'u2' }), user('UNDERWRITER'))).toEqual([]);
+    expect(allowedCaseActions(conditional({ outcome: 'APPROVED' }), user('UNDERWRITER'))).toEqual([]);
+  });
+
+  it('above the limit it is not offered to the case’s assignee, maker or checker', () => {
+    const c = conditional({ ...above, maker_id: 'u1', checker_id: 'u2' });
+    for (const id of ['u1', 'u2']) expect(allowedCaseActions(c, user('SENIOR_UNDERWRITER', id))).toEqual([]);
+    expect(allowedCaseActions(c, user('SENIOR_UNDERWRITER', 'u3'))).toEqual(['conditions_met']);
+  });
+
+  it('checks the state, the version, and above the limit every participant', () => {
+    expect(codeOf(() => checkConditionsMet(conditional(), user('UNDERWRITER'), 3, ['u1']))).toBeNull();
+    expect(codeOf(() => checkConditionsMet(conditional(), user('UNDERWRITER'), 2, []))).toBe(
+      'VERSION_MISMATCH',
+    );
+    for (const c of [
+      kase({ status: 'CLAIMED', assignee_id: 'u1' }),
+      conditional({ outcome: 'APPROVED' }),
+      conditional({ conditions_met_by: 'u9' }),
+    ])
+      expect(codeOf(() => checkConditionsMet(c, user('UNDERWRITER'), 3, []))).toBe(
+        'INVALID_STATE_TRANSITION',
+      );
+    const c = conditional(above);
+    expect(codeOf(() => checkConditionsMet(c, user('UNDERWRITER', 'u5'), 3, ['u4', 'u5']))).toBe(
+      'BUSINESS_RULE_VIOLATION',
+    );
+    expect(codeOf(() => checkConditionsMet(c, user('UNDERWRITER', 'u6'), 3, ['u4', 'u5']))).toBeNull();
+  });
+
+  it('a checker approval with conditions applies the conditional state-machine action', () => {
+    expect(CHECKER.approveWithConditions).toMatchObject({
+      kind: 'CHECKER_APPROVE',
+      action: 'checker_approve_with_conditions',
+    });
+    expect(CHECKER.approve.action).toBe('checker_approve');
+    expect(CHECKER.return).toMatchObject({ kind: 'CHECKER_RETURN', permission: 'underwriting:return' });
+  });
+
+  it('the DTO carries who confirmed the conditions and when', () => {
+    const at = new Date('2026-12-27T10:00:00.000Z');
+    expect(
+      toCaseDto(conditional({ conditions_met_by: 'u2', conditions_met_at: at }), user('UNDERWRITER')),
+    ).toMatchObject({
+      conditionsMetBy: 'u2',
+      conditionsMetAt: '2026-12-27T10:00:00.000Z',
+    });
+  });
+});
+
 describe('FR-UW-05 overrides', () => {
   it.each([
     ['APPROVE', 'DECLINE', true],
@@ -280,6 +343,8 @@ describe('shapes', () => {
       scoreId: null,
       amount: { amountMinor: '5000', currency: 'INR' },
       approvalLimit: { amountMinor: '9000', currency: 'INR' },
+      conditionsMetBy: null,
+      conditionsMetAt: null,
       assigneeId: 'm',
       makerId: 'm',
       checkerId: 'k',

@@ -77,12 +77,20 @@ export const underwriting = {
   /** @param {string} id @param {number} version @param {unknown} body */
   decide: (id, version, body) =>
     api(`/underwriting/cases/${id}/decisions`, { method: 'POST', ifMatch: version, body, idempotent: true }),
-  /** @param {string} id @param {number} version */
-  checkerApprove: (id, version) =>
+  /** @param {string} id @param {number} version @param {unknown} [body] */
+  checkerApprove: (id, version, body = {}) =>
     api(`/underwriting/cases/${id}/checker-approve`, {
       method: 'POST',
       ifMatch: version,
-      body: {},
+      body,
+      idempotent: true,
+    }),
+  /** @param {string} id @param {number} version @param {unknown} body */
+  conditionsMet: (id, version, body) =>
+    api(`/underwriting/cases/${id}/conditions-met`, {
+      method: 'POST',
+      ifMatch: version,
+      body,
       idempotent: true,
     }),
   /** @param {string} id @param {number} version @param {unknown} body */

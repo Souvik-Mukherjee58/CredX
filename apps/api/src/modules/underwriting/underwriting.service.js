@@ -11,6 +11,7 @@ import * as repo from './underwriting.repository.js';
 import { createCaseLifecycle } from './underwriting-cases.service.js';
 import { createCaseSteps } from './underwriting-steps.service.js';
 import { createCaseAssignment } from './underwriting-assignment.service.js';
+import { createConditionsMet } from './underwriting-conditions.service.js';
 import { PoisonMessageError } from '../../platform/stream-consumer.js';
 import { TERMINAL } from '../loan-applications/index.js';
 import {
@@ -42,6 +43,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
   const steps = createCaseSteps({ applications, members });
   const { lockActor, lockForAction, recordDecision, saveCase } = steps;
   const assignment = createCaseAssignment({ db, applications, members, steps });
+  const conditionsMet = createConditionsMet({ db, applications, steps });
 
   const { ensureCase } = createCaseLifecycle({ applications, scoring });
 
@@ -58,6 +60,10 @@ export function createUnderwritingService({ db, applications, scoring, members, 
       : null;
   }
 
+  /** @param {boolean} approve @param {string[] | undefined} conditions */
+  const checkerStep = (approve, conditions) =>
+    !approve ? CHECKER.return : conditions?.length ? CHECKER.approveWithConditions : CHECKER.approve;
+
   /** @param {CaseRow} c @param {string | null} decidingMaker */
   const returnTo = (c, decidingMaker) =>
     c.maker_id && c.maker_id === decidingMaker
@@ -67,6 +73,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
   return {
     ensureCase,
     assign: assignment.assign,
+    confirmConditions: conditionsMet.confirm,
 
     /**
      * Event consumer handler (loan_application.submitted): the application's case, created once, inside the event's
@@ -192,11 +199,13 @@ export function createUnderwritingService({ db, applications, scoring, members, 
     /**
      * FR-UW-04: a checker who is not the maker approves a referred case, or returns it to its maker with a reason.
      * An approval against a DECLINE recommendation is an override the checker must justify (finding 4).
-     * @param {CaseRef & { approve: boolean, reason?: string, reasonCodes?: string[], justification?: string }} req
+     * With conditions the approval is conditional (task 4): the application becomes CONDITIONALLY_APPROVED.
+     * @param {CaseRef & { approve: boolean, reason?: string, reasonCodes?: string[], justification?: string,
+     *   conditions?: string[] }} req
      * @param {Actor} actor
      */
-    check({ id, version, approve, reason, reasonCodes, justification }, actor) {
-      const step = approve ? CHECKER.approve : CHECKER.return;
+    check({ id, version, approve, reason, reasonCodes, justification, conditions }, actor) {
+      const step = checkerStep(approve, conditions);
       return inTenantTx(db, async (tx, orgId) => {
         await lockActor(tx, orgId, actor, step.permission);
         const decidingMaker = approve ? null : await lockDecidingMaker(tx, orgId, id);
@@ -210,17 +219,18 @@ export function createUnderwritingService({ db, applications, scoring, members, 
           maker_id: c.maker_id,
           reason_codes: reasonCodes ?? [step.reasonCode],
           justification: (approve ? justification : reason) ?? null,
+          conditions: conditions ?? [],
           is_override: override,
           recommendation: c.recommendation,
         });
-        await applications.applyInTx(
+        const saved = await applications.applyInTx(
           tx,
           orgId,
           { id: c.application_id, action: step.action, version: null, reason },
           asUser(actor),
         );
         const changes = approve
-          ? { status: 'DECIDED', outcome: 'APPROVED', checker_id: actor.userId }
+          ? { status: 'DECIDED', outcome: saved.status, checker_id: actor.userId }
           : returnTo(c, decidingMaker);
         return saveCase(tx, orgId, {
           c,

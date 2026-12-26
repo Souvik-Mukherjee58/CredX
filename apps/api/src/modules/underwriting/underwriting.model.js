@@ -50,6 +50,17 @@ export const aboveLimit = (c) =>
 /** A maker may approve alone: the case was not returned by a checker and is within the limit. @param {CaseRow} c */
 const makerMayApprove = (c) => !c.maker_id && !aboveLimit(c);
 
+/**
+ * Whether the caller may confirm the conditions of a conditionally approved case (task 4): with underwriting:decide,
+ * once; above the limit copied to the case, only someone who took no part in the approval.
+ * @param {CaseRow} c @param {Actor} actor @param {(string | null)[]} participants
+ */
+function mayConfirmConditions(c, actor, participants) {
+  if (c.outcome !== 'CONDITIONALLY_APPROVED' || c.conditions_met_by) return false;
+  if (!actor.permissions.includes('underwriting:decide')) return false;
+  return !aboveLimit(c) || !participants.includes(actor.userId);
+}
+
 /** A claimed case: the maker decisions for its assignee, assign for a holder of underwriting:assign. @param {CaseRow} c @param {Actor} actor */
 function claimedActions(c, actor) {
   const can = (/** @type {string} */ p) => actor.permissions.includes(p);
@@ -65,6 +76,10 @@ export function allowedCaseActions(c, actor) {
   const can = (/** @type {string} */ p) => actor.permissions.includes(p);
   if (c.status === 'QUEUED') return can('underwriting:claim') ? ['claim'] : [];
   if (c.status === 'CLAIMED') return claimedActions(c, actor);
+  if (c.status === 'DECIDED')
+    return mayConfirmConditions(c, actor, [c.assignee_id, c.maker_id, c.checker_id])
+      ? ['conditions_met']
+      : [];
   if (c.status !== 'PENDING_APPROVAL' || c.maker_id === actor.userId) return [];
   return [
     ...(can('underwriting:approve-as-checker') ? ['checker_approve'] : []),
@@ -75,7 +90,7 @@ export function allowedCaseActions(c, actor) {
 /**
  * Each checker decision: the permission it needs, its decision kind and default reason code, its state-machine action
  * and its audit action.
- * @type {Readonly<Record<'approve' | 'return', { permission: string, kind: string, reasonCode: string, action: string, audited: string }>>}
+ * @type {Readonly<Record<'approve' | 'approveWithConditions' | 'return', { permission: string, kind: string, reasonCode: string, action: string, audited: string }>>}
  */
 export const CHECKER = Object.freeze({
   approve: {
@@ -83,6 +98,13 @@ export const CHECKER = Object.freeze({
     kind: 'CHECKER_APPROVE',
     reasonCode: 'CHECKER_APPROVED',
     action: 'checker_approve',
+    audited: 'underwriting_decision.checker_approved',
+  },
+  approveWithConditions: {
+    permission: 'underwriting:approve-as-checker',
+    kind: 'CHECKER_APPROVE',
+    reasonCode: 'CHECKER_APPROVED',
+    action: 'checker_approve_with_conditions',
     audited: 'underwriting_decision.checker_approved',
   },
   return: {
@@ -143,6 +165,21 @@ export function checkChecker(c, actor, version, makers) {
     throw businessRule('A maker of the referral cannot check it.');
 }
 
+/**
+ * Conditions met (task 4): only a conditionally approved case whose conditions are not confirmed yet, at its current
+ * version; above the copied limit never by anyone who took part in the approval (422).
+ * @param {CaseRow} c @param {Actor} actor @param {number} version @param {string[]} participants
+ */
+export function checkConditionsMet(c, actor, version, participants) {
+  if (c.status !== 'DECIDED' || c.outcome !== 'CONDITIONALLY_APPROVED' || c.conditions_met_by)
+    throw new AppError('INVALID_STATE_TRANSITION', 'The case has no conditions waiting to be confirmed.');
+  assertVersion(c.version, version);
+  if (aboveLimit(c) && participants.includes(actor.userId))
+    throw businessRule(
+      'Above the maker approval limit, conditions are confirmed by someone who took no part in the approval.',
+    );
+}
+
 /** An override needs a justification (FR-UW-05). @param {boolean} override @param {string | undefined} justification */
 export function assertJustified(override, justification) {
   if (override && !justification)
@@ -169,6 +206,8 @@ export const toCaseDto = (c, actor) => ({
   makerId: c.maker_id,
   checkerId: c.checker_id,
   outcome: c.outcome,
+  conditionsMetBy: c.conditions_met_by,
+  conditionsMetAt: c.conditions_met_at?.toISOString() ?? null,
   allowedActions: allowedCaseActions(c, actor),
   version: c.version,
   createdAt: c.created_at.toISOString(),

@@ -31,7 +31,14 @@ const TRANSITIONS = {
     reject: 'REJECTED',
     withdraw: 'WITHDRAWN',
   },
-  PENDING_APPROVAL: { checker_approve: 'APPROVED', checker_return: 'IN_UNDERWRITING' },
+  PENDING_APPROVAL: {
+    checker_approve: 'APPROVED',
+    checker_approve_with_conditions: 'CONDITIONALLY_APPROVED',
+    checker_return: 'IN_UNDERWRITING',
+  },
+  // conditions_met is the underwriting action POST /underwriting/cases/{id}/conditions-met (finish run, task 4).
+  // expire and book are NOT BUILT: no route, job or screen applies them yet, so an approval is never expired or booked
+  // by the system. They stay in the table because the 06 Domain model defines them.
   CONDITIONALLY_APPROVED: { conditions_met: 'APPROVED', expire: 'EXPIRED' },
   APPROVED: { book: 'BOOKED', expire: 'EXPIRED' },
 };
@@ -40,7 +47,7 @@ const TRANSITIONS = {
 export const USER_ACTIONS = Object.freeze(['submit', 'withdraw']);
 
 /** Actions that require a reason (400 VALIDATION_FAILED without one). */
-export const REASON_REQUIRED = Object.freeze(['withdraw', 'reject', 'checker_return']);
+export const REASON_REQUIRED = Object.freeze(['withdraw', 'reject', 'checker_return', 'conditions_met']);
 
 /** @param {string} from @param {string} action @returns {string | null} */
 export function nextState(from, action) {

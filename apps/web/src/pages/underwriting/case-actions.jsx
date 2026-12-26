@@ -1,5 +1,6 @@
 // The actions on an underwriting case the API allows the caller (allowedActions): claim, assign, the maker's decision,
-// and the checker's approval or return. Every call sends the case version as If-Match.
+// the checker's approval (with conditions or not) or return, and confirming conditions met. Every call sends the case
+// version as If-Match.
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
@@ -11,6 +12,9 @@ import {
   decisionRequest,
   CheckerReturnForm,
   checkerReturnRequest,
+  checkerApproveRequest,
+  ConditionsMetForm,
+  conditionsMetRequest,
 } from '../../forms/underwriting.forms.js';
 import { Button, Input, Select, TextArea, FormError } from '../../components/ui.jsx';
 
@@ -59,8 +63,9 @@ function DecisionPanel({ kase, onDone }) {
 
 /** @param {{ kase: { id: string, version: number, allowedActions: string[] }, onDone: () => Promise<void> }} p */
 function CheckerPanel({ kase, onDone }) {
+  const [conditions, setConditions] = useState('');
   const approve = useAction(async () => {
-    await endpoints.underwriting.checkerApprove(kase.id, kase.version);
+    await endpoints.underwriting.checkerApprove(kase.id, kase.version, checkerApproveRequest(conditions));
     await onDone();
   });
   const ret = useZodForm(CheckerReturnForm, {
@@ -77,9 +82,16 @@ function CheckerPanel({ kase, onDone }) {
       <h2 className="text-lg font-semibold">Checker</h2>
       <FormError error={approve.error ?? ret.error} />
       {can('checker_approve') && (
-        <Button disabled={approve.busy} onClick={() => approve.run()}>
-          Approve as checker
-        </Button>
+        <>
+          <TextArea
+            label="Conditions for approval (one per line, optional)"
+            value={conditions}
+            onChange={(e) => setConditions(e.target.value)}
+          />
+          <Button disabled={approve.busy} onClick={() => approve.run()}>
+            Approve as checker
+          </Button>
+        </>
       )}
       {can('checker_return') && (
         <form onSubmit={ret.submit} noValidate className="flex items-end gap-2">
@@ -134,6 +146,30 @@ function AssignPanel({ kase, onDone }) {
   );
 }
 
+/** @param {{ kase: { id: string, version: number, allowedActions: string[] }, onDone: () => Promise<void> }} p */
+function ConditionsPanel({ kase, onDone }) {
+  const form = useZodForm(ConditionsMetForm, {
+    defaultValues: { reason: '' },
+    onSubmit: async (v) => {
+      await endpoints.underwriting.conditionsMet(kase.id, kase.version, conditionsMetRequest(v));
+      await onDone();
+    },
+  });
+  if (!kase.allowedActions.includes('conditions_met')) return null;
+  return (
+    <section aria-label="Conditions" className="flex max-w-xl flex-col gap-3 rounded bg-white p-4">
+      <h2 className="text-lg font-semibold">Conditions</h2>
+      <FormError error={form.error} />
+      <form onSubmit={form.submit} noValidate className="flex flex-col gap-2">
+        <TextArea label="How the conditions were met" {...form.field('reason')} />
+        <Button type="submit" disabled={form.busy}>
+          Confirm conditions met
+        </Button>
+      </form>
+    </section>
+  );
+}
+
 /** @param {{ kase: { id: string, version: number, allowedActions: string[] } }} p */
 export function CaseActions({ kase }) {
   const qc = useQueryClient();
@@ -158,6 +194,7 @@ export function CaseActions({ kase }) {
       <AssignPanel key={`a-${kase.version}`} kase={kase} onDone={onDone} />
       <DecisionPanel key={`d-${kase.version}`} kase={kase} onDone={onDone} />
       <CheckerPanel key={`c-${kase.version}`} kase={kase} onDone={onDone} />
+      <ConditionsPanel key={`m-${kase.version}`} kase={kase} onDone={onDone} />
     </div>
   );
 }

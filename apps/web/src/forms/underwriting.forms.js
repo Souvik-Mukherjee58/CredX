@@ -51,6 +51,19 @@ export const CheckerReturnForm = z.object({
 /** @param {z.output<typeof CheckerReturnForm>} v */
 export const checkerReturnRequest = (v) => schemas.CheckerReturnRequest.parse({ reason: v.reason });
 
+/** A checker approval; conditions typed one per line make it conditional (task 4). @param {string} conditionsText */
+export const checkerApproveRequest = (conditionsText) => {
+  const conditions = linesOf(conditionsText);
+  return schemas.CheckerApproveRequest.parse(conditions.length ? { conditions } : {});
+};
+
+export const ConditionsMetForm = z.object({
+  reason: z.string().trim().min(1, 'A reason is required').max(1000),
+});
+
+/** @param {z.output<typeof ConditionsMetForm>} v */
+export const conditionsMetRequest = (v) => schemas.ConditionsMetRequest.parse({ reason: v.reason });
+
 const RATIO = /^[0-9](\.[0-9]{1,4})?$/;
 
 export const AssessmentForm = z.object({

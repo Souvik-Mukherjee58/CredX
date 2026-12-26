@@ -153,6 +153,18 @@ export function createUnderwritingModule(deps) {
     }),
     route({
       method: 'post',
+      path: '/underwriting/cases/{id}/conditions-met',
+      access: 'underwriting:decide',
+      tenantScoped: true,
+      idempotent: 200,
+      schemas: { ...Versioned, body: schemas.ConditionsMetRequest },
+      handler: async (req, res) => {
+        const ref = { id: req.valid.params.id, version: req.valid.headers['if-match'] };
+        sendCase(res, await service.confirmConditions({ ...ref, reason: req.valid.body.reason }, req.auth));
+      },
+    }),
+    route({
+      method: 'post',
       path: '/underwriting/cases/{id}/checker-return',
       access: 'underwriting:return',
       tenantScoped: true,

@@ -24,7 +24,9 @@ const EVENTS = {
   reject: 'loan_application.rejected',
   refer_to_checker: 'loan_application.referred_to_checker',
   checker_approve: 'loan_application.approved',
+  checker_approve_with_conditions: 'loan_application.conditionally_approved',
   checker_return: 'loan_application.returned_to_underwriter',
+  conditions_met: 'loan_application.conditions_met',
   expire: 'loan_application.expired',
 };
 
@@ -118,7 +120,8 @@ export function createTransitions({ db, products, clock }) {
       status: to,
       version: row.version + 1,
       ...(to === 'SUBMITTED' && !row.submitted_at ? { submitted_at: clock.now() } : {}),
-      ...(final ? { decided_at: clock.now() } : {}),
+      // The credit decision's time: kept when its conditions are confirmed later (CONDITIONALLY_APPROVED to APPROVED).
+      ...(final && !row.decided_at ? { decided_at: clock.now() } : {}),
     });
     await recordTransition(tx, { orgId, row, saved, request, actor });
     for (const effect of effects) await effect(tx, { orgId, row, saved, request, actor });
