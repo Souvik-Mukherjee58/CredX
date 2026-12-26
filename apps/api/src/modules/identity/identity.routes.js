@@ -68,6 +68,7 @@ export function identityRoutes({ auth, sessions, members, db, config }) {
     publicRoute({
       method: 'post',
       path: '/auth/refresh',
+      limit: 'refresh',
       schemas: { headers: schemas.CsrfHeaders },
       handler: async (req, res) => {
         const presented = presentedCookie(req);

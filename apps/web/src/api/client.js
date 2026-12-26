@@ -23,22 +23,51 @@ export function setSession(session) {
   onSession?.(session);
 }
 
-let refreshing = null;
-export async function refresh() {
-  refreshing ??= fetch(`${BASE}/auth/refresh`, {
+/** Web Lock that serializes refresh across the tabs of one browser (they share the refresh cookie). */
+export const REFRESH_LOCK = 'credx-session-refresh';
+/** How long a tab waits for another tab's refresh before refreshing anyway. */
+const LOCK_WAIT_MS = 10_000;
+
+async function refreshRequest() {
+  const r = await fetch(`${BASE}/auth/refresh`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'X-CSRF': '1' },
-  })
-    .then(async (r) => {
-      const body = await r.json().catch(() => null);
-      if (!r.ok) throw new ApiError(r.status, body);
-      setSession(body.data);
-      return body.data;
-    })
-    .finally(() => {
-      refreshing = null;
+  });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw new ApiError(r.status, body);
+  setSession(body.data);
+  return body.data;
+}
+
+/**
+ * Runs `fn` while holding the cross-tab refresh lock, so a second tab refreshes only after the first one's response has
+ * set the new cookie, and presents that cookie. Safe fallback: without the Web Locks API, or when the lock is not granted
+ * within LOCK_WAIT_MS (a stuck tab), `fn` runs directly; the server's grace window covers that race.
+ * @template T @param {() => Promise<T>} fn @returns {Promise<T>}
+ */
+async function withTabLock(fn) {
+  const locks = globalThis.navigator?.locks;
+  if (typeof locks?.request !== 'function') return fn();
+  const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(LOCK_WAIT_MS) : undefined;
+  let granted = false;
+  try {
+    return await locks.request(REFRESH_LOCK, { signal }, () => {
+      granted = true;
+      return fn();
     });
+  } catch (err) {
+    if (granted) throw err; // the refresh itself failed
+    return fn();
+  }
+}
+
+let refreshing = null;
+/** One refresh per tab at a time, and one per browser at a time across tabs. */
+export async function refresh() {
+  refreshing ??= withTabLock(refreshRequest).finally(() => {
+    refreshing = null;
+  });
   return refreshing;
 }
 

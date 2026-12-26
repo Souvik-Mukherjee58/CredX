@@ -178,6 +178,9 @@ export function createMembersService({ db, clock, webBaseUrl }) {
     /** Revokes only this organization's sessions of the member (CX-A.R07). @param {Actor} actor @param {MemberChange} change */
     deactivate(actor, change) {
       return inTenantTx(db, async (tx, orgId) => {
+        // Before the member row lock (a rotation's insert takes a key-share lock on it): a refresh racing this
+        // deactivation then either finishes first and is revoked below, or sees the membership deactivated.
+        await repo.lockUserSessions(tx, change.targetId);
         const target = await loadTarget(tx, orgId, actor, change);
         if (target.status !== 'ACTIVE')
           throw new AppError('INVALID_STATE_TRANSITION', 'Member is already deactivated.');

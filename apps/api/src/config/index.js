@@ -32,6 +32,7 @@ const schema = z.object({
   WEB_BASE_URL: z.url(),
   PASSWORD_HASH_COST: z.coerce.number().int().min(4).max(15).default(12),
   AUTH_RATE_LIMIT_PER_MINUTE: int(10),
+  REFRESH_RATE_LIMIT_PER_MINUTE: int(300),
   USER_RATE_LIMIT_PER_MINUTE: int(300),
   UPLOAD_RATE_LIMIT_PER_MINUTE: int(20),
   // Scoring (ADR-0019): the model registry directory (default apps/api/models) and the scorer time budget.

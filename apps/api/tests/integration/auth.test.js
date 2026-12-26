@@ -101,7 +101,9 @@ describe('registration and login', () => {
 });
 
 describe('refresh rotation and logout', () => {
-  it('FR-IAM-03 rotates the refresh token and revokes the family on reuse', async () => {
+  // A reuse by the same client inside the grace window is two tabs refreshing together (session-refresh.test.js); a reuse
+  // from another client, or after the window, is theft and revokes the family.
+  it('FR-IAM-03 rotates the refresh token and revokes the family on reuse by another client', async () => {
     const org = await registerOrg(t.api());
     const first = await t
       .api()
@@ -114,6 +116,7 @@ describe('refresh rotation and logout', () => {
       .api()
       .post('/api/v1/auth/refresh')
       .set('Cookie', `credx_refresh=${org.cookie}`)
+      .set('User-Agent', 'Stolen-Token-Replay/1.0')
       .set('X-CSRF', '1');
     expect(reuse.status).toBe(401);
     const afterReuse = await t
