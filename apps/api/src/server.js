@@ -4,9 +4,10 @@ import { createLogger } from './platform/logger.js';
 import { connectStores } from './platform/stores.js';
 import { createApp } from './app.js';
 import { startServer } from './platform/lifecycle.js';
-import { assertScanHeapLimit, ScanLimitError } from './modules/documents/index.js';
+import { assertNoHeapFlag, assertScanHeapLimit, ScanLimitError } from './modules/documents/index.js';
 
 async function main() {
+  assertNoHeapFlag(); // first, before the configuration: the flag needs none to be refused (task 9)
   const config = loadConfig(process.env);
   const logger = createLogger({ level: config.LOG_LEVEL });
   // Before anything connects: a V8 heap flag would lift the PDF scan worker's heap limit (task 9).

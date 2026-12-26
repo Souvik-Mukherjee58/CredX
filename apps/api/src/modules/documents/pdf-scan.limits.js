@@ -43,6 +43,22 @@ export function workerHeapLimitMb(memoryMb) {
 }
 
 /**
+ * Refuses the flag itself; needs no configuration, so it runs before anything else at start-up.
+ * @param {{ execArgv?: string[], nodeOptions?: string }} [p]
+ */
+export function assertNoHeapFlag({
+  execArgv = process.execArgv,
+  nodeOptions = process.env.NODE_OPTIONS,
+} = {}) {
+  const source = heapFlagSource({ execArgv, nodeOptions });
+  if (source)
+    throw new ScanLimitError(
+      `--max-old-space-size is set on ${source}: it overrides the PDF scan worker heap limit (PDF_SCAN_MEMORY_MB). ` +
+        'Remove it and size the container instead.',
+    );
+}
+
+/**
  * Refuses to start unless a scan worker's heap is really bounded by memoryMb (plus its young generation).
  * @param {{ memoryMb: number, execArgv?: string[], nodeOptions?: string,
  *   measure?: (memoryMb: number) => Promise<number> }} p
@@ -53,12 +69,7 @@ export async function assertScanHeapLimit({
   nodeOptions = process.env.NODE_OPTIONS,
   measure = workerHeapLimitMb,
 }) {
-  const source = heapFlagSource({ execArgv, nodeOptions });
-  if (source)
-    throw new ScanLimitError(
-      `--max-old-space-size is set on ${source}: it overrides the PDF scan worker heap limit (PDF_SCAN_MEMORY_MB). ` +
-        'Remove it and size the container instead.',
-    );
+  assertNoHeapFlag({ execArgv, nodeOptions });
   const limitMb = await measure(memoryMb);
   if (limitMb > memoryMb + 2 * YOUNG_MB)
     throw new ScanLimitError(
