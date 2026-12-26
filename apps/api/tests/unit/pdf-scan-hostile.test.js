@@ -1,12 +1,17 @@
 // R3-F-01 (PDF denial of service): the scan is linear in the input for every hostile shape, at increasing sizes up to the
-// 20 MB upload limit, and refuses structure it cannot read unambiguously. All inputs are SYNTHETIC byte strings.
+// 20 MB upload limit (time grows like the size, not its square: a ratio, so the check holds under coverage
+// instrumentation; wall-clock limits are in document-limits.test.js and the worker pool tests), and refuses structure it
+// cannot read unambiguously. All inputs are SYNTHETIC byte strings.
 import { deflateSync } from 'node:zlib';
 import { scanPdf, MAX_DICT_BYTES, MAX_DEPTH } from '../../src/modules/documents/pdf-scan.js';
 
 const MB = 1024 * 1024;
 const SIZES_MB = [1, 5, 20];
-/** Linear budget: 150 ms per MB plus a fixed 250 ms (a quadratic scan needs minutes for 1 MB of some shapes). */
-const budgetMs = (/** @type {number} */ mb) => 250 + 150 * mb;
+/**
+ * Linear growth: from 5 MB to 20 MB the time grows about 4x; a quadratic scan grows 16x. The fastest of two runs is
+ * compared, so one scheduling hiccup cannot fail it, and very short runs are floored at 20 ms.
+ */
+const MAX_GROWTH = 9;
 
 /** Repeats `unit` to `bytes` bytes, with an optional prefix and suffix. @param {string} unit @param {number} bytes */
 const fill = (unit, bytes, prefix = '', suffix = '') =>
@@ -56,17 +61,30 @@ const SHAPES = [
 ];
 
 describe('R3-F-01 linear PDF scan on hostile input', () => {
-  it.each(SHAPES)('%s: linear up to 20 MB with a fixed outcome', (_name, build, refused) => {
-    for (const mb of SIZES_MB) {
-      const input = build(mb * MB);
-      const started = performance.now();
-      const result = scanPdf(input);
-      const ms = performance.now() - started;
-      expect({ mb, withinBudget: ms < budgetMs(mb) }).toEqual({ mb, withinBudget: true });
-      // Random bytes may or may not hold a stray delimiter; every other shape has one outcome.
-      if (_name !== 'random bytes') expect({ mb, refused: result.refused }).toEqual({ mb, refused });
-    }
-  });
+  it.each(SHAPES)(
+    '%s: linear up to 20 MB with a fixed outcome',
+    (_name, build, refused) => {
+      /** @type {Record<number, number>} */
+      const ms = {};
+      for (const mb of SIZES_MB) {
+        const input = build(mb * MB);
+        let best = Infinity;
+        for (let run = 0; run < 2; run += 1) {
+          const started = performance.now();
+          const result = scanPdf(input);
+          best = Math.min(best, performance.now() - started);
+          // Random bytes may or may not hold a stray delimiter; every other shape has one outcome.
+          if (_name !== 'random bytes') expect({ mb, refused: result.refused }).toEqual({ mb, refused });
+        }
+        ms[mb] = best;
+      }
+      const growth = Math.max(ms[20], 20) / Math.max(ms[5], 20);
+      expect({ growth, linear: growth < MAX_GROWTH }).toMatchObject({
+        linear: true,
+      });
+    },
+    120_000,
+  );
 });
 
 describe('R3-F-01 ambiguous structure is refused', () => {
