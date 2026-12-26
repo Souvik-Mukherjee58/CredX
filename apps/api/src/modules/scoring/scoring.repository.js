@@ -19,6 +19,9 @@ export async function insert(tx, row) {
   return saved;
 }
 
+/** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<ScoreRow | undefined>} */
+export const find = (tx, orgId, id) => tx('credit_scores').where({ organization_id: orgId, id }).first();
+
 /** @param {Tx} tx @param {string} orgId @param {string} applicationId @param {{ limit: number, cursor?: string }} page */
 export function list(tx, orgId, applicationId, page) {
   const q = tx('credit_scores').where({ organization_id: orgId, application_id: applicationId });

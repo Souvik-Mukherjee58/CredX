@@ -37,6 +37,8 @@ Every process writes one JSON object per line to standard output (pino in Node; 
 | BullMQ | Queue depth (waiting, delayed, active), age of oldest waiting job, completed and failed counts, failed-jobs queue size, per-tenant guard delays | queue |
 | Outbox | Unpublished row count, age of oldest unpublished row, publish errors | topic |
 | Kafka consumers | Consumer lag, processing latency, DLQ count | consumer group, topic |
+| Redis Streams consumers (built, finish run task 10; read at scrape time from Redis because the worker has no HTTP port) | `credx_stream_failed_messages`, `credx_stream_dead_lettered_messages` (counted by the consumer), `credx_stream_dead_letters_waiting`, `credx_stream_consumer_lag`, `credx_stream_consumer_pending` | stream, group |
+| Underwriting (built, task 10) | `credx_underwriting_oldest_unclaimed_case_age_seconds`: oldest NEW or QUEUED case over every tenant (platform function `credx_oldest_unclaimed_case`) | none |
 | Python service | Request latency and error rate per endpoint | endpoint |
 | Model inference | Inference latency, POLICY_ONLY count | model name, model version |
 | Drift | PSI per monitored feature and for the score | model version, feature |
@@ -49,6 +51,8 @@ OpenTelemetry (Proposed, OD-06d) propagates W3C trace context:
 - **HTTP:** through the `traceparent` header, from the API to the Python service.
 - **BullMQ:** in the job data (`traceContext`), so a worker span continues the request's trace.
 - **Kafka:** in the envelope `traceparent` field and in message headers, through the outbox, Python and back to Node.
+
+**Built without OpenTelemetry (finish run, task 10):** the request id is the correlation id. The API puts it on every log line and audit event, the outbox row carries it (`correlation_id`), the stream envelope carries it (`correlationId`), and the consumer handles each entry under it, so the consumer's log lines (`event handled`, retries, dead letters) and the audit events its handler writes carry the same `requestId`. An event with no request id is handled under a new one.
 
 Spans carry ids only, never PII. One statement upload, and one batch rescore, must each be visible as a single trace across API, worker, Kafka and Python (NFR-OBS-01, SDE-3 gate).
 

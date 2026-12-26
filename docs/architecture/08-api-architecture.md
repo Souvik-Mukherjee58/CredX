@@ -216,7 +216,8 @@ The proposed values are targets, not measurements. They are confirmed with SDE-3
 | POST | /loan-applications/{id}/assessments | assessments:run | SDE-2 | FR-ASM-01 | |
 | GET | /assessments/{id} | assessments:read | SDE-2 | FR-ASM-01 | |
 | GET | /underwriting/cases | underwriting:read (proposed, OD-10) | SDE-2 | FR-UW-01, FR-UW-02 | `?queue=` |
-| POST | /underwriting/cases/{id}/actions/{claim, assign, decide, approve-as-checker, return} | underwriting:claim, underwriting:assign, underwriting:decide, underwriting:approve-as-checker, underwriting:return | SDE-2 | FR-UW-02 to FR-UW-05 | Idempotency-Key required on decide |
+| POST | /underwriting/cases/{id}/{claim, assign, decisions, checker-approve, checker-return} | underwriting:claim, underwriting:assign, underwriting:decide, underwriting:approve-as-checker, underwriting:return | SDE-2 | FR-UW-02 to FR-UW-05 | If-Match and Idempotency-Key on every action |
+| GET | /underwriting/assignees | underwriting:assign | SDE-2 | FR-UW-02 | Active members holding underwriting:decide, for assign |
 | GET | /loan-applications/{id}/dossier | audit:read | SDE-2 | FR-AUD-03 | |
 | POST | /integrations/lms/events | integration key (HMAC) | SDE-2 | FR-PF-01 | Idempotent on external event id |
 | GET | /audit-events and /audit-events/verify | audit:read | SDE-2 | FR-AUD-02 | |

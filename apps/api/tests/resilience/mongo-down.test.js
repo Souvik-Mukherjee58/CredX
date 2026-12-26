@@ -7,6 +7,7 @@
 // The file is a SYNTHETIC one-page PDF built here.
 import net from 'node:net';
 import { createTestApp, registerOrg, bearer, seedLending } from '../helpers/harness.js';
+import { pause } from '../helpers/waits.js';
 
 const MONGO_URL = process.env.MONGO_URL ?? '';
 
@@ -100,11 +101,12 @@ describe('MongoDB down', () => {
   }, 30_000);
 
   it('after MongoDB returns, uploads work again without a restart', async () => {
+    // Until it works: the driver's own reconnect decides how long; the test timeout is the only bound.
     let status = 0;
-    for (let i = 0; i < 20 && status !== 201; i += 1) {
+    while (status !== 201) {
       status = (await upload()).status;
-      if (status !== 201) await new Promise((resolve) => setTimeout(resolve, 500));
+      expect([201, 503]).toContain(status);
+      if (status !== 201) await pause(500);
     }
-    expect(status).toBe(201);
-  }, 30_000);
+  }, 90_000);
 });

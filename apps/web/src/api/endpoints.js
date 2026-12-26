@@ -65,15 +65,32 @@ export const underwriting = {
   /** @param {string} id @param {number} version */
   claim: (id, version) =>
     api(`/underwriting/cases/${id}/claim`, { method: 'POST', ifMatch: version, idempotent: true }),
+  assignees: () => api('/underwriting/assignees'),
+  /** @param {string} id @param {number} version @param {string | null} assigneeId */
+  assign: (id, version, assigneeId) =>
+    api(`/underwriting/cases/${id}/assign`, {
+      method: 'POST',
+      ifMatch: version,
+      body: { assigneeId },
+      idempotent: true,
+    }),
   /** @param {string} id @param {number} version @param {unknown} body */
   decide: (id, version, body) =>
     api(`/underwriting/cases/${id}/decisions`, { method: 'POST', ifMatch: version, body, idempotent: true }),
-  /** @param {string} id @param {number} version */
-  checkerApprove: (id, version) =>
+  /** @param {string} id @param {number} version @param {unknown} [body] */
+  checkerApprove: (id, version, body = {}) =>
     api(`/underwriting/cases/${id}/checker-approve`, {
       method: 'POST',
       ifMatch: version,
-      body: {},
+      body,
+      idempotent: true,
+    }),
+  /** @param {string} id @param {number} version @param {unknown} body */
+  conditionsMet: (id, version, body) =>
+    api(`/underwriting/cases/${id}/conditions-met`, {
+      method: 'POST',
+      ifMatch: version,
+      body,
       idempotent: true,
     }),
   /** @param {string} id @param {number} version @param {unknown} body */
@@ -91,6 +108,8 @@ export const products = {
     api(`/loan-products${query(p)}`),
   /** @param {unknown} body */ create: (body) =>
     api('/loan-products', { method: 'POST', body, idempotent: true }),
+  /** @param {string} id @param {number} version @param {unknown} body */
+  update: (id, version, body) => api(`/loan-products/${id}`, { method: 'PATCH', ifMatch: version, body }),
 };
 
 export const organization = {

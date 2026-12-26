@@ -14,6 +14,8 @@ const schema = z.object({
   PORT: int(3000),
   TRUST_PROXY_HOPS: int(0),
   DATABASE_URL: z.string().min(1),
+  // The worker's connection, as its own role credx_worker (finish run, task 7); the API never uses it.
+  WORKER_DATABASE_URL: z.string().optional(),
   MONGO_URL: z.string().min(1),
   MONGO_DB_NAME: z.string().min(1),
   REDIS_URL: z.string().min(1),

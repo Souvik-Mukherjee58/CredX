@@ -26,6 +26,10 @@ import * as audit from '../audit/index.js';
 /** @typedef {{ active: Model | null, shadow: Model | null, integrityError: string | null }} LoadedModels */
 
 /** @typedef {(model: Model, input: Record<string, number | string>) => ScoreResult | Promise<ScoreResult>} Scorer */
+/**
+ * A rule a later module adds before a score is taken on request (an open underwriting case refuses it), run in the
+ * score's transaction. @typedef {(tx: import('knex').Knex.Transaction, orgId: string, applicationId: string) => Promise<void>} ScoreGuard
+ */
 
 /**
  * @param {{ db: import('knex').Knex, applications: import('../loan-applications/index.js').LoanApplicationsService,
@@ -41,6 +45,9 @@ export function createScoringService({
   scorer = scoreModel,
   budgetMs = 200,
 }) {
+  /** @type {ScoreGuard[]} */
+  const guards = [];
+
   /** @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} id @param {ScoreRequest} body */
   async function inputsFor(tx, orgId, id, body) {
     const app = await applications.findInTx(tx, orgId, id);
@@ -122,19 +129,20 @@ export function createScoringService({
     return dto;
   }
 
-  /** @param {string} id @param {ScoreRequest} body @param {{ userId: string }} actor */
+  /** POST /loan-applications/{id}/scores. @param {string} id @param {ScoreRequest} body @param {{ userId: string }} actor */
   function scoreApplication(id, body, actor) {
     return inTenantTx(db, async (tx, orgId) => {
+      for (const guard of guards) await guard(tx, orgId, id);
       const dto = await scoreInTx(tx, orgId, { id, body }, actor);
       await recordResponse(tx, orgId, dto);
       return dto;
     });
   }
 
-  /** The latest score of an application, or null. @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} id */
-  async function latestInTx(tx, orgId, id) {
-    const page = await repo.list(tx, orgId, id, { limit: 1 });
-    return page.rows[0] ? toScoreDto(page.rows[0]) : null;
+  /** One score by id, or null. @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string | null} id */
+  async function findInTx(tx, orgId, id) {
+    const row = id ? await repo.find(tx, orgId, id) : undefined;
+    return row ? toScoreDto(row) : null;
   }
 
   /** @param {string} id @param {{ limit: number, cursor?: string }} page */
@@ -186,6 +194,17 @@ export function createScoringService({
     return out;
   }
 
-  return { scoreApplication, scoreInTx, latestInTx, list, drift, platformDrift };
+  return {
+    scoreApplication,
+    scoreInTx,
+    findInTx,
+    list,
+    drift,
+    platformDrift,
+    /** @param {ScoreGuard} g */
+    registerScoreGuard: (g) => {
+      guards.push(g);
+    },
+  };
 }
 /** @typedef {ReturnType<typeof createScoringService>} ScoringService */

@@ -95,7 +95,7 @@ Kafka message headers repeat `eventId`, `eventType`, `schemaVersion`, `organizat
 
 | Topic | Domain events |
 |---|---|
-| credx.loan-applications.v1 | loan_application.submitted, loan_application.withdrawn, loan_application.assessed (built), loan_application.referred_to_checker (built), loan_application.returned_to_underwriter (built), credit_assessment.completed, loan_application.approved, loan_application.conditionally_approved, loan_application.rejected, loan_application.expired, loan.booked |
+| credx.loan-applications.v1 | loan_application.submitted, loan_application.withdrawn, loan_application.assessed (built), loan_application.referred_to_checker (built), loan_application.returned_to_underwriter (built), loan_application.conditions_met (built), credit_assessment.completed, loan_application.approved, loan_application.conditionally_approved, loan_application.rejected, loan_application.expired, loan.booked |
 | credx.underwriting-decisions.v1 | underwriting_decision.recorded, sanction_offer.generated |
 | credx.lms-loan-events.v1 | loan.booked, repayment.received, loan.status_changed |
 

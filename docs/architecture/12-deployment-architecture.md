@@ -110,7 +110,8 @@ Added CX-A.R03, closing PA-F-07. Every variable is parsed with Zod at start-up (
 | `LOG_LEVEL` | No (default `info`) | No | `info` | api, worker | SDE-1 |
 | `PORT` | No (default `3000`) | No | `3000` | api | SDE-1 |
 | `TRUST_PROXY_HOPS` | No (default `0` locally, `1` behind the ingress) | No | `1` | api (client IP for rate limits) | SDE-1 |
-| `DATABASE_URL` | Yes | Yes (contains a password) | `postgres://credx_app:<set-locally>@postgres:5432/credx` | api, worker (application role) | SDE-1 |
+| `DATABASE_URL` | Yes | Yes (contains a password) | `postgres://credx_app:<set-locally>@postgres:5432/credx` | api (application role); compose sets the worker's to its own role | SDE-1 |
+| `WORKER_DATABASE_URL` | Yes for the worker | Yes (contains a password) | `postgres://credx_worker:<set-locally>@postgres:5432/credx` | worker only (role `credx_worker`, finish run task 7; runbook "Add the worker database role"); the API container gets an empty value | SDE-3 |
 | `MIGRATION_DATABASE_URL` | Yes for the migration command | Yes | `postgres://credx_migrator:<set-locally>@postgres:5432/credx` | migration Job, `db:migrate` | SDE-1 |
 | `MONGO_URL` | Yes | Yes when it contains a password | `mongodb://mongo:27017/?replicaSet=rs0` | api, worker | SDE-1 |
 | `MONGO_DB_NAME` | Yes | No | `credx` | api, worker | SDE-1 |

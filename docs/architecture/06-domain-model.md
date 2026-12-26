@@ -99,6 +99,7 @@ stateDiagram-v2
     IN_UNDERWRITING --> CONDITIONALLY_APPROVED: approve with conditions
     IN_UNDERWRITING --> REJECTED: reject with reasons
     PENDING_APPROVAL --> APPROVED: checker approves
+    PENDING_APPROVAL --> CONDITIONALLY_APPROVED: checker approves with conditions
     PENDING_APPROVAL --> IN_UNDERWRITING: checker returns
     CONDITIONALLY_APPROVED --> APPROVED: all conditions met
     CONDITIONALLY_APPROVED --> EXPIRED: conditions not met in time
@@ -137,11 +138,12 @@ The diagram shows the full application lifecycle from DRAFT to the four terminal
 | IN_UNDERWRITING | reject with reasons | REJECTED | underwriting:decide | At least one reason code (400 VALIDATION_FAILED) | application.state_changed | Case DECIDED | SDE-2 |
 | IN_UNDERWRITING | withdraw | WITHDRAWN | applications:submit | Reason supplied (400 VALIDATION_FAILED) | application.state_changed | Case CANCELLED | SDE-2 |
 | PENDING_APPROVAL | checker approves | APPROVED | underwriting:approve-as-checker | Actor is not the maker (422 BUSINESS_RULE_VIOLATION); actor holds SENIOR_UNDERWRITER (403 FORBIDDEN); within the checker's authority limit (422 BUSINESS_RULE_VIOLATION) | application.state_changed | Sanction offer generated; case DECIDED | SDE-2 |
+| PENDING_APPROVAL | checker approves with conditions (built, finish run task 4) | CONDITIONALLY_APPROVED | underwriting:approve-as-checker | As checker approves; at least one condition | application.state_changed | Case DECIDED with outcome CONDITIONALLY_APPROVED | SDE-2 |
 | PENDING_APPROVAL | checker returns | IN_UNDERWRITING | underwriting:return | Actor is not the maker (422 BUSINESS_RULE_VIOLATION); reason supplied (400 VALIDATION_FAILED) | application.state_changed | Case back to ASSIGNED (maker) | SDE-2 |
-| CONDITIONALLY_APPROVED | all conditions met | APPROVED | underwriting:decide | Every condition marked met (422 BUSINESS_RULE_VIOLATION) | application.state_changed | Sanction offer generated | SDE-2 |
-| CONDITIONALLY_APPROVED | conditions not met in time | EXPIRED | system (scheduled) | A condition due date has passed in the organization's business time zone | application.state_changed | Notification to the case owner | SDE-2 |
-| APPROVED | LMS booking event | BOOKED | integration key (HMAC) | Valid signature and timestamp window (401 UNAUTHENTICATED); idempotent on external_event_id | application.state_changed | Loan and schedule created | SDE-2 |
-| APPROVED | offer validity lapsed | EXPIRED | system (scheduled) | Offer validity date passed in the business time zone | application.state_changed | Notification | SDE-2 |
+| CONDITIONALLY_APPROVED | conditions met (built, finish run task 4: POST /underwriting/cases/{id}/conditions-met) | APPROVED | underwriting:decide | Reason supplied (400 VALIDATION_FAILED); not yet confirmed (409 INVALID_STATE_TRANSITION); above the maker approval limit, not by anyone who took part in the approval (422 BUSINESS_RULE_VIOLATION; database trigger too). Conditions are confirmed together, not one by one | application.state_changed, underwriting_case.conditions_met | Outbox loan_application.conditions_met; the case records conditions_met_by and conditions_met_at; decided_at keeps the decision time. Sanction offer not built | SDE-2 |
+| CONDITIONALLY_APPROVED | conditions not met in time (not built) | EXPIRED | system (scheduled) | A condition due date has passed in the organization's business time zone | application.state_changed | Notification to the case owner | SDE-2 |
+| APPROVED | LMS booking event (not built) | BOOKED | integration key (HMAC) | Valid signature and timestamp window (401 UNAUTHENTICATED); idempotent on external_event_id | application.state_changed | Loan and schedule created | SDE-2 |
+| APPROVED | offer validity lapsed (not built) | EXPIRED | system (scheduled) | Offer validity date passed in the business time zone | application.state_changed | Notification | SDE-2 |
 
 ### Document
 

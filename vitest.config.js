@@ -6,6 +6,9 @@ const testEnv = {
   LOG_LEVEL: 'info',
   DATABASE_URL:
     process.env.TEST_DATABASE_URL ?? 'postgres://credx_app:app_local_only@localhost:5432/credx_test',
+  WORKER_DATABASE_URL:
+    process.env.TEST_WORKER_DATABASE_URL ??
+    'postgres://credx_worker:worker_local_only@localhost:5432/credx_test',
   MIGRATION_DATABASE_URL:
     process.env.TEST_MIGRATION_DATABASE_URL ??
     'postgres://credx_migrator:migrator_local_only@localhost:5432/credx_test',
@@ -73,7 +76,9 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'integration',
-          include: ['apps/api/tests/{integration,security,contract,journeys,resilience}/**/*.test.js'],
+          include: [
+            'apps/api/tests/{integration,security,contract,journeys,resilience,multiprocess}/**/*.test.js',
+          ],
           globalSetup: ['apps/api/tests/helpers/global-setup.js'],
           testTimeout: 30000,
           hookTimeout: 60000,

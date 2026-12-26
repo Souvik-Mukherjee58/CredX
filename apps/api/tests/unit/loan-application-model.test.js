@@ -202,6 +202,6 @@ describe('state machine constants', () => {
     ]);
     expect(TERMINAL).toEqual(['REJECTED', 'WITHDRAWN', 'EXPIRED', 'BOOKED']);
     expect(USER_ACTIONS).toEqual(['submit', 'withdraw']);
-    expect(REASON_REQUIRED).toEqual(['withdraw', 'reject', 'checker_return']);
+    expect(REASON_REQUIRED).toEqual(['withdraw', 'reject', 'checker_return', 'conditions_met']);
   });
 });

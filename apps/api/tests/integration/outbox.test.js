@@ -15,6 +15,7 @@ import {
   MAX_ATTEMPTS,
   CLAIM_LOCK,
 } from '../../src/platform/outbox.js';
+import { signal, lockWaiter } from '../helpers/waits.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -103,7 +104,7 @@ describe('NFR-FIN-07 transactional outbox', () => {
       .set('If-Match', '"2"')
       .send({ reason: 'Changed plans' });
     const sink = recordingSink();
-    const relay = createRelay({ db: t.stores.db, sink, owner: 'relay-a', now });
+    const relay = createRelay({ db: t.workerDb, sink, owner: 'relay-a', now });
     expect(await relay.tick()).toBe(2);
     expect(sink.published.map((p) => p.eventType)).toEqual([
       'loan_application.submitted',
@@ -124,13 +125,13 @@ describe('NFR-FIN-07 transactional outbox', () => {
     const consumerSink = {
       /** @type {import('../../src/platform/outbox.js').Sink['publish']} */
       async publish(_topic, _key, env) {
-        await consume(t.stores.db, group, env, async () => {
+        await consume(t.workerDb, group, env, async () => {
           effects.set(env.eventId, (effects.get(env.eventId) ?? 0) + 1);
         });
       },
     };
     const doomed = createRelay({
-      db: t.stores.db,
+      db: t.workerDb,
       sink: consumerSink,
       owner: 'relay-doomed',
       leaseMs: 30_000,
@@ -152,7 +153,7 @@ describe('NFR-FIN-07 transactional outbox', () => {
       producer: 'credx-api',
       payload: claimed[0].payload,
     });
-    const survivor = createRelay({ db: t.stores.db, sink: consumerSink, owner: 'relay-survivor', now });
+    const survivor = createRelay({ db: t.workerDb, sink: consumerSink, owner: 'relay-survivor', now });
     expect(await survivor.tick()).toBe(0); // the lease still holds
     offsetMs = 31_000;
     expect(await survivor.tick()).toBe(1); // lease expired: delivered again
@@ -165,12 +166,20 @@ describe('NFR-FIN-07 transactional outbox', () => {
     const app = await submittedApplication('OUTBD1234F');
     const sink = recordingSink();
     sink.setFail(true);
-    const relay = createRelay({ db: t.stores.db, sink, owner: 'relay-f', now });
+    // The clock readings the relay took: the backoff is measured from the relay's own clock, never from this test's.
+    /** @type {number[]} */
+    const readings = [];
+    const clock = () => {
+      const at = now();
+      readings.push(at.getTime());
+      return at;
+    };
+    const relay = createRelay({ db: t.workerDb, sink, owner: 'relay-f', now: clock });
     expect(await relay.tick()).toBe(0);
     let row = await t.admin('outbox_events').where({ aggregate_id: app.id }).first();
     expect(row.publish_attempts).toBe(1);
     expect(row.last_error).toBe('broker unavailable');
-    expect(row.next_attempt_at.getTime() - Date.now()).toBeGreaterThan(backoffMs(1) - 2000);
+    expect(readings.map((at) => at + backoffMs(1))).toContain(row.next_attempt_at.getTime());
     expect(await relay.tick()).toBe(0); // not due yet: no attempt
     row = await t.admin('outbox_events').where({ aggregate_id: app.id }).first();
     expect(row.publish_attempts).toBe(1);
@@ -204,7 +213,7 @@ describe('NFR-FIN-07 transactional outbox', () => {
     expect(await t.admin('outbox_events').whereIn('id', done.ids)).toHaveLength(done.ids.length);
     expect((await replayDeadLetters(t.stores.db, o.orgId, { execute: true })).ids).toEqual([]);
     const sink = recordingSink();
-    expect(await createRelay({ db: t.stores.db, sink, owner: 'relay-r', now }).tick()).toBe(done.ids.length);
+    expect(await createRelay({ db: t.workerDb, sink, owner: 'relay-r', now }).tick()).toBe(done.ids.length);
   });
 
   it('a failure blocks later events of the same aggregate and releases their lease; non-Error throws are recorded', async () => {
@@ -222,7 +231,7 @@ describe('NFR-FIN-07 transactional outbox', () => {
         throw 'not an Error object'; // eslint-free way to model a library that throws a string
       },
     };
-    expect(await createRelay({ db: t.stores.db, sink, owner: 'relay-s', now }).tick()).toBe(0);
+    expect(await createRelay({ db: t.workerDb, sink, owner: 'relay-s', now }).tick()).toBe(0);
     const rows = await t.admin('outbox_events').where({ aggregate_id: app.id }).orderBy('created_at');
     expect(rows.map((r) => [r.event_type, r.publish_attempts, r.last_error, r.lease_owner])).toEqual([
       ['loan_application.submitted', 1, 'publish failed', null],
@@ -253,13 +262,13 @@ describe('G2-F-02 per-aggregate order across retries and dead letters', () => {
     const app = await twoEvents('ORDRA0000Z');
     const sink = recordingSink();
     sink.setFail(true);
-    await createRelay({ db: t.stores.db, sink, owner: 'relay-o1', now }).tick();
+    await createRelay({ db: t.workerDb, sink, owner: 'relay-o1', now }).tick();
     sink.setFail(false);
     // The first event is in backoff; the second is due, but must wait behind it.
-    expect(await createRelay({ db: t.stores.db, sink, owner: 'relay-o2', now }).tick()).toBe(0);
+    expect(await createRelay({ db: t.workerDb, sink, owner: 'relay-o2', now }).tick()).toBe(0);
     expect(typesFor(sink, app.id)).toEqual([]);
     offsetMs = backoffMs(1) + 1000;
-    await createRelay({ db: t.stores.db, sink, owner: 'relay-o3', now }).tick();
+    await createRelay({ db: t.workerDb, sink, owner: 'relay-o3', now }).tick();
     expect(typesFor(sink, app.id)).toEqual(['loan_application.submitted', 'loan_application.withdrawn']);
   });
 
@@ -277,16 +286,16 @@ describe('G2-F-02 per-aggregate order across retries and dead letters', () => {
       .update({ publish_attempts: MAX_ATTEMPTS - 1 });
     const sink = recordingSink();
     sink.setFail(true);
-    await createRelay({ db: t.stores.db, sink, owner: 'relay-d1', now }).tick();
+    await createRelay({ db: t.workerDb, sink, owner: 'relay-d1', now }).tick();
     expect(
       await t.admin('outbox_dead_letters').where({ id: first.id }).whereNull('replayed_at'),
     ).toHaveLength(1);
     sink.setFail(false);
     offsetMs = backoffMs(MAX_ATTEMPTS) + 1000;
-    await createRelay({ db: t.stores.db, sink, owner: 'relay-d2', now }).tick();
+    await createRelay({ db: t.workerDb, sink, owner: 'relay-d2', now }).tick();
     expect(typesFor(sink, app.id)).toEqual([]);
     await replayDeadLetters(t.stores.db, o.orgId, { execute: true });
-    await createRelay({ db: t.stores.db, sink, owner: 'relay-d3', now }).tick();
+    await createRelay({ db: t.workerDb, sink, owner: 'relay-d3', now }).tick();
     expect(typesFor(sink, app.id)).toEqual(['loan_application.submitted', 'loan_application.withdrawn']);
   });
 });
@@ -307,30 +316,29 @@ describe('R2-F-04 claims are serialized across relays', () => {
       .orderBy([{ column: 'created_at' }, { column: 'id' }])
       .first();
     // Relay A's claim in flight: it holds the claim lock and has leased (uncommitted) the first event only.
-    /** @type {() => void} */
-    let releaseA = () => undefined;
+    const aHolds = signal();
+    const releaseA = signal();
     // Relay A stands in for credx_outbox_claim, so it runs with the claim function's platform scope.
     const aDone = t.admin.transaction(async (tx) => {
       await tx.raw('SELECT pg_advisory_xact_lock(?)', [CLAIM_LOCK]);
       await tx('outbox_events')
         .where({ id: first.id })
         .update({ lease_owner: 'relay-a', lease_until: new Date(Date.now() + 60_000) });
-      await new Promise((resolve) => {
-        releaseA = () => resolve(undefined);
-      });
+      aHolds.fire();
+      await releaseA.fired;
     });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await aHolds.fired;
     const sink = recordingSink();
     let bFinished = false;
-    const bTick = createRelay({ db: t.stores.db, sink, owner: 'relay-b', now })
+    const bTick = createRelay({ db: t.workerDb, sink, owner: 'relay-b', now })
       .tick()
       .then((n) => {
         bFinished = true;
         return n;
       });
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await lockWaiter(t.admin, ['advisory']); // B is blocked on A's claim lock, wherever the machine's speed
     expect(bFinished).toBe(false); // B waits for A's claim to commit
-    releaseA();
+    releaseA.fire();
     await aDone;
     await bTick;
     // B saw A's lease on the first event, so it did not publish the second one ahead of it.

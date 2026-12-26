@@ -23,6 +23,7 @@ export function createModules(deps) {
     organizations: organizations.service,
     borrowers: borrowers.service,
     products: products.service,
+    members: identity.service,
   });
   const documents = createDocumentsModule({
     ...deps,
@@ -46,6 +47,8 @@ export function createModules(deps) {
     ...deps,
     applications: applications.service,
     scoring: scoring.service,
+    members: identity.service,
+    products: products.service,
   });
   const routes = [
     ...identity.routes,
@@ -69,6 +72,7 @@ export function createModules(deps) {
       products: products.service,
       applications: applications.service,
       documents: documents.service,
+      documentActivity: documents.activity,
       dashboard: dashboard.service,
       scoring: scoring.service,
       underwriting: underwriting.service,

@@ -96,4 +96,76 @@ describe('API contracts: underwriting (OpenAPI 3.1, ajv)', () => {
     );
     expect(SCORE.bureau.historyMonths).toBe(60);
   });
+  it('FR-UW-02 assign and the assignee list match their schemas (task 1)', async () => {
+    const { kase } = await w.claimed();
+    const senior = w.as.SENIOR_UNDERWRITER.token;
+    const list = c(
+      'get',
+      '/underwriting/assignees',
+      await w.t.api().get('/api/v1/underwriting/assignees').set(bearer(senior)),
+    );
+    expect(list.body.data.length).toBeGreaterThan(0);
+    c(
+      'get',
+      '/underwriting/assignees',
+      await w.t.api().get('/api/v1/underwriting/assignees').set(bearer(w.as.UNDERWRITER.token)),
+    );
+    const path = `${kase.id}/assign`;
+    c('post', '/underwriting/cases/{id}/assign', await w.act(path, senior, kase.version, {}));
+    c(
+      'post',
+      '/underwriting/cases/{id}/assign',
+      await w.act(path, senior, kase.version, { assigneeId: w.as.AUDITOR.userId }),
+    );
+    const moved = c(
+      'post',
+      '/underwriting/cases/{id}/assign',
+      await w.act(path, senior, kase.version, { assigneeId: w.as.UNDERWRITER_2.userId }),
+    );
+    expect(moved.body.data.assigneeId).toBe(w.as.UNDERWRITER_2.userId);
+    c(
+      'post',
+      '/underwriting/cases/{id}/assign',
+      await w.act(path, senior, kase.version, { assigneeId: null }),
+    );
+    c(
+      'post',
+      '/underwriting/cases/{id}/assign',
+      await w.act(path, senior, moved.body.data.version, { assigneeId: null }),
+    );
+  });
+  it('FR-UW-03 a checker conditional approval and conditions met match their schemas (task 4)', async () => {
+    const { kase } = await w.claimed(w.as.UNDERWRITER);
+    const referred = await w.decide(kase, w.as.UNDERWRITER.token, {
+      decision: 'REFER_TO_CHECKER',
+      reasonCodes: ['ABOVE_LIMIT'],
+    });
+    const approved = c(
+      'post',
+      '/underwriting/cases/{id}/checker-approve',
+      await w.act(`${kase.id}/checker-approve`, w.as.SENIOR_2.token, referred.body.data.version, {
+        conditions: ['Guarantor documents'],
+      }),
+    );
+    expect(approved.body.data.outcome).toBe('CONDITIONALLY_APPROVED');
+    const path = `${kase.id}/conditions-met`;
+    const v = approved.body.data.version;
+    c('post', '/underwriting/cases/{id}/conditions-met', await w.act(path, w.as.UNDERWRITER.token, v, {}));
+    c(
+      'post',
+      '/underwriting/cases/{id}/conditions-met',
+      await w.act(path, w.as.AUDITOR.token, v, { reason: 'x' }),
+    );
+    const met = c(
+      'post',
+      '/underwriting/cases/{id}/conditions-met',
+      await w.act(path, w.as.UNDERWRITER.token, v, { reason: 'Guarantor documents received' }),
+    );
+    expect(met.body.data.conditionsMetBy).toBe(w.as.UNDERWRITER.userId);
+    c(
+      'post',
+      '/underwriting/cases/{id}/conditions-met',
+      await w.act(path, w.as.UNDERWRITER.token, met.body.data.version, { reason: 'again' }),
+    );
+  });
 });

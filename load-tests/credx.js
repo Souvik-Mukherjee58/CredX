@@ -69,6 +69,9 @@ const STRICT_THRESHOLDS = {
 
 export const options = {
   scenarios: SCENARIOS[MODE],
+  // Capacity runs against several API replicas (task 8): Docker DNS lists every replica under "api"; connections are
+  // spread over them in turn. One replica gets them all, as before.
+  ...(MODE === 'capacity' ? { dns: { ttl: '1m', select: 'roundRobin', policy: 'preferIPv4' } } : {}),
   thresholds: {
     strict: STRICT_THRESHOLDS,
     smoke: { http_req_failed: ['rate<0.01'], checks: ['rate>0.99'] },

@@ -62,7 +62,7 @@ describe('refresh across tabs', () => {
     const calls = countRefreshes();
     const release = locks.holdElsewhere();
     const pending = refresh();
-    await new Promise((r) => setTimeout(r, 30));
+    await vi.waitFor(() => expect(locks.names).toEqual([REFRESH_LOCK])); // this tab asked for the lock and waits
     expect(calls.n).toBe(0); // the other tab is still refreshing
     release();
     await expect(pending).resolves.toMatchObject({ accessToken: 'test-access-token' });

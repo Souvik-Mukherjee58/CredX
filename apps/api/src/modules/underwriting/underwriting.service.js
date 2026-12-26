@@ -1,16 +1,16 @@
-// underwriting service (FR-ASM-01, FR-UW-01 to FR-UW-05, FR-UW-07): assessment, claim, maker decisions and checker
-// decisions. Every action is one transaction: the application row is locked first, then the case row (the same order
-// as withdraw, so no two actions deadlock), the case version is checked against If-Match, and the decision row, the
+// underwriting service (FR-ASM-01, FR-UW-01 to FR-UW-05, FR-UW-07): assessment, claim, assign, maker decisions and
+// checker decisions. Every action is one transaction in the lock order of underwriting-steps.service.js (memberships,
+// then the application, then the case), the case version is checked against If-Match, and the decision row, the
 // application's state change with its history row, the audit events, the outbox event and the idempotency record
 // commit together or not at all. Only these recorded human actions set a final outcome (FR-UW-07).
-import { notFound } from '@credx/contracts/errors';
 import { inTenantTx } from '../../platform/db.js';
-import { uuidv7 } from '../../platform/ids.js';
 import { recordResponse } from '../../platform/idempotency.js';
-import { currentContext } from '../../platform/context.js';
 import * as audit from '../audit/index.js';
 import * as repo from './underwriting.repository.js';
 import { createCaseLifecycle } from './underwriting-cases.service.js';
+import { createCaseSteps } from './underwriting-steps.service.js';
+import { createCaseAssignment } from './underwriting-assignment.service.js';
+import { createConditionsMet } from './underwriting-conditions.service.js';
 import { PoisonMessageError } from '../../platform/stream-consumer.js';
 import { TERMINAL } from '../loan-applications/index.js';
 import {
@@ -19,6 +19,7 @@ import {
   checkClaim,
   checkMakerDecision,
   checkChecker,
+  CHECKER,
   assertJustified,
   toCaseDto,
 } from './underwriting.model.js';
@@ -32,64 +33,46 @@ import {
 
 /**
  * @param {{ db: import('knex').Knex, applications: import('../loan-applications/index.js').LoanApplicationsService,
- *   scoring: import('../scoring/index.js').ScoringService }} deps
+ *   scoring: import('../scoring/index.js').ScoringService, members: import('../identity/index.js').MembersAccess,
+ *   products: import('../loan-products/index.js').LoanProductsService }} deps
  */
-export function createUnderwritingService({ db, applications, scoring }) {
+export function createUnderwritingService({ db, applications, scoring, members, products }) {
   /** @param {Actor} actor @returns {{ actorType: 'USER', userId: string, permissions: string[] }} */
   const asUser = (actor) => ({ actorType: 'USER', ...actor });
+  const steps = createCaseSteps({ applications, members });
+  const { lockActor, lockForAction, recordDecision, saveCase } = steps;
+  const assignment = createCaseAssignment({ db, applications, members, steps });
+  const conditionsMet = createConditionsMet({ db, applications, steps });
+
+  const { ensureCase } = createCaseLifecycle({ applications, scoring });
 
   /**
-   * Locks the application, then the case (the lock order of every case action). @param {Tx} tx @param {string} orgId
-   * @param {string} caseId @returns {Promise<CaseRow>}
+   * The maker of a case, share-locked before the application and case locks (the lock order): a returned case goes back
+   * to its maker only while they can still decide; one who left after referring it sends it to the queue.
+   * @param {Tx} tx @param {string} orgId @param {string} caseId @returns {Promise<string | null>} the maker who can decide
    */
-  async function lockForAction(tx, orgId, caseId) {
-    const found = await repo.findCase(tx, orgId, caseId);
-    if (!found) throw notFound('Underwriting case');
-    await applications.lockInTx(tx, orgId, found.application_id);
-    const locked = await repo.lockCase(tx, orgId, caseId);
-    if (!locked) throw notFound('Underwriting case');
-    return locked;
+  async function lockDecidingMaker(tx, orgId, caseId) {
+    const makerId = (await repo.findCase(tx, orgId, caseId))?.maker_id;
+    const maker = makerId ? await members.lockAccess(tx, orgId, makerId) : undefined;
+    return maker?.status === 'ACTIVE' && maker.permissions.includes('underwriting:decide')
+      ? (makerId ?? null)
+      : null;
   }
 
-  /**
-   * Records one human decision row with the request it came from. @param {Tx} tx @param {string} orgId @param {CaseRow} c
-   * @param {Record<string, unknown>} fields
-   */
-  const recordDecision = (tx, orgId, c, fields) =>
-    repo.insertDecision(tx, {
-      organization_id: orgId,
-      id: uuidv7(),
-      case_id: c.id,
-      application_id: c.application_id,
-      case_version: c.version + 1,
-      request_id: currentContext()?.requestId ?? null,
-      ...fields,
-    });
+  /** @param {boolean} approve @param {string[] | undefined} conditions */
+  const checkerStep = (approve, conditions) =>
+    !approve ? CHECKER.return : conditions?.length ? CHECKER.approveWithConditions : CHECKER.approve;
 
-  /**
-   * Saves the case change, audits it and records the idempotent response. @param {Tx} tx @param {string} orgId
-   * @param {{ c: CaseRow, changes: Record<string, unknown>, action: string, actor: Actor, after?: Record<string, unknown> }} s
-   */
-  async function saveCase(tx, orgId, { c, changes, action, actor, after = {} }) {
-    const saved = await repo.updateCase(tx, orgId, c.id, { ...changes, version: c.version + 1 });
-    await audit.record(tx, {
-      orgId,
-      actorId: actor.userId,
-      action,
-      entityType: 'underwriting_case',
-      entityId: c.id,
-      before: { status: c.status },
-      after: { status: saved.status, outcome: saved.outcome, ...after },
-    });
-    const dto = toCaseDto(saved, actor);
-    await recordResponse(tx, orgId, dto);
-    return dto;
-  }
-
-  const { ensureCase } = createCaseLifecycle({ applications });
+  /** @param {CaseRow} c @param {string | null} decidingMaker */
+  const returnTo = (c, decidingMaker) =>
+    c.maker_id && c.maker_id === decidingMaker
+      ? { status: 'CLAIMED', assignee_id: c.maker_id }
+      : { status: 'QUEUED', assignee_id: null };
 
   return {
     ensureCase,
+    assign: assignment.assign,
+    confirmConditions: conditionsMet.confirm,
 
     /**
      * Event consumer handler (loan_application.submitted): the application's case, created once, inside the event's
@@ -115,6 +98,11 @@ export function createUnderwritingService({ db, applications, scoring }) {
      */
     assess({ id, version, body }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
+        // The product first, before any audit write takes the tenant's chain head: a product update locks the product
+        // and then the head, so the reverse order here could deadlock (review round 2, finding 4). The product id is
+        // fixed once the application is submitted (database rule), so the unlocked read is safe.
+        const submitted = await applications.findInTx(tx, orgId, id);
+        const product = submitted ? await products.lockProductForCopy(tx, orgId, submitted.product_id) : null;
         await applications.applyInTx(tx, orgId, { id, action: 'start_assessment', version }, asUser(actor));
         const score = await scoring.scoreInTx(tx, orgId, { id, body }, actor);
         await applications.applyInTx(
@@ -130,10 +118,17 @@ export function createUnderwritingService({ db, applications, scoring }) {
           asUser(actor),
         );
         const c = await ensureCase(tx, orgId, app, { actorType: 'USER', userId: actor.userId });
+        // The amount and the product's maker approval limit are copied now and fixed from here (task 3).
+        const terms = {
+          amount_minor: app.amount_minor,
+          currency: app.currency,
+          approval_limit_minor: product?.makerApprovalLimit?.amountMinor ?? null,
+        };
         const saved = await repo.updateCase(tx, orgId, c.id, {
           status: 'QUEUED',
           recommendation: score.recommendation,
           score_id: score.id,
+          ...terms,
           version: c.version + 1,
         });
         await audit.record(tx, {
@@ -142,7 +137,12 @@ export function createUnderwritingService({ db, applications, scoring }) {
           action: 'underwriting_case.queued',
           entityType: 'underwriting_case',
           entityId: c.id,
-          after: { recommendation: score.recommendation, scoreId: score.id },
+          after: {
+            recommendation: score.recommendation,
+            scoreId: score.id,
+            amountMinor: terms.amount_minor,
+            approvalLimitMinor: terms.approval_limit_minor,
+          },
         });
         const dto = {
           score,
@@ -157,8 +157,9 @@ export function createUnderwritingService({ db, applications, scoring }) {
     /** FR-UW-02. @param {CaseRef} ref @param {Actor} actor */
     claim({ id, version }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
-        const c = await repo.lockCase(tx, orgId, id);
-        if (!c) throw notFound('Underwriting case');
+        await lockActor(tx, orgId, actor, 'underwriting:claim');
+        // The application before the case, like every case action and like withdraw (review round 1, finding 1).
+        const c = await lockForAction(tx, orgId, id);
         checkClaim(c, version);
         const changes = { status: 'CLAIMED', assignee_id: actor.userId };
         return saveCase(tx, orgId, { c, changes, action: 'underwriting_case.claimed', actor });
@@ -168,6 +169,7 @@ export function createUnderwritingService({ db, applications, scoring }) {
     /** FR-UW-03 to FR-UW-05: the maker's decision on a case they claimed. @param {CaseRef & { body: DecisionBody }} req @param {Actor} actor */
     decide({ id, version, body }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
+        await lockActor(tx, orgId, actor, 'underwriting:decide');
         const c = await lockForAction(tx, orgId, id);
         checkMakerDecision(c, actor, version, body.decision);
         const override = isOverride(body.decision, c.recommendation);
@@ -200,36 +202,46 @@ export function createUnderwritingService({ db, applications, scoring }) {
     /**
      * FR-UW-04: a checker who is not the maker approves a referred case, or returns it to its maker with a reason.
      * An approval against a DECLINE recommendation is an override the checker must justify (finding 4).
-     * @param {CaseRef & { approve: boolean, reason?: string, reasonCodes?: string[], justification?: string }} req
+     * With conditions the approval is conditional (task 4): the application becomes CONDITIONALLY_APPROVED.
+     * @param {CaseRef & { approve: boolean, reason?: string, reasonCodes?: string[], justification?: string,
+     *   conditions?: string[] }} req
      * @param {Actor} actor
      */
-    check({ id, version, approve, reason, reasonCodes, justification }, actor) {
+    check({ id, version, approve, reason, reasonCodes, justification, conditions }, actor) {
+      const step = checkerStep(approve, conditions);
       return inTenantTx(db, async (tx, orgId) => {
+        await lockActor(tx, orgId, actor, step.permission);
+        const decidingMaker = approve ? null : await lockDecidingMaker(tx, orgId, id);
         const c = await lockForAction(tx, orgId, id);
-        checkChecker(c, actor, version);
+        checkChecker(c, actor, version, await repo.makersOf(tx, orgId, c.id));
         const override = approve && isOverride('APPROVE', c.recommendation);
         assertJustified(override, justification);
         await recordDecision(tx, orgId, c, {
-          kind: approve ? 'CHECKER_APPROVE' : 'CHECKER_RETURN',
+          kind: step.kind,
           decided_by: actor.userId,
           maker_id: c.maker_id,
-          reason_codes: reasonCodes ?? [approve ? 'CHECKER_APPROVED' : 'CHECKER_RETURNED'],
+          reason_codes: reasonCodes ?? [step.reasonCode],
           justification: (approve ? justification : reason) ?? null,
+          conditions: conditions ?? [],
           is_override: override,
           recommendation: c.recommendation,
         });
-        const action = approve ? 'checker_approve' : 'checker_return';
-        await applications.applyInTx(
+        const saved = await applications.applyInTx(
           tx,
           orgId,
-          { id: c.application_id, action, version: null, reason },
+          { id: c.application_id, action: step.action, version: null, reason },
           asUser(actor),
         );
         const changes = approve
-          ? { status: 'DECIDED', outcome: 'APPROVED', checker_id: actor.userId }
-          : { status: 'CLAIMED', assignee_id: c.maker_id };
-        const audited = approve ? 'underwriting_decision.checker_approved' : 'underwriting_decision.returned';
-        return saveCase(tx, orgId, { c, changes, action: audited, actor, after: { makerId: c.maker_id } });
+          ? { status: 'DECIDED', outcome: saved.status, checker_id: actor.userId }
+          : returnTo(c, decidingMaker);
+        return saveCase(tx, orgId, {
+          c,
+          changes,
+          action: step.audited,
+          actor,
+          after: { makerId: c.maker_id },
+        });
       });
     },
   };

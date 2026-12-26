@@ -18,6 +18,7 @@ import { redisStreamSink } from '../../src/platform/outbox-sink.js';
 import { createStreamConsumer, replayStreamDeadLetters } from '../../src/platform/stream-consumer.js';
 import { createSubmissionConsumer, SUBMISSION_GROUP } from '../../src/modules/underwriting/index.js';
 import { APPLICATION_TOPIC } from '../../src/modules/loan-applications/index.js';
+import { signal, lockWaiter } from '../helpers/waits.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -69,7 +70,7 @@ const publish = (stream, envelope) =>
 /** @param {{ prefix: string, group: string }} l @param {string} [name] @param {Record<string, unknown>} [extra] */
 const consumerFor = (l, name = 'consumer-a', extra = {}) =>
   createSubmissionConsumer({
-    db: t.stores.db,
+    db: t.workerDb,
     redis,
     consumer: name,
     service: t.modules.services.underwriting,
@@ -103,12 +104,22 @@ describe('task 5: one case per submitted application', () => {
     const { app } = await submitted();
     const consumer = consumerFor(l);
     await consumer.ensureGroup();
-    await createRelay({
-      db: t.stores.db,
+    const relay = createRelay({
+      db: t.workerDb,
       sink: redisStreamSink(t.stores.redis, l.prefix),
       owner: 'relay-t5',
-    }).tick();
-    for (let i = 0; i < 3 && (await casesOf(app.id)).length === 0; i += 1) await consumer.tick();
+    });
+    // The shared test database may hold older unpublished events; relay until this application's event is out.
+    const published = () =>
+      t
+        .admin('outbox_events')
+        .where({ aggregate_id: app.id, event_type: 'loan_application.submitted' })
+        .whereNotNull('published_at')
+        .first('id');
+    for (let i = 0; i < 50 && !(await published()); i += 1) await relay.tick();
+    expect(await published()).toBeDefined();
+    // The relay may have published older events into this lane first; consume until this application's case exists.
+    for (let i = 0; i < 50 && (await casesOf(app.id)).length === 0; i += 1) await consumer.tick();
     const cases = await casesOf(app.id);
     expect(cases.map((c) => c.status)).toEqual(['NEW']);
     expect(await pendingOf(l)).toBe(0);
@@ -188,19 +199,18 @@ describe('review round 1, finding 8: the consumer reads the application under it
     const consumer = consumerFor(l);
     await consumer.ensureGroup();
     await publish(l.stream, envelope);
-    /** @type {() => void} */
-    let release = () => undefined;
+    const locked = signal();
+    const release = signal();
     const held = t.admin.transaction(async (tx) => {
       await tx('loan_applications').where({ id: app.id }).forUpdate().first();
       await tx('loan_applications').where({ id: app.id }).update({ status: 'WITHDRAWN' });
-      await new Promise((r) => {
-        release = () => r(undefined);
-      });
+      locked.fire();
+      await release.fired;
     });
-    await new Promise((r) => setTimeout(r, 100));
+    await locked.fired;
     const tick = consumer.tick();
-    await new Promise((r) => setTimeout(r, 300));
-    release();
+    await lockWaiter(t.admin, ['transactionid', 'tuple']); // the consumer waits on the application row lock
+    release.fire();
     await held;
     expect(await tick).toEqual({ done: 1, dead: 0, retry: 0 });
     expect(await casesOf(app.id)).toEqual([]);
@@ -229,7 +239,7 @@ describe('task 5: poison entries and capped retries', () => {
     const { envelope } = await submitted();
     let calls = 0;
     const consumer = createStreamConsumer({
-      db: t.stores.db,
+      db: t.workerDb,
       redis,
       stream: l.stream,
       group: l.group,
@@ -294,7 +304,7 @@ describe('review round 1, finding 6: outages, lost groups and dead-letter replay
     const subs = [await submitted(), await submitted(), await submitted()];
     const refused = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
     const flapping = /** @type {any} */ ({
-      raw: (/** @type {string} */ sql) => t.stores.db.raw(sql),
+      raw: (/** @type {string} */ sql) => t.workerDb.raw(sql),
       transaction: async () => {
         throw refused;
       },

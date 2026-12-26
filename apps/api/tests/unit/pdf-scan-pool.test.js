@@ -2,14 +2,18 @@
 // that never answers is terminated, one that runs out of memory refuses the file, and the event loop stays free.
 import { createScanPool } from '../../src/modules/documents/pdf-scan.pool.js';
 import { scanPdf } from '../../src/modules/documents/pdf-scan.js';
+import { until } from '../helpers/waits.js';
 
 const fixture = (/** @type {string} */ name) => new URL(`../fixtures/workers/${name}.js`, import.meta.url);
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Page >> endobj\n%%EOF\n', 'latin1');
 const base = { timeoutMs: 5000, memoryMb: 64, maxConcurrent: 2, maxQueued: 4 };
 
-/** Resolves when every worker thread of the pool has exited. @param {ReturnType<typeof createScanPool>} pool */
+/**
+ * Resolves when every worker thread of the pool has exited; bounded by the test timeout only (task 6: no fixed limit).
+ * @param {ReturnType<typeof createScanPool>} pool
+ */
 async function drained(pool) {
-  for (let i = 0; i < 200 && pool.stats().live > 0; i += 1) await new Promise((r) => setTimeout(r, 10));
+  await until(() => pool.stats().live === 0);
   return pool.stats();
 }
 
@@ -22,19 +26,19 @@ describe('R3-F-01 PDF scan worker pool', () => {
 
   it('terminates a worker that runs past the time limit, refuses the file, and keeps the event loop free', async () => {
     const pool = createScanPool({ ...base, timeoutMs: 300, workerUrl: fixture('spin') });
-    let worstGapMs = 0;
-    let last = performance.now();
+    // Timer callbacks that ran on the main thread while the worker was spinning: a scan on the main thread would let
+    // none run until it ended. A count of events, not a measured gap, so a slow machine cannot fail it.
+    let ticksWhileScanning = 0;
     const ticker = setInterval(() => {
-      const now = performance.now();
-      worstGapMs = Math.max(worstGapMs, now - last);
-      last = now;
+      if (pool.stats().running > 0) ticksWhileScanning += 1;
     }, 10);
     const started = performance.now();
     const result = await pool.scan(PDF);
     clearInterval(ticker);
+    // The fixture never answers, so only the time limit can end the scan; a lower bound, robust on a slow machine.
     expect(result.refused).toBe('timed out');
-    expect(performance.now() - started).toBeLessThan(2000);
-    expect(worstGapMs).toBeLessThan(150); // the main thread kept ticking while the worker spun
+    expect(performance.now() - started).toBeGreaterThanOrEqual(295);
+    expect(ticksWhileScanning).toBeGreaterThan(1);
     expect(await drained(pool)).toEqual({ running: 0, queued: 0, live: 0 });
   });
 

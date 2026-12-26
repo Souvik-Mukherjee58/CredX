@@ -1,7 +1,16 @@
 // Organization, member and loan-product forms (FR-ORG-02, FR-IAM-05, FR-IAM-07, FR-PRD-01).
 import { z } from 'zod';
 import { schemas } from '@credx/contracts';
-import { rupees, percent, wholeNumber, optionalText, inr, rate, ifPresent } from './fields.js';
+import {
+  rupees,
+  optionalRupees,
+  percent,
+  wholeNumber,
+  optionalText,
+  inr,
+  rate,
+  ifPresent,
+} from './fields.js';
 
 export const OrganizationForm = z.object({ name: schemas.Name, legalName: optionalText(300) });
 
@@ -28,6 +37,7 @@ export const ProductForm = z.object({
   maxTenure: wholeNumber(1, 600),
   minRate: percent,
   maxRate: percent,
+  makerApprovalLimit: optionalRupees,
 });
 
 /** @param {z.output<typeof ProductForm>} v */
@@ -42,4 +52,14 @@ export const productRequest = (v) =>
     minAnnualRate: rate(v.minRate),
     maxAnnualRate: rate(v.maxRate),
     eligibleBorrowerTypes: ['INDIVIDUAL'],
+    ...(v.makerApprovalLimit ? { makerApprovalLimit: inr(v.makerApprovalLimit) } : {}),
   });
+
+export const LimitForm = z.object({
+  productId: z.string().min(1, 'Choose a product'),
+  limit: rupees('Limit'),
+});
+
+/** The new limit of a product; null removes it. @param {string | null} limit */
+export const limitRequest = (limit) =>
+  schemas.LoanProductUpdate.parse({ makerApprovalLimit: limit === null ? null : inr(limit) });

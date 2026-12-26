@@ -3154,7 +3154,7 @@
           "Scoring"
         ],
         "summary": "Score a submitted application with the active PD scorecard",
-        "description": "422 BUSINESS_RULE_VIOLATION for an application that is not submitted and undecided, obligations in another currency, or a borrower with no declared income. Permission: assessments:run. Level: SDE-3.",
+        "description": "422 BUSINESS_RULE_VIOLATION for an application that is not submitted and undecided, obligations in another currency, a borrower with no declared income, or an application with an open underwriting case (its case is decided on the score it was queued with). Permission: assessments:run. Level: SDE-3.",
         "x-credx-permission": "assessments:run",
         "x-credx-requirements": [
           "FR-ASM-02",
@@ -3469,6 +3469,65 @@
         }
       }
     },
+    "/underwriting/assignees": {
+      "get": {
+        "operationId": "listUnderwritingAssignees",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "Members a case can be assigned to",
+        "description": "Active members whose role holds underwriting:decide, by name (at most 200). Permission: underwriting:assign. Level: SDE-2.",
+        "x-credx-permission": "underwriting:assign",
+        "x-credx-requirements": [
+          "FR-UW-02"
+        ],
+        "x-credx-level": "SDE-2",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assignable members.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Assignee"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/underwriting/cases/{id}": {
       "get": {
         "operationId": "getUnderwritingCase",
@@ -3476,7 +3535,7 @@
           "Underwriting"
         ],
         "summary": "One case with its application, latest score and reasons, and decisions",
-        "description": "allowedActions are the caller's. Permission: underwriting:read. Level: SDE-3.",
+        "description": "score is the one the case was queued with (case.scoreId), null before assessment, never a later score. allowedActions are the caller's. Permission: underwriting:read. Level: SDE-3.",
         "x-credx-permission": "underwriting:read",
         "x-credx-requirements": [
           "FR-UW-02"
@@ -3634,6 +3693,106 @@
         }
       }
     },
+    "/underwriting/cases/{id}/assign": {
+      "post": {
+        "operationId": "assignUnderwritingCase",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "Assign a claimed case to another member, or return it to the queue",
+        "description": "assigneeId null returns the case to the queue. 422 BUSINESS_RULE_VIOLATION when the assignee is not an active member holding underwriting:decide; 409 INVALID_STATE_TRANSITION unless the case is CLAIMED. A case returned by a checker keeps its maker, so its new assignee cannot approve it alone. Permission: underwriting:assign. Level: SDE-2.",
+        "x-credx-permission": "underwriting:assign",
+        "x-credx-requirements": [
+          "FR-UW-02"
+        ],
+        "x-credx-level": "SDE-2",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseAssignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Case CLAIMED by the assignee, or QUEUED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UnderwritingCase"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current case version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/underwriting/cases/{id}/decisions": {
       "post": {
         "operationId": "decideUnderwritingCase",
@@ -3641,7 +3800,7 @@
           "Underwriting"
         ],
         "summary": "Approve, approve with conditions, reject, or refer to a checker",
-        "description": "Only on a case the caller claimed (409 CONFLICT otherwise). Reason codes are required, conditions for a conditional approval, a justification for a decision against the recommendation. Permission: underwriting:decide. Level: SDE-3.",
+        "description": "Only on a case the caller claimed (409 CONFLICT otherwise). Reason codes are required, conditions for a conditional approval, a justification for a decision against the recommendation. Permission: underwriting:decide. Level: SDE-3. 422 BUSINESS_RULE_VIOLATION for an approval or conditional approval above the maker approval limit copied to the case: refer it to a checker.",
         "x-credx-permission": "underwriting:decide",
         "x-credx-requirements": [
           "FR-UW-03",
@@ -3743,7 +3902,7 @@
           "Underwriting"
         ],
         "summary": "Approve a referred case as checker",
-        "description": "422 BUSINESS_RULE_VIOLATION when the caller is the maker of the referral. Permission: underwriting:approve-as-checker. Level: SDE-3.",
+        "description": "422 BUSINESS_RULE_VIOLATION when the caller is the maker of the referral. Permission: underwriting:approve-as-checker. Level: SDE-3. With conditions the approval is conditional: the application becomes CONDITIONALLY_APPROVED and its conditions are confirmed later through conditions-met.",
         "x-credx-permission": "underwriting:approve-as-checker",
         "x-credx-requirements": [
           "FR-UW-04"
@@ -3878,6 +4037,106 @@
         "responses": {
           "200": {
             "description": "Case back with its maker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UnderwritingCase"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Current case version, for If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/underwriting/cases/{id}/conditions-met": {
+      "post": {
+        "operationId": "confirmUnderwritingConditions",
+        "tags": [
+          "Underwriting"
+        ],
+        "summary": "Confirm that the conditions of a conditional approval are met",
+        "description": "Moves the application from CONDITIONALLY_APPROVED to APPROVED with a reason, a state-history row, audit events and the outbox event loan_application.conditions_met; the case records conditionsMetBy and conditionsMetAt. 409 INVALID_STATE_TRANSITION unless the case is a conditional approval not yet confirmed. Above the maker approval limit copied to the case, 422 BUSINESS_RULE_VIOLATION for anyone who took part in the approval (maker, referrer or checker). Permission: underwriting:decide. Level: SDE-2.",
+        "x-credx-permission": "underwriting:decide",
+        "x-credx-requirements": [
+          "FR-UW-03"
+        ],
+        "x-credx-level": "SDE-2",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConditionsMetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Case with its conditions confirmed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4910,6 +5169,7 @@
           "processingFeeRate",
           "processingFeeFlat",
           "eligibleBorrowerTypes",
+          "makerApprovalLimit",
           "status",
           "version",
           "createdAt",
@@ -4962,6 +5222,17 @@
               "$ref": "#/components/schemas/BorrowerType"
             },
             "minItems": 1
+          },
+          "makerApprovalLimit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Above it a maker must refer a case to a checker; null means no limit (a maker approves any amount alone)."
           },
           "status": {
             "type": "string",
@@ -5082,6 +5353,31 @@
               ]
             }
           },
+          "makerApprovalLimit": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "amountMinor": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,18}$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amountMinor",
+                  "currency"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "description": {
             "type": "string",
             "maxLength": 1000
@@ -5194,6 +5490,31 @@
                 "SOLE_PROPRIETOR"
               ]
             }
+          },
+          "makerApprovalLimit": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "amountMinor": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,18}$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amountMinor",
+                  "currency"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "type": "string",
@@ -6022,10 +6343,14 @@
           "status",
           "recommendation",
           "scoreId",
+          "amount",
+          "approvalLimit",
           "assigneeId",
           "makerId",
           "checkerId",
           "outcome",
+          "conditionsMetBy",
+          "conditionsMetAt",
           "allowedActions",
           "version",
           "createdAt",
@@ -6063,6 +6388,28 @@
             ],
             "format": "uuid"
           },
+          "amount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The application amount, copied when the case was queued; null for a case queued before task 3."
+          },
+          "approvalLimit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The product's maker approval limit, copied when the case was queued and fixed from then; null means none."
+          },
           "assigneeId": {
             "type": [
               "string",
@@ -6097,18 +6444,35 @@
               null
             ]
           },
+          "conditionsMetBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Who confirmed the conditions of a conditional approval."
+          },
+          "conditionsMetAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "allowedActions": {
             "type": "array",
             "items": {
               "type": "string",
               "enum": [
                 "claim",
+                "assign",
                 "approve",
                 "approve_with_conditions",
                 "reject",
                 "refer_to_checker",
                 "checker_approve",
-                "checker_return"
+                "checker_return",
+                "conditions_met"
               ]
             }
           },
@@ -6313,6 +6677,16 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 2000
+          },
+          "conditions": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
           }
         },
         "additionalProperties": false
@@ -6333,6 +6707,58 @@
               "type": "string",
               "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
             }
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "Assignee": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userId",
+          "fullName"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        }
+      },
+      "CaseAssignRequest": {
+        "type": "object",
+        "properties": {
+          "assigneeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "assigneeId"
+        ],
+        "additionalProperties": false
+      },
+      "ConditionsMetRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
           }
         },
         "required": [

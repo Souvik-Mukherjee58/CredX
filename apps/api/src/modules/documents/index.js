@@ -8,6 +8,8 @@ import { readLimited, boundaryOf, parseMultipart } from './multipart.js';
 import { createDocumentsService, toDocumentDto, MAX_UPLOAD_BYTES } from './documents.service.js';
 import { createScanPool } from './pdf-scan.pool.js';
 
+export { assertNoHeapFlag, assertScanHeapLimit, ScanLimitError } from './pdf-scan.limits.js';
+
 export { toDocumentDto, MAX_UPLOAD_BYTES };
 /** @typedef {import('./documents.service.js').DocumentsService} DocumentsService */
 
@@ -97,5 +99,7 @@ export function createDocumentsModule(deps) {
       },
     }),
   ];
-  return { routes, service };
+  // Upload bodies being read and the scan pool's state, for readiness checks and tests that wait on them.
+  const activity = { reading: () => reading, scans: () => scanner.stats() };
+  return { routes, service, activity };
 }

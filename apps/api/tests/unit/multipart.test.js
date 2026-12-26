@@ -14,6 +14,25 @@ const body = (parts, boundary = 'b0undary') =>
       .join('')}--${boundary}--\r\n`,
     'latin1',
   );
+/**
+ * The buffer with its indexOf calls counted, and the furthest match any returned. indexOf stops at its first match,
+ * so the furthest match bounds how much of the body the parser examined. @param {Buffer} buffer
+ */
+function counted(buffer) {
+  let calls = 0;
+  let furthest = -1;
+  const original = buffer.indexOf.bind(buffer);
+  Object.defineProperty(buffer, 'indexOf', {
+    value: (/** @type {Parameters<Buffer['indexOf']>} */ ...args) => {
+      calls += 1;
+      const at = original(...args);
+      furthest = Math.max(furthest, at);
+      return at;
+    },
+  });
+  return { buffer, searches: () => calls, furthest: () => furthest };
+}
+
 /** @param {() => unknown} fn */
 const refusal = (fn) => {
   try {
@@ -39,7 +58,7 @@ describe('multipart limits', () => {
     expect(r.file?.data.toString()).toBe('%PDF-1.4 x');
   });
 
-  it(`more than ${MAX_PARTS} parts is refused, quickly even for 20 MB of tiny parts`, () => {
+  it(`more than ${MAX_PARTS} parts is refused, after bounded work even for 20 MB of tiny parts`, () => {
     expect(
       refusal(() =>
         parseMultipart(
@@ -58,10 +77,21 @@ describe('multipart limits', () => {
         ).join(''),
       ],
     ]) {
-      const started = performance.now();
-      expect(refusal(() => parseMultipart(Buffer.from(text, 'latin1'), b))).toBe('too many parts');
-      expect(performance.now() - started).toBeLessThan(100);
+      // Bounded work, counted rather than timed (task 6): at most MAX_PARTS + 2 delimiter searches, and none of them
+      // reaches past the first parts of the 20 MB body.
+      const { buffer, searches, furthest } = counted(Buffer.from(text, 'latin1'));
+      expect(refusal(() => parseMultipart(buffer, b))).toBe('too many parts');
+      expect(searches()).toBeLessThanOrEqual(MAX_PARTS + 2);
+      expect(furthest()).toBeLessThan(4096);
     }
+  });
+
+  it('stops at the part limit: a part after it is never read', () => {
+    // The part after the limit holds an over-long field: a parser that read on would refuse it as "field too large".
+    const parts = Array.from({ length: MAX_PARTS + 1 }, (_v, i) => ({ name: `f${i}`, value: 'x' }));
+    const tail = { name: 'late', value: 'x'.repeat(MAX_FIELD_BYTES + 1) };
+    expect(refusal(() => parseMultipart(body([...parts, tail]), 'b0undary'))).toBe('too many parts');
+    expect(refusal(() => parseMultipart(body([tail]), 'b0undary'))).toBe('field too large');
   });
 
   it(`a text field over ${MAX_FIELD_BYTES} bytes is refused`, () => {

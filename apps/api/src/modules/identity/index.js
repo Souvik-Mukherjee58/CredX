@@ -6,6 +6,11 @@ import { createAccessLoader } from './access.service.js';
 import { identityRoutes } from './identity.routes.js';
 
 /**
+ * Member access for other modules: the locked read, the members holding a permission, and the access-change hook.
+ * @typedef {Pick<ReturnType<typeof createMembersService>, 'lockAccess' | 'withPermission' | 'onAccessChange'>} MembersAccess
+ */
+
+/**
  * @param {{ db: import('knex').Knex, redis: import('ioredis').Redis, config: import('../../config/index.js').Config,
  *   tokens: import('../../platform/tokens.js').TokenService, organizations: import('../organizations/index.js').OrganizationsService,
  *   clock: { now: () => Date } }} deps
@@ -15,5 +20,11 @@ export function createIdentityModule({ db, config, tokens, organizations, clock 
   const auth = createAuthService({ db, organizations, sessions, clock, hashCost: config.PASSWORD_HASH_COST });
   const members = createMembersService({ db, clock, webBaseUrl: config.WEB_BASE_URL });
   const routes = identityRoutes({ auth, sessions, members, db, config });
-  return { routes, verifyAccess: tokens.verifyAccess, loadAccess: createAccessLoader({ db }) };
+  /** @type {MembersAccess} */
+  const service = {
+    lockAccess: members.lockAccess,
+    withPermission: members.withPermission,
+    onAccessChange: members.onAccessChange,
+  };
+  return { routes, service, verifyAccess: tokens.verifyAccess, loadAccess: createAccessLoader({ db }) };
 }

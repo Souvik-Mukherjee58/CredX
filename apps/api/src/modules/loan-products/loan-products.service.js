@@ -34,6 +34,7 @@ export function toProductDto(r) {
     processingFeeRate: rate(r.processing_fee_rate),
     processingFeeFlat: m(r.processing_fee_flat_minor),
     eligibleBorrowerTypes: r.eligible_borrower_types,
+    makerApprovalLimit: r.maker_approval_limit_minor === null ? null : m(r.maker_approval_limit_minor),
     status: r.status,
     version: r.version,
     createdAt: r.created_at.toISOString(),
@@ -44,7 +45,9 @@ export function toProductDto(r) {
 
 /** Maps API fields to columns; money must be in the organization currency. @param {ProductPatch} p @param {string} currency */
 function toColumns(p, currency) {
-  const money = [p.minAmount, p.maxAmount, p.processingFeeFlat].filter((x) => x !== undefined);
+  const money = [p.minAmount, p.maxAmount, p.processingFeeFlat, p.makerApprovalLimit].filter(
+    (x) => x !== undefined && x !== null,
+  );
   if (money.some((x) => x.currency !== currency))
     throw businessRule('Product amounts must be in the organization currency.');
   /** @type {Record<string, unknown>} */
@@ -60,6 +63,7 @@ function toColumns(p, currency) {
     processing_fee_rate: p.processingFeeRate,
     processing_fee_flat_minor: p.processingFeeFlat?.amountMinor,
     eligible_borrower_types: p.eligibleBorrowerTypes,
+    maker_approval_limit_minor: p.makerApprovalLimit === null ? null : p.makerApprovalLimit?.amountMinor,
     status: p.status,
   };
   return Object.fromEntries(Object.entries(cols).filter(([, v]) => v !== undefined));
@@ -163,6 +167,17 @@ export function createLoanProductsService({ db, organizations }) {
     return toProductDto(row);
   }
 
-  return { create, update, list, requireProduct };
+  /**
+   * The product share-locked until the caller's transaction ends, so its maker approval limit cannot change while it
+   * is copied to an underwriting case (review round 1). @param {import('knex').Knex.Transaction} tx @param {string} orgId
+   * @param {string} id
+   */
+  async function lockProductForCopy(tx, orgId, id) {
+    const row = await repo.share(tx, orgId, id);
+    if (!row) throw notFound('Loan product');
+    return toProductDto(row);
+  }
+
+  return { create, update, list, requireProduct, lockProductForCopy };
 }
 /** @typedef {ReturnType<typeof createLoanProductsService>} LoanProductsService */

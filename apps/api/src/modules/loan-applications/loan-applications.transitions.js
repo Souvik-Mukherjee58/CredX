@@ -1,6 +1,6 @@
 // State transitions of a loan application (FR-APP-02, FR-APP-03): one locked row, one state-history row and one
 // audit event per transition, in the same transaction. Legality comes from the pure state machine (model.js).
-import { notFound } from '@credx/contracts/errors';
+import { AppError, notFound } from '@credx/contracts/errors';
 import { inTenantTx } from '../../platform/db.js';
 import { uuidv7 } from '../../platform/ids.js';
 import { recordResponse } from '../../platform/idempotency.js';
@@ -24,7 +24,9 @@ const EVENTS = {
   reject: 'loan_application.rejected',
   refer_to_checker: 'loan_application.referred_to_checker',
   checker_approve: 'loan_application.approved',
+  checker_approve_with_conditions: 'loan_application.conditionally_approved',
   checker_return: 'loan_application.returned_to_underwriter',
+  conditions_met: 'loan_application.conditions_met',
   expire: 'loan_application.expired',
 };
 
@@ -93,9 +95,23 @@ async function recordTransition(tx, { orgId, row, saved, request, actor }) {
 
 /**
  * @param {{ db: import('knex').Knex, products: import('../loan-products/index.js').LoanProductsService,
- *   clock: { now: () => Date } }} deps
+ *   clock: { now: () => Date }, members?: import('../identity/index.js').MembersAccess }} deps
  */
-export function createTransitions({ db, products, clock }) {
+export function createTransitions({ db, products, clock, members }) {
+  /** Members already locked in a transaction, so the lock and its lookup run once per transaction. @type {WeakMap<Tx, Set<string>>} */
+  const lockedIn = new WeakMap();
+
+  /**
+   * The acting member's row, share-locked, and still active: a deactivation committed after the request's access check
+   * is seen here (review round 3, finding 4). @param {Tx} tx @param {string} orgId @param {string} userId
+   */
+  async function lockActingMember(tx, orgId, userId) {
+    if (!members || lockedIn.get(tx)?.has(userId)) return;
+    const access = await members.lockAccess(tx, orgId, userId);
+    if (access?.status !== 'ACTIVE') throw new AppError('UNAUTHENTICATED', 'Authentication required.');
+    lockedIn.set(tx, new Set([...(lockedIn.get(tx) ?? []), userId]));
+  }
+
   /** Guards registered by later modules (consent at SDE-2). @type {TransitionGuard[]} */
   const submitGuards = [];
   /** @type {SubmitHook[]} */
@@ -110,6 +126,9 @@ export function createTransitions({ db, products, clock }) {
    * @returns {Promise<ApplicationRow>}
    */
   async function applyInTx(tx, orgId, request, actor) {
+    // The acting member's row first (a share lock), before the application: the history row's foreign key would take a
+    // key-share lock on it after the application lock, the reverse of a deactivation (review round 2, finding 5).
+    if (actor.actorType === 'USER' && actor.userId) await lockActingMember(tx, orgId, actor.userId);
     const row = await lockApplication(tx, orgId, request.id);
     const to = checkTransition(row, request.action, request.version, { reason: request.reason });
     if (request.guard) await request.guard(tx, row, orgId);
@@ -118,7 +137,8 @@ export function createTransitions({ db, products, clock }) {
       status: to,
       version: row.version + 1,
       ...(to === 'SUBMITTED' && !row.submitted_at ? { submitted_at: clock.now() } : {}),
-      ...(final ? { decided_at: clock.now() } : {}),
+      // The credit decision's time: kept when its conditions are confirmed later (CONDITIONALLY_APPROVED to APPROVED).
+      ...(final && !row.decided_at ? { decided_at: clock.now() } : {}),
     });
     await recordTransition(tx, { orgId, row, saved, request, actor });
     for (const effect of effects) await effect(tx, { orgId, row, saved, request, actor });

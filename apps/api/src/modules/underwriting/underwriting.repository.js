@@ -5,7 +5,9 @@ import { paginate } from '../../platform/db.js';
 /**
  * @typedef {{ organization_id: string, id: string, application_id: string, product_id: string, status: string,
  *   recommendation: string | null, score_id: string | null, assignee_id: string | null, maker_id: string | null,
- *   checker_id: string | null, outcome: string | null, version: number, created_at: Date, updated_at: Date }} CaseRow
+ *   checker_id: string | null, outcome: string | null, amount_minor: string | null, currency: string | null,
+ *   approval_limit_minor: string | null, conditions_met_by: string | null, conditions_met_at: Date | null,
+ *   version: number, created_at: Date, updated_at: Date }} CaseRow
  */
 /**
  * @typedef {{ organization_id: string, id: string, case_id: string, application_id: string, kind: string,
@@ -37,8 +39,41 @@ export const findCase = (tx, orgId, id) => cases(tx, orgId).where({ id }).first(
 export const lockCase = (tx, orgId, id) => cases(tx, orgId).where({ id }).forUpdate().first();
 
 /** @param {Tx} tx @param {string} orgId @param {string} applicationId @returns {Promise<CaseRow | undefined>} */
+export const findCaseOfApplication = (tx, orgId, applicationId) =>
+  cases(tx, orgId).where({ application_id: applicationId }).first();
+
+/** @param {Tx} tx @param {string} orgId @param {string} applicationId @returns {Promise<CaseRow | undefined>} */
 export const lockCaseOfApplication = (tx, orgId, applicationId) =>
   cases(tx, orgId).where({ application_id: applicationId }).forUpdate().first();
+
+/** Ids of the cases a member has claimed. @param {Tx} tx @param {string} orgId @param {string} userId @returns {Promise<string[]>} */
+export async function claimedBy(tx, orgId, userId) {
+  /** @type {{ id: string }[]} */
+  const rows = await cases(tx, orgId).where({ status: 'CLAIMED', assignee_id: userId }).select('id');
+  return rows.map((r) => r.id);
+}
+
+/** Everyone who referred the case to a checker, at any time. @param {Tx} tx @param {string} orgId @param {string} caseId @returns {Promise<string[]>} */
+export async function makersOf(tx, orgId, caseId) {
+  /** @type {{ decided_by: string }[]} */
+  const rows = await tx('underwriting_decisions')
+    .where({ organization_id: orgId, case_id: caseId, kind: 'REFER_TO_CHECKER' })
+    .distinct('decided_by');
+  return rows.map((r) => r.decided_by);
+}
+
+/**
+ * Everyone who took part in an approval of the case: its makers, anyone who referred it and its checkers.
+ * @param {Tx} tx @param {string} orgId @param {string} caseId @returns {Promise<string[]>}
+ */
+export async function participantsOf(tx, orgId, caseId) {
+  /** @type {{ decided_by: string }[]} */
+  const rows = await tx('underwriting_decisions')
+    .where({ organization_id: orgId, case_id: caseId })
+    .whereIn('kind', ['APPROVE_WITH_CONDITIONS', 'REFER_TO_CHECKER', 'CHECKER_APPROVE'])
+    .distinct('decided_by');
+  return rows.map((r) => r.decided_by);
+}
 
 /** @param {Tx} tx @param {string} orgId @param {string} id @param {Record<string, unknown>} changes @returns {Promise<CaseRow>} */
 export async function updateCase(tx, orgId, id, changes) {

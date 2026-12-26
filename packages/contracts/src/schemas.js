@@ -112,6 +112,8 @@ const productFields = {
   processingFeeRate: Rate.optional(),
   processingFeeFlat: Money.optional(),
   eligibleBorrowerTypes: z.array(BorrowerType).min(1),
+  /** Above it a maker must refer to a checker; null or absent means no limit (finish run, task 3). */
+  makerApprovalLimit: Money.nullable().optional(),
 };
 export const LoanProductCreate = z.strictObject({
   code: z.string().regex(/^[A-Z0-9_-]{2,32}$/),
@@ -130,6 +132,7 @@ export const LoanProductUpdate = z
     processingFeeRate: Rate.optional(),
     processingFeeFlat: Money.optional(),
     eligibleBorrowerTypes: productFields.eligibleBorrowerTypes.optional(),
+    makerApprovalLimit: productFields.makerApprovalLimit,
     status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
     description: z.string().max(1000).optional(),
   })
@@ -202,11 +205,17 @@ export const UnderwritingDecisionRequest = z
 export const CheckerApproveRequest = z.strictObject({
   reasonCodes: z.array(DecisionReasonCode).min(1).max(10).optional(),
   justification: z.string().trim().min(1).max(2000).optional(),
+  /** Conditions make it a conditional approval (finish run, task 4). */
+  conditions: z.array(Condition).min(1).max(20).optional(),
 });
+/** Confirms that the conditions of a conditional approval are met (finish run, task 4). */
+export const ConditionsMetRequest = z.strictObject({ reason: z.string().trim().min(1).max(1000) });
 export const CheckerReturnRequest = z.strictObject({
   reason: z.string().trim().min(1).max(1000),
   reasonCodes: z.array(DecisionReasonCode).min(1).max(10).optional(),
 });
+/** Moves a claimed case to another member who can decide, or back to the queue (null). */
+export const CaseAssignRequest = z.strictObject({ assigneeId: Uuid.nullable() });
 
 export const ListQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(25),

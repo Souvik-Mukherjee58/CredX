@@ -1,5 +1,6 @@
 // Underwriting reads (FR-UW-01, FR-UW-02): the case queue and one case with the evidence an underwriter decides on, the
-// application, its latest score with reason codes, and every decision so far.
+// application, the score the case was queued with (case.score_id, never a later one) with its reason codes, and every
+// decision so far.
 import { notFound } from '@credx/contracts/errors';
 import { inTenantTx } from '../../platform/db.js';
 import * as repo from './underwriting.repository.js';
@@ -9,10 +10,15 @@ import { toCaseDto, toDecisionDto } from './underwriting.model.js';
 
 /**
  * @param {{ db: import('knex').Knex, applications: import('../loan-applications/index.js').LoanApplicationsService,
- *   scoring: import('../scoring/index.js').ScoringService }} deps
+ *   scoring: import('../scoring/index.js').ScoringService, members: import('../identity/index.js').MembersAccess }} deps
  */
-export function createUnderwritingQueries({ db, applications, scoring }) {
+export function createUnderwritingQueries({ db, applications, scoring, members }) {
   return {
+    /** Who a case may be assigned to: active members holding underwriting:decide (task 1). */
+    assignees() {
+      return inTenantTx(db, (tx, orgId) => members.withPermission(tx, orgId, 'underwriting:decide'));
+    },
+
     /** @param {import('../../platform/db.js').PageRequest & { status?: string[] }} page @param {Actor} actor */
     list(page, actor) {
       return inTenantTx(db, async (tx, orgId) => {
@@ -28,11 +34,19 @@ export function createUnderwritingQueries({ db, applications, scoring }) {
         if (!c) throw notFound('Underwriting case');
         const app = await applications.findInTx(tx, orgId, c.application_id);
         if (!app) throw notFound('Loan application');
+        const decisions = await repo.decisionsOf(tx, orgId, c.id);
+        // The same participants the service checks, so the screen never offers an action the API refuses (round 1).
+        const participants = [
+          c.assignee_id,
+          c.maker_id,
+          c.checker_id,
+          ...(await repo.participantsOf(tx, orgId, c.id)),
+        ];
         return {
-          case: toCaseDto(c, actor),
+          case: toCaseDto(c, actor, participants),
           application: applications.toDto(app, actor.permissions),
-          score: await scoring.latestInTx(tx, orgId, c.application_id),
-          decisions: (await repo.decisionsOf(tx, orgId, c.id)).map(toDecisionDto),
+          score: await scoring.findInTx(tx, orgId, c.score_id),
+          decisions: decisions.map(toDecisionDto),
         };
       });
     },

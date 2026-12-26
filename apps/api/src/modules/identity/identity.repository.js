@@ -2,7 +2,6 @@
 // Membership, token and invitation queries always carry organization_id; user rows are global by design (OD-13).
 // Row-level security hides every other tenant's rows; the few lookups that start without a tenant (login, a token
 // hash, logout-all) call the reviewed platform functions of migration 20261226000002.
-import { paginate } from '../../platform/db.js';
 
 /** @typedef {import('knex').Knex | import('knex').Knex.Transaction} Q */
 /**
@@ -169,38 +168,6 @@ export const pendingInvitation = (q, orgId, email) =>
     .whereNull('i.revoked_at')
     .forUpdate('i')
     .first('i.*', 'r.name as role_name');
-
-/** Member with email, name and role, locked for a change. @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} userId @returns {Promise<MemberView | undefined>} */
-export function lockMember(tx, orgId, userId) {
-  return tx('memberships as m')
-    .join('users as u', 'u.id', 'm.user_id')
-    .join('roles as r', 'r.id', 'm.role_id')
-    .where({ 'm.organization_id': orgId, 'm.user_id': userId })
-    .forUpdate('m')
-    .first('m.*', 'u.email', 'u.full_name', 'r.name as role_name');
-}
-
-/** Active members holding a role, locked (last-owner rule). @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} roleId @returns {Promise<{ id: string }[]>} */
-export const lockActiveWithRole = (tx, orgId, roleId) =>
-  tx('memberships')
-    .where({ organization_id: orgId, role_id: roleId, status: 'ACTIVE' })
-    .forUpdate()
-    .select('id');
-
-/** @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} membershipId @param {Record<string, unknown>} changes */
-export async function updateMembership(tx, orgId, membershipId, changes) {
-  await tx('memberships').where({ organization_id: orgId, id: membershipId }).update(changes);
-}
-
-/** @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {import('../../platform/db.js').PageRequest} page */
-export function listMembers(tx, orgId, page) {
-  const q = tx('memberships')
-    .join('users as u', 'u.id', 'memberships.user_id')
-    .join('roles as r', 'r.id', 'memberships.role_id')
-    .where('memberships.organization_id', orgId)
-    .select('memberships.*', 'u.email', 'u.full_name', 'r.name as role_name');
-  return paginate(q, page, { table: 'memberships', timeOf: (/** @type {MemberView} */ r) => r.created_at });
-}
 
 /** @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {Record<string, unknown>} row @returns {Promise<InvitationView>} */
 export async function insertInvitation(tx, orgId, row) {

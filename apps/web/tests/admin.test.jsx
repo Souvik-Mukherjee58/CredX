@@ -1,5 +1,5 @@
 // Organization, users and products pages (FR-ORG-02, FR-IAM-05, FR-IAM-07, FR-IAM-12, FR-PRD-01).
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { renderAt, heading } from './render.jsx';
 import { capture, server } from './msw.js';
@@ -99,6 +99,67 @@ describe('ProductsPage', () => {
       eligibleBorrowerTypes: ['INDIVIDUAL'],
     });
     await waitFor(() => expect(screen.getByLabelText('Code')).toHaveValue(''));
+  });
+
+  it('creates a product with a maker approval limit (task 3)', async () => {
+    const calls = capture('post', '/loan-products', { status: 201, body: f.envelope(f.product) });
+    const { user } = renderAt('/products');
+    await heading('Loan products');
+    await user.type(screen.getByLabelText('Code'), 'pl-3');
+    await user.type(screen.getByLabelText('Name', { exact: true }), 'Personal loan');
+    await user.type(screen.getByLabelText('Minimum amount (₹)'), '10000');
+    await user.type(screen.getByLabelText('Maximum amount (₹)'), '1000000');
+    await user.type(screen.getByLabelText('Minimum tenure (months)'), '6');
+    await user.type(screen.getByLabelText('Maximum tenure (months)'), '60');
+    await user.type(screen.getByLabelText('Minimum annual rate (%)'), '10');
+    await user.type(screen.getByLabelText('Maximum annual rate (%)'), '24');
+    await user.type(screen.getByLabelText('Maker approval limit (₹)'), '5,00,000');
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body.makerApprovalLimit).toEqual({ amountMinor: '50000000', currency: 'INR' });
+  });
+
+  it('warns about a product with no maker approval limit and shows a set one (task 3)', async () => {
+    server.use(
+      http.get(`${f.BASE}/loan-products`, () =>
+        HttpResponse.json(
+          f.page([
+            f.product,
+            {
+              ...f.product,
+              id: f.MEMBER_ID,
+              code: 'PL-9',
+              makerApprovalLimit: { amountMinor: '50000000', currency: 'INR' },
+            },
+          ]),
+        ),
+      ),
+    );
+    renderAt('/products', { role: 'CREDIT_ANALYST' });
+    await heading('Loan products');
+    const plain = (await screen.findByRole('cell', { name: 'PL-1' })).closest('tr');
+    expect(
+      within(/** @type {HTMLElement} */ (plain)).getByText(/No limit: a maker approves any amount alone/),
+    ).toBeInTheDocument();
+    const limited = screen.getByRole('cell', { name: 'PL-9' }).closest('tr');
+    expect(within(/** @type {HTMLElement} */ (limited)).queryByText(/No limit/)).not.toBeInTheDocument();
+    expect(within(/** @type {HTMLElement} */ (limited)).getByText(/5,00,000/)).toBeInTheDocument();
+  });
+
+  it('sets and removes the limit of an existing product with If-Match (task 3)', async () => {
+    const calls = capture('patch', '/loan-products/:id', { body: f.envelope(f.product) });
+    const { user } = renderAt('/products');
+    await heading('Loan products');
+    const editor = await screen.findByRole('region', { name: 'Maker approval limit' });
+    await within(editor).findByRole('option', { name: 'PL-1 Personal loan' });
+    await user.type(within(editor).getByLabelText('Limit (₹)'), '250000');
+    await user.click(within(editor).getByRole('button', { name: 'Save limit' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toEqual({ makerApprovalLimit: { amountMinor: '25000000', currency: 'INR' } });
+    expect(calls[0].headers.get('if-match')).toBe('"1"');
+    await user.click(within(editor).getByRole('button', { name: 'Remove limit' }));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1].body).toEqual({ makerApprovalLimit: null });
   });
 
   it('hides the create form from a read-only role', async () => {

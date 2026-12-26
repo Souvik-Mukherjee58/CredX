@@ -3,8 +3,12 @@
 // outbox depth and lag read from PostgreSQL at scrape time; model drift read at scrape time from the scoring module.
 import client from 'prom-client';
 import { onTiming } from './timings.js';
+import { registerStreamMetrics } from './stream-metrics.js';
 
-/** @typedef {{ db: import('knex').Knex }} MetricsDeps */
+/**
+ * @typedef {{ db: import('knex').Knex, redis?: import('ioredis').Redis,
+ *   groups?: import('./stream-metrics.js').WatchedGroup[] }} MetricsDeps
+ */
 
 /** Route pattern of each request, recorded by the router when a route matches. @type {WeakMap<import('express').Request, string>} */
 const patterns = new WeakMap();
@@ -35,9 +39,10 @@ function watchPool(db, observe) {
 }
 
 /** @param {MetricsDeps} deps */
-export function createMetrics({ db }) {
+export function createMetrics({ db, redis, groups = [] }) {
   const registry = new client.Registry();
   client.collectDefaultMetrics({ register: registry });
+  if (redis) registerStreamMetrics(registry, { redis, groups });
   const requests = new client.Counter({
     name: 'credx_http_requests_total',
     help: 'HTTP requests by method, route pattern and status',
@@ -74,6 +79,16 @@ export function createMetrics({ db }) {
     async collect() {
       const { oldest } = await outboxStats();
       this.set(oldest === null ? 0 : Math.max((Date.now() - oldest.getTime()) / 1000, 0));
+    },
+  });
+  new client.Gauge({
+    name: 'credx_underwriting_oldest_unclaimed_case_age_seconds',
+    help: 'Age of the oldest underwriting case nobody has claimed yet (NEW or QUEUED), over every tenant',
+    registers: [registry],
+    async collect() {
+      const { rows } = await db.raw('SELECT credx_oldest_unclaimed_case() AS oldest');
+      const oldest = rows[0]?.oldest ? new Date(rows[0].oldest).getTime() : null;
+      this.set(oldest === null ? 0 : Math.max((Date.now() - oldest) / 1000, 0));
     },
   });
   // Task 8: the two places a write can wait, measured apart: a free connection from the pool, and the tenant's audit

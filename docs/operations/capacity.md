@@ -35,7 +35,47 @@ At this load, latency is a small fraction of the SLO targets (read p95 under 200
   through invitations, and a steady stage of 15 minutes. It is open for SDE-3.
 - Statement processing (NFR-PERF-02) and PD inference (NFR-PERF-03). Scoring is pure Node now; each score records
   its `latency_ms`, but the scoring route has not been load-tested.
-- Behaviour beyond one API process (no deployment exists in this run).
+- Behaviour beyond three API processes on one host.
+
+## Several processes (finish run, task 8)
+
+**Method.** The compose stack with `infra/compose/docker-compose.scale.yml`, `--scale api=N --scale worker=2`, and a
+measurement-only override that raises the rate limits (one k6 generator is one IP; never committed). k6 capacity
+mode (`load-tests/credx.js`, connections spread over the replicas through Docker DNS), 40 tenants, 10 s warm-up and
+40 s steady per step. One iteration is one list and one create. Completed iterations/s are steady-stage iterations
+divided by 40 s. Host: 16 logical CPUs, 16 GB for Docker Desktop; k6 runs on the same host. 2026-12-26.
+
+| API processes | Offered (it/s) | Completed (it/s) | p95 list / p99 list (ms) | p95 create / p99 create (ms) | Errors | Dropped |
+|---|---|---|---|---|---|---|
+| 1 | 150 | 139.0 | 1791 / 1904 | 1823 / 1919 | 0 | 442 |
+| 1 | 250 | 134.1 | 2774 / 2838 | 2803 / 2868 | 0 | 4636 |
+| 1 | 350 | 136.7 | 2620 / 2724 | 2633 / 2751 | 0 | 8532 |
+| 2 | 150 | 144.3 | 930 / 1171 | 964 / 1186 | 0 | 228 |
+| 2 | 250 | 200.9 | 1834 / 2022 | 1922 / 2085 | 0 | 1965 |
+| 2 | 350 | 195.8 | 1976 / 2433 | 2089 / 2482 | 0 | 6170 |
+| 3 | 150 | 149.9 | 70 / 116 | 136 / 214 | 0 | 4 |
+| 3 | 250 | 213.7 | 1719 / 1832 | 1816 / 1903 | 0 | 1454 |
+| 3 | 350 | 202.8 | 1743 / 2063 | 1819 / 2137 | 0 | 5890 |
+
+**Scaling.** The plateau rises from about 136 it/s (one process) to about 198 (two, +46 %) and about 208 (three,
++5 % over two). Scaling is poor beyond two processes.
+
+**The next bottleneck, with evidence** (3 processes, 250 it/s offered, deltas of each process's own /metrics over the run):
+- Load was even: about 13 300 pool acquires per process.
+- A request waited on average 0.41 s for one of its process's 10 pooled connections (`credx_db_pool_acquire_seconds`),
+  in all three processes alike. That wait is most of the p95.
+- Not locks: no lock waits sampled in `pg_locks`; the audit chain head took 6.7 ms on average.
+- Not the event loop or the host: event-loop lag p99 about 21 ms; API containers at 105 to 135 % CPU, PostgreSQL about
+  210 %, the host far from its 16 CPUs.
+- PostgreSQL sessions are mostly `idle in transaction`: a connection is held across a request's statements (5 for a
+  list, 14 for a create) and waits on the client between them. Per connection, statements went from about 190/s (two
+  processes, 20 connections) to about 137/s (three, 30): each statement round trip got slower as connections were
+  added, while PostgreSQL CPU rose from about 160 % to 210 %.
+
+So the next limit is statement round trips with a pooled connection held for each request's whole transaction, as
+PostgreSQL slows under more concurrent connections. Adding processes adds connections, not throughput. The levers are
+fewer statements per request (the create path), a pool size matched to PostgreSQL (decision 57), and measuring on
+separate hosts (the generator, the API processes and PostgreSQL share one machine here).
 
 ## Sizing guidance until then
 

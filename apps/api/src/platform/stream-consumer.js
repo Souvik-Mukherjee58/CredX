@@ -11,9 +11,15 @@
 // - Outages (review rounds 1 and 2): while PostgreSQL is unreachable the consumer neither claims nor reads; a connection
 //   error mid-batch stops the batch and gives that attempt back, so an outage never spends attempts or dead-letters. A stream or group
 //   that disappeared (Redis restarted without persistence) is recreated. replayStreamDeadLetters puts dead letters back.
+// - Tracing (finish run, task 10): each entry is handled under the request id that enqueued its event (the envelope's
+//   correlationId), so the consumer's log lines and the audit events its handler writes carry the request's id.
+// - Metrics: failed attempts and dead-lettered entries are counted in the Redis hash `<stream>:metrics:<group>`, which
+//   /metrics reads (streamMetrics), since the worker has no HTTP port. Counts only: no ids, no payload.
 import { z } from 'zod';
 import { consume } from './outbox.js';
 import { isUnavailable } from './db.js';
+import { runWithContext } from './context.js';
+import { uuidv7 } from './ids.js';
 
 /** A failure that no retry can fix (unknown aggregate, malformed payload): the entry goes to the dead letters. */
 export class PoisonMessageError extends Error {
@@ -23,6 +29,15 @@ export class PoisonMessageError extends Error {
     this.name = 'PoisonMessageError';
   }
 }
+
+/** The Redis hash of a group's failure counters (fields failed and dead). @param {string} stream @param {string} group */
+export const metricsKey = (stream, group) => `${stream}:metrics:${group}`;
+
+const RequestId = z.uuid();
+
+/** The id an entry is handled under: the request that enqueued it, else a new one. @param {Envelope} event */
+const requestIdOf = (event) =>
+  RequestId.safeParse(event.correlationId).success ? String(event.correlationId) : uuidv7();
 
 const Envelope = z.object({
   eventId: z.uuid(),
@@ -90,6 +105,7 @@ export function createStreamConsumer(opts) {
     await redis.xadd(dlq, '*', 'sourceId', id, 'group', group, 'reason', reason.slice(0, 500), ...fields);
     await redis.xack(stream, group, id);
     await redis.hdel(attemptsKey, id);
+    await redis.hincrby(metricsKey(stream, group), 'dead', 1);
     logger?.warn({ stream, group, entryId: id, reason }, 'event moved to the dead-letter stream');
   }
 
@@ -102,6 +118,12 @@ export function createStreamConsumer(opts) {
     const event = envelopeOfEntry(fields);
     if (!event) return deadLetter(id, fields, 'not a valid event envelope').then(() => 'dead');
     if (!eventTypes.includes(event.eventType)) return redis.xack(stream, group, id).then(() => 'done');
+    const context = { requestId: requestIdOf(event), orgId: event.organizationId };
+    return runWithContext(context, () => handleEvent(id, fields, event));
+  }
+
+  /** @param {string} id @param {string[]} fields @param {Envelope} event @returns {Promise<'done' | 'dead' | 'retry' | 'stop'>} */
+  async function handleEvent(id, fields, event) {
     if ((await redis.hincrby(attemptsKey, id, 1)) > maxDeliveries)
       return deadLetter(id, fields, `attempted more than ${maxDeliveries} times`).then(() => 'dead');
     try {
@@ -112,6 +134,7 @@ export function createStreamConsumer(opts) {
     } catch (err) {
       if (err instanceof PoisonMessageError) return deadLetter(id, fields, err.message).then(() => 'dead');
       if (isUnavailable(err)) return redis.hincrby(attemptsKey, id, -1).then(() => 'stop');
+      await redis.hincrby(metricsKey(stream, group), 'failed', 1);
       logger?.warn(
         { stream, group, entryId: id, err: { name: err instanceof Error ? err.name : 'unknown' } },
         'event will be retried',
@@ -121,6 +144,7 @@ export function createStreamConsumer(opts) {
     await hooks.beforeAck?.();
     await redis.xack(stream, group, id);
     await redis.hdel(attemptsKey, id);
+    logger?.info({ stream, group, entryId: id, eventType: event.eventType }, 'event handled');
     return 'done';
   }
 

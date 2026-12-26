@@ -1,18 +1,58 @@
-// Runs knex migrations as the migration role (MIGRATION_DATABASE_URL). Usage: node scripts/migrate.js [latest|rollback]
+// Runs knex migrations as the migration role (MIGRATION_DATABASE_URL).
+// Usage: node scripts/migrate.js [latest | rollback | rollback-all --yes]
+// - latest (the default): applies every pending migration as one batch.
+// - rollback: undoes the latest batch only.
+// - rollback-all: undoes every migration, which drops every table and its data. It refuses to run without --yes, and
+//   always refuses when NODE_ENV=production.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDb } from '../src/platform/db.js';
 
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../migrations');
+/** @typedef {'latest' | 'rollback' | 'rollback-all'} Command */
+/** @type {readonly Command[]} */
+export const COMMANDS = Object.freeze(['latest', 'rollback', 'rollback-all']);
 
-/** @param {string} url @param {'latest' | 'rollback'} [command] */
-export async function migrate(url, command = 'latest') {
+export class MigrateRefusedError extends Error {}
+
+/**
+ * rollback-all destroys every table: only with an explicit --yes, and never in production.
+ * @param {{ yes?: boolean, nodeEnv?: string }} opts
+ */
+export function assertRollbackAllAllowed({ yes = false, nodeEnv }) {
+  if (nodeEnv === 'production')
+    throw new MigrateRefusedError('rollback-all is refused when NODE_ENV=production');
+  if (!yes)
+    throw new MigrateRefusedError(
+      'rollback-all drops every table and its data: run it again with --yes to confirm',
+    );
+}
+
+/** @param {string[]} args the arguments after the script @returns {{ command: Command, yes: boolean }} */
+export function parseArgs(args) {
+  const positional = args.filter((a) => !a.startsWith('--'));
+  const flags = args.filter((a) => a.startsWith('--'));
+  const unknownFlag = flags.find((f) => f !== '--yes');
+  if (unknownFlag) throw new MigrateRefusedError(`unknown option ${unknownFlag}`);
+  if (positional.length > 1) throw new MigrateRefusedError('give one command');
+  const asked = positional[0] ?? 'latest';
+  const command = COMMANDS.find((c) => c === asked);
+  if (!command) throw new MigrateRefusedError(`unknown command ${asked}: use ${COMMANDS.join(', ')}`);
+  return { command, yes: flags.includes('--yes') };
+}
+
+/**
+ * @param {string} url @param {Command} [command]
+ * @param {{ yes?: boolean, nodeEnv?: string }} [opts] for rollback-all only
+ * @returns {Promise<string[]>} the migrations applied or undone
+ */
+export async function migrate(url, command = 'latest', opts = {}) {
+  if (command === 'rollback-all') assertRollbackAllAllowed(opts);
   const db = createDb(url, 1);
   try {
     const config = { directory: dir, loadExtensions: ['.js'] };
-    const [, log] =
-      command === 'rollback' ? await db.migrate.rollback(config, true) : await db.migrate.latest(config);
-    return log;
+    if (command === 'latest') return (await db.migrate.latest(config))[1];
+    return (await db.migrate.rollback(config, command === 'rollback-all'))[1];
   } finally {
     await db.destroy();
   }
@@ -20,15 +60,14 @@ export async function migrate(url, command = 'latest') {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const url = process.env.MIGRATION_DATABASE_URL;
-  if (!url) {
-    console.error('MIGRATION_DATABASE_URL is required');
-    process.exit(1);
+  try {
+    if (!url) throw new MigrateRefusedError('MIGRATION_DATABASE_URL is required');
+    const { command, yes } = parseArgs(process.argv.slice(2));
+    const log = await migrate(url, command, { yes, nodeEnv: process.env.NODE_ENV });
+    console.log(`migrations ${command}: ${log.length ? log.join(', ') : 'none'}`);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`migration ${err instanceof MigrateRefusedError ? 'refused' : 'failed'}: ${message}`);
+    process.exit(err instanceof MigrateRefusedError ? 2 : 1);
   }
-  const command = process.argv[2] === 'rollback' ? 'rollback' : 'latest';
-  migrate(url, command)
-    .then((log) => console.log(`migrations ${command}: ${log.length ? log.join(', ') : 'none'}`))
-    .catch((err) => {
-      console.error(`migration failed: ${err.message}`);
-      process.exit(1);
-    });
 }

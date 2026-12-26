@@ -3,6 +3,7 @@
 import express from 'express';
 import { createTestApp, registerOrg, bearer } from '../helpers/harness.js';
 import { startServer } from '../../src/platform/lifecycle.js';
+import { signal } from '../helpers/waits.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -64,9 +65,12 @@ describe('NFR-OBS-01 metrics and health', () => {
 
 describe('graceful shutdown', () => {
   it('finishes the request in flight, refuses new connections, then closes the stores', async () => {
+    const entered = signal();
+    const finish = signal();
     const outer = express();
     outer.get('/slow', async (_req, res) => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      entered.fire();
+      await finish.fired; // held until the test has seen new connections refused
       res.json({ done: true });
     });
     outer.use(t.app);
@@ -81,10 +85,12 @@ describe('graceful shutdown', () => {
     });
     const base = `http://127.0.0.1:${port}`;
     const inFlight = fetch(`${base}/slow`);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await entered.fired; // the request is in its handler before the shutdown starts
     const stopped = shutdown();
     expect(shutdown()).toBe(stopped); // a second signal does not start a second shutdown
     await expect(fetch(`${base}/healthz`)).rejects.toThrow();
+    expect(closed).toBe(false); // the stores stay open while a request is in flight
+    finish.fire();
     const res = await inFlight;
     expect([res.status, await res.json()]).toEqual([200, { done: true }]);
     await stopped;

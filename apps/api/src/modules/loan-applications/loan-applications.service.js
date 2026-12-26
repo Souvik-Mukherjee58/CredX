@@ -20,10 +20,10 @@ import * as audit from '../audit/index.js';
 /**
  * @param {{ db: import('knex').Knex, organizations: import('../organizations/index.js').OrganizationsService,
  *   borrowers: import('../borrowers/index.js').BorrowersService, products: import('../loan-products/index.js').LoanProductsService,
- *   clock: { now: () => Date } }} deps
+ *   clock: { now: () => Date }, members?: import('../identity/index.js').MembersAccess }} deps
  */
-export function createLoanApplicationsService({ db, organizations, borrowers, products, clock }) {
-  const transitions = createTransitions({ db, products, clock });
+export function createLoanApplicationsService({ db, organizations, borrowers, products, clock, members }) {
+  const transitions = createTransitions({ db, products, clock, members });
 
   // A borrower with a non-terminal application cannot be deleted (05 Module boundaries, rule 5).
   borrowers.registerDeletionGuard(async (tx, orgId, borrowerId) => {
