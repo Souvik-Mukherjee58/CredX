@@ -28,7 +28,8 @@ export function createDocumentsModule(deps) {
     maxQueued: config.PDF_SCAN_QUEUE,
   });
   const service = createDocumentsService({ ...deps, scanner });
-  // Bodies being read now: memory is bounded to UPLOAD_CONCURRENCY x 20 MB whatever the per-user rate limits allow.
+  // Bodies being read now, at most UPLOAD_CONCURRENCY. After reading, a body waits for the scan pool (2 running, 16
+  // queued, beyond that 503), so the buffered uploads stay bounded by both limits together.
   let reading = 0;
   const routes = [
     route({

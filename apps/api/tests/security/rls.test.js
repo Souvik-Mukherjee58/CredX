@@ -4,6 +4,7 @@
 // - The application role owns nothing and cannot bypass RLS; platform-wide work goes through a reviewed list of
 //   SECURITY DEFINER functions.
 // - A query with no organization filter reads and writes only the current tenant's rows; with no tenant, none.
+import { randomUUID } from 'node:crypto';
 import { createTestApp, registerOrg, seedLending, unique } from '../helpers/harness.js';
 import { inOrgTx, setTenant, createDb } from '../../src/platform/db.js';
 
@@ -129,6 +130,32 @@ describe('RLS coverage', () => {
       return (await tx.raw("SELECT current_setting('app.scope', true) AS s")).rows[0].s;
     });
     expect(scope ?? '').toBe('');
+  });
+});
+
+describe('review round 3: role_permissions belongs to its role', () => {
+  it('is forced like the tenant tables; a tenant sees the system roles and its own, never another tenant role', async () => {
+    const flags = await t.admin.raw(
+      "SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = 'role_permissions'",
+    );
+    expect(flags.rows).toEqual([{ relrowsecurity: true, relforcerowsecurity: true }]);
+    const roleId = randomUUID();
+    await t
+      .admin('roles')
+      .insert({ id: roleId, organization_id: b.orgId, name: `CUSTOM_${unique().toUpperCase()}` });
+    await t.admin('role_permissions').insert({ role_id: roleId, permission: 'borrowers:read' });
+    const seen = await inOrgTx(t.stores.db, a.orgId, (tx) =>
+      tx('role_permissions').where({ role_id: roleId }),
+    );
+    expect(seen).toEqual([]);
+    const own = await inOrgTx(t.stores.db, b.orgId, (tx) =>
+      tx('role_permissions').where({ role_id: roleId }),
+    );
+    expect(own).toHaveLength(1);
+    const system = await inOrgTx(t.stores.db, a.orgId, (tx) =>
+      tx('role_permissions').count({ n: '*' }).first(),
+    );
+    expect(Number(system?.n)).toBeGreaterThan(0);
   });
 });
 
