@@ -5,9 +5,10 @@ import { schemas } from '@credx/contracts';
 import { uuidv7 } from '../../platform/ids.js';
 import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
 import { requireOrgId } from '../../platform/context.js';
-import { readLimited, sniffContentType } from './multipart.js';
+import { sniffContentType } from './multipart.js';
 import { MAX_PAGES } from './pdf-scan.js';
 import { createDocumentStorage } from './documents.storage.js';
+import { createDocumentLifecycle } from './documents-lifecycle.service.js';
 import * as repo from './documents.repository.js';
 import * as audit from '../audit/index.js';
 
@@ -90,10 +91,13 @@ function assertSafePdf(scan) {
 /**
  * @param {{ db: import('knex').Knex, mongo: import('mongodb').Db, borrowers: import('../borrowers/index.js').BorrowersService,
  *   applications: import('../loan-applications/index.js').LoanApplicationsService,
- *   scanner: import('./pdf-scan.pool.js').ScanPool }} deps
+ *   scanner: import('./pdf-scan.pool.js').ScanPool, logger?: import('pino').Logger }} deps
  */
-export function createDocumentsService({ db, mongo, borrowers, applications, scanner }) {
+export function createDocumentsService({ db, mongo, borrowers, applications, scanner, logger }) {
   const storage = createDocumentStorage(mongo);
+
+  const lifecycle = createDocumentLifecycle({ db, storage, logger });
+  const verifiedBytes = lifecycle.verifiedBytes;
   /** @type {UploadHook[]} */
   const afterUpload = [];
 
@@ -171,10 +175,10 @@ export function createDocumentsService({ db, mongo, borrowers, applications, sca
     });
   }
 
-  /** Streams the bytes after checking the GridFS tenant tag. @param {string} id @param {string} actorId */
+  /** The bytes, checked against the GridFS tenant tag and the SHA-256. @param {string} id @param {string} actorId */
   async function content(id, actorId) {
     const row = await get(id);
-    const stream = await storage.open(row);
+    const data = await verifiedBytes(row);
     await inTenantTx(db, (tx, orgId) =>
       audit.record(tx, {
         orgId,
@@ -184,7 +188,7 @@ export function createDocumentsService({ db, mongo, borrowers, applications, sca
         entityId: id,
       }),
     );
-    return { row, stream };
+    return { row, data };
   }
 
   /** @param {string} borrowerId @param {import('../../platform/db.js').PageRequest} page */
@@ -201,8 +205,9 @@ export function createDocumentsService({ db, mongo, borrowers, applications, sca
     get,
     content,
     listForBorrower,
-    /** Bytes for workers (SDE-2), tenant-checked. @param {DocumentRow} row @returns {Promise<Buffer>} */
-    bytes: async (row) => readLimited(await storage.open(row), MAX_UPLOAD_BYTES),
+    /** Bytes for workers (SDE-2), tenant- and SHA-256-checked. @param {DocumentRow} row @returns {Promise<Buffer>} */
+    bytes: verifiedBytes,
+    sweepOrphans: lifecycle.sweepOrphans,
     /** @param {string} borrowerId */
     requireBorrower: (borrowerId) =>
       inTenantTx(db, (tx, orgId) => borrowers.requireActive(tx, orgId, borrowerId)),

@@ -14,7 +14,10 @@ const MultipartHeaders = z.object({
   'content-type': z.string().regex(/^multipart\/form-data;/i, 'must be multipart/form-data'),
 });
 
-/** @param {Omit<Parameters<typeof createDocumentsService>[0], 'scanner'> & { config: import('../../config/index.js').Config }} deps */
+/**
+ * @param {Omit<Parameters<typeof createDocumentsService>[0], 'scanner'> & { config: import('../../config/index.js').Config,
+ *   logger?: import('pino').Logger }} deps
+ */
 export function createDocumentsModule(deps) {
   const { config } = deps;
   const scanner = createScanPool({
@@ -73,11 +76,11 @@ export function createDocumentsModule(deps) {
       tenantScoped: true,
       schemas: { params: schemas.IdParams },
       handler: async (req, res) => {
-        const { row, stream } = await service.content(req.valid.params.id, req.auth.userId);
+        const { row, data } = await service.content(req.valid.params.id, req.auth.userId);
         const ext = row.content_type === 'text/csv' ? '.csv' : '.pdf';
         res.setHeader('Content-Type', row.content_type);
         res.setHeader('Content-Disposition', `attachment; filename="document-${row.id}${ext}"`);
-        await new Promise((resolve, reject) => stream.on('error', reject).pipe(res).on('finish', resolve));
+        res.send(data);
       },
     }),
   ];

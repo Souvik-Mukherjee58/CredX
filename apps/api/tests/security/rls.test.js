@@ -36,6 +36,8 @@ const PLATFORM_FUNCTIONS = [
   'credx_orgs_with_other_key', // master-key rotation spans tenants
   'credx_outbox_claim', // the outbox relay claims due events of every tenant
   'credx_outbox_stats', // metrics: outbox depth and lag, no tenant in the labels
+  'credx_purge_expired_idempotency', // retention: expired idempotency records of every tenant, in batches
+  'credx_purge_published_outbox', // retention: old published outbox rows of every tenant, in batches
   'credx_recent_score_bins', // metrics: aggregate drift over every tenant
   'credx_refresh_token_tenant', // refresh presents only the token hash
   'credx_revoke_user_sessions', // logout-all revokes the user's sessions in every tenant

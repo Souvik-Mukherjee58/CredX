@@ -1,5 +1,6 @@
-// Worker entry point (10 Event architecture, ADR-0020): the outbox relay, one pass per second, and the submission
-// consumer, which opens one underwriting case per submitted application. SIGTERM stops both after the current pass.
+// Worker entry point (10 Event architecture, ADR-0020): the outbox relay, one pass per second; the submission
+// consumer, which opens one underwriting case per submitted application; and the retention jobs, once a minute
+// (retention.js, documents sweepOrphans). SIGTERM stops all three after the current pass.
 // Several workers are safe: relay claims are serialized by a PostgreSQL advisory lock and leased rows are skipped, so
 // per-aggregate order holds across relays (outbox.js claim); consumers share one Redis consumer group, each entry goes
 // to one of them, and consume() deduplicates redeliveries (stream-consumer.js).
@@ -12,6 +13,10 @@ import { createRelay } from './platform/outbox.js';
 import { redisStreamSink } from './platform/outbox-sink.js';
 import { createModules } from './modules.js';
 import { createSubmissionConsumer } from './modules/underwriting/index.js';
+import { purgePublishedOutbox, purgeExpiredIdempotency, trimStreams } from './platform/retention.js';
+
+const MAINTENANCE_EVERY_MS = 60_000;
+const ORPHAN_MIN_AGE_MS = 24 * 3600 * 1000;
 
 /** Written after every relay pass; the compose health check requires it to be under 15 s old. */
 const HEARTBEAT = process.env.WORKER_HEARTBEAT_FILE ?? '/tmp/worker-heartbeat';
@@ -70,7 +75,38 @@ async function main() {
         );
     }
   };
-  await Promise.all([relayLoop(), consumerLoop()]);
+  /** @type {import('./modules/documents/documents-lifecycle.service.js').Position | null} */
+  let sweepAfter = null;
+  /** One retention pass; each job is bounded, batched and safe on several workers. */
+  const maintain = async () => {
+    const now = new Date();
+    const outbox = await purgePublishedOutbox(stores.db, { now });
+    const idempotency = await purgeExpiredIdempotency(stores.db, { now });
+    const streams = await trimStreams(stores.redis, { now });
+    const sweep = await modules.services.documents.sweepOrphans({
+      now,
+      minAgeMs: ORPHAN_MIN_AGE_MS,
+      after: sweepAfter,
+    });
+    sweepAfter = sweep.after;
+    logger.info(
+      {
+        outboxDeleted: outbox.deleted,
+        idempotencyDeleted: idempotency.deleted,
+        streamEntriesTrimmed: streams,
+        orphansDeleted: sweep.deleted,
+      },
+      'retention pass finished',
+    );
+  };
+  const maintenanceLoop = async () => {
+    while (running) {
+      await maintain().catch((err) => logger.error({ err: errFields(err) }, 'retention pass failed'));
+      for (let waited = 0; running && waited < MAINTENANCE_EVERY_MS; waited += 1000)
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  };
+  await Promise.all([relayLoop(), consumerLoop(), maintenanceLoop()]);
   streamRedis.disconnect();
   await stores.close();
   logger.info('worker stopped');
