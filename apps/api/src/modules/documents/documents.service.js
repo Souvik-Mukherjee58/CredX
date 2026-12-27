@@ -123,7 +123,7 @@ export function createDocumentsService({ db, mongo, borrowers, applications, sca
   async function uploadDocument(borrowerId, upload, actorId) {
     const orgId = requireOrgId();
     const file = checkFile(upload.file);
-    // The scan runs on a worker thread with time and memory limits, never on the event loop (R3-F-01).
+    // The scan runs on a worker thread with time and memory limits, never on the event loop.
     if (file.contentType === 'application/pdf') assertSafePdf(await scanner.scan(file.data));
     const { applicationId, type } = parseFields(upload.fields);
     const sha256 = createHash('sha256').update(file.data).digest('hex');

@@ -1,6 +1,6 @@
-// The PDF scan's worker heap limit (R3-F-01) holds only when Node runs without --max-old-space-size: that flag, from
+// The PDF scan's worker heap limit holds only when Node runs without --max-old-space-size: that flag, from
 // the command line or NODE_OPTIONS, is inherited by worker threads and replaces their resourceLimits, so a hostile file
-// could grow a scan worker to the flag's size instead of PDF_SCAN_MEMORY_MB (finish run, task 9). The API checks both
+// could grow a scan worker to the flag's size instead of PDF_SCAN_MEMORY_MB. The API checks both
 // ways before it starts and refuses to start: the flag itself, and the heap limit a scan worker actually gets.
 import { Worker } from 'node:worker_threads';
 

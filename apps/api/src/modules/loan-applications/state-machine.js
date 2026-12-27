@@ -37,7 +37,7 @@ const TRANSITIONS = {
     checker_approve_with_conditions: 'CONDITIONALLY_APPROVED',
     checker_return: 'IN_UNDERWRITING',
   },
-  // conditions_met is the underwriting action POST /underwriting/cases/{id}/conditions-met (finish run, task 4).
+  // conditions_met is the underwriting action POST /underwriting/cases/{id}/conditions-met.
   // expire and book are NOT BUILT: no route, job or screen applies them yet, so an approval is never expired or booked
   // by the system. They stay in the table because the 06 Domain model defines them.
   CONDITIONALLY_APPROVED: { conditions_met: 'APPROVED', expire: 'EXPIRED' },

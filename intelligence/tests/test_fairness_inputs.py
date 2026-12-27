@@ -1,4 +1,4 @@
-"""Fairness gate inputs (SDE-3 hardening, task 7; R3-F-03): group values compare as one type, and an attribute the gate
+"""Fairness gate inputs: group values compare as one type, and an attribute the gate
 cannot judge (missing values, rows that do not match the outcomes, a constant or single-group attribute) is refused,
 never passed vacuously. SYNTHETIC values only."""
 

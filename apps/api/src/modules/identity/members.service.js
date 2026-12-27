@@ -220,7 +220,7 @@ export function createMembersService({ db, clock, webBaseUrl }) {
       });
     },
 
-    /** Restores a deactivated membership with its current role; no session is restored (PA-F-29). @param {Actor} actor @param {MemberChange} change */
+    /** Restores a deactivated membership with its current role; no session is restored. @param {Actor} actor @param {MemberChange} change */
     reactivate(actor, change) {
       return inTenantTx(db, async (tx, orgId) => {
         const target = await loadTarget(tx, orgId, actor, change);

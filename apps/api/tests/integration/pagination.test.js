@@ -1,4 +1,4 @@
-// Cursor pagination (08 "Pagination", quality run 2.7): every list rejects a tampered cursor with 400, and paging
+// Cursor pagination (08 "Pagination"): every list rejects a tampered cursor with 400, and paging
 // with limit 1 visits every row exactly once in a stable order, even when rows share a creation time.
 import {
   createTestApp,
@@ -81,7 +81,7 @@ describe('08 cursor pagination', () => {
     ],
     ['an id that is not a string', (/** @type {string} */ path) => b64([DATE, 42, sortOf(path)])],
     ['over 200 characters', () => 'a'.repeat(201)],
-    // G2-F-01: values JavaScript accepts but PostgreSQL rejects must be 400, not 500.
+    // Values JavaScript accepts but PostgreSQL rejects must be 400, not 500.
     ['a number as the date', (/** @type {string} */ path) => b64(['1', ID, sortOf(path)])],
     [
       'a date that rolls over (Feb 30)',
@@ -92,7 +92,7 @@ describe('08 cursor pagination', () => {
       (/** @type {string} */ path) => b64(['2026-01-01', ID, sortOf(path)]),
     ],
     ['an id that is not a UUID', (/** @type {string} */ path) => b64([DATE, 'x', sortOf(path)])],
-    // R2-F-01: every ISO form JavaScript writes but PostgreSQL rejects.
+    // Every ISO form JavaScript writes but PostgreSQL rejects.
     ...[
       '0000-01-01T00:00:00.000Z',
       '-000001-01-01T00:00:00.000Z',

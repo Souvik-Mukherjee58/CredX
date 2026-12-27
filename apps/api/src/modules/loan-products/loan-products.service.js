@@ -171,7 +171,7 @@ export function createLoanProductsService({ db, organizations }) {
 
   /**
    * The product share-locked until the caller's transaction ends, so its maker approval limit cannot change while it
-   * is copied to an underwriting case (review round 1). @param {import('knex').Knex.Transaction} tx @param {string} orgId
+   * is copied to an underwriting case. @param {import('knex').Knex.Transaction} tx @param {string} orgId
    * @param {string} id
    */
   async function lockProductForCopy(tx, orgId, id) {

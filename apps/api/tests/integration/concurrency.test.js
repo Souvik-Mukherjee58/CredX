@@ -1,4 +1,4 @@
-// FR-APP-04 optimistic concurrency under real parallel requests (quality run 2.2): of N updates sent with the same
+// FR-APP-04 optimistic concurrency under real parallel requests: of N updates sent with the same
 // If-Match version, exactly one wins and every other gets 409 VERSION_MISMATCH; the version moves by one.
 import { createTestApp, registerOrg, bearer, seedLending, createApplication } from '../helpers/harness.js';
 

@@ -1,4 +1,4 @@
-// Stuck cases (finish run, task 1): POST /underwriting/cases/{id}/assign moves a claimed case to another active member who
+// Stuck cases: POST /underwriting/cases/{id}/assign moves a claimed case to another active member who
 // holds underwriting:decide, or back to the queue, with the claim's locks, If-Match, idempotency and audit. Deactivating
 // a member, or a role change that takes underwriting:decide away, returns their claimed cases to the queue in the same
 // transaction. A returned case may be reassigned; its approval still needs a checker who is neither maker.

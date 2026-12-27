@@ -1,4 +1,4 @@
-// Login lockout (FR-IAM-04, QR1-F-02, QR2-F-01): attempts are reserved under a row lock before the password is
+// Login lockout (FR-IAM-04): attempts are reserved under a row lock before the password is
 // checked, so neither parallel failures nor a burst of guesses can get more than LOCK_THRESHOLD checks per window.
 import * as repo from './identity.repository.js';
 import * as audit from '../audit/index.js';
@@ -12,7 +12,7 @@ export const WINDOW_MS = 15 * 60 * 1000;
 /** @param {{ db: import('knex').Knex, clock: { now: () => Date } }} deps */
 export function createLockout({ db, clock }) {
   /**
-   * Reserves one password check before it runs (QR2-F-01): under a row lock, a locked account is refused, otherwise
+   * Reserves one password check before it runs: under a row lock, a locked account is refused, otherwise
    * the attempt is counted as a failure in advance and the account locks when the count reaches the threshold. A
    * burst of parallel requests therefore gets at most LOCK_THRESHOLD real password checks per window.
    * @param {string} userId @returns {Promise<{ blocked: boolean, lockedNow: boolean }>}

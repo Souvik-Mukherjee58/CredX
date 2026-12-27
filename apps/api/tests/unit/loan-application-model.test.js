@@ -1,4 +1,4 @@
-// FR-APP-01..04 pure rules of a loan application (quality run 2.10): reference numbers, DTO shapes, product bounds and
+// FR-APP-01..04 pure rules of a loan application: reference numbers, DTO shapes, product bounds and
 // transition checks, each value exact. All rows are synthetic.
 import {
   referenceNo,

@@ -1,4 +1,4 @@
-// Observability (quality run 2.12, NFR-OBS-01): request ids, RED metrics per route pattern with no ids or PII in
+// Observability (NFR-OBS-01): request ids, RED metrics per route pattern with no ids or PII in
 // labels, outbox depth and lag gauges, /healthz and /readyz checking every store, and graceful shutdown.
 import { randomUUID } from 'node:crypto';
 import express from 'express';
@@ -66,7 +66,7 @@ describe('NFR-OBS-01 metrics and health', () => {
     expect(await waiting()).toBe(before);
   });
 
-  it('task 8: connection-pool waits and audit-chain head time are measured apart', async () => {
+  it('connection-pool waits and audit-chain head time are measured apart', async () => {
     const o = await registerOrg(t.api());
     await t.api().get('/api/v1/borrowers').set(bearer(o.token));
     const res = await t.api().get('/metrics');

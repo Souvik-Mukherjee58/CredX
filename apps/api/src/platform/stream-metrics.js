@@ -1,4 +1,4 @@
-// Event delivery metrics (finish run, task 10), read at scrape time because the worker has no HTTP port: per stream and
+// Event delivery metrics, read at scrape time because the worker has no HTTP port: per stream and
 // consumer group, the failed attempts and dead-lettered entries the consumer counted (stream-consumer.js metricsKey),
 // the entries still waiting in the dead-letter stream, the group's lag (entries not yet delivered) and pending entries
 // (delivered, not acknowledged). Labels are the stream and group names only: no ids, no tenant, no personal data.

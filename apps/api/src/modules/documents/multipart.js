@@ -56,7 +56,7 @@ function parsePart(part) {
 }
 
 /**
- * Linear and bounded (review round 1): at most MAX_PARTS parts and MAX_FIELD_BYTES per text field.
+ * Linear and bounded: at most MAX_PARTS parts and MAX_FIELD_BYTES per text field.
  * @param {Buffer} body @param {string} boundary
  * @returns {{ fields: Record<string, string>, file: { filename: string, data: Buffer } | null }}
  */

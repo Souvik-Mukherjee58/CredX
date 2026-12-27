@@ -19,7 +19,7 @@ const schema = z.object({
   PORT: int(3000),
   TRUST_PROXY_HOPS: int(0),
   DATABASE_URL: z.string().min(1),
-  // The worker's connection, as its own role credx_worker (finish run, task 7); the API never uses it.
+  // The worker's connection, as its own role credx_worker; the API never uses it.
   WORKER_DATABASE_URL: z.string().optional(),
   // PostgreSQL time limits (ADR-0022): the API's are short, for a person waiting; the worker's allow batch statements.
   // Migrations and the audit check connect without any.
@@ -60,12 +60,12 @@ const schema = z.object({
   // Scoring (ADR-0019): the model registry directory (default apps/api/models) and the scorer time budget.
   MODEL_DIR: z.string().min(1).optional(),
   SCORE_BUDGET_MS: int(200),
-  // PDF scan worker limits (R3-F-01): time per scan, V8 heap per worker, parallel scans, scans allowed to wait.
+  // PDF scan worker limits: time per scan, V8 heap per worker, parallel scans, scans allowed to wait.
   PDF_SCAN_TIMEOUT_MS: z.coerce.number().int().min(1).default(5000),
   PDF_SCAN_MEMORY_MB: z.coerce.number().int().min(16).default(256),
   PDF_SCAN_CONCURRENCY: z.coerce.number().int().min(1).default(2),
   PDF_SCAN_QUEUE: int(16),
-  // Uploads whose bodies may be read at once (each buffers up to 20 MB): beyond it, 503 (review round 2, finding 4).
+  // Uploads whose bodies may be read at once (each buffers up to 20 MB): beyond it, 503.
   UPLOAD_CONCURRENCY: z.coerce.number().int().min(1).default(8),
 });
 

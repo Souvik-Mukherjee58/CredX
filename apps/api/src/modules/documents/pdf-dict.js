@@ -1,4 +1,4 @@
-// Reads the direct entries of one PDF stream dictionary as the lexer's tokens go by (R3-F-01). Each token is seen once;
+// Reads the direct entries of one PDF stream dictionary as the lexer's tokens go by. Each token is seen once;
 // nothing is re-read. Values kept: a name, an array of names, an integer, 'indirect' (`n g R`) or 'other'.
 
 /** Decodes `#xx` hex escapes in a PDF name. @param {string} raw */

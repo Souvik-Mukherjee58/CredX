@@ -26,7 +26,7 @@ const HEARTBEAT = process.env.WORKER_HEARTBEAT_FILE ?? '/tmp/worker-heartbeat';
 async function main() {
   const config = loadConfig(process.env);
   const logger = createLogger({ level: config.LOG_LEVEL });
-  // The worker connects as its own role (task 7), never as the API's: the relay and retention functions are its only.
+  // The worker connects as its own role, never as the API's: the relay and retention functions are its only.
   if (!config.WORKER_DATABASE_URL)
     throw new ConfigError(['WORKER_DATABASE_URL (the worker connects as the credx_worker role)']);
   const stopping = new AbortController();
@@ -67,7 +67,7 @@ async function main() {
     signal,
     onError: (err) => logger.warn({ err: errorFields(err) }, 'waiting for redis before starting'),
   });
-  /** When the consumer loop last finished a pass: liveness covers both loops (review round 1, finding 6). */
+  /** When the consumer loop last finished a pass: liveness covers both loops. */
   let consumerAlive = Date.now();
   if (!signal.aborted) logger.info('outbox relay and submission consumer started');
 

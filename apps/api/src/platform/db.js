@@ -123,7 +123,7 @@ export function decodeCursor(cursor, sort) {
   try {
     const [createdAt, id, s] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
     // Only what encodeCursor writes: an ISO timestamp that round-trips exactly (PostgreSQL rejects dates JavaScript
-    // rolls over, such as 2026-02-30) and a UUID id; anything else is 400, never a database error (G2-F-01).
+    // rolls over, such as 2026-02-30) and a UUID id; anything else is 400, never a database error.
     const validDate = typeof createdAt === 'string' && isIsoTimestamp(createdAt);
     if (s !== sort || !validDate || typeof id !== 'string' || !isUuid(id)) throw new Error('bad');
     return { createdAt, id };

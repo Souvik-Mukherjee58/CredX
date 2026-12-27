@@ -1,5 +1,5 @@
 // Loan products (FR-PRD-01): list and create with amount, tenure and rate bounds, and the maker approval limit (finish
-// run, task 3): above it a maker must refer a case to a checker. A product without one is flagged in the list.
+// run): above it a maker must refer a case to a checker. A product without one is flagged in the list.
 import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
 import { useProductPages, useProducts } from '../../hooks/queries.js';

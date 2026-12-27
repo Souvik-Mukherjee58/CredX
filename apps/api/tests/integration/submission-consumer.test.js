@@ -1,4 +1,4 @@
-// The submission consumer (SDE-3 hardening, task 5): a submitted application gets exactly one underwriting case through
+// The submission consumer: a submitted application gets exactly one underwriting case through
 // the relay's Redis Stream and a consumer group. Entries are acknowledged only after the transaction commits; a
 // consumer killed before the commit or between the commit and the acknowledgement leaves the entry pending, another
 // consumer reclaims it, and exactly one case results. Poison entries go to the dead-letter stream; retries are capped.
@@ -98,7 +98,7 @@ function crashingConsumer(l, crashAt) {
   });
 }
 
-describe('task 5: one case per submitted application', () => {
+describe('one case per submitted application', () => {
   it('the relay publishes the submitted event and the consumer opens exactly one case, then acknowledges', async () => {
     const l = lane();
     const { app } = await submitted();
@@ -192,7 +192,7 @@ describe('task 5: one case per submitted application', () => {
   });
 });
 
-describe('review round 1, finding 8: the consumer reads the application under its row lock', () => {
+describe('the consumer reads the application under its row lock', () => {
   it('a withdrawal that commits while the consumer waits leaves no open case', async () => {
     const l = lane();
     const { app, envelope } = await submitted();
@@ -217,7 +217,7 @@ describe('review round 1, finding 8: the consumer reads the application under it
   });
 });
 
-describe('task 5: poison entries and capped retries', () => {
+describe('poison entries and capped retries', () => {
   it('a malformed entry and an event for an unknown application go to the dead letters, acknowledged', async () => {
     const l = lane();
     const { envelope } = await submitted();
@@ -273,7 +273,7 @@ describe('task 5: poison entries and capped retries', () => {
   });
 });
 
-describe('review round 1, finding 6: outages, lost groups and dead-letter replay', () => {
+describe('outages, lost groups and dead-letter replay', () => {
   it('while the database is down nothing is claimed or dead-lettered; when it is back the entry is processed once', async () => {
     const l = lane();
     const { app, envelope } = await submitted();
@@ -299,7 +299,7 @@ describe('review round 1, finding 6: outages, lost groups and dead-letter replay
     expect(await casesOf(app.id)).toHaveLength(1);
   });
 
-  it('review round 2: transactions failing while select 1 still answers spend no attempt, even for untried entries', async () => {
+  it('transactions failing while select 1 still answers spend no attempt, even for untried entries', async () => {
     const l = lane();
     const subs = [await submitted(), await submitted(), await submitted()];
     const refused = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });

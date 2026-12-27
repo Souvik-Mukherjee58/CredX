@@ -33,7 +33,7 @@ async function roundTrips(fn, on = t) {
   return n;
 }
 
-describe('task 8: round-trip budgets', () => {
+describe('round-trip budgets', () => {
   it('the access check of an authenticated request is one round trip; a list request is five in all', async () => {
     const o = await registerOrg(t.api());
     await t.api().get('/api/v1/loan-applications').set(bearer(o.token)); // warm caches

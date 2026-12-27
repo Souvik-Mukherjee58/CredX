@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-// grafana/k6 2.4.0, published 2026-11-12 (newest release before the 14-day cut-off of the quality run).
+// grafana/k6 2.4.0, published 2026-11-12.
 export const K6_IMAGE =
   'grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276';
 const NETWORK = 'credx_default';

@@ -60,7 +60,7 @@ export function findMembership(q, orgId, userId) {
 }
 
 /**
- * The access check of a request in one round trip (platform function credx_session_access, task 8): the membership of
+ * The access check of a request in one round trip (platform function credx_session_access): the membership of
  * the token's (organization, user), its role and permissions, and the organization's status.
  * @param {Q} q @param {string} orgId @param {string} userId
  * @returns {Promise<{ status: string, role_version: number, role_name: import('@credx/contracts/responses').RoleName, org_status: string, permissions: string[] } | undefined>}

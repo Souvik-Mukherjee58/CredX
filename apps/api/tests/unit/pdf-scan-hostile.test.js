@@ -1,4 +1,4 @@
-// R3-F-01 (PDF denial of service): the scan is linear in the input for every hostile shape, at increasing sizes up to the
+// PDF denial of service: the scan is linear in the input for every hostile shape, at increasing sizes up to the
 // 20 MB upload limit (time grows like the size, not its square: a ratio, so the check holds under coverage
 // instrumentation; wall-clock limits are in document-limits.test.js and the worker pool tests), and refuses structure it
 // cannot read unambiguously. All inputs are SYNTHETIC byte strings.
@@ -60,7 +60,7 @@ const SHAPES = [
   ['random bytes', (n) => noise(n), null],
 ];
 
-describe('R3-F-01 linear PDF scan on hostile input', () => {
+describe('linear PDF scan on hostile input', () => {
   it.each(SHAPES)(
     '%s: linear up to 20 MB with a fixed outcome',
     (_name, build, refused) => {
@@ -87,7 +87,7 @@ describe('R3-F-01 linear PDF scan on hostile input', () => {
   );
 });
 
-describe('R3-F-01 ambiguous structure is refused', () => {
+describe('ambiguous structure is refused', () => {
   /** A one-object PDF around `objects`. @param {string} objects */
   const pdf = (objects) => Buffer.from(`%PDF-1.5\n${objects}\n%%EOF\n`, 'latin1');
   /** An object stream whose data is `body`, with the given dictionary text. @param {string} dict @param {Buffer} body */
@@ -141,7 +141,7 @@ describe('R3-F-01 ambiguous structure is refused', () => {
   });
 });
 
-describe('review round 1: hiding active content and pages', () => {
+describe('hiding active content and pages', () => {
   /** @param {string} body */
   const pdf = (body) => Buffer.from(`%PDF-1.5\n${body}\n%%EOF\n`, 'latin1');
   /** An object stream body deflated into a stream with the given dictionary. @param {string} dict @param {string} inner */
@@ -210,7 +210,7 @@ describe('review round 1: hiding active content and pages', () => {
   });
 });
 
-describe('review round 2: encrypted PDFs', () => {
+describe('encrypted PDFs', () => {
   it('a PDF with /Encrypt in its trailer or cross-reference stream is refused (the scan would read ciphertext)', () => {
     const trailer = Buffer.from(
       '%PDF-1.5\n1 0 obj << /Type /Page >> endobj\ntrailer << /Size 2 /Encrypt 5 0 R >>\n%%EOF\n',

@@ -1,4 +1,4 @@
-// Test worker that allocates until it holds 64 MB, then reports that it got past the scan heap limit (task 9).
+// Test worker that allocates until it holds 64 MB, then reports that it got past the scan heap limit.
 import { parentPort } from 'node:worker_threads';
 import v8 from 'node:v8';
 

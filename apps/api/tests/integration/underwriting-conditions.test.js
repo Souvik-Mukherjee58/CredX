@@ -1,4 +1,4 @@
-// Conditional approvals (finish run, task 4): POST /underwriting/cases/{id}/conditions-met takes a conditionally approved
+// Conditional approvals: POST /underwriting/cases/{id}/conditions-met takes a conditionally approved
 // application to APPROVED, with a permission check, a reason, a state-history row, audit events and an outbox event.
 // Above the maker approval limit, no one who took part in the conditional approval may confirm its conditions alone;
 // the service and the database both refuse it. A checker may now approve a referral with conditions.

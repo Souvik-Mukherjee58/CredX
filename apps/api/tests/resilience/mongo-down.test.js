@@ -1,4 +1,4 @@
-// Chaos: MongoDB unreachable (failure-mode analysis "MongoDB | Unavailable", ADR-0021, quality run 3.2). The API
+// Chaos: MongoDB unreachable (failure-mode analysis "MongoDB | Unavailable", ADR-0021). The API
 // reaches MongoDB through a TCP proxy that the test cuts. Expected behaviour, proved below:
 // - document upload and download answer 503 SERVICE_UNAVAILABLE with Retry-After, never 500, and store nothing;
 // - every route that does not need MongoDB keeps working (PostgreSQL-first design);

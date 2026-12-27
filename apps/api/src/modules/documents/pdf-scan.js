@@ -1,4 +1,4 @@
-// PDF scan at upload (11 Security architecture "File uploads", rule 3; quality run 2.8; R3-F-01). Pure and linear.
+// PDF scan at upload (11 Security architecture "File uploads", rule 3). Pure and linear.
 // - Structure comes from one forward pass of the PDF lexer (pdf-lexer.js): it understands comments, strings, nested
 //   dictionaries and arrays, reads each stream dictionary once, caps dictionary size and nesting, and refuses
 //   ambiguous structure. The API runs this scan in a worker thread with a time and memory limit (pdf-scan.pool.js).

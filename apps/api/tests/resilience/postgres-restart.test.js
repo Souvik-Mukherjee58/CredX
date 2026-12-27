@@ -1,4 +1,4 @@
-// Chaos: PostgreSQL restarting (ADR-0021, quality run 3.2). The API reaches PostgreSQL through a TCP proxy that the
+// Chaos: PostgreSQL restarting (ADR-0021). The API reaches PostgreSQL through a TCP proxy that the
 // test cuts (every connection reset, the port refusing) and restores, as a database restart looks to a client.
 // Expected behaviour, proved below:
 // - while it is down, requests get 503 SERVICE_UNAVAILABLE with Retry-After, never 500, and /readyz says postgres down;

@@ -1,4 +1,4 @@
-// More than one process (finish run, task 8): three API processes and two workers, real child processes on the
+// More than one process: three API processes and two workers, real child processes on the
 // compose stores. Every rule that must hold across processes is checked through different processes: the shared rate
 // limit, session refresh, idempotency, claims, event delivery (one case per application) and the audit chain order.
 // Then one API and one worker are killed (SIGKILL) under load: no acknowledged write is lost, no application gets two

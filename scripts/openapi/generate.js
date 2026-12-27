@@ -1,4 +1,4 @@
-// Generates the request-body schemas of docs/api/openapi.v1.json from the shared Zod schemas (quality run 2.13).
+// Generates the request-body schemas of docs/api/openapi.v1.json from the shared Zod schemas.
 // Every requestBody $ref that names an export of packages/contracts/src/schemas.js is regenerated with
 // z.toJSONSchema (input side, so defaults are optional). The rest of the document stays hand-written.
 // Usage: node scripts/openapi/generate.js            check; exit 1 when the document is stale

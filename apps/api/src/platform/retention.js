@@ -1,4 +1,4 @@
-// Data retention jobs (SDE-3 hardening, task 6; 10 Event architecture "Cleanup"). Each deletes in small batches and is
+// Data retention jobs (10 Event architecture "Cleanup"). Each deletes in small batches and is
 // safe to run twice at once and on several workers:
 // - published outbox rows older than OUTBOX_RETENTION_MS, and expired idempotency records: reviewed platform functions
 //   that take rows with FOR UPDATE SKIP LOCKED (migration 20261226000004);

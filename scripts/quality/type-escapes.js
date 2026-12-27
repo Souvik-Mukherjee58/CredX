@@ -1,4 +1,4 @@
-// CI ratchet for type escapes in apps/*/src and packages/*/src (quality run 1.2).
+// CI ratchet for type escapes in apps/*/src and packages/*/src.
 // Fails when a count rises above its ceiling. Ceilings only ever go down: lower one when the count falls.
 import fs from 'node:fs';
 import path from 'node:path';

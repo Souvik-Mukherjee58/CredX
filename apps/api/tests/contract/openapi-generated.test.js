@@ -1,4 +1,4 @@
-// OpenAPI generated from Zod (quality run 2.13): the document's request schemas are exactly what the generator
+// OpenAPI generated from Zod: the document's request schemas are exactly what the generator
 // produces from packages/contracts (staleness test), and every route validates its body with the very Zod schema
 // its documented component is generated from.
 import fs from 'node:fs';

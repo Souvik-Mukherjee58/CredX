@@ -1,4 +1,4 @@
-// PA-F-26 check order and PA-F-29 member reactivation (authorization.md rules 4, 7, 8, 9 and "Check order").
+// The check order and member reactivation (authorization.md rules 4, 7, 8, 9 and "Check order").
 import { createTestApp, registerOrg, bearer, addMember, PASSWORD } from '../helpers/harness.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
@@ -26,8 +26,8 @@ const act = (token, userId, verb, version) =>
 const auditActions = async (orgId) =>
   (await t.admin('audit_events').where({ organization_id: orgId }).select('action')).map((r) => r.action);
 
-describe('PA-F-26 check order for member changes', () => {
-  it('PA-F-26 an ORG_ADMIN acting on itself gets 422 even with a stale version (self before grant and version)', async () => {
+describe('check order for member changes', () => {
+  it('an ORG_ADMIN acting on itself gets 422 even with a stale version (self before grant and version)', async () => {
     const admin = await addMember(t.api(), owner.token, 'ORG_ADMIN');
     for (const verb of /** @type {const} */ (['deactivate', 'reactivate'])) {
       const res = await act(admin.token, admin.userId, verb, 999);
@@ -42,13 +42,13 @@ describe('PA-F-26 check order for member changes', () => {
     expect(role.status).toBe(422);
   });
 
-  it('PA-F-26 grant table (403) is checked before the version (409)', async () => {
+  it('grant table (403) is checked before the version (409)', async () => {
     const admin = await addMember(t.api(), owner.token, 'ORG_ADMIN');
     const res = await act(admin.token, owner.session.user.id, 'deactivate', 999);
     expect([res.status, res.body.error.code]).toEqual([403, 'FORBIDDEN']);
   });
 
-  it('PA-F-26 a missing If-Match is 412 and a stale one 409 once the grant table allows the change', async () => {
+  it('a missing If-Match is 412 and a stale one 409 once the grant table allows the change', async () => {
     const analyst = await addMember(t.api(), owner.token, 'CREDIT_ANALYST');
     const missing = await t.api().post(`/api/v1/users/${analyst.userId}/deactivate`).set(bearer(owner.token));
     expect(missing.status).toBe(412);
@@ -56,8 +56,8 @@ describe('PA-F-26 check order for member changes', () => {
   });
 });
 
-describe('PA-F-24 maker-checker separation (safest option)', () => {
-  it('PA-F-24 an ORG_ADMIN cannot invite or promote to SENIOR_UNDERWRITER; an ORG_OWNER can', async () => {
+describe('maker-checker separation (safest option)', () => {
+  it('an ORG_ADMIN cannot invite or promote to SENIOR_UNDERWRITER; an ORG_OWNER can', async () => {
     const admin = await addMember(t.api(), owner.token, 'ORG_ADMIN');
     const invite = await t
       .api()
@@ -84,8 +84,8 @@ describe('PA-F-24 maker-checker separation (safest option)', () => {
   });
 });
 
-describe('PA-F-29 member reactivation', () => {
-  it('PA-F-29 an owner reactivates a deactivated member; the member signs in again with the same role', async () => {
+describe('member reactivation', () => {
+  it('an owner reactivates a deactivated member; the member signs in again with the same role', async () => {
     const m = await addMember(t.api(), owner.token, 'CREDIT_ANALYST');
     const before = await member(owner.token, m.userId);
     expect((await act(owner.token, m.userId, 'deactivate', before.version)).status).toBe(200);
@@ -108,7 +108,7 @@ describe('PA-F-29 member reactivation', () => {
     expect(await auditActions(owner.orgId)).toContain('user.reactivated');
   });
 
-  it('PA-F-29 reactivating an active member is 409 INVALID_STATE_TRANSITION and changes nothing', async () => {
+  it('reactivating an active member is 409 INVALID_STATE_TRANSITION and changes nothing', async () => {
     const m = await addMember(t.api(), owner.token, 'AUDITOR');
     const before = await member(owner.token, m.userId);
     const res = await act(owner.token, m.userId, 'reactivate', before.version);
@@ -116,7 +116,7 @@ describe('PA-F-29 member reactivation', () => {
     expect((await member(owner.token, m.userId)).version).toBe(before.version);
   });
 
-  it('PA-F-29 an ORG_ADMIN cannot reactivate a member whose role it cannot grant (403)', async () => {
+  it('an ORG_ADMIN cannot reactivate a member whose role it cannot grant (403)', async () => {
     const admin = await addMember(t.api(), owner.token, 'ORG_ADMIN');
     const risk = await addMember(t.api(), owner.token, 'RISK_MANAGER');
     const v = (await member(owner.token, risk.userId)).version;
@@ -126,7 +126,7 @@ describe('PA-F-29 member reactivation', () => {
     expect((await member(owner.token, risk.userId)).status).toBe('DEACTIVATED');
   });
 
-  it('PA-F-29 roles without users:manage get 403', async () => {
+  it('roles without users:manage get 403', async () => {
     const analyst = await addMember(t.api(), owner.token, 'CREDIT_ANALYST');
     const target = await addMember(t.api(), owner.token, 'AUDITOR');
     const v = (await member(owner.token, target.userId)).version;

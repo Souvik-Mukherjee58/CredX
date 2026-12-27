@@ -1,4 +1,4 @@
-// Approval limit (finish run, task 3): a loan product may carry a maker approval limit. Above it a maker cannot approve
+// Approval limit: a loan product may carry a maker approval limit. Above it a maker cannot approve
 // or conditionally approve alone and must refer to a checker. The limit and the amount are copied to the case when it
 // is queued, and the service and the database both enforce them. No limit means the earlier behaviour.
 import { randomUUID } from 'node:crypto';

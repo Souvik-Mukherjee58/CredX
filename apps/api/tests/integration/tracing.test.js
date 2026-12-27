@@ -1,4 +1,4 @@
-// Tracing one request (finish run, task 10): the request id travels from the API request through the outbox row, the
+// Tracing one request: the request id travels from the API request through the outbox row, the
 // stream entry and the consumer into its log lines and the audit events its handler writes. /metrics reports failed
 // and dead-lettered messages, consumer lag and pending entries, and the age of the oldest unclaimed case, with no
 // personal data, ids or tenants in metrics or logs.

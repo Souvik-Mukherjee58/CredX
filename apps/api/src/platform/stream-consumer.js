@@ -8,10 +8,10 @@
 // - Poison: an entry that is not a valid envelope, or whose handler refuses it as permanent (PoisonMessageError), or whose
 //   handler has been attempted more than maxDeliveries times, is copied to the dead-letter stream `<stream>:dlq` and acknowledged, so it
 //   never blocks the group. A transient failure is left pending and retried on its next claim.
-// - Outages (review rounds 1 and 2): while PostgreSQL is unreachable the consumer neither claims nor reads; a connection
+// - Outages: while PostgreSQL is unreachable the consumer neither claims nor reads; a connection
 //   error mid-batch stops the batch and gives that attempt back, so an outage never spends attempts or dead-letters. A stream or group
 //   that disappeared (Redis restarted without persistence) is recreated. replayStreamDeadLetters puts dead letters back.
-// - Tracing (finish run, task 10): each entry is handled under the request id that enqueued its event (the envelope's
+// - Tracing: each entry is handled under the request id that enqueued its event (the envelope's
 //   correlationId), so the consumer's log lines and the audit events its handler writes carry the request's id.
 // - Metrics: failed attempts and dead-lettered entries are counted in the Redis hash `<stream>:metrics:<group>`, which
 //   /metrics reads (streamMetrics), since the worker has no HTTP port. Counts only: no ids, no payload.
@@ -90,7 +90,7 @@ export function createStreamConsumer(opts) {
     logger?.warn({ stream, group, entryId: id, reason }, 'event moved to the dead-letter stream');
   }
 
-  // Attempts are counted here, not from XPENDING delivery counts (review round 2): an attempt is counted when the
+  // Attempts are counted here, not from XPENDING delivery counts: an attempt is counted when the
   // handler starts (so a crash counts) and given back when it fails because the database is unreachable (so an outage
   // never counts); entries fetched but never tried are never counted.
   const attemptsKey = `${stream}:attempts:${group}`;

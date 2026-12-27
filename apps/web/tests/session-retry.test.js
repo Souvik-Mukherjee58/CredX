@@ -1,4 +1,4 @@
-// Review round 2, finding 3: a proactive refresh that fails for a passing reason (429, 503, a network error) is retried
+// A proactive refresh that fails for a passing reason (429, 503, a network error) is retried
 // with backoff, honouring Retry-After; only 401 (the session is gone) signs the tab out.
 import { afterRefreshFailure, RETRY_DELAYS_MS } from '../src/lib/session-retry.js';
 import { ApiError } from '../src/api/client.js';

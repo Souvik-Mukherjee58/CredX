@@ -196,7 +196,7 @@ describe('FR-ML-03 drift', () => {
   });
 });
 
-describe('mutation-testing gaps (quality run 2.10)', () => {
+describe('mutation-testing gaps', () => {
   it('within clears its timer once the scorer answers', async () => {
     vi.useFakeTimers();
     try {

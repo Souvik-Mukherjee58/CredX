@@ -1,4 +1,4 @@
-// A TCP proxy in front of a store, for outage tests (finish run, task 11): cut() resets every connection and stops
+// A TCP proxy in front of a store, for outage tests: cut() resets every connection and stops
 // listening, as a stopped server looks to a client; restore() listens again on the same port, as a restarted one.
 import net from 'node:net';
 

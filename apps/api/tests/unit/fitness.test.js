@@ -1,4 +1,4 @@
-// Architecture fitness (quality run 3.4, QR1-F-09): module code reaches the database only through repositories.
+// Architecture fitness: module code reaches the database only through repositories.
 // Import rules cannot see an injected knex instance, so this scans the source text instead.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,7 +33,7 @@ describe('NFR-MNT-01 architecture fitness', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('the pattern catches any receiver name, not only tx and db (QR2-F-04)', () => {
+  it('the pattern catches any receiver name, not only tx and db', () => {
     for (const line of ["await knex('borrowers').where({ id })", "conn('users')", 'x.raw("select 1")'])
       expect(SQL.test(line)).toBe(true);
     for (const line of ["req.get('if-match')", "statusRoute('deactivate')", "notFound('Borrower')"])

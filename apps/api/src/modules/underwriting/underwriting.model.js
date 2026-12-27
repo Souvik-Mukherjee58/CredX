@@ -42,7 +42,7 @@ export function isOverride(decision, recommendation) {
 }
 
 /**
- * Above the maker approval limit copied to the case (task 3); a case without a copied limit has none. Amounts are
+ * Above the maker approval limit copied to the case; a case without a copied limit has none. Amounts are
  * integer minor units compared as BigInt, never as floats. @param {CaseRow} c
  */
 export const aboveLimit = (c) =>
@@ -53,7 +53,7 @@ export const aboveLimit = (c) =>
 const makerMayApprove = (c) => !c.maker_id && !aboveLimit(c);
 
 /**
- * Whether the caller may confirm the conditions of a conditionally approved case (task 4): with underwriting:decide,
+ * Whether the caller may confirm the conditions of a conditionally approved case: with underwriting:decide,
  * once; above the limit copied to the case, only someone who took no part in the approval.
  * @param {CaseRow} c @param {Actor} actor @param {(string | null)[]} participants
  */
@@ -152,7 +152,7 @@ export function checkClaim(c, version) {
 }
 
 /**
- * Assign (finish run, task 1): only a claimed case, at its current version, to another member (review round 2).
+ * Assign: only a claimed case, at its current version, to another member.
  * @param {CaseRow} c @param {number} version @param {string | null} [assigneeId]
  */
 export function checkAssign(c, version, assigneeId) {
@@ -163,8 +163,8 @@ export function checkAssign(c, version, assigneeId) {
 
 /**
  * A maker decision: only on a case the caller has claimed. A case a checker returned (maker_id set) cannot be approved
- * by its maker alone: it can be referred again or rejected (review round 1, finding 5); nor can a case above the maker
- * approval limit copied to it (task 3).
+ * by its maker alone: it can be referred again or rejected; nor can a case above the maker
+ * approval limit copied to it.
  * @param {CaseRow} c @param {Actor} actor @param {number} version @param {MakerDecision} decision
  */
 export function checkMakerDecision(c, actor, version, decision) {
@@ -195,7 +195,7 @@ export function checkChecker(c, actor, version, makers) {
 }
 
 /**
- * Conditions met (task 4): only a conditionally approved case whose conditions are not confirmed yet, at its current
+ * Conditions met: only a conditionally approved case whose conditions are not confirmed yet, at its current
  * version; above the copied limit never by anyone who took part in the approval (422).
  * @param {CaseRow} c @param {Actor} actor @param {number} version @param {string[]} participants
  */

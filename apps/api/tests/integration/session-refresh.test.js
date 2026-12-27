@@ -1,4 +1,4 @@
-// FR-IAM-03 refresh under concurrency (SDE-3 hardening, task 2): two tabs of one browser that refresh together both stay
+// FR-IAM-03 refresh under concurrency: two tabs of one browser that refresh together both stay
 // signed in, through a short grace window bound to the same client; a reuse after the window, beyond the reissue cap
 // or from another client still revokes the family; logout that races a refresh leaves no live token in the family;
 // refresh has its own rate limit, so many users behind one IP can refresh while the login limit stays strict.

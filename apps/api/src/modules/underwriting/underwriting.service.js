@@ -82,7 +82,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
      */
     async onSubmitted(tx, event) {
       const orgId = event.organizationId;
-      // Locked, so a withdrawal cannot commit between this read and the case insert (review round 1, finding 8).
+      // Locked, so a withdrawal cannot commit between this read and the case insert.
       const app = await applications.lockInTx(tx, orgId, event.aggregateId).catch((err) => {
         if (err?.code === 'NOT_FOUND')
           throw new PoisonMessageError('the submitted application does not exist in its organization');
@@ -100,7 +100,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
     assess({ id, version, body }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
         // The product first, before any audit write takes the tenant's chain head: a product update locks the product
-        // and then the head, so the reverse order here could deadlock (review round 2, finding 4). The product id is
+        // and then the head, so the reverse order here could deadlock. The product id is
         // fixed once the application is submitted (database rule), so the unlocked read is safe.
         const submitted = await applications.findInTx(tx, orgId, id);
         const product = submitted ? await products.lockProductForCopy(tx, orgId, submitted.product_id) : null;
@@ -111,7 +111,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
         const assessed = await move({ action: 'complete_assessment', version: null, locked: started });
         const app = await move({ action: 'create_case', version: null, locked: assessed });
         const c = await ensureCase(tx, orgId, app, { actorType: 'USER', userId: actor.userId });
-        // The amount and the product's maker approval limit are copied now and fixed from here (task 3).
+        // The amount and the product's maker approval limit are copied now and fixed from here.
         const terms = {
           amount_minor: app.amount_minor,
           currency: app.currency,
@@ -151,7 +151,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
     claim({ id, version }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
         await lockActor(tx, orgId, actor, 'underwriting:claim');
-        // The application before the case, like every case action and like withdraw (review round 1, finding 1).
+        // The application before the case, like every case action and like withdraw.
         const { c } = await lockForAction(tx, orgId, id);
         checkClaim(c, version);
         const changes = { status: 'CLAIMED', assignee_id: actor.userId };
@@ -194,8 +194,8 @@ export function createUnderwritingService({ db, applications, scoring, members, 
 
     /**
      * FR-UW-04: a checker who is not the maker approves a referred case, or returns it to its maker with a reason.
-     * An approval against a DECLINE recommendation is an override the checker must justify (finding 4).
-     * With conditions the approval is conditional (task 4): the application becomes CONDITIONALLY_APPROVED.
+     * An approval against a DECLINE recommendation is an override the checker must justify.
+     * With conditions the approval is conditional: the application becomes CONDITIONALLY_APPROVED.
      * @param {CaseRef & { approve: boolean, reason?: string, reasonCodes?: string[], justification?: string,
      *   conditions?: string[] }} req
      * @param {Actor} actor

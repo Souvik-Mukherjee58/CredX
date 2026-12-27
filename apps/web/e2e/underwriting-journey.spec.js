@@ -1,4 +1,4 @@
-// Underwriting journey through the UI (SDE-3 hardening, task 4), with axe on every screen: an owner assesses a
+// Underwriting journey through the UI, with axe on every screen: an owner assesses a
 // submitted application (no model serves, so REFER), claims the case, refers it to a checker and cannot check it
 // themselves; a senior underwriter, a different person, approves it as checker and the application is APPROVED.
 // Setup that is not under test (organization, member, borrower, product, submitted application) goes through the API.

@@ -54,7 +54,7 @@ function endsAt(head, lastSeq, lastHash) {
 
 /**
  * Walks events in seq order and reports the first break. With the chain head, the walk must also end exactly at the
- * head's sequence number and hash, so deleting the newest events is a break too (G2-F-03); the first missing seq is
+ * head's sequence number and hash, so deleting the newest events is a break too; the first missing seq is
  * reported.
  * @param {(ChainFields & { prev_hash: Buffer | null, hash: Buffer | null })[]} events
  * @param {{ last_seq: string, last_hash: Buffer | null }} [head]

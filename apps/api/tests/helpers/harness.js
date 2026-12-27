@@ -59,7 +59,7 @@ export async function createTestApp(overrides = {}, opts = {}) {
     isStopping: opts.isStopping,
   });
   const admin = createAdminDb();
-  // The worker's own role (task 7): the relay, the consumer and the retention jobs run on this connection in tests.
+  // The worker's own role: the relay, the consumer and the retention jobs run on this connection in tests.
   const workerDb = createDb(config.WORKER_DATABASE_URL ?? '', 4);
   return {
     ...built,

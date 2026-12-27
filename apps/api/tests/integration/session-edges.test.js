@@ -75,7 +75,7 @@ describe('FR-IAM-06 logout edges', () => {
 });
 
 describe('FR-IAM-04 lockout under concurrency', () => {
-  it('QR1-F-02 eight parallel wrong passwords lock the account; the right password then gets 401', async () => {
+  it('eight parallel wrong passwords lock the account; the right password then gets 401', async () => {
     const o = await registerOrg(t.api());
     const wrong = () =>
       t.api().post('/api/v1/auth/login').send({ email: o.email, password: 'wrong-password-123' });
@@ -90,7 +90,7 @@ describe('FR-IAM-04 lockout under concurrency', () => {
 });
 
 describe('FR-IAM-04 attempt reservation', () => {
-  it('QR2-F-01 eight parallel reservations allow exactly five password checks and refuse three', async () => {
+  it('eight parallel reservations allow exactly five password checks and refuse three', async () => {
     const o = await registerOrg(t.api());
     const user = await t.admin('users').where({ email: o.email }).first();
     const lockout = createLockout({ db: t.stores.db, clock: t.clock });
@@ -100,7 +100,7 @@ describe('FR-IAM-04 attempt reservation', () => {
     expect(results.filter((r) => r.lockedNow)).toHaveLength(1);
   });
 
-  it('QR2-F-01 a correct fifth attempt lifts the lock its own reservation set; release of an unknown user is a no-op', async () => {
+  it('a correct fifth attempt lifts the lock its own reservation set; release of an unknown user is a no-op', async () => {
     const o = await registerOrg(t.api());
     for (let i = 0; i < 4; i += 1)
       await t.api().post('/api/v1/auth/login').send({ email: o.email, password: 'wrong-password-123' });
@@ -118,7 +118,7 @@ describe('FR-IAM-04 attempt reservation', () => {
     });
   });
 
-  it('QR2-F-01 a correct password releases its reservation (the count goes back)', async () => {
+  it('a correct password releases its reservation (the count goes back)', async () => {
     const o = await registerOrg(t.api());
     await t.api().post('/api/v1/auth/login').send({ email: o.email, password: 'wrong-password-123' });
     await t.api().post('/api/v1/auth/login').send({ email: o.email, password: PASSWORD });

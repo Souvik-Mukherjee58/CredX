@@ -1,4 +1,4 @@
-// Underwriting screens (SDE-3 hardening, task 4): the queue with cursor paging, the case detail with the score and its
+// Underwriting screens: the queue with cursor paging, the case detail with the score and its
 // reasons, and the decision actions, each sending If-Match and the body the API expects.
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
@@ -227,7 +227,7 @@ describe('UnderwritingCasePage', () => {
     await waitFor(() => expect(approve).toHaveLength(1));
   });
 
-  it('assigns a claimed case to another member, or back to the queue, with If-Match (task 1)', async () => {
+  it('assigns a claimed case to another member, or back to the queue, with If-Match', async () => {
     serveCase({ status: 'CLAIMED', assigneeId: f.MEMBER_ID, allowedActions: ['assign'] });
     server.use(
       http.get(`${f.BASE}/underwriting/assignees`, () =>
@@ -256,7 +256,7 @@ describe('UnderwritingCasePage', () => {
     expect(calls[1].body).toEqual({ assigneeId: null });
   });
 
-  it('confirms the conditions of a conditional approval with a reason and If-Match (task 4)', async () => {
+  it('confirms the conditions of a conditional approval with a reason and If-Match', async () => {
     serveCase({ status: 'DECIDED', outcome: 'CONDITIONALLY_APPROVED', allowedActions: ['conditions_met'] });
     const calls = capture('post', '/underwriting/cases/:id/conditions-met', {
       body: f.envelope(f.underwritingCase()),
@@ -288,7 +288,7 @@ describe('UnderwritingCasePage', () => {
     expect(screen.queryByRole('region', { name: 'Conditions' })).not.toBeInTheDocument();
   });
 
-  it('a checker approves a referral with conditions (task 4)', async () => {
+  it('a checker approves a referral with conditions', async () => {
     serveCase({ status: 'PENDING_APPROVAL', makerId: f.MEMBER_ID, allowedActions: ['checker_approve'] });
     const approve = capture('post', '/underwriting/cases/:id/checker-approve', {
       body: f.envelope(f.underwritingCase()),

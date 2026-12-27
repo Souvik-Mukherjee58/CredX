@@ -1,4 +1,4 @@
-// Verifies the audit hash chain of every organization, or of one (FR-AUD-02, quality run 2.5).
+// Verifies the audit hash chain of every organization, or of one (FR-AUD-02).
 // Usage: DATABASE_URL=... node scripts/verify-audit.js [--org <organization id>]
 // Prints one line per organization (and one for the platform chain when all are checked) and exits 1 if any chain is
 // broken. A chain is broken when an event was changed, removed from the middle, or removed from the end (the walk must

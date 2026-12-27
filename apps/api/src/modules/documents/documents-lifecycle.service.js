@@ -1,4 +1,4 @@
-// Document lifecycle (SDE-3 hardening, task 6): bytes are checked against the row's SHA-256 on every read, and GridFS
+// Document lifecycle: bytes are checked against the row's SHA-256 on every read, and GridFS
 // files that no document row points at are swept once they are old enough.
 import { createHash } from 'node:crypto';
 import { AppError } from '@credx/contracts/errors';
@@ -18,7 +18,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function createDocumentLifecycle({ db, storage, logger }) {
   /**
    * The stored bytes, after checking them against the row's SHA-256: bytes that changed in storage are never served
-   * (task 6). @param {DocumentRow} row @returns {Promise<Buffer>}
+   *. @param {DocumentRow} row @returns {Promise<Buffer>}
    */
   async function verifiedBytes(row) {
     /** @param {string} cause */
@@ -42,10 +42,10 @@ export function createDocumentLifecycle({ db, storage, logger }) {
   async function isReferenced(file) {
     const { organizationId, documentId } = file.metadata ?? {};
     // Metadata that names no valid tenant and document cannot belong to any row: an orphan, not an error that would stop
-    // every later sweep at the same file (review round 2, finding 9).
+    // every later sweep at the same file.
     if (!UUID.test(String(organizationId)) || !UUID.test(String(documentId))) return false;
     // A failed lookup is not "not referenced": it stops the sweep, so a database problem never deletes stored bytes
-    // (review round 1, finding 5).
+    //.
     const row = await inOrgTx(db, organizationId, (tx) => repo.find(tx, organizationId, documentId));
     return row?.storage_ref === file._id.toHexString();
   }

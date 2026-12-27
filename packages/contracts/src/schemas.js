@@ -117,7 +117,7 @@ const productFields = {
   processingFeeRate: Rate.optional(),
   processingFeeFlat: Money.optional(),
   eligibleBorrowerTypes: z.array(BorrowerType).min(1),
-  /** Above it a maker must refer to a checker; null or absent means no limit (finish run, task 3). */
+  /** Above it a maker must refer to a checker; null or absent means no limit. */
   makerApprovalLimit: Money.nullable().optional(),
 };
 export const LoanProductCreate = z.strictObject({
@@ -210,10 +210,10 @@ export const UnderwritingDecisionRequest = z
 export const CheckerApproveRequest = z.strictObject({
   reasonCodes: z.array(DecisionReasonCode).min(1).max(10).optional(),
   justification: z.string().trim().min(1).max(2000).optional(),
-  /** Conditions make it a conditional approval (finish run, task 4). */
+  /** Conditions make it a conditional approval. */
   conditions: z.array(Condition).min(1).max(20).optional(),
 });
-/** Confirms that the conditions of a conditional approval are met (finish run, task 4). */
+/** Confirms that the conditions of a conditional approval are met. */
 export const ConditionsMetRequest = z.strictObject({ reason: z.string().trim().min(1).max(1000) });
 export const CheckerReturnRequest = z.strictObject({
   reason: z.string().trim().min(1).max(1000),

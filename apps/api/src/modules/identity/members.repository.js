@@ -94,7 +94,7 @@ export const lockActiveWithRole = (tx, orgId, roleId) =>
 /**
  * Serializes the changes that can remove an owner (deactivation, role change) within one organization, until the
  * transaction ends. Taken before any membership row lock: the last-owner count then needs no lock on the other owners'
- * rows, which a case action holding them in share mode would otherwise deadlock against (review round 3, finding 3).
+ * rows, which a case action holding them in share mode would otherwise deadlock against.
  * @param {import('knex').Knex.Transaction} tx @param {string} orgId
  */
 export async function lockOwnerChanges(tx, orgId) {

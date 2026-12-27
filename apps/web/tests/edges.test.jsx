@@ -24,7 +24,7 @@ function paged(path, row) {
   return urls;
 }
 
-describe('task 9: every list pages by cursor', () => {
+describe('every list pages by cursor', () => {
   it.each([
     ['/borrowers', '/borrowers', f.borrower, 'Borrowers'],
     ['/applications', '/loan-applications', f.application(), 'Applications'],
@@ -45,7 +45,7 @@ describe('task 9: every list pages by cursor', () => {
   });
 });
 
-describe('task 9: borrower search', () => {
+describe('borrower search', () => {
   it('a new name filter, or editing the exact search, clears the previous exact result', async () => {
     server.use(
       http.post(`${f.BASE}/borrowers/search`, () =>
@@ -102,7 +102,7 @@ describe('task 9: borrower search', () => {
   });
 });
 
-describe('task 9: a retried request keeps its Idempotency-Key', () => {
+describe('a retried request keeps its Idempotency-Key', () => {
   it('the retry after a silent refresh sends the same key as the first attempt', async () => {
     setSession(f.session());
     /** @type {(string | null)[]} */

@@ -1,4 +1,4 @@
-// Test process (task 9): one scan through the real pool with a 16 MB heap limit and the climb worker, printing the
+// Test process: one scan through the real pool with a 16 MB heap limit and the climb worker, printing the
 // outcome as JSON. Started by the test with and without --max-old-space-size, which also caps this whole process.
 import { createScanPool } from '../../../src/modules/documents/pdf-scan.pool.js';
 

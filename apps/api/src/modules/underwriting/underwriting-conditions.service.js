@@ -1,4 +1,4 @@
-// Conditions met (finish run, task 4): a holder of underwriting:decide confirms that the conditions of a conditionally
+// Conditions met: a holder of underwriting:decide confirms that the conditions of a conditionally
 // approved case are met, with a reason. The application moves from CONDITIONALLY_APPROVED to APPROVED with its history
 // row, audit event and outbox event; the case records who confirmed and when. Above the maker approval limit copied to
 // the case, no one who took part in the approval may confirm alone (service here, database trigger as well).

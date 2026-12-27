@@ -96,7 +96,7 @@ describe('API contracts: underwriting (OpenAPI 3.1, ajv)', () => {
     );
     expect(SCORE.bureau.historyMonths).toBe(60);
   });
-  it('FR-UW-02 assign and the assignee list match their schemas (task 1)', async () => {
+  it('FR-UW-02 assign and the assignee list match their schemas', async () => {
     const { kase } = await w.claimed();
     const senior = w.as.SENIOR_UNDERWRITER.token;
     const list = c(
@@ -134,7 +134,7 @@ describe('API contracts: underwriting (OpenAPI 3.1, ajv)', () => {
       await w.act(path, senior, moved.body.data.version, { assigneeId: null }),
     );
   });
-  it('FR-UW-03 a checker conditional approval and conditions met match their schemas (task 4)', async () => {
+  it('FR-UW-03 a checker conditional approval and conditions met match their schemas', async () => {
     const { kase } = await w.claimed(w.as.UNDERWRITER);
     const referred = await w.decide(kase, w.as.UNDERWRITER.token, {
       decision: 'REFER_TO_CHECKER',

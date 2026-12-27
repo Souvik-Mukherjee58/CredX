@@ -1,4 +1,4 @@
-// Prometheus metrics (observability strategy "Metrics"; ADR-0016 proposes prom-client; quality run 2.12).
+// Prometheus metrics (observability strategy "Metrics"; ADR-0016 proposes prom-client).
 // RED per route (rate, errors, duration) with the route pattern as label, never the raw URL (no ids, no PII);
 // outbox depth and lag read from PostgreSQL at scrape time; model drift read at scrape time from the scoring module.
 import client from 'prom-client';

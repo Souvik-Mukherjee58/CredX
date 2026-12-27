@@ -1,4 +1,4 @@
-// Property-based tests (fast-check) for money, EMI, DTI and rounding (NFR-FIN-02, quality run 2.9). Each property
+// Property-based tests (fast-check) for money, EMI, DTI and rounding (NFR-FIN-02). Each property
 // runs on hundreds of generated cases; a failure prints the smallest counterexample.
 import fc from 'fast-check';
 import { emi, amortize, dti, DTI_CAP } from '../src/finance.js';

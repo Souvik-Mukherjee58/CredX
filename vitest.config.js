@@ -13,7 +13,7 @@ const testEnv = {
     process.env.TEST_MIGRATION_DATABASE_URL ??
     'postgres://credx_migrator:migrator_local_only@localhost:5432/credx_test',
   MONGO_URL: process.env.TEST_MONGO_URL ?? 'mongodb://localhost:27017/?directConnection=true',
-  MONGO_DB_NAME: 'credx_test',
+  MONGO_DB_NAME: process.env.TEST_MONGO_DB_NAME ?? 'credx_test',
   REDIS_URL: process.env.TEST_REDIS_URL ?? 'redis://localhost:6379/1',
   JWT_SIGNING_KEY: Buffer.alloc(32, 7).toString('base64'),
   JWT_ISSUER: 'credx-test',

@@ -1,4 +1,4 @@
-// Migrations (finish run, task 5) on a scratch database of their own, never credx_test:
+// Migrations on a scratch database of their own, never credx_test:
 // - a database created at main (its three migrations), holding rows written in main's schema, upgrades to the newest
 //   schema with every row kept, the new columns backfilled, row-level security in force, and the app working on the
 //   old rows (login, list, decrypt, assess);

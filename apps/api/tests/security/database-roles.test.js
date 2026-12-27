@@ -1,4 +1,4 @@
-// Two database roles (finish run, task 7): credx_app runs the API, credx_worker runs the outbox relay, the submission
+// Two database roles: credx_app runs the API, credx_worker runs the outbox relay, the submission
 // consumer and the retention jobs. Each executes only its own reviewed platform functions and is refused the other's,
 // at run time and in the catalogue; the worker holds only the table access its jobs need, under row-level security.
 import { randomUUID } from 'node:crypto';

@@ -33,7 +33,7 @@ export async function within(fn, ms) {
   }
 }
 
-/** The feature formulas this API implements; a model trained on another version is refused (G3-F-01). */
+/** The feature formulas this API implements; a model trained on another version is refused. */
 export const FEATURE_VERSION = '1';
 /** Employment categories the model knows; anything else is OTHER (Python `normalize_employment`). */
 export const EMPLOYMENT_TYPES = Object.freeze(['SALARIED', 'SELF_EMPLOYED', 'OTHER']);
@@ -90,7 +90,7 @@ export const shadowJson = (shadow) => (shadow === null ? null : JSON.stringify(s
 
 /**
  * The shadow result as stored: its JSON, and its model version in a column of its own, which the drift gauge's index
- * can use under row-level security (task 8). @param {{ version: string } | null} shadow
+ * can use under row-level security. @param {{ version: string } | null} shadow
  */
 export const shadowColumns = (shadow) => ({
   shadow: shadowJson(shadow),

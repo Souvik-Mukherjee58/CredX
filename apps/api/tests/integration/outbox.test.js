@@ -1,4 +1,4 @@
-// Transactional outbox (10 Event architecture, ADR-0020, quality run 2.3). Data is SYNTHETIC.
+// Transactional outbox (10 Event architecture, ADR-0020). Data is SYNTHETIC.
 import {
   createTestApp,
   registerOrg,
@@ -270,7 +270,7 @@ describe('the event store cannot be reached', () => {
   });
 });
 
-describe('G2-F-02 per-aggregate order across retries and dead letters', () => {
+describe('per-aggregate order across retries and dead letters', () => {
   /** Event types of one aggregate in the order the sink received them. @param {ReturnType<typeof recordingSink>} sink @param {string} id */
   const typesFor = (sink, id) => sink.published.filter((p) => p.key === id).map((p) => p.eventType);
 
@@ -330,7 +330,7 @@ describe('G2-F-02 per-aggregate order across retries and dead letters', () => {
   });
 });
 
-describe('R2-F-04 claims are serialized across relays', () => {
+describe('claims are serialized across relays', () => {
   it('a second relay waits while a claim is in flight, then sees its leases and keeps per-aggregate order', async () => {
     await drain();
     const app = await submittedApplication('ORDRC0000Z');

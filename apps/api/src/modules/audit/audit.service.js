@@ -5,7 +5,7 @@ import { eventHash, verifyEvents } from './audit.chain.js';
 import * as repo from './audit.repository.js';
 import { timed } from '../../platform/timings.js';
 
-/** Timing name: how long advancing the chain head takes, including the wait for its row lock (task 8). */
+/** Timing name: how long advancing the chain head takes, including the wait for its row lock. */
 export const AUDIT_HEAD_TIMING = 'audit_chain_head';
 /** Occurrence name: a check found a broken chain. */
 export const AUDIT_CHECK_FAILED = 'audit_check_failed';

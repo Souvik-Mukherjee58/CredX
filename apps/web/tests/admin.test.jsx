@@ -58,7 +58,7 @@ describe('UsersPage', () => {
     expect(deact[0].headers.get('if-match')).toBe('"3"');
   });
 
-  it('reactivates a deactivated member (PA-F-29) and shows the API refusal', async () => {
+  it('reactivates a deactivated member and shows the API refusal', async () => {
     server.use(http.get(`${f.BASE}/users`, () => HttpResponse.json(f.page([f.member('DEACTIVATED')]))));
     capture('post', `/users/${f.MEMBER_ID}/reactivate`, {
       status: 403,
@@ -101,7 +101,7 @@ describe('ProductsPage', () => {
     await waitFor(() => expect(screen.getByLabelText('Code')).toHaveValue(''));
   });
 
-  it('creates a product with a maker approval limit (task 3)', async () => {
+  it('creates a product with a maker approval limit', async () => {
     const calls = capture('post', '/loan-products', { status: 201, body: f.envelope(f.product) });
     const { user } = renderAt('/products');
     await heading('Loan products');
@@ -119,7 +119,7 @@ describe('ProductsPage', () => {
     expect(calls[0].body.makerApprovalLimit).toEqual({ amountMinor: '50000000', currency: 'INR' });
   });
 
-  it('warns about a product with no maker approval limit and shows a set one (task 3)', async () => {
+  it('warns about a product with no maker approval limit and shows a set one', async () => {
     server.use(
       http.get(`${f.BASE}/loan-products`, () =>
         HttpResponse.json(
@@ -146,7 +146,7 @@ describe('ProductsPage', () => {
     expect(within(/** @type {HTMLElement} */ (limited)).getByText(/5,00,000/)).toBeInTheDocument();
   });
 
-  it('sets and removes the limit of an existing product with If-Match (task 3)', async () => {
+  it('sets and removes the limit of an existing product with If-Match', async () => {
     const limited = { ...f.product, makerApprovalLimit: { amountMinor: '100', currency: 'INR' } };
     server.use(http.get(`${f.BASE}/loan-products`, () => HttpResponse.json(f.page([limited]))));
     const calls = capture('patch', '/loan-products/:id', { body: f.envelope(f.product) });

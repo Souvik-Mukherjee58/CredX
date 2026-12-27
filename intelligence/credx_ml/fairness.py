@@ -8,7 +8,7 @@ Protected attributes are never model inputs. For each attribute:
 Documented limits (model card "Fairness"): minimum AIR 0.80 (the four-fifths rule), maximum |EOD| 0.10.
 CredX reports what was measured; it never claims a model is fair.
 
-Inputs (R3-F-03, SDE-3 hardening task 7): group values are compared as one canonical label, so 1, 1.0, "1" and " 1 " are
+Inputs: group values are compared as one canonical label, so 1, 1.0, "1" and " 1 " are
 one group and booleans read true/false. An attribute the gate cannot judge is refused with FairnessInputError, never
 passed vacuously: a missing value (None, NaN, empty), rows that do not match the outcomes, or fewer than two groups.
 """

@@ -109,7 +109,7 @@ RAW_FEATURE_FIELDS = (
 
 
 def feature_cases(raw: pd.DataFrame, built: pd.DataFrame, n: int) -> list[dict[str, object]]:
-    """The first n rows: raw fields and the features `features.build` made from them (Node parity, G3-F-01)."""
+    """The first n rows: raw fields and the features `features.build` made from them (Node parity)."""
     cases: list[dict[str, object]] = []
     for i in range(min(n, len(raw))):
         r = raw.iloc[i]

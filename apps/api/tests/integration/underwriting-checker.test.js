@@ -1,4 +1,4 @@
-// FR-UW-04 maker-checker (SDE-3 hardening, task 4): a referral waits for a checker who is not its maker. The service
+// FR-UW-04 maker-checker: a referral waits for a checker who is not its maker. The service
 // refuses the maker (422) and the database refuses the same through CHECK constraints on the case and the decision.
 import { randomUUID } from 'node:crypto';
 import { inOrgTx } from '../../src/platform/db.js';
@@ -65,7 +65,7 @@ describe('FR-UW-04 maker-checker', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ status: 'CLAIMED', assigneeId: w.as.UNDERWRITER.userId });
     expect(await w.appStatus(app.id)).toBe('IN_UNDERWRITING');
-    // Review round 1, finding 5: a returned case cannot be approved by its maker alone; it can be referred again.
+    // A returned case cannot be approved by its maker alone; it can be referred again.
     const alone = await w.decide(res.body.data, w.as.UNDERWRITER.token, {
       decision: 'APPROVE',
       reasonCodes: ['OK_CODE'],
@@ -80,7 +80,7 @@ describe('FR-UW-04 maker-checker', () => {
     expect(approved.body.data.outcome).toBe('APPROVED');
   });
 
-  it('review round 1, finding 4: a checker approving against a DECLINE needs a justification and is an override', async () => {
+  it('a checker approving against a DECLINE needs a justification and is an override', async () => {
     const { kase: claimedCase } = await w.claimed(w.as.UNDERWRITER);
     await w.t.admin('underwriting_cases').where({ id: claimedCase.id }).update({ recommendation: 'DECLINE' });
     const ref = await w.decide(claimedCase, w.as.UNDERWRITER.token, {

@@ -74,14 +74,14 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
   /**
    * Claims unpublished, due, unleased (or lease-expired) rows in order and leases them to this relay. Due and lease
    * checks use the later of the relay's clock and the database clock, so clock skew between the two never hides a row.
-   * Per-aggregate order (10 Event architecture, G2-F-02): a row is not claimed while an earlier event of the same
+   * Per-aggregate order (10 Event architecture): a row is not claimed while an earlier event of the same
    * aggregate waits for a retry, is leased by another relay, or sits in the dead letters unreplayed; a replay puts the
    * dead event back with its original time and id, so it is published first.
    * @returns {Promise<OutboxRow[]>}
    */
   async function claim() {
     const at = now();
-    // Claims are serialized across relays (R2-F-04): credx_outbox_claim takes the advisory lock, held until this
+    // Claims are serialized across relays: credx_outbox_claim takes the advisory lock, held until this
     // transaction commits, and its UPDATE's snapshot is taken after it is granted, so a second relay always sees the
     // first relay's leases and its NOT EXISTS checks block the successors. It spans tenants, so it is a platform function.
     /** @type {OutboxRow[]} */

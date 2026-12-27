@@ -1,4 +1,4 @@
-// Shared world for the underwriting suites (SDE-3 hardening, task 4): one organization with every underwriting role, and
+// Shared world for the underwriting suites: one organization with every underwriting role, and
 // helpers that drive an application from submission to a decided case through the API.
 import { createTestApp, registerOrg, bearer, seedLending, createApplication, addMember } from './harness.js';
 

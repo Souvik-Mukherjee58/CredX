@@ -1,4 +1,4 @@
-// Architecture fitness (quality run 3.4, NFR-MNT-01, NFR-SEC-01): rules that a review could miss, checked on every
+// Architecture fitness (NFR-MNT-01, NFR-SEC-01): rules that a review could miss, checked on every
 // run. (1) Repository functions take the tenant id as their second parameter (orgId-first rule, multi-tenancy.md),
 // unless they insert a row that carries organization_id, or are platform-wide by design and listed below with the
 // reason. (2) Migrations are expand-only: no up() drops or renames a table or column, or changes a column type.

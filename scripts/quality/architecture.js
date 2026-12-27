@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const MAX_LINES = 400;
-/** Stricter cap for production source (quality run 1.3); tests and scripts keep MAX_LINES. */
+/** Stricter cap for production source; tests and scripts keep MAX_LINES. */
 export const MAX_SOURCE_LINES = 250;
 export const SOURCE_ROOTS = ['packages/contracts/src', 'apps/api/src', 'apps/web/src'];
 const SOURCE_EXT = /\.(js|jsx)$/;

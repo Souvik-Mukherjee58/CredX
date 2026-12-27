@@ -51,7 +51,7 @@ export function idempotency({ db, redis, status, now }) {
     );
     if (acquired === 'OK')
       res.on('close', () => {
-        // Release only our own lock: a request that outlived the TTL must not delete a newer request's lock (G2-F-07).
+        // Release only our own lock: a request that outlived the TTL must not delete a newer request's lock.
         redis.eval(RELEASE_IF_OWNER, 1, lock, owner).catch(() => undefined);
       });
     const record = await findRecord(db, orgId, key, now());

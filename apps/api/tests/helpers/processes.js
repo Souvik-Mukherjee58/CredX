@@ -1,4 +1,4 @@
-// Real API and worker processes for the multi-process suite (finish run, task 8): each runs src/server.js or
+// Real API and worker processes for the multi-process suite: each runs src/server.js or
 // src/worker.js with the test environment against the compose stores, so shared state lives only where production
 // keeps it (PostgreSQL, Redis, MongoDB), never in one process's memory.
 import { spawn } from 'node:child_process';

@@ -1,4 +1,4 @@
-// R3-F-01: the PDF scan runs in worker threads with a hard time limit, a heap limit and bounded concurrency. A worker
+// The PDF scan runs in worker threads with a hard time limit, a heap limit and bounded concurrency. A worker
 // that never answers is terminated, one that runs out of memory refuses the file, and the event loop stays free.
 import { createScanPool } from '../../src/modules/documents/pdf-scan.pool.js';
 import { scanPdf } from '../../src/modules/documents/pdf-scan.js';
@@ -9,7 +9,7 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Page >> endobj\n%%EOF\n', '
 const base = { timeoutMs: 5000, memoryMb: 64, maxConcurrent: 2, maxQueued: 4 };
 
 /**
- * Resolves when every worker thread of the pool has exited; bounded by the test timeout only (task 6: no fixed limit).
+ * Resolves when every worker thread of the pool has exited; bounded by the test timeout only (no fixed limit).
  * @param {ReturnType<typeof createScanPool>} pool
  */
 async function drained(pool) {
@@ -17,7 +17,7 @@ async function drained(pool) {
   return pool.stats();
 }
 
-describe('R3-F-01 PDF scan worker pool', () => {
+describe('PDF scan worker pool', () => {
   it('gives the same answer as the pure scan, on a worker thread', async () => {
     const pool = createScanPool(base);
     expect(await pool.scan(PDF)).toEqual(scanPdf(PDF));

@@ -1,4 +1,4 @@
-// FR-AUD-02 tamper evidence (quality run 2.5): the per-tenant hash chain verifies after normal activity, and a
+// FR-AUD-02 tamper evidence: the per-tenant hash chain verifies after normal activity, and a
 // change made behind the application's back (trigger disabled by the table owner) is detected by both the API
 // route and the verify command, at the exact event changed.
 import {
@@ -63,7 +63,7 @@ describe('FR-AUD-02 audit hash chain', () => {
     expect(results.find((r) => r.orgId === victim.orgId)).toMatchObject({ valid: false, brokenAtSeq: '2' });
     expect(results.find((r) => r.orgId === bystander.orgId)).toMatchObject({ valid: true });
     // verifyAll walks every tenant of the database, so its time grows with the (shared, never reset) test database:
-    // the bound is the work, not a fixed 30 s (finish run, task 6).
+    // the bound is the work, not a fixed 30 s.
   }, 300_000);
 
   it('a deleted event breaks the chain at the gap', async () => {
@@ -78,7 +78,7 @@ describe('FR-AUD-02 audit hash chain', () => {
     expect(r).toMatchObject({ valid: false, brokenAtSeq: '3' });
   });
 
-  it('G2-F-03 deleting the newest events is a break at the first missing seq (the walk must reach the head)', async () => {
+  it('deleting the newest events is a break at the first missing seq (the walk must reach the head)', async () => {
     const o = await registerOrg(t.api());
     await seedLending(t.api(), o.token, 'AUDTD1234F');
     const head = await owner('audit_chain_heads').where({ chain_key: o.orgId }).first('last_seq');
@@ -97,7 +97,7 @@ describe('FR-AUD-02 audit hash chain', () => {
     expect(res.body.data).toMatchObject({ valid: false, brokenAtSeq: String(last - 1) });
   });
 
-  it('G2-F-03 the platform chain is verified when every chain is checked', async () => {
+  it('the platform chain is verified when every chain is checked', async () => {
     const results = await verifyAll(t.stores.db, null);
     const platform = results.find((r) => r.orgId === 'platform');
     expect(platform).toBeDefined();

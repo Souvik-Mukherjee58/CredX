@@ -101,7 +101,7 @@ async function recordTransition(tx, { orgId, row, saved, request, actor }) {
 export function createTransitions({ db, products, clock, members }) {
   /**
    * The acting member's row, share-locked, and still active: a deactivation committed after the request's access check
-   * is seen here (review round 3, finding 4). @param {Tx} tx @param {string} orgId @param {string} userId
+   * is seen here. @param {Tx} tx @param {string} orgId @param {string} userId
    */
   async function lockActingMember(tx, orgId, userId) {
     if (!members) return;
@@ -124,7 +124,7 @@ export function createTransitions({ db, products, clock, members }) {
    */
   async function applyInTx(tx, orgId, request, actor) {
     // The acting member's row first (a share lock), before the application: the history row's foreign key would take a
-    // key-share lock on it after the application lock, the reverse of a deactivation (review round 2, finding 5).
+    // key-share lock on it after the application lock, the reverse of a deactivation.
     if (actor.actorType === 'USER' && actor.userId) await lockActingMember(tx, orgId, actor.userId);
     const row = request.locked ?? (await lockApplication(tx, orgId, request.id));
     const to = checkTransition(row, request.action, request.version, { reason: request.reason });

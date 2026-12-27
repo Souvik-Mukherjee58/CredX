@@ -40,7 +40,7 @@ describe('ADR-0021 store-unavailable classification', () => {
     await expect(withTimeout(Promise.resolve(7), 1000, 'redis')).resolves.toBe(7);
   });
 
-  it('R2-F-01 PostgreSQL data exceptions (class 22) are recognised; other codes are not', () => {
+  it('PostgreSQL data exceptions (class 22) are recognised; other codes are not', () => {
     for (const code of ['22008', '22007', '22P02', '22003', '22009'])
       expect(isDataException(withCode(code))).toBe(true);
     for (const code of ['23505', '57P01', '2200', '220080', 'ECONNRESET'])

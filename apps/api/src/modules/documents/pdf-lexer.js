@@ -1,4 +1,4 @@
-// PDF structure reader for the upload scan (R3-F-01). One forward pass over the bytes, each byte read once (stream data
+// PDF structure reader for the upload scan. One forward pass over the bytes, each byte read once (stream data
 // is skipped with a native search), so the work is linear in the input. It knows the token syntax that can hide
 // structure: comments, literal strings with nested parentheses and escapes, hex strings, names with #xx escapes,
 // nested dictionaries and arrays. It refuses ('ambiguous') what a viewer could read differently: an unterminated
@@ -52,7 +52,7 @@ class Lexer {
     this.maxCount = 0;
     /** An indirect or repeated page-tree key; refused at the end, after streams are classified. */
     this.pageAmbiguous = false;
-    /** An /Encrypt key: the scan would read ciphertext, so the file is refused (review round 2). */
+    /** An /Encrypt key: the scan would read ciphertext, so the file is refused. */
     this.encrypted = false;
   }
 

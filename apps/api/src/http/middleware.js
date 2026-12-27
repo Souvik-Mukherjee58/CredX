@@ -112,7 +112,7 @@ function toAppError(err) {
   if (unread) return unread;
   if (isUnavailable(err) || isBusy(err))
     return new AppError('SERVICE_UNAVAILABLE', 'The service is temporarily unavailable; retry shortly.');
-  // Defence in depth (R2-F-01): a PostgreSQL data exception means a value the client sent got past validation.
+  // Defence in depth: a PostgreSQL data exception means a value the client sent got past validation.
   if (isDataException(err)) return new AppError('VALIDATION_FAILED', 'A value is out of range or malformed.');
   return null;
 }

@@ -1,4 +1,4 @@
-// Idempotency-Key (NFR-FIN-03, 08 "Idempotency and concurrency", quality run 2.1). Data is SYNTHETIC.
+// Idempotency-Key (NFR-FIN-03, 08 "Idempotency and concurrency"). Data is SYNTHETIC.
 import { inOrgTx } from '../../src/platform/db.js';
 import {
   createTestApp,
@@ -90,7 +90,7 @@ describe('NFR-FIN-03 Idempotency-Key', () => {
     expect([theirs.status, theirs.headers['idempotent-replayed']]).toEqual([201, undefined]);
   });
 
-  it('review round 1, finding 11: keys are scoped to the user, so another member never gets my stored response', async () => {
+  it('keys are scoped to the user, so another member never gets my stored response', async () => {
     const analyst = await addMember(t.api(), o.token, 'CREDIT_ANALYST');
     const key = `key-${unique()}`;
     expect((await create(key, body())).status).toBe(201);

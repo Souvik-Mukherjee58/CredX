@@ -1,5 +1,5 @@
 // Sessions: access token plus rotating refresh token families (FR-IAM-02, FR-IAM-03, FR-IAM-06, ADR-0011), with a
-// short grace window bound to the client for tabs that refresh together (SDE-3 hardening, task 2).
+// short grace window bound to the client for tabs that refresh together.
 import { unauthenticated } from '@credx/contracts/errors';
 import { uuidv7, randomToken, sha256 } from '../../platform/ids.js';
 import { extendContext } from '../../platform/context.js';

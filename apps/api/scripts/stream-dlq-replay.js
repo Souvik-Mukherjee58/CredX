@@ -1,4 +1,4 @@
-// Replays a stream's dead letters (`<stream>:dlq`) back onto the stream (review round 1, finding 6). Dry run by default.
+// Replays a stream's dead letters (`<stream>:dlq`) back onto the stream. Dry run by default.
 // Usage: REDIS_URL=... node scripts/stream-dlq-replay.js --stream events:credx.loan-applications.v1 [--execute]
 import { fileURLToPath } from 'node:url';
 import { Redis } from 'ioredis';

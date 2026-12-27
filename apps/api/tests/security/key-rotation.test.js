@@ -1,4 +1,4 @@
-// NFR-SEC-08 master-key rotation and blind indexes (quality run 3.3). Rotation re-wraps tenant data keys under a new
+// NFR-SEC-08 master-key rotation and blind indexes. Rotation re-wraps tenant data keys under a new
 // master key without changing the keys themselves, so encrypted PII still opens and blind-index search still works.
 // Blind indexes are per tenant: the same PAN gives different index bytes in two organizations. All PANs are
 // SYNTHETIC (invalid holder-type letter).
