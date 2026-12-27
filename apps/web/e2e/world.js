@@ -7,7 +7,7 @@ import { PASSWORD, postPolitely, unique } from './helpers.js';
 
 export const inr = (/** @type {string} */ amountMinor) => ({ amountMinor, currency: 'INR' });
 
-/** @param {import('@playwright/test').APIRequestContext} request @param {string} prefix */
+/** `request` is then signed in as the owner; a page's own `page.request` signs the page in without a log-in call. @param {import('@playwright/test').APIRequestContext} request @param {string} prefix */
 export async function createWorld(request, prefix) {
   const tag = unique();
   /** @type {Person} */
@@ -29,11 +29,11 @@ export async function createWorld(request, prefix) {
     return (await res.json()).data;
   };
 
-  /** A member who joined by invitation. @param {string} role @param {string} fullName @returns {Promise<Person>} */
-  const member = async (role, fullName) => {
+  /** A member who joined by invitation; `as` is the request context that is then signed in as them. @param {string} role @param {string} fullName @param {import('@playwright/test').APIRequestContext} [as] @returns {Promise<Person>} */
+  const member = async (role, fullName, as = request) => {
     const person = { email: `${prefix}-${unique()}@example.com`, password: PASSWORD, fullName };
     const invitation = await post('/auth/invitations', { email: person.email, role });
-    const accepted = await postPolitely(request, '/api/v1/auth/invitations/accept', {
+    const accepted = await postPolitely(as, '/api/v1/auth/invitations/accept', {
       data: { token: invitation.acceptUrl.split('#token=')[1], fullName, password: PASSWORD },
     });
     expect(accepted.status()).toBe(201);

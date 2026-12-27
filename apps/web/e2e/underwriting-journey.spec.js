@@ -5,66 +5,13 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
-import { acceptDialogs, checkpoint, unique, PASSWORD, postPolitely, logInPolitely } from './helpers.js';
+import { acceptDialogs, checkpoint, logInPolitely } from './helpers.js';
+import { createWorld } from './world.js';
 
 const SHOTS = fileURLToPath(new URL('../../../docs/evidence/sde-3/screenshots/', import.meta.url));
 mkdirSync(SHOTS, { recursive: true });
 const shot = (/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ name) =>
   checkpoint(page, name, SHOTS);
-
-/** @param {import('@playwright/test').APIRequestContext} request */
-async function seed(request) {
-  const tag = unique();
-  const owner = { email: `uw-owner-${tag}@example.com`, password: PASSWORD };
-  const reg = await postPolitely(request, '/api/v1/auth/register-organization', {
-    data: {
-      organization: { name: `Underwriting Lender ${tag}`, slug: `uw-${tag}` },
-      owner: { fullName: 'Owner Example', ...owner },
-    },
-  });
-  expect(reg.status()).toBe(201);
-  const auth = { Authorization: `Bearer ${(await reg.json()).data.accessToken}` };
-  const post = async (/** @type {string} */ url, /** @type {unknown} */ data, headers = {}) => {
-    const res = await request.post(`/api/v1${url}`, { data, headers: { ...auth, ...headers } });
-    expect(res.ok(), `${url} ${res.status()}`).toBe(true);
-    return (await res.json()).data;
-  };
-  const senior = { email: `uw-senior-${tag}@example.com`, password: PASSWORD };
-  const inv = await post('/auth/invitations', { email: senior.email, role: 'SENIOR_UNDERWRITER' });
-  const accepted = await postPolitely(request, '/api/v1/auth/invitations/accept', {
-    data: { token: inv.acceptUrl.split('#token=')[1], fullName: 'Vikram Example', password: PASSWORD },
-  });
-  expect(accepted.status()).toBe(201);
-  const inr = (/** @type {string} */ amountMinor) => ({ amountMinor, currency: 'INR' });
-  const product = await post('/loan-products', {
-    code: `UW${tag.toUpperCase()}`,
-    name: 'Personal loan',
-    minAmount: inr('1000000'),
-    maxAmount: inr('100000000'),
-    minTenureMonths: 6,
-    maxTenureMonths: 60,
-    minAnnualRate: '0.100000',
-    maxAnnualRate: '0.240000',
-    eligibleBorrowerTypes: ['INDIVIDUAL'],
-  });
-  const borrower = await post('/borrowers', {
-    type: 'INDIVIDUAL',
-    fullName: 'Asha Example',
-    dateOfBirth: '1990-01-01',
-    pan: 'ABCDE1234F',
-    employmentType: 'SALARIED',
-    declaredMonthlyIncome: inr('7500000'),
-  });
-  const app = await post('/loan-applications', {
-    borrowerId: borrower.id,
-    productId: product.id,
-    amount: inr('50000000'),
-    tenureMonths: 36,
-    purpose: 'Home renovation',
-  });
-  await post(`/loan-applications/${app.id}/actions/submit`, {}, { 'If-Match': '"1"' });
-  return { owner, senior, appId: app.id };
-}
 
 test('UW assess, claim, refer to a checker, and a different senior underwriter approves', async ({
   page,
@@ -72,7 +19,14 @@ test('UW assess, claim, refer to a checker, and a different senior underwriter a
 }) => {
   test.setTimeout(240_000); // may wait out a rate-limit window (Retry-After)
   acceptDialogs(page);
-  const { owner, senior, appId } = await seed(request);
+  const world = await createWorld(request, 'uw');
+  const { owner } = world;
+  const senior = await world.member('SENIOR_UNDERWRITER', 'Vikram Example');
+  const draft = await world.application({
+    borrowerId: (await world.borrower()).id,
+    productId: (await world.product()).id,
+  });
+  const { id: appId } = await world.submit(draft);
 
   await logInPolitely(page, owner);
   await page.goto(`/applications/${appId}`);

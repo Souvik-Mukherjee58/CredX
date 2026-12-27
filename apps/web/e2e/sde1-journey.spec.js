@@ -18,14 +18,20 @@ test('G1 register, log in, create a borrower and an application, retrieve, updat
   await page.getByLabel('Password').fill(PASSWORD);
   await checkpoint(page, 'G1-01-register');
   const dashboard = page.getByRole('heading', { name: 'Dashboard' });
-  await submitPolitely(page, page.getByRole('button', { name: 'Create organization' }), dashboard);
+  await submitPolitely(
+    page,
+    page.getByRole('button', { name: 'Create organization' }),
+    'register-organization',
+  );
+  await expect(dashboard).toBeVisible();
 
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await checkpoint(page, 'G1-02-login');
-  await submitPolitely(page, page.getByRole('button', { name: 'Log in' }), dashboard);
+  await submitPolitely(page, page.getByRole('button', { name: 'Log in' }), 'login');
+  await expect(dashboard).toBeVisible();
 
   await page.getByRole('link', { name: 'Products' }).click();
   await page.getByLabel('Code').fill(`PL${tag.toUpperCase()}`);

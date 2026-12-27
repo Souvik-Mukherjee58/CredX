@@ -1,8 +1,7 @@
 // Accessibility scan of every SDE-1 page (NFR-ACC-01): axe finds no serious or critical violation.
 // Data is SYNTHETIC and created through the API of the running stack.
-import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
-import { logInPolitely, openInApp } from './helpers.js';
+import { expectAccessible, logInPolitely, openInApp } from './helpers.js';
 import { createWorld } from './world.js';
 
 /**
@@ -15,11 +14,7 @@ async function scan(page, path, heading, opts = {}) {
   else await page.goto(path);
   await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
   await expect(page.getByText(/^Loading/)).toHaveCount(0);
-  const results = await new AxeBuilder({ page }).analyze();
-  const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  expect(serious.map((v) => `${path} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual(
-    [],
-  );
+  await expectAccessible(page, path);
 }
 
 test('every page has no serious or critical axe violation', async ({ page, request }) => {
@@ -55,4 +50,40 @@ test('every page has no serious or critical axe violation', async ({ page, reque
     ['/nowhere', 'Page not found'],
   ];
   for (const [path, heading] of pages) await scan(page, String(path), heading, { inApp: true });
+});
+
+test('a page that is loading, that failed or that is refused has no serious axe violation either', async ({
+  page,
+}) => {
+  test.setTimeout(240_000); // registration may wait out a rate-limit window
+  await createWorld(page.request, 'a11y-states');
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise((resolve) => {
+    release = () => resolve(undefined);
+  });
+  await page.route(/\/api\/v1\/loan-applications(\?|$)/, async (route) => {
+    await held;
+    await route.abort('failed');
+  });
+  await page.goto('/applications');
+  await expect(page.getByText('Loading applications…')).toBeVisible();
+  await expectAccessible(page, 'loading');
+  release();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await expectAccessible(page, 'failed');
+
+  await page.goto('/borrowers/01900000-0000-7000-8000-000000000001');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expectAccessible(page, 'not found');
+
+  await page.goto('/borrowers/new');
+  await page.getByRole('button', { name: 'Create borrower' }).click();
+  await expect(page.getByLabel('PAN')).toHaveAttribute('aria-invalid', 'true');
+  await expectAccessible(page, 'a refused form');
+
+  await page.route('**/assets/**', (route) => route.abort('failed'));
+  await page.getByRole('link', { name: 'Products' }).click();
+  await expect(page.getByRole('heading', { name: 'This page could not be loaded' })).toBeVisible();
+  await expectAccessible(page, 'code not loaded');
 });
