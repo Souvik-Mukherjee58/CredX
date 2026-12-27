@@ -20,12 +20,36 @@ export function previousKey(config) {
   return { key: Buffer.from(key, 'base64').subarray(0, 32), keyId };
 }
 
+const REDIS_READY_TIMEOUT_MS = 5000;
+
+/**
+ * Waits until Redis is ready, so the first requests do not race the connection: the public auth routes refuse with 503
+ * when Redis does not answer within 250 ms. Bounded: with Redis down the process still starts and /readyz reports it.
+ * @param {import('ioredis').Redis} redis @returns {Promise<void>}
+ */
+function redisReady(redis) {
+  return new Promise((resolve) => {
+    if (redis.status === 'ready') {
+      resolve();
+      return;
+    }
+    const done = () => {
+      clearTimeout(timer);
+      redis.off('ready', done);
+      resolve();
+    };
+    const timer = setTimeout(done, REDIS_READY_TIMEOUT_MS);
+    redis.once('ready', done);
+  });
+}
+
 /** @param {import('../config/index.js').Config} config */
 export async function connectStores(config) {
   const db = createDb(config.DATABASE_URL);
   const mongoClient = new MongoClient(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
   await mongoClient.connect();
   const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 3, lazyConnect: false });
+  await redisReady(redis);
   const keyRing = createKeyRing({
     masterKey: Buffer.from(config.FIELD_ENCRYPTION_MASTER_KEY, 'base64').subarray(0, 32),
     masterKeyId: config.FIELD_ENCRYPTION_MASTER_KEY_ID,
