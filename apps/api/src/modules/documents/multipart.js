@@ -1,5 +1,6 @@
 // Minimal multipart/form-data reader for one upload (multer is outside this run's approved packages).
 // The body is read with a hard byte limit, then split on the boundary. Fields are small; the file is one part.
+import { isUtf8 } from 'node:buffer';
 import { validation } from '@credx/contracts/errors';
 
 /**
@@ -89,6 +90,9 @@ export function parseMultipart(body, boundary) {
 export function sniffContentType(data, filename) {
   if (data.subarray(0, 5).toString('latin1') === '%PDF-') return 'application/pdf';
   const looksCsv =
-    /\.csv$/i.test(filename) && !data.includes(0) && data.subarray(0, 4096).toString('utf8').includes(',');
+    /\.csv$/i.test(filename) &&
+    !data.includes(0) &&
+    isUtf8(data) &&
+    data.subarray(0, 4096).toString('utf8').includes(',');
   return looksCsv ? 'text/csv' : null;
 }

@@ -94,7 +94,9 @@ test('a changed password logs out the other devices, and only the new one works'
   await expect(page.getByLabel('Current password')).toHaveAccessibleDescription(/Not accepted/);
   await page.getByLabel('Current password').fill(PASSWORD);
   await submitPolitely(page, button, 'password');
-  await expect(page.getByText('Password changed. Your other devices have been logged out.')).toBeVisible();
+  await expect(
+    page.getByText('Password changed. Your other devices are logged out within 15 minutes.'),
+  ).toBeVisible();
 
   await other.reload();
   await expect(other.getByRole('heading', { name: 'Log in' })).toBeVisible();

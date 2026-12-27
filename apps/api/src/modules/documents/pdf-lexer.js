@@ -26,11 +26,10 @@ const INT = /^[+-]?\d+$/;
 /** @typedef {import('./pdf-dict.js').Dict} Dict */
 /** @typedef {{ dict: Dict | null, start: number, end: number }} Stream */
 /**
- * Streams, the page objects counted from the dictionaries, the largest /Count of a page-tree node, or a refusal.
- * @typedef {{ streams: Stream[], pages: number, maxCount: number,
+ * `objects`: where the `obj` keyword stands outside every string, comment and stream. `maxCount`: the largest /Count.
+ * @typedef {{ streams: Stream[], objects: Set<number>, pages: number, maxCount: number,
  *   refused: 'ambiguous' | 'too many streams' | 'encrypted' | null }} Structure
  */
-
 class Lexer {
   /** @param {Buffer} buf @param {number} maxStreams */
   constructor(buf, maxStreams) {
@@ -46,6 +45,8 @@ class Lexer {
     this.lastDict = null;
     /** @type {Stream[]} */
     this.streams = [];
+    /** @type {Set<number>} */
+    this.objects = new Set();
     /** @type {Structure['refused']} */
     this.refused = null;
     this.pages = 0;
@@ -79,7 +80,8 @@ class Lexer {
       if (this.stack[0] === '<<' && this.i - this.dictStart > MAX_DICT_BYTES) this.refuse();
     }
     if (this.refused === null) this.refused = this.endRefusal();
-    return { streams: this.streams, pages: this.pages, maxCount: this.maxCount, refused: this.refused };
+    const { streams, objects, pages, maxCount, refused } = this;
+    return { streams, objects, pages, maxCount, refused };
   }
 
   /** What the whole file is refused for once read: encryption, an open container, or ambiguous page structure. */
@@ -175,14 +177,12 @@ class Lexer {
 
   /** A number or keyword. @param {number} start @param {Dict | null} before */
   word(start, before) {
-    const { buf, stack, reader } = this;
-    const len = this.i - start;
-    if (stack.length === 0 && len === 6 && buf.toString('latin1', start, this.i) === 'stream')
-      return this.stream(before);
-    if (stack.length > 1) return reader?.spoil();
-    if (stack.length === 0 || !reader) return;
-    const text = len <= MAX_ATOM ? buf.toString('latin1', start, this.i) : '';
-    reader.atTop(INT.test(text) ? 'int' : 'word', text);
+    const { stack, reader } = this;
+    const text = this.i - start <= MAX_ATOM ? this.buf.toString('latin1', start, this.i) : '';
+    if (stack.length === 0 && text === 'stream') this.stream(before);
+    else if (stack.length === 0 && text === 'obj') this.objects.add(start);
+    else if (stack.length > 1) reader?.spoil();
+    else reader?.atTop(INT.test(text) ? 'int' : 'word', text);
   }
 
   /** @param {number} start @param {number} len */

@@ -83,7 +83,13 @@ export function authorize(permission) {
 /** @param {RouteDef} r @returns {RequestHandler} */
 function terminal(r) {
   if (r.kind === 'public') return (req, res) => r.handler(Object.assign(req, { valid: validOf(req) }), res);
-  return (req, res) => r.handler(Object.assign(req, { valid: validOf(req), auth: authOf(req) }), res);
+  return async (req, res) => {
+    try {
+      await r.handler(Object.assign(req, { valid: validOf(req), auth: authOf(req) }), res);
+    } finally {
+      stateOf(req).onHandled?.();
+    }
+  };
 }
 
 /**

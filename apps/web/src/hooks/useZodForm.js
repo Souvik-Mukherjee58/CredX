@@ -8,22 +8,6 @@ import { useUnsaved } from '../lib/unsaved.js';
 
 /** @template {import('react-hook-form').FieldValues} I @typedef {import('react-hook-form').Path<I>} FieldName the fields of a form whose inputs are `I` */
 
-/** One key for one thing to send: sending the same values again, after a failure, sends the same key. */
-function useIdempotencyKey() {
-  const last = useRef({ sent: '', key: '' });
-  return {
-    /** @param {unknown} values */
-    keyFor: (values) => {
-      const sent = JSON.stringify(values);
-      if (last.current.sent !== sent) last.current = { sent, key: crypto.randomUUID() };
-      return last.current.key;
-    },
-    forget: () => {
-      last.current = { sent: '', key: '' };
-    },
-  };
-}
-
 /** Whether the component is still on the page. */
 function useOnPage() {
   const onPage = useRef(true);
@@ -42,7 +26,7 @@ function useOnPage() {
  * @template [S=void] what the save returns
  * @param {import('zod').ZodType<O, I>} schema
  * @param {{ defaultValues: import('react-hook-form').DefaultValues<I>,
- *   onSubmit: (values: O, idempotencyKey: string) => Promise<S> | S, onSaved?: (saved: S) => Promise<void> | void,
+ *   onSubmit: (values: O) => Promise<S> | S, onSaved?: (saved: S) => Promise<void> | void,
  *   afterSave?: (sent: I) => I, confirm?: (values: O) => string, keepsText?: boolean,
  *   apiFields?: Record<string, string> }} opts `onSubmit` sends the values; `onSaved` follows a success while the form is
  *   still on the page; `afterSave` gives what the form holds next (what was sent, unless given); `confirm` gives the
@@ -58,7 +42,6 @@ export function useZodForm(
   const [error, setError] = useState();
   const { isDirty, isSubmitting } = form.formState;
   const markSaved = useUnsaved(keepsText && isDirty);
-  const idempotency = useIdempotencyKey();
   const onPage = useOnPage();
 
   /** @param {string} path @returns {path is FieldName<I>} */
@@ -104,8 +87,7 @@ export function useZodForm(
     setError(null);
     const sent = form.getValues();
     try {
-      const saved = await onSubmit(values, idempotency.keyFor(values));
-      idempotency.forget();
+      const saved = await onSubmit(values);
       if (!onPage.current) return;
       settle(sent);
       await onSaved?.(saved);

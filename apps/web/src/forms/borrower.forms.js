@@ -43,11 +43,21 @@ export const borrowerCreateRequest = (v) =>
 export const borrowerUpdateRequest = (v) =>
   schemas.BorrowerUpdate.parse({ ...common(v), declaredMonthlyIncome: v.income ? inr(v.income) : null });
 
-export const SearchForm = z.object({ exact: z.string().trim().min(1, 'Enter a PAN or a phone number') });
-
-/** Exact PAN when it looks like one, otherwise a phone number. @param {z.output<typeof SearchForm>} v */
-export function searchRequest(v) {
+/** Exact PAN when it looks like one, otherwise a phone number. @param {{ exact: string }} v */
+function searchBody(v) {
   const upper = v.exact.toUpperCase();
-  const body = schemas.Pan.safeParse(upper).success ? { pan: upper } : { phone: v.exact.replace(/\s/g, '') };
-  return schemas.BorrowerSearchRequest.parse(body);
+  return schemas.Pan.safeParse(upper).success ? { pan: upper } : { phone: v.exact.replace(/\s/g, '') };
 }
+
+export const SearchForm = z.object({
+  exact: z
+    .string()
+    .trim()
+    .refine(
+      (exact) => schemas.BorrowerSearchRequest.safeParse(searchBody({ exact })).success,
+      'Enter a whole PAN, such as ABCDE1234F, or a phone number with its country code, such as +910000000000',
+    ),
+});
+
+/** @param {z.output<typeof SearchForm>} v */
+export const searchRequest = (v) => schemas.BorrowerSearchRequest.parse(searchBody(v));

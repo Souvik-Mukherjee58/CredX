@@ -4,7 +4,7 @@
 /** @typedef {import('./types.js').AuthContext} AuthContext */
 /** @typedef {import('./types.js').TokenClaims} TokenClaims */
 /** @typedef {import('./types.js').Valid<import('./types.js').RouteSchemas>} AnyValid */
-/** @typedef {{ claims?: TokenClaims, auth?: AuthContext, valid?: AnyValid }} RequestState */
+/** @typedef {{ claims?: TokenClaims, auth?: AuthContext, valid?: AnyValid, onHandled?: () => void }} RequestState `onHandled` runs once the handler is done, whether or not the client is still there */
 
 /** @type {WeakMap<import('express').Request, RequestState>} */
 const states = new WeakMap();

@@ -1,6 +1,6 @@
 // documents service (FR-DOC-01, FR-DOC-02): bytes to GridFS first, then the Postgres row (ADR-0004, ADR-0005).
 import { createHash } from 'node:crypto';
-import { duplicate, notFound, validation } from '@credx/contracts/errors';
+import { AppError, duplicate, notFound, validation } from '@credx/contracts/errors';
 import { schemas } from '@credx/contracts';
 import { uuidv7 } from '../../platform/ids.js';
 import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
@@ -131,6 +131,7 @@ export function createDocumentsService({ db, mongo, borrowers, applications, sca
     const id = uuidv7();
     const storageId = await storage.store(file.data, id, { organizationId: orgId, documentId: id, sha256 });
     const row = await inTenantTx(db, async (tx) => {
+      await borrowers.holdActive(tx, orgId, borrowerId);
       const saved = await repo.insert(tx, {
         organization_id: orgId,
         id,
@@ -155,10 +156,11 @@ export function createDocumentsService({ db, mongo, borrowers, applications, sca
       });
       return saved;
     }).catch(async (err) => {
+      const known = isUniqueViolation(err, 'uq_documents_organization_id_borrower_id_sha256');
       // After any other failure the row may have been committed; the sweep removes the file if it was not.
-      if (!isUniqueViolation(err, 'uq_documents_organization_id_borrower_id_sha256')) throw err;
+      if (!known && !(err instanceof AppError)) throw err;
       await storage.remove(storageId);
-      throw duplicate('This file was already uploaded for the borrower.');
+      throw known ? duplicate('This file was already uploaded for the borrower.') : err;
     });
     let current = row;
     for (const hook of afterUpload) current = (await hook(current, orgId)) ?? current;

@@ -27,7 +27,7 @@ describe('account page', () => {
     const { user } = renderAt('/account');
     await fill(user);
     expect(
-      await screen.findByText(/Password changed. Your other devices have been logged out/),
+      await screen.findByText(/Password changed. Your other devices are logged out within 15 minutes/),
     ).toBeVisible();
     expect(calls).toHaveLength(1);
     expect(calls[0].body).toEqual({ currentPassword: CURRENT, newPassword: NEXT });

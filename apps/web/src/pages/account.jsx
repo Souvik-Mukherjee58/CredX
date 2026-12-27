@@ -26,7 +26,9 @@ function PasswordPanel() {
     <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4 rounded bg-white p-4">
       <h2 className="text-lg font-semibold">Change password</h2>
       <FormError error={error} />
-      <p role="status">{changed && !error && 'Password changed. Your other devices have been logged out.'}</p>
+      <p role="status">
+        {changed && !error && 'Password changed. Your other devices are logged out within 15 minutes.'}
+      </p>
       <Input
         label="Current password"
         type="password"

@@ -1,6 +1,7 @@
 // API client. The access token lives in this module only: never localStorage, sessionStorage or IndexedDB
 // (NFR-SEC-06). Refresh uses the httpOnly cookie plus the X-CSRF header.
 import { tellOtherTabs } from '../lib/session-broadcast.js';
+import { answered, forgetKeys, keyOf } from './idempotency-keys.js';
 import {
   ApiError,
   SessionEndedError,
@@ -56,6 +57,7 @@ export function setSession(session, reason = 'expired') {
     current.abort();
     current = new AbortController();
     refreshing = null;
+    forgetKeys();
   }
   identity = next;
   accessToken = session?.accessToken ?? null;
@@ -160,30 +162,32 @@ export const apiFile = async (path) => (await request(path, { file: true })).res
 
 /**
  * Sends the request, refreshing an expired token once. A request the API accepts an Idempotency-Key for (`idempotent`)
- * has one key for its whole life, its form's or its own: the retry after a silent refresh, and one retry after a network
- * failure, send the same key, so the server applies it at most once.
- * @param {string} path @param {RequestOptions} options @param {boolean} [retried]
+ * is sent once more after a network failure. It keeps its key until it succeeds (idempotency-keys.js), so the server
+ * applies it at most once.
+ * @param {string} path @param {RequestOptions} options @param {{ resent?: boolean, refreshed?: boolean }} [done]
  */
-async function request(path, options, retried = false) {
-  const opts = withKey(options);
+async function request(path, options, done = {}) {
+  const idempotencyKey = options.idempotent ? keyOf(path, options) : undefined;
+  const opts = { ...options, idempotencyKey };
   const owner = current.signal;
   const limit = deadline(owner, limitFor(opts));
   const res = await send(path, opts, limit).catch((err) => {
-    if (opts.idempotent && !retried) return null;
+    if (opts.idempotent && !done.resent) return null;
     throw err;
   });
   assertStillCurrent(owner);
-  if (!res) return request(path, opts, true);
+  if (!res) return request(path, options, { ...done, resent: true });
   if (opts.file && res.ok) return { res, body: null };
   const body = await readBody(res, () => limit.error(sentBy(opts)));
   limit.done();
   assertStillCurrent(owner);
-  if (!retried && isExpired(res, body)) {
+  if (!done.refreshed && isExpired(res, body)) {
     await refresh();
     assertStillCurrent(owner);
-    return request(path, opts, true);
+    return request(path, options, { ...done, refreshed: true });
   }
   if (!res.ok) throw new ApiError(res.status, body);
+  if (opts.idempotent) answered(path, options);
   return { res, body };
 }
 
@@ -192,10 +196,6 @@ const sentBy = ({ method = 'GET', idempotent }) =>
   method === 'GET' ? 'read' : idempotent ? 'keyed write' : 'write';
 /** @param {RequestOptions} opts */
 const limitFor = (opts) => (opts.form || opts.file ? TRANSFER_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
-
-/** A request without its form's key gets one before the first attempt. @param {RequestOptions} opts */
-const withKey = (opts) =>
-  opts.idempotent && !opts.idempotencyKey ? { ...opts, idempotencyKey: crypto.randomUUID() } : opts;
 
 /** @param {string} path @param {RequestOptions} opts @param {ReturnType<typeof deadline>} limit */
 async function send(path, opts, limit) {

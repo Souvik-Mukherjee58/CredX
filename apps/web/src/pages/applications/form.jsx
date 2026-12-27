@@ -1,8 +1,9 @@
 // Create an application (G1-4) and edit a DRAFT (G1-6) (FR-APP-01, FR-APP-04).
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
-import { latestOf, useApplication, useBorrowerPages, useProductPages } from '../../hooks/queries.js';
+import { keys, latestOf, useApplication, useBorrowerPages, useProductPages } from '../../hooks/queries.js';
 import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { RecordPicker } from '../../components/picker.jsx';
@@ -35,7 +36,7 @@ function NewApplicationForm() {
   const products = useProductPages('ACTIVE');
   const { field, choice, submit, error, busy } = useZodForm(ApplicationForm, {
     defaultValues: { borrowerId: '', productId: '', amount: '', tenureMonths: '', purpose: '' },
-    onSubmit: (v, key) => endpoints.applications.create(applicationCreateRequest(v), key),
+    onSubmit: (v) => endpoints.applications.create(applicationCreateRequest(v)),
     onSaved: (res) => navigate(`/applications/${res.data.id}`),
   });
   return (
@@ -89,6 +90,7 @@ export function ApplicationNewPage() {
 
 /** @param {{ a: import('../../api/endpoints.js').LoanApplication, load: () => Promise<import('../../api/endpoints.js').LoanApplication> }} p */
 function EditApplicationForm({ a, load }) {
+  const qc = useQueryClient();
   const navigate = useNavigate();
   const { field, submit, error, busy, loadLatest } = useRecordForm(ApplicationEditForm, {
     record: a,
@@ -99,7 +101,10 @@ function EditApplicationForm({ a, load }) {
     }),
     load,
     onSubmit: (v, base) => endpoints.applications.update(a.id, base.version, applicationUpdateRequest(v)),
-    onSaved: () => navigate(`/applications/${a.id}`),
+    onSaved: (saved) => {
+      qc.setQueryData(keys.application(a.id), saved); // the page it goes to shows what was saved at once
+      navigate(`/applications/${a.id}`);
+    },
   });
   return (
     <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4">

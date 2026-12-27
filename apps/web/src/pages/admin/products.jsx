@@ -70,8 +70,8 @@ function CreateProduct() {
   const { field, submit, error, busy } = useZodForm(ProductForm, {
     defaultValues: EMPTY,
     apiFields: PRODUCT_FIELDS,
-    onSubmit: async (v, key) => {
-      await endpoints.products.create(productRequest(v), key);
+    onSubmit: async (v) => {
+      await endpoints.products.create(productRequest(v));
     },
     afterSave: () => EMPTY,
     onSaved: () => qc.invalidateQueries({ queryKey: ['products'] }),
@@ -120,7 +120,7 @@ function LimitEditor() {
   const reload = () => qc.invalidateQueries({ queryKey: ['products'] });
   /** Saves against the version whose limit is on the screen. @param {string | null} limit */
   async function save(limit) {
-    if (!chosen) return;
+    if (!chosen) throw new Error('Choose the product again: it is no longer among those loaded.');
     await endpoints.products.update(chosen.id, chosen.version, limitRequest(limit));
     await reload();
   }

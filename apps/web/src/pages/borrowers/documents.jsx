@@ -35,7 +35,8 @@ export function DocumentsPanel({ borrowerId }) {
     const form = new FormData();
     form.append('file', file);
     await endpoints.borrowers.upload(borrowerId, form);
-    if (fileInput.current) fileInput.current.value = '';
+    // Another file may have been chosen meanwhile.
+    if (fileInput.current?.files?.[0] === file) fileInput.current.value = '';
     await qc.invalidateQueries({ queryKey: keys.documents(borrowerId) });
   });
   const fetchFile = useAction(download);

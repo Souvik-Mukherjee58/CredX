@@ -31,9 +31,13 @@ export const useBorrowers = (q, page = {}) =>
     queryFn: () => endpoints.borrowers.list({ q, limit: 25, cursor: page.cursor }),
   });
 
-/** @param {string} id @param {boolean} unmask */
-export const useBorrower = (id, unmask) =>
-  useQuery({ queryKey: keys.borrower(id, unmask), queryFn: () => endpoints.borrowers.get(id, unmask) });
+/** @param {string} id @param {boolean} unmask @param {boolean} [enabled] */
+export const useBorrower = (id, unmask, enabled = true) =>
+  useQuery({
+    queryKey: keys.borrower(id, unmask),
+    queryFn: () => endpoints.borrowers.get(id, unmask),
+    enabled,
+  });
 
 /** @param {string} id @param {string} [cursor] */
 export const useDocuments = (id, cursor) =>

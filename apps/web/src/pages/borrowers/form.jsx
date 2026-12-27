@@ -1,7 +1,8 @@
 // Create, edit and delete a borrower (FR-BOR-01, FR-BOR-03).
 import { useNavigate, useParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
-import { latestOf, useBorrower } from '../../hooks/queries.js';
+import { keys, latestOf, useBorrower } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useAction } from '../../hooks/useAction.js';
@@ -44,7 +45,7 @@ export function BorrowerNewPage() {
       income: '',
     },
     apiFields: BORROWER_FIELDS,
-    onSubmit: (v, key) => endpoints.borrowers.create(borrowerCreateRequest(v), key),
+    onSubmit: (v) => endpoints.borrowers.create(borrowerCreateRequest(v)),
     onSaved: (res) => navigate(`/borrowers/${res.data.id}`),
   });
   return (
@@ -63,6 +64,7 @@ export function BorrowerNewPage() {
 
 /** @param {{ d: import('../../api/endpoints.js').Borrower, load: () => Promise<import('../../api/endpoints.js').Borrower> }} p */
 function EditForm({ d, load }) {
+  const qc = useQueryClient();
   const navigate = useNavigate();
   const save = useRecordForm(BorrowerEditForm, {
     record: d,
@@ -75,7 +77,10 @@ function EditForm({ d, load }) {
     load,
     apiFields: BORROWER_FIELDS,
     onSubmit: (v, base) => endpoints.borrowers.update(d.id, base.version, borrowerUpdateRequest(v)),
-    onSaved: () => navigate(`/borrowers/${d.id}`),
+    onSaved: (saved) => {
+      qc.setQueryData(keys.borrower(d.id, false), saved); // the page it goes to shows what was saved at once
+      navigate(`/borrowers/${d.id}`);
+    },
   });
   const remove = useAction(
     async () => {

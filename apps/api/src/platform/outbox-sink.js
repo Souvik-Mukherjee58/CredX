@@ -2,12 +2,12 @@
 // The entry keeps the aggregate id as its key so consumers can preserve per-aggregate order.
 import { SinkUnavailable } from './outbox.js';
 
-/** What Redis answers to every write while it loads its data, is out of memory, is a replica or cannot save. */
-const REFUSES_ALL = /^(LOADING|OOM|READONLY|MASTERDOWN|MISCONF|CLUSTERDOWN|TRYAGAIN)\b/;
+/** What Redis answers about one entry. Every other code (LOADING, OOM, READONLY, BUSY, NOAUTH ...) refuses all writes. */
+const ABOUT_THE_ENTRY = /^(WRONGTYPE|ERR(?! max number of clients))\b/;
 
-/** An answer about this entry is a ReplyError; anything else means Redis was not reached. @param {unknown} err */
+/** An answer from Redis is a ReplyError; anything else means it was not reached. @param {unknown} err */
 const isOutage = (err) =>
-  err instanceof Error && (err.name !== 'ReplyError' || REFUSES_ALL.test(err.message));
+  err instanceof Error && !(err.name === 'ReplyError' && ABOUT_THE_ENTRY.test(err.message));
 
 /** @param {import('ioredis').Redis} redis @param {string} [prefix] stream name prefix (tests isolate their streams) @returns {import('./outbox.js').Sink} */
 export function redisStreamSink(redis, prefix = 'events:') {

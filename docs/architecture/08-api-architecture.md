@@ -117,7 +117,7 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 - **Storage:** `idempotency_keys` holds the request hash (method, path and canonical body), the response status and the response body for 24 hours. The lookup is one statement outside the business transaction (`credx_idempotency_record`); the function runs with the caller's rights, so row-level security applies.
 - **Same key, same hash, completed:** the stored response is returned with header `Idempotent-Replayed: true`, and no side effects run.
 - **Same key, different hash:** 409 IDEMPOTENCY_KEY_REUSED.
-- **Same key still in flight** (Redis lock `lock:idem:{orgId}:{key}`, 30 seconds): 409 CONFLICT, and the client retries later.
+- **Same key still in flight** (Redis lock `lock:idem:{orgId}:{key}`, held until the handler is done, also when the client has gone, 30 seconds at most): the request waits up to 5 seconds for the first one's answer and replays it, runs itself if the first one failed, and otherwise gets 409 CONFLICT, and the client retries later.
 - **At SDE-1** the header was accepted and ignored. **Built on 2026-12-15** (quality run 2.1) for POST /borrowers, /loan-products, /loan-applications and the application actions: `apps/api/src/http/idempotency.js`, `apps/api/src/platform/idempotency.js`; tests in `apps/api/tests/integration/idempotency.test.js`, including a ten-request race.
 
 **Optimistic concurrency (FR-APP-04):**

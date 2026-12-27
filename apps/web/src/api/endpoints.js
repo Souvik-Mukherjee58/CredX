@@ -35,9 +35,8 @@ export const borrowers = {
   list: (p) => api(`/borrowers${query(p)}`),
   /** @param {unknown} body @returns {Promise<One<Borrower[]>>} */
   search: (body) => api('/borrowers/search', { method: 'POST', body }),
-  /** @param {unknown} body @param {string} idempotencyKey @returns {Promise<One<Borrower>>} */
-  create: (body, idempotencyKey) =>
-    api('/borrowers', { method: 'POST', body, idempotent: true, idempotencyKey }),
+  /** @param {unknown} body @returns {Promise<One<Borrower>>} */
+  create: (body) => api('/borrowers', { method: 'POST', body, idempotent: true }),
   /** @param {string} id @param {boolean} unmask @returns {Promise<One<Borrower>>} */
   get: (id, unmask) => api(`/borrowers/${id}${unmask ? '?unmask=true' : ''}`),
   /** @param {string} id @param {number} version @param {unknown} body @returns {Promise<One<Borrower>>} */
@@ -61,9 +60,8 @@ export const applications = {
    * @returns {Promise<Page<LoanApplication>>}
    */
   list: (p) => api(`/loan-applications${query(p)}`),
-  /** @param {unknown} body @param {string} idempotencyKey @returns {Promise<One<LoanApplication>>} */
-  create: (body, idempotencyKey) =>
-    api('/loan-applications', { method: 'POST', body, idempotent: true, idempotencyKey }),
+  /** @param {unknown} body @returns {Promise<One<LoanApplication>>} */
+  create: (body) => api('/loan-applications', { method: 'POST', body, idempotent: true }),
   /** @param {string} id @returns {Promise<One<LoanApplication>>} */
   get: (id) => api(`/loan-applications/${id}`),
   /** @param {string} id @param {{ cursor?: string }} [p] @returns {Promise<Page<HistoryEntry>>} */
@@ -121,9 +119,8 @@ export const underwriting = {
 export const products = {
   /** @param {{ status?: string, limit?: number, cursor?: string }} p @returns {Promise<Page<LoanProduct>>} */
   list: (p) => api(`/loan-products${query(p)}`),
-  /** @param {unknown} body @param {string} idempotencyKey @returns {Promise<One<LoanProduct>>} */
-  create: (body, idempotencyKey) =>
-    api('/loan-products', { method: 'POST', body, idempotent: true, idempotencyKey }),
+  /** @param {unknown} body @returns {Promise<One<LoanProduct>>} */
+  create: (body) => api('/loan-products', { method: 'POST', body, idempotent: true }),
   /** @param {string} id @param {number} version @param {unknown} body @returns {Promise<One<LoanProduct>>} */
   update: (id, version, body) => api(`/loan-products/${id}`, { method: 'PATCH', ifMatch: version, body }),
 };

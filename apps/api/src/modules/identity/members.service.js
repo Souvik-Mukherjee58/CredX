@@ -4,7 +4,7 @@
 import { AppError, forbidden, notFound, businessRule } from '@credx/contracts/errors';
 import { canGrant } from '@credx/contracts/permissions';
 import { uuidv7, randomToken, sha256 } from '../../platform/ids.js';
-import { inTenantTx } from '../../platform/db.js';
+import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
 import { recordResponse } from '../../platform/idempotency.js';
 import * as repo from './identity.repository.js';
 import { toInvitationDto, toMemberDto } from './members.dto.js';
@@ -151,30 +151,36 @@ export function createMembersService({ db, clock, webBaseUrl }) {
 
     /** POST /auth/invitations and POST /users. @param {Actor} actor @param {{ email: string, role: import('@credx/contracts/responses').RoleName }} input */
     invite(actor, input) {
-      return inTenantTx(db, async (tx, orgId) => {
-        if (!canGrant(actor.role, input.role)) throw forbidden('Your role cannot grant this role.');
-        const replaced = await replacePending(tx, orgId, { actor, ...input });
-        const role = await systemRole(tx, input.role);
-        const token = randomToken();
-        const now = clock.now();
-        const inv = await repo.insertInvitation(tx, orgId, {
-          id: uuidv7(),
-          email: input.email,
-          role_id: role.id,
-          token_hash: sha256(token),
-          invited_by: actor.userId,
-          created_at: now,
-          expires_at: new Date(now.getTime() + INVITE_TTL_MS),
+      const create = () =>
+        inTenantTx(db, async (tx, orgId) => {
+          if (!canGrant(actor.role, input.role)) throw forbidden('Your role cannot grant this role.');
+          const replaced = await replacePending(tx, orgId, { actor, ...input });
+          const role = await systemRole(tx, input.role);
+          const token = randomToken();
+          const now = clock.now();
+          const inv = await repo.insertInvitation(tx, orgId, {
+            id: uuidv7(),
+            email: input.email,
+            role_id: role.id,
+            token_hash: sha256(token),
+            invited_by: actor.userId,
+            created_at: now,
+            expires_at: new Date(now.getTime() + INVITE_TTL_MS),
+          });
+          await audit.record(tx, {
+            orgId,
+            actorId: actor.userId,
+            action: 'user.invited',
+            entityType: 'invitation',
+            entityId: inv.id,
+            after: { role: input.role, replaced },
+          });
+          return toInvitationDto(inv, input.role, `${webBaseUrl}/invitations/accept#token=${token}`);
         });
-        await audit.record(tx, {
-          orgId,
-          actorId: actor.userId,
-          action: 'user.invited',
-          entityType: 'invitation',
-          entityId: inv.id,
-          after: { role: input.role, replaced },
-        });
-        return toInvitationDto(inv, input.role, `${webBaseUrl}/invitations/accept#token=${token}`);
+      return create().catch((err) => {
+        // Another invitation of the same person was made first; the newest replaces it, as when they follow each other.
+        if (isUniqueViolation(err, 'uq_invitations_organization_id_email_pending')) return create();
+        throw err;
       });
     },
 
