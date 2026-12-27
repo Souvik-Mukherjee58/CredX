@@ -26,6 +26,8 @@ export const auth = {
   login: (body) => api('/auth/login', { method: 'POST', body }),
   /** @param {unknown} body @returns {Promise<One<Session>>} */
   accept: (body) => api('/auth/invitations/accept', { method: 'POST', body }),
+  /** @param {unknown} body @returns {Promise<null>} */
+  changePassword: (body) => api('/auth/password', { method: 'POST', body, usesCookie: true }),
 };
 
 export const borrowers = {

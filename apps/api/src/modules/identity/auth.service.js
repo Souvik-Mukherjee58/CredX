@@ -10,71 +10,21 @@ import {
 } from '@credx/contracts/errors';
 import { uuidv7, sha256 } from '../../platform/ids.js';
 import { inOrgTx, isUniqueViolation, setTenant } from '../../platform/db.js';
-import { hashPassword, verifyPassword, needsRehash, passwordProblem } from '../../platform/passwords.js';
+import { hashPassword } from '../../platform/passwords.js';
 import * as repo from './identity.repository.js';
-import { createLockout } from './lockout.service.js';
+import { assertPolicy } from './credentials.service.js';
 import * as audit from '../audit/index.js';
 
-/** @typedef {import('./identity.repository.js').UserRow} UserRow */
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').RegisterOrganizationRequest>} RegisterInput */
 /** @typedef {{ ip?: string | null, userAgent?: string | null }} Client */
 
 /**
  * @param {{ db: import('knex').Knex, organizations: import('../organizations/index.js').OrganizationsService,
- *   sessions: ReturnType<typeof import('./sessions.js').createSessions>, clock: { now: () => Date }, hashCost: number }} deps
+ *   sessions: ReturnType<typeof import('./sessions.js').createSessions>,
+ *   credentials: ReturnType<typeof import('./credentials.service.js').createCredentials>, clock: { now: () => Date }, hashCost: number }} deps
  */
-export function createAuthService({ db, organizations, sessions, clock, hashCost }) {
-  const dummyHash = hashPassword('credx-dummy-password-for-timing', hashCost);
-  const { reserveAttempt, releaseAttempt, auditFailure, recordFailure } = createLockout({ db, clock });
-
-  /** @param {string} password @param {string} email @param {string} path */
-  function assertPolicy(password, email, path) {
-    const problem = passwordProblem(password, email);
-    if (problem) throw validation('Password does not meet the policy.', [{ path, message: problem }]);
-  }
-
-  /**
-   * Verifies a password with lockout; returns the user or throws 401 after recording the failure.
-   * @param {string} email @param {string} password
-   */
-  async function verifyCredentials(email, password) {
-    const user = await repo.findUserByEmail(db, email);
-    if (!user) {
-      await verifyPassword(password, await dummyHash);
-      await db.transaction((tx) =>
-        audit.record(tx, {
-          orgId: null,
-          actorType: 'ANONYMOUS',
-          action: 'user.login_failed',
-          entityType: 'user',
-        }),
-      );
-      throw unauthenticated();
-    }
-    const reservation = await reserveAttempt(user.id);
-    const ok = reservation.blocked
-      ? await verifyPassword(password, await dummyHash).then(() => false)
-      : await verifyPassword(password, user.password_hash);
-    if (!ok || user.status !== 'ACTIVE') {
-      await auditFailure(user, reservation.lockedNow);
-      throw unauthenticated();
-    }
-    await releaseAttempt(user.id, reservation);
-    return user;
-  }
-
-  /** @param {import('knex').Knex.Transaction} tx @param {UserRow} user @param {string} password */
-  async function markLoginSuccess(tx, user, password) {
-    const patch = {
-      failed_login_count: 0,
-      first_failed_login_at: null,
-      locked_until: null,
-      last_login_at: clock.now(),
-    };
-    if (needsRehash(user.password_hash, hashCost))
-      Object.assign(patch, { password_hash: await hashPassword(password, hashCost) });
-    await repo.updateUser(tx, user.id, patch);
-  }
+export function createAuthService({ db, organizations, sessions, credentials, clock, hashCost }) {
+  const { verifyCredentials, stillValid, markLoginSuccess, recordFailure } = credentials;
 
   return {
     /** @param {RegisterInput} input @param {Client} client */
@@ -135,6 +85,7 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
       }
       const orgId = chosen[0].organization_id;
       return inOrgTx(db, orgId, async (tx) => {
+        if (!(await stillValid(tx, user, input.password))) throw unauthenticated();
         await markLoginSuccess(tx, user, input.password);
         const issued = await sessions.issue(tx, { orgId, userId: user.id, ...client });
         await audit.record(tx, {
@@ -173,6 +124,7 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
       return inOrgTx(db, inv.organization_id, async (tx) => {
         const fresh = await repo.findInvitationForUpdate(tx, orgId, hash);
         if (!fresh || fresh.accepted_at || fresh.revoked_at) throw notFound('Invitation');
+        if (existing && !(await stillValid(tx, existing, input.password))) throw unauthenticated();
         const user =
           existing ??
           (await repo.insertUser(tx, {

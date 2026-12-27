@@ -151,6 +151,19 @@ export async function revokeUserSessions(q, userId, reason) {
   await q.raw('SELECT credx_revoke_user_sessions(?, ?)', [userId, reason]);
 }
 
+/**
+ * The user's sessions in every organization except one family, after a password change (platform function).
+ * @param {Q} q @param {string} userId @param {string | null} keepFamily @returns {Promise<number>} how many sessions ended
+ */
+export async function revokeOtherSessions(q, userId, keepFamily) {
+  const { rows } = await q.raw('SELECT credx_revoke_other_sessions(?, ?, ?) AS ended', [
+    userId,
+    keepFamily,
+    'PASSWORD_CHANGED',
+  ]);
+  return rows[0].ended;
+}
+
 /** @param {Q} q @param {string} orgId @param {Buffer} hash @returns {Promise<InvitationView | undefined>} */
 export const findInvitationForUpdate = (q, orgId, hash) =>
   q('invitations as i')

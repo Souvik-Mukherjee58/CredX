@@ -347,6 +347,67 @@
         }
       }
     },
+    "/auth/password": {
+      "post": {
+        "operationId": "changePassword",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Change the password of the current user",
+        "description": "The new password follows the registration policy and must differ from the current one. A wrong current password and a locked account give the same 422 with path currentPassword; failures count toward the login lockout. In one transaction every other session of the user, in every organization, is revoked; the session of the presented refresh cookie stays. Rate limited like login, per user. Permission: session. Level: SDE-2.",
+        "x-credx-permission": "session",
+        "x-credx-requirements": [
+          "FR-IAM-04",
+          "FR-IAM-06",
+          "NFR-SEC-03"
+        ],
+        "x-credx-level": "SDE-2",
+        "security": [
+          {
+            "bearerAuth": [],
+            "refreshCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Password changed; every other session of the user revoked."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XCsrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChangeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/invitations": {
       "post": {
         "operationId": "createInvitation",
@@ -6788,6 +6849,26 @@
         },
         "required": [
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "PasswordChangeRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
         ],
         "additionalProperties": false
       }

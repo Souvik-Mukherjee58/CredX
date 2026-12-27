@@ -143,6 +143,7 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 |---|---|---|---|---|
 | Auth (register-organization, login, refresh, accept invitation, password reset, MFA challenge) | 10 requests per minute | Client IP | 4 (`rateLimitIp`, before authentication) | Blueprint section 8 (password reset and MFA added CX-A.05) |
 | All other authenticated routes | 300 requests per minute | User id | 6 (`rateLimitUser`, after authentication) | Blueprint section 8 |
+| Password change | 10 requests per minute | User id | 6 | Same strictness as login |
 | Document upload | 20 requests per minute (proposed; tune at SDE-3) | User id | 6 | Added CX-A.03 |
 | LMS integration events (SDE-2) | 600 requests per minute (proposed; tune at SDE-3) | Integration key | 6 (after signature verification) | Added CX-A.03 |
 
@@ -165,6 +166,7 @@ The proposed values are targets, not measurements. They are confirmed with SDE-3
 | POST | /auth/refresh | refresh cookie and X-CSRF | SDE-1 | FR-IAM-02, FR-IAM-03 | Rotates the refresh token |
 | POST | /auth/logout | bearer, refresh cookie and X-CSRF | SDE-1 | FR-IAM-06 | |
 | POST | /auth/logout-all | session | SDE-1 | FR-IAM-06 | |
+| POST | /auth/password | session, refresh cookie and X-CSRF | SDE-2 | FR-IAM-04, FR-IAM-06, NFR-SEC-03 | Current password required; ends every other session of the user |
 | POST | /auth/invitations | users:invite | SDE-1 | FR-IAM-05, FR-IAM-12 | At SDE-1 the response carries the acceptance link once (OD-15); grant table applies, including re-invitation (403) |
 | POST | /auth/invitations/accept | public, rate-limited | SDE-1 | FR-IAM-05 | Token in the body, not the path, so it never reaches access logs (changed CX-A.05 from the blueprint path `/auth/invitations/:token/accept`) |
 | GET | /organizations/current | org:read | SDE-1 | FR-ORG-02 | |

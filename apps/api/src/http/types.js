@@ -4,7 +4,7 @@
 /** @typedef {import('zod').ZodType} Schema */
 /** @typedef {{ body?: Schema, query?: Schema, params?: Schema, headers?: Schema }} RouteSchemas */
 /** @typedef {'get' | 'post' | 'patch' | 'delete'} Method */
-/** @typedef {'auth' | 'upload' | 'refresh'} LimitGroup */
+/** @typedef {'auth' | 'upload' | 'refresh' | 'credentials'} LimitGroup */
 
 /**
  * The parsed value of one request part, or unknown when the route has no schema for it.

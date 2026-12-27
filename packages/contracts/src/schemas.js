@@ -57,6 +57,11 @@ export const LoginRequest = z.strictObject({
   organizationSlug: Slug.optional(),
 });
 
+export const PasswordChangeRequest = z.strictObject({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: Password,
+});
+
 export const InvitationCreate = z.strictObject({ email: Email, role: RoleName });
 export const UserCreateRequest = InvitationCreate;
 export const AcceptInvitationRequest = z.strictObject({

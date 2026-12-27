@@ -18,6 +18,7 @@ const REVIEWED = {
   credx_outbox_stats: 'app', // /metrics: outbox depth and lag, no tenant in the labels
   credx_recent_score_bins: 'app', // /metrics: aggregate drift over every tenant
   credx_refresh_token_tenant: 'app', // refresh presents only the token hash
+  credx_revoke_other_sessions: 'app', // a password change ends the user's other sessions in every tenant
   credx_revoke_user_sessions: 'app', // logout-all revokes the user's sessions in every tenant
   credx_session_access: 'app', // every request: the membership of the token's own (organization, user)
   credx_outbox_claim: 'worker', // the relay claims due events of every tenant
@@ -89,7 +90,7 @@ describe('platform functions, by role', () => {
     const rows = (await definers()).filter(
       (r) => REVIEWED[/** @type {keyof typeof REVIEWED} */ (r.proname)] === 'app',
     );
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(11);
     for (const r of rows)
       await expect(worker.raw(callOf(r.signature))).rejects.toThrow(
         `permission denied for function ${r.proname}`,

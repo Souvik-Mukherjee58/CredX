@@ -42,8 +42,9 @@ export const notFound = (what = 'Resource') => new AppError('NOT_FOUND', `${what
 /** @param {string} message */
 export const forbidden = (message = 'You do not have permission for this action.') =>
   new AppError('FORBIDDEN', message);
-/** @param {string} message */
-export const businessRule = (message) => new AppError('BUSINESS_RULE_VIOLATION', message);
+/** @param {string} message @param {ErrorDetail[]} [details] */
+export const businessRule = (message, details = []) =>
+  new AppError('BUSINESS_RULE_VIOLATION', message, details);
 /** @param {string} message @param {ErrorDetail[]} [details] */
 export const validation = (message, details = []) => new AppError('VALIDATION_FAILED', message, details);
 /** @param {string} message */

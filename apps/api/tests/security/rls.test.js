@@ -42,6 +42,7 @@ const PLATFORM_FUNCTIONS = [
   'credx_outbox_stats', // metrics: outbox depth and lag, no tenant in the labels
   'credx_recent_score_bins', // metrics: aggregate drift over every tenant
   'credx_refresh_token_tenant', // refresh presents only the token hash
+  'credx_revoke_other_sessions', // a password change ends the user's other sessions in every tenant
   'credx_revoke_user_sessions', // logout-all revokes the user's sessions in every tenant
   'credx_session_access', // every request: the membership of the token's own (organization, user), one round trip
 ].sort();

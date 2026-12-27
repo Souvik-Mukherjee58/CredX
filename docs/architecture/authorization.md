@@ -60,7 +60,7 @@ This is the single list of permission strings. In code it lives in `packages/con
 
 **Routes that use no catalogue permission:**
 - **Public:** register-organization, login, refresh (cookie), invitations/accept, password-reset, password-reset/confirm, mfa/challenge (with an mfaToken).
-- **Session-only** (any authenticated member, acting on themselves): logout, logout-all, mfa/enroll, mfa/verify.
+- **Session-only** (any authenticated member, acting on themselves): logout, logout-all, password change, mfa/enroll, mfa/verify.
 - **Integration key:** POST /integrations/lms/events.
 
 **Platform catalogue (Staff)** is separate. It is never assignable to a tenant role, and tenant roles can never hold it:

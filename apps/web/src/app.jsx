@@ -9,6 +9,7 @@ import { identityOf, logout } from './api/client.js';
 import { returnState } from './lib/return-path.js';
 import { RegisterPage, LoginPage, AcceptInvitationPage } from './pages/auth.jsx';
 import { DashboardPage, CalculatorsPage } from './pages/tools.jsx';
+import { AccountPage } from './pages/account.jsx';
 import { BorrowersPage } from './pages/borrowers/list.jsx';
 import { BorrowerNewPage, BorrowerEditPage } from './pages/borrowers/form.jsx';
 import { BorrowerDetailPage } from './pages/borrowers/detail.jsx';
@@ -122,9 +123,9 @@ function AppLayout() {
       <header className="flex items-center justify-between bg-blue-900 px-6 py-3 text-white">
         <span className="font-bold">CredX · {session.organization.name}</span>
         <span className="flex items-center gap-4 text-sm">
-          <span>
+          <Link className="underline" to="/account">
             {session.user.fullName} ({session.role})
-          </span>
+          </Link>
           <Button variant="secondary" onClick={logOut}>
             Log out
           </Button>
@@ -182,6 +183,7 @@ export function App() {
         <Route path="/tools/calculators" element={<CalculatorsPage />} />
         <Route path="/settings/organization" element={<OrganizationPage />} />
         <Route path="/settings/users" element={<UsersPage />} />
+        <Route path="/account" element={<AccountPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

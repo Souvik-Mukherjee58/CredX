@@ -16,7 +16,7 @@ The previous run's progress file is in git history (commit 6601985).
 
 ## Part B: SDE-1 and SDE-2 quality
 - [x] B1 Type-check the web app
-- [ ] B2 Password change and sessions
+- [x] B2 Password change and sessions
 - [ ] B3 Underwriting screens
 - [ ] B4 Clear and consistent display
 - [ ] B5 Browser tests

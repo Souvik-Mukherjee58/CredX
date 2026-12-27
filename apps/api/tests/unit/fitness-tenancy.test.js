@@ -26,6 +26,8 @@ const PLATFORM_WIDE = {
   'identity.repository.js revokeFamily': 'session family id from the verified refresh token',
   'identity.repository.js revokeUserSessions':
     'logout-all revokes every session of the user (platform function)',
+  'identity.repository.js revokeOtherSessions':
+    'a password change ends the other sessions of the user everywhere (platform function)',
   'identity.repository.js lockUserSessions': 'advisory lock on the verified user of a session operation',
   'identity.repository.js updateUser': 'users are global',
   'organizations.repository.js wrappedWithOtherKey': 'master-key rotation spans tenants (platform function)',

@@ -22,7 +22,8 @@ export {
 /** @typedef {(session: Session | null, reason: EndReason) => void} SessionListener */
 /**
  * @typedef {{ method?: string, body?: unknown, ifMatch?: number, form?: FormData, file?: boolean, idempotent?: boolean,
- *   idempotencyKey?: string }} RequestOptions `file` when the answer is a file, not JSON
+ *   idempotencyKey?: string, usesCookie?: boolean }} RequestOptions `file` when the answer is a file, not JSON;
+ *   `usesCookie` for the routes that read the refresh cookie and so ask for the X-CSRF header
  */
 
 const BASE = import.meta.env.VITE_API_BASE_PATH ?? '/api/v1';
@@ -133,15 +134,15 @@ export async function refresh() {
   return mine;
 }
 
-/** @param {string} path @param {RequestOptions} opts */
-function headersFor(path, opts) {
+/** @param {RequestOptions} opts */
+function headersFor(opts) {
   /** @type {Record<string, string>} */
   const headers = {};
   if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (opts.ifMatch !== undefined) headers['If-Match'] = `"${opts.ifMatch}"`;
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
-  if (path.startsWith('/auth/logout')) headers['X-CSRF'] = '1';
+  if (opts.usesCookie) headers['X-CSRF'] = '1';
   return headers;
 }
 
@@ -200,7 +201,7 @@ async function send(path, opts, limit) {
   try {
     return await fetch(`${BASE}${path}`, {
       method: opts.method ?? 'GET',
-      headers: headersFor(path, opts),
+      headers: headersFor(opts),
       credentials: 'include',
       body: bodyFor(opts),
       signal: limit.signal,
@@ -230,10 +231,17 @@ export async function logout() {
   /** @type {EndReason} */
   let reason = 'logout';
   try {
-    await api('/auth/logout', { method: 'POST' });
+    await api('/auth/logout', { method: 'POST', usesCookie: true });
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 401)) reason = 'logout-unconfirmed';
   }
   setSession(null, reason);
+  tellOtherTabs('logout');
+}
+
+/** Ends every session of the user. Unlike logout, a failure keeps this session: the other devices are still logged in. */
+export async function logoutEverywhere() {
+  await api('/auth/logout-all', { method: 'POST' });
+  setSession(null, 'logout');
   tellOtherTabs('logout');
 }

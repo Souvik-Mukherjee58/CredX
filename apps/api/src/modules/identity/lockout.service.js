@@ -49,15 +49,15 @@ export function createLockout({ db, clock }) {
     });
   }
 
-  /** Audits a failed login in each tenant of the user, and the lock when this attempt set it. @param {UserRow} user @param {boolean} lockedNow */
-  function auditFailure(user, lockedNow) {
+  /** Audits a failed password check in each tenant of the user, and the lock when this attempt set it. @param {UserRow} user @param {boolean} lockedNow @param {string} [action] */
+  function auditFailure(user, lockedNow, action = 'user.login_failed') {
     return db.transaction(async (tx) => {
       for (const { organization_id: orgId } of await repo.activeMemberships(tx, user.id)) {
         await setTenant(tx, orgId); // each event is written inside its own tenant (row-level security)
         await audit.record(tx, {
           orgId,
           actorType: 'ANONYMOUS',
-          action: 'user.login_failed',
+          action,
           entityType: 'user',
           entityId: user.id,
         });
