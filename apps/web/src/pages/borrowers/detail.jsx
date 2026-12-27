@@ -4,8 +4,9 @@ import { Link, useParams } from 'react-router';
 import { useApplications, useBorrower } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useCan } from '../../session.jsx';
-import { Button, Table, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
 import { PagedTable } from '../../components/lists.jsx';
+import { LoadStatus } from '../../components/states.jsx';
 import { DocumentsPanel } from './documents.jsx';
 
 const APPLICATION_COLUMNS = [
@@ -49,9 +50,8 @@ export function BorrowerDetailPage() {
   const b = useBorrower(id, unmask);
   const pages = useCursorPages();
   const apps = useApplications({ borrowerId: id }, pages.cursor);
-  if (b.error) return <FormError error={b.error} />;
   const d = b.data?.data;
-  if (!d) return <p>Loading…</p>;
+  if (!d || b.error) return <LoadStatus result={b} name="borrower" />;
   return (
     <section>
       <PageTitle

@@ -9,8 +9,8 @@ import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
 import { InviteForm, inviteRequest, RoleForm, roleRequest } from '../../forms/admin.forms.js';
 import { useCan, useSession } from '../../session.jsx';
-import { Button, Input, Select, Table, Badge, FormError, PageTitle } from '../../components/ui.jsx';
-import { Pager } from '../../components/lists.jsx';
+import { Button, Input, Select, Badge, FormError, PageTitle } from '../../components/ui.jsx';
+import { PagedTable } from '../../components/lists.jsx';
 
 const ROLE_OPTIONS = ROLES.map((r) => ({ value: r, label: r }));
 
@@ -25,14 +25,22 @@ function ManageMember({ member }) {
       await refresh();
     },
   });
-  const status = useAction(async (/** @type {'deactivate' | 'reactivate'} */ verb) => {
-    await endpoints.users.setStatus(member.userId, verb, member.version);
-    await refresh();
-  });
+  const status = useAction(
+    async (/** @type {'deactivate' | 'reactivate'} */ verb) => {
+      await endpoints.users.setStatus(member.userId, verb, member.version);
+      await refresh();
+    },
+    {
+      confirm: (verb) =>
+        verb === 'deactivate'
+          ? `Deactivate ${member.fullName}? They are logged out everywhere and their open cases go back to the queue.`
+          : null,
+    },
+  );
   if (member.status !== 'ACTIVE')
     return (
       <span className="flex flex-col gap-1">
-        <FormError error={status.error} />
+        <FormError error={status.error} onReload={refresh} />
         <Button variant="secondary" disabled={status.busy} onClick={() => status.run('reactivate')}>
           Reactivate {member.fullName}
         </Button>
@@ -40,7 +48,7 @@ function ManageMember({ member }) {
     );
   return (
     <form onSubmit={role.submit} noValidate className="flex items-end gap-2">
-      <FormError error={role.error ?? status.error} />
+      <FormError error={role.error ?? status.error} onReload={refresh} />
       <Select label={`New role for ${member.fullName}`} options={ROLE_OPTIONS} {...role.field('role')} />
       <Button type="submit" variant="secondary" disabled={role.busy}>
         Change role
@@ -100,9 +108,7 @@ export function UsersPage() {
     <section>
       <PageTitle>Users</PageTitle>
       {can('users:invite') && <InvitePanel />}
-      <FormError error={users.error} />
-      <Table caption="Members" columns={columns} rows={users.data?.data ?? []} rowKey={(u) => u.userId} />
-      <Pager pages={pages} nextCursor={users.data?.meta?.nextCursor} />
+      <PagedTable caption="Members" columns={columns} result={users} pages={pages} rowKey={(u) => u.userId} />
     </section>
   );
 }

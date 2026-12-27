@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useApplications } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useCan } from '../../session.jsx';
-import { Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
 import { FilterSelect, PagedTable } from '../../components/lists.jsx';
 
 const STATUSES = ['', 'DRAFT', 'SUBMITTED', 'WITHDRAWN'].map((s) => ({
@@ -46,7 +46,6 @@ export function ApplicationsPage() {
         Applications
       </PageTitle>
       <FilterSelect label="Status" value={status} options={STATUSES} onChange={setStatus} pages={pages} />
-      <FormError error={list.error} />
       <PagedTable caption="Applications" columns={COLUMNS} result={list} pages={pages} rowKey={(a) => a.id} />
     </section>
   );

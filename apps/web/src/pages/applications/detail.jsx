@@ -10,6 +10,7 @@ import { WithdrawForm, withdrawRequest } from '../../forms/application.forms.js'
 import { useCan } from '../../session.jsx';
 import { Button, Input, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
 import { PagedTable } from '../../components/lists.jsx';
+import { LoadStatus } from '../../components/states.jsx';
 import { AssessPanel } from './assess.jsx';
 
 const HISTORY_COLUMNS = [
@@ -24,12 +25,16 @@ function ActionsPanel({ app }) {
   const qc = useQueryClient();
   const can = useCan();
   const refresh = () => qc.invalidateQueries({ queryKey: keys.application(app.id) });
-  const submitApp = useAction(async () => {
-    await endpoints.applications.act(app.id, { verb: 'submit', version: app.version, body: {} });
-    await refresh();
-  });
+  const submitApp = useAction(
+    async () => {
+      await endpoints.applications.act(app.id, { verb: 'submit', version: app.version, body: {} });
+      await refresh();
+    },
+    { confirm: () => 'Submit this application? It cannot be edited afterwards.' },
+  );
   const withdraw = useZodForm(WithdrawForm, {
     defaultValues: { reason: '' },
+    confirm: () => 'Withdraw this application? This cannot be undone.',
     onSubmit: async (v) => {
       await endpoints.applications.act(app.id, {
         verb: 'withdraw',
@@ -42,7 +47,14 @@ function ActionsPanel({ app }) {
   if (!can('applications:submit') || app.allowedActions.length === 0) return null;
   return (
     <div className="mt-4 flex flex-col gap-3">
-      <FormError error={submitApp.error ?? withdraw.error} />
+      <FormError
+        error={submitApp.error ?? withdraw.error}
+        onReload={async () => {
+          await refresh();
+          submitApp.clearError();
+          withdraw.clearError();
+        }}
+      />
       {app.allowedActions.includes('submit') && (
         <Button disabled={submitApp.busy} onClick={() => submitApp.run()}>
           Submit application
@@ -93,8 +105,7 @@ export function ApplicationDetailPage() {
   const a = app.data?.data;
   const pages = useCursorPages();
   const history = useHistory(id, a?.version, pages.cursor);
-  if (app.error) return <FormError error={app.error} />;
-  if (!a) return <p>Loading…</p>;
+  if (!a || app.error) return <LoadStatus result={app} name="application" />;
   const editable = a.status === 'DRAFT' && can('applications:write');
   return (
     <section>

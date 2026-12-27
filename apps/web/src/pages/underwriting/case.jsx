@@ -2,7 +2,8 @@
 // decision so far, and the actions the caller may take.
 import { Link, useParams } from 'react-router';
 import { useCase } from '../../hooks/queries.js';
-import { Table, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Table, Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
+import { LoadStatus } from '../../components/states.jsx';
 import { CaseActions } from './case-actions.jsx';
 
 const DECISION_COLUMNS = [
@@ -49,8 +50,7 @@ export function UnderwritingCasePage() {
   const { id = '' } = useParams();
   const detail = useCase(id);
   const d = detail.data?.data;
-  if (detail.error) return <FormError error={detail.error} />;
-  if (!d) return <p>Loading…</p>;
+  if (!d || detail.error) return <LoadStatus result={detail} name="case" />;
   const { case: kase, application: a } = d;
   return (
     <section>

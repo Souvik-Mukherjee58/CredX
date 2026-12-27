@@ -12,6 +12,9 @@ export async function checkpoint(page, name, shotsDir = SHOTS) {
   await page.screenshot({ path: `${shotsDir}${name}.png`, fullPage: true });
 }
 
+/** Says yes to every confirmation, as someone who means it. @param {import('@playwright/test').Page} page */
+export const acceptDialogs = (page) => page.on('dialog', (dialog) => dialog.accept());
+
 export const unique = () => Math.random().toString(36).slice(2, 8);
 export const PASSWORD = 'correct-horse-battery-staple';
 

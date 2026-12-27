@@ -4,6 +4,7 @@ import * as endpoints from '../api/endpoints.js';
 import { useDashboard } from '../hooks/queries.js';
 import { useZodForm } from '../hooks/useZodForm.js';
 import { EmiForm, emiRequest, DtiForm, dtiRequest } from '../forms/calculator.forms.js';
+import { Loaded } from '../components/states.jsx';
 import { Button, Input, Table, MoneyText, FormError, PageTitle } from '../components/ui.jsx';
 
 /** @param {{ label: string, value: number }} p */
@@ -18,19 +19,19 @@ function Stat({ label, value }) {
 
 export function DashboardPage() {
   const summary = useDashboard();
-  const s = summary.data?.data;
   return (
     <section>
       <PageTitle>Dashboard</PageTitle>
-      <FormError error={summary.error} />
-      {s && (
-        <div className="grid gap-4 md:grid-cols-4">
-          <Stat label="Borrowers" value={s.borrowersTotal} />
-          {Object.entries(s.applicationsByStatus).map(([status, n]) => (
-            <Stat key={status} label={`Applications ${status}`} value={n} />
-          ))}
-        </div>
-      )}
+      <Loaded result={summary} name="summary">
+        {({ data }) => (
+          <div className="grid gap-4 md:grid-cols-4">
+            <Stat label="Borrowers" value={data.borrowersTotal} />
+            {Object.entries(data.applicationsByStatus).map(([status, n]) => (
+              <Stat key={status} label={`Applications ${status}`} value={n} />
+            ))}
+          </div>
+        )}
+      </Loaded>
     </section>
   );
 }
@@ -47,6 +48,7 @@ function EmiCalculator() {
   const [emi, setEmi] = useState(null);
   const { field, submit, error } = useZodForm(EmiForm, {
     defaultValues: { principal: '', rate: '', tenure: '' },
+    keepsText: false,
     onSubmit: async (v) => setEmi((await endpoints.calculations.emi(emiRequest(v))).data),
   });
   return (
@@ -85,6 +87,7 @@ function DtiCalculator() {
   const [dti, setDti] = useState(null);
   const { field, submit, error } = useZodForm(DtiForm, {
     defaultValues: { income: '', obligations: '', emi: '' },
+    keepsText: false,
     onSubmit: async (v) => setDti((await endpoints.calculations.dti(dtiRequest(v))).data),
   });
   return (

@@ -1,4 +1,5 @@
-// List components (task 9): a filter that resets paging, a table of one API page, and its cursor pager.
+// List components: a filter that resets paging, a table of one API page, and its cursor pager.
+import { LoadStatus } from './states.jsx';
 import { Button, Select, Table } from './ui.jsx';
 
 /** A list filter: changing it goes back to the first page, so a cursor made for another filter is never sent. */
@@ -18,14 +19,16 @@ export function FilterSelect({ label, value, options, onChange, pages }) {
   );
 }
 
-/** A table of one page of an API list (a React Query result) with its pager. */
+/** A table of one page of an API list (a React Query result) with its states and pager. */
 export function PagedTable({ caption, columns, result, pages, rowKey }) {
   const body = result.data;
+  const rows = body?.data ?? [];
   return (
-    <>
-      <Table caption={caption} columns={columns} rows={body?.data ?? []} rowKey={rowKey} />
+    <div aria-busy={result.isFetching}>
+      <LoadStatus result={result} name={caption.toLowerCase()} empty={rows.length === 0} />
+      {rows.length > 0 && <Table caption={caption} columns={columns} rows={rows} rowKey={rowKey} />}
       <Pager pages={pages} nextCursor={body?.meta?.nextCursor} />
-    </>
+    </div>
   );
 }
 

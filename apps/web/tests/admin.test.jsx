@@ -38,7 +38,7 @@ describe('UsersPage', () => {
     await user.type(screen.getByLabelText('Email to invite'), 'new.analyst@example.com');
     await user.selectOptions(screen.getByLabelText('Role'), 'UNDERWRITER');
     await user.click(screen.getByRole('button', { name: 'Invite' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('#token=synthetic');
+    expect(await screen.findByText(/one-time link/)).toHaveTextContent('#token=synthetic');
     expect(calls[0].body).toEqual({ email: 'new.analyst@example.com', role: 'UNDERWRITER' });
   });
 

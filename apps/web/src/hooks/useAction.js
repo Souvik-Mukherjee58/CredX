@@ -1,12 +1,18 @@
 // A button action with no form fields (delete, submit, download): busy and error state around one async call.
 import { useState } from 'react';
 
-/** @template {unknown[]} A @param {(...args: A) => Promise<void>} fn */
-export function useAction(fn) {
+/**
+ * @template {unknown[]} A
+ * @param {(...args: A) => Promise<void>} fn
+ * @param {{ confirm?: (...args: A) => string | null }} [opts] the question to ask before an action that cannot be undone
+ */
+export function useAction(fn, { confirm } = {}) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   /** @param {A} args */
   const run = async (...args) => {
+    const question = confirm?.(...args);
+    if (question && !window.confirm(question)) return;
     setError(null);
     setBusy(true);
     try {
@@ -17,5 +23,5 @@ export function useAction(fn) {
       setBusy(false);
     }
   };
-  return { run, error, busy };
+  return { run, error, busy, clearError: () => setError(null) };
 }

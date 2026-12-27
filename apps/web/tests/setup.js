@@ -8,6 +8,10 @@ expect.extend(matchers);
 // The whole suite runs in parallel; give async queries room on a loaded machine.
 configure({ asyncUtilTimeout: 5000 });
 
+// jsdom has no dialogs: tests confirm by default and refuse with mockReturnValueOnce(false).
+beforeEach(() => {
+  window.confirm = vi.fn(() => true);
+});
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   cleanup();

@@ -8,7 +8,7 @@ import { useZodForm } from '../../hooks/useZodForm.js';
 import { SearchForm, searchRequest } from '../../forms/borrower.forms.js';
 import { useCan } from '../../session.jsx';
 import { Button, Input, Table, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
-import { Pager } from '../../components/lists.jsx';
+import { PagedTable } from '../../components/lists.jsx';
 
 export const BORROWER_COLUMNS = [
   {
@@ -39,6 +39,7 @@ export function BorrowersPage() {
   };
   const search = useZodForm(SearchForm, {
     defaultValues: { exact: '' },
+    keepsText: false,
     onSubmit: async (v) => {
       latest.current += 1;
       const mine = latest.current;
@@ -86,14 +87,24 @@ export function BorrowersPage() {
           </Button>
         </form>
       </div>
-      <FormError error={search.error ?? list.error} />
-      <Table
-        caption="Borrowers"
-        columns={BORROWER_COLUMNS}
-        rows={found ?? list.data?.data ?? []}
-        rowKey={(b) => b.id}
-      />
-      {!found && <Pager pages={pages} nextCursor={list.data?.meta?.nextCursor} />}
+      <FormError error={search.error} />
+      {found ? (
+        <Table
+          caption="Borrowers"
+          columns={BORROWER_COLUMNS}
+          rows={found}
+          rowKey={(b) => b.id}
+          empty="No borrower has this PAN or phone."
+        />
+      ) : (
+        <PagedTable
+          caption="Borrowers"
+          columns={BORROWER_COLUMNS}
+          result={list}
+          pages={pages}
+          rowKey={(b) => b.id}
+        />
+      )}
     </section>
   );
 }

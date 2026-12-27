@@ -1,8 +1,9 @@
 // Create, edit and delete a borrower (FR-BOR-01, FR-BOR-03).
 import { useNavigate, useParams } from 'react-router';
 import * as endpoints from '../../api/endpoints.js';
-import { useBorrower } from '../../hooks/queries.js';
+import { latestOf, useBorrower } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
+import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useAction } from '../../hooks/useAction.js';
 import {
   BorrowerForm,
@@ -10,6 +11,7 @@ import {
   borrowerCreateRequest,
   borrowerUpdateRequest,
 } from '../../forms/borrower.forms.js';
+import { Loaded } from '../../components/states.jsx';
 import { minorToRupees } from '../../lib/money.js';
 import { Button, Input, Select, FormError, PageTitle } from '../../components/ui.jsx';
 
@@ -60,30 +62,41 @@ export function BorrowerNewPage() {
   );
 }
 
-/** @param {{ d: { id: string, version: number, fullName: string, dateOfBirth: string, employmentType: string, declaredMonthlyIncome: { amountMinor: string } | null } }} p */
-function EditForm({ d }) {
+/** @param {{ d: { id: string, version: number, fullName: string, dateOfBirth: string, employmentType: string, declaredMonthlyIncome: { amountMinor: string } | null }, load: () => Promise<any> }} p */
+function EditForm({ d, load }) {
   const navigate = useNavigate();
-  const save = useZodForm(BorrowerEditForm, {
-    defaultValues: {
-      fullName: d.fullName,
-      dateOfBirth: d.dateOfBirth,
-      employmentType: d.employmentType,
-      income: d.declaredMonthlyIncome ? minorToRupees(d.declaredMonthlyIncome.amountMinor) : '',
-    },
-    onSubmit: async (v) => {
-      await endpoints.borrowers.update(d.id, d.version, borrowerUpdateRequest(v));
+  const save = useRecordForm(BorrowerEditForm, {
+    record: d,
+    toValues: (b) => ({
+      fullName: b.fullName,
+      dateOfBirth: b.dateOfBirth,
+      employmentType: b.employmentType,
+      income: b.declaredMonthlyIncome ? minorToRupees(b.declaredMonthlyIncome.amountMinor) : '',
+    }),
+    load,
+    onSubmit: async (v, base) => {
+      await endpoints.borrowers.update(d.id, base.version, borrowerUpdateRequest(v));
       navigate(`/borrowers/${d.id}`);
     },
   });
-  const remove = useAction(async () => {
-    await endpoints.borrowers.remove(d.id, d.version);
-    navigate('/borrowers');
-  });
+  const remove = useAction(
+    async () => {
+      await endpoints.borrowers.remove(d.id, d.version);
+      navigate('/borrowers');
+    },
+    { confirm: () => `Delete ${d.fullName}? This cannot be undone.` },
+  );
   return (
     <section className="max-w-lg">
       <PageTitle>Edit borrower</PageTitle>
       <form onSubmit={save.submit} noValidate className="flex flex-col gap-4">
-        <FormError error={save.error ?? remove.error} />
+        <FormError
+          error={save.error ?? remove.error}
+          onReload={async () => {
+            await save.loadLatest();
+            remove.clearError();
+          }}
+        />
         <SharedFields field={save.field} />
         <Button type="submit" disabled={save.busy}>
           Save
@@ -99,7 +112,9 @@ function EditForm({ d }) {
 export function BorrowerEditPage() {
   const { id = '' } = useParams();
   const b = useBorrower(id, false);
-  const d = b.data?.data;
-  if (!d) return b.error ? <FormError error={b.error} /> : <p>Loading…</p>;
-  return <EditForm d={d} />;
+  return (
+    <Loaded result={b} name="borrower">
+      {(body) => <EditForm d={body.data} load={() => latestOf(b)} />}
+    </Loaded>
+  );
 }

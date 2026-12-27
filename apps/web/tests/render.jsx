@@ -1,7 +1,8 @@
 // Renders the real app shell at a path, with a fresh query client and the session from the MSW refresh handler.
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, useLocation } from 'react-router';
+import { createMemoryRouter, useLocation } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SessionProvider } from '../src/session.jsx';
 import { App, newQueryClient } from '../src/app.jsx';
@@ -18,13 +19,17 @@ export function renderAt(path, opts = {}) {
   auth.role = opts.role === undefined ? 'ORG_OWNER' : opts.role;
   const user = userEvent.setup();
   const client = newQueryClient();
+  const element = (
+    <>
+      <App />
+      <Location />
+    </>
+  );
+  const router = createMemoryRouter([{ path: '*', element }], { initialEntries: [path] });
   const utils = render(
     <QueryClientProvider client={client}>
       <SessionProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <App />
-          <Location />
-        </MemoryRouter>
+        <RouterProvider router={router} />
       </SessionProvider>
     </QueryClientProvider>,
   );

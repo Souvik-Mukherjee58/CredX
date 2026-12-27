@@ -232,7 +232,7 @@ describe('Assessment on the application page', () => {
     await user.type(screen.getByLabelText('Credit utilization (0 to 1.5)'), '0.3');
     await user.type(screen.getByLabelText('Enquiries in 6 months'), '1');
     await user.click(screen.getByRole('button', { name: 'Run assessment' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Assessment recorded: REFER.');
+    expect(await screen.findByText(/Assessment recorded/)).toHaveTextContent('Assessment recorded: REFER.');
     // An analyst has no underwriting:read, so no link to the case.
     expect(screen.queryByRole('link', { name: 'Open the case' })).not.toBeInTheDocument();
     expect(calls[0].body).toEqual({

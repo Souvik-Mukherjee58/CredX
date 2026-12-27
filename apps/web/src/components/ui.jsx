@@ -134,11 +134,18 @@ export function MoneyText({ value }) {
   return <span className="tabular-nums">{formatMoney(value)}</span>;
 }
 
-export function FormError({ error }) {
+const CONFLICT = {
+  VERSION_MISMATCH:
+    'Someone else changed this after you opened it, so nothing was saved. What you typed is still here.',
+  INVALID_STATE_TRANSITION: null,
+};
+
+/** @param {{ error: any, onReload?: () => unknown }} p `onReload` is offered when the person was working on old data */
+export function FormError({ error, onReload }) {
   if (!error) return null;
   return (
     <div role="alert" className="rounded border border-red-700 bg-red-50 p-3 text-sm text-red-900">
-      <p>{error.message}</p>
+      <p>{CONFLICT[error.code] ?? error.message}</p>
       {error.details?.length > 0 && (
         <ul className="list-disc pl-5">
           {error.details.map((d) => (
@@ -148,10 +155,16 @@ export function FormError({ error }) {
           ))}
         </ul>
       )}
+      {onReload && error.code in CONFLICT && (
+        <Button type="button" variant="secondary" className="mt-2" onClick={onReload}>
+          Load the latest data
+        </Button>
+      )}
     </div>
   );
 }
 
+/** Catches a page that breaks. A new `resetKey` (the next navigation) tries again. */
 export class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -162,13 +175,17 @@ export class ErrorBoundary extends Component {
     return { failed: true };
   }
 
+  componentDidUpdate(previous) {
+    if (this.state.failed && previous.resetKey !== this.props.resetKey) this.setState({ failed: false });
+  }
+
   render() {
     if (this.state.failed) {
       return (
-        <main className="p-8">
+        <section role="alert" className="p-8">
           <h1 className="text-xl font-semibold">Something went wrong</h1>
           <p>Reload the page to try again.</p>
-        </main>
+        </section>
       );
     }
     return this.props.children;

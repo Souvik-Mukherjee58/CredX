@@ -50,7 +50,13 @@ export function AssessPanel({ app }) {
       className="mt-6 flex max-w-xl flex-col gap-3 rounded bg-white p-4"
     >
       <h2 className="text-lg font-semibold">Assessment</h2>
-      <FormError error={form.error} />
+      <FormError
+        error={form.error}
+        onReload={async () => {
+          await qc.invalidateQueries({ queryKey: keys.application(app.id) });
+          form.clearError();
+        }}
+      />
       <Input label="Monthly obligations (₹)" {...form.field('monthlyObligations')} />
       <Input label="Credit history (months)" inputMode="numeric" {...form.field('historyMonths')} />
       <Input label="Delinquencies in 24 months" inputMode="numeric" {...form.field('delinquencies24m')} />

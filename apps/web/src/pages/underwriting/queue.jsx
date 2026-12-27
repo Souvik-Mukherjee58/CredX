@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useCases } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
-import { Badge, FormError, PageTitle } from '../../components/ui.jsx';
+import { Badge, PageTitle } from '../../components/ui.jsx';
 import { FilterSelect, PagedTable } from '../../components/lists.jsx';
 
 const STATUSES = [
@@ -37,7 +37,6 @@ export function UnderwritingQueuePage() {
     <section>
       <PageTitle>Underwriting queue</PageTitle>
       <FilterSelect label="Status" value={status} options={STATUSES} onChange={setStatus} pages={pages} />
-      <FormError error={list.error} />
       <PagedTable
         caption="Underwriting cases"
         columns={COLUMNS}

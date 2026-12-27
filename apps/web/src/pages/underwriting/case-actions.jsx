@@ -1,12 +1,14 @@
 // The actions on an underwriting case the API allows the caller (allowedActions): claim, assign, the maker's decision,
 // the checker's approval (with conditions or not) or return, and confirming conditions met. Every call sends the case
 // version as If-Match.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
 import { keys } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
+import { useUnsaved } from '../../lib/unsaved.js';
+import { LoadStatus } from '../../components/states.jsx';
 import {
   DecisionForm,
   decisionRequest,
@@ -32,16 +34,26 @@ function DecisionPanel({ kase, onDone }) {
     .map((a) => ({ value: DECISION_LABELS[a][0], label: DECISION_LABELS[a][1] }));
   const form = useZodForm(DecisionForm, {
     defaultValues: { decision: options[0]?.value, reasonCodes: '', conditions: '', justification: '' },
+    confirm: (v) =>
+      `Record "${options.find((o) => o.value === v.decision)?.label}" for this case? It cannot be changed afterwards.`,
     onSubmit: async (v) => {
       await endpoints.underwriting.decide(kase.id, kase.version, decisionRequest(v));
+      form.form.reset();
       await onDone();
     },
   });
+  const { getValues, setValue } = form.form;
+  const offered = options.map((o) => o.value).join();
+  useEffect(() => {
+    // Reloaded data may no longer allow the chosen decision; the typed reasons stay.
+    const [first] = offered.split(',');
+    if (first && !offered.split(',').includes(getValues('decision'))) setValue('decision', first);
+  }, [offered, getValues, setValue]);
   if (options.length === 0) return null;
   return (
     <form onSubmit={form.submit} noValidate className="flex max-w-xl flex-col gap-3 rounded bg-white p-4">
       <h2 className="text-lg font-semibold">Decision</h2>
-      <FormError error={form.error} />
+      <FormError error={form.error} onReload={() => onDone().then(form.clearError)} />
       <Select label="Decision" options={options} {...form.field('decision')} />
       <Input
         label="Reason codes"
@@ -64,14 +76,20 @@ function DecisionPanel({ kase, onDone }) {
 /** @param {{ kase: { id: string, version: number, allowedActions: string[] }, onDone: () => Promise<void> }} p */
 function CheckerPanel({ kase, onDone }) {
   const [conditions, setConditions] = useState('');
-  const approve = useAction(async () => {
-    await endpoints.underwriting.checkerApprove(kase.id, kase.version, checkerApproveRequest(conditions));
-    await onDone();
-  });
+  useUnsaved(conditions !== '');
+  const approve = useAction(
+    async () => {
+      await endpoints.underwriting.checkerApprove(kase.id, kase.version, checkerApproveRequest(conditions));
+      setConditions('');
+      await onDone();
+    },
+    { confirm: () => 'Approve this case as checker? It cannot be changed afterwards.' },
+  );
   const ret = useZodForm(CheckerReturnForm, {
     defaultValues: { reason: '' },
     onSubmit: async (v) => {
       await endpoints.underwriting.checkerReturn(kase.id, kase.version, checkerReturnRequest(v));
+      ret.form.reset();
       await onDone();
     },
   });
@@ -80,7 +98,14 @@ function CheckerPanel({ kase, onDone }) {
   return (
     <div className="flex max-w-xl flex-col gap-3 rounded bg-white p-4">
       <h2 className="text-lg font-semibold">Checker</h2>
-      <FormError error={approve.error ?? ret.error} />
+      <FormError
+        error={approve.error ?? ret.error}
+        onReload={async () => {
+          await onDone();
+          approve.clearError();
+          ret.clearError();
+        }}
+      />
       {can('checker_approve') && (
         <>
           <TextArea
@@ -126,11 +151,12 @@ function AssignPanel({ kase, onDone }) {
     await onDone();
   });
   if (!allowed) return null;
-  const target = picked || options[0]?.value || '';
+  const target = options.some((o) => o.value === picked) ? picked : (options[0]?.value ?? '');
   return (
     <section aria-label="Assign" className="flex max-w-xl flex-col gap-3 rounded bg-white p-4">
       <h2 className="text-lg font-semibold">Assign</h2>
-      <FormError error={assign.error ?? members.error} />
+      <FormError error={assign.error} onReload={() => onDone().then(assign.clearError)} />
+      <LoadStatus result={members} name="members" empty={members.data && options.length === 0} />
       <Select
         label="Assign to"
         options={options}
@@ -153,6 +179,7 @@ function AssignPanel({ kase, onDone }) {
 function ConditionsPanel({ kase, onDone }) {
   const form = useZodForm(ConditionsMetForm, {
     defaultValues: { reason: '' },
+    confirm: () => 'Confirm that every condition is met? This cannot be undone.',
     onSubmit: async (v) => {
       await endpoints.underwriting.conditionsMet(kase.id, kase.version, conditionsMetRequest(v));
       await onDone();
@@ -162,7 +189,7 @@ function ConditionsPanel({ kase, onDone }) {
   return (
     <section aria-label="Conditions" className="flex max-w-xl flex-col gap-3 rounded bg-white p-4">
       <h2 className="text-lg font-semibold">Conditions</h2>
-      <FormError error={form.error} />
+      <FormError error={form.error} onReload={() => onDone().then(form.clearError)} />
       <form onSubmit={form.submit} noValidate className="flex flex-col gap-2">
         <TextArea label="How the conditions were met" {...form.field('reason')} />
         <Button type="submit" disabled={form.busy}>
@@ -188,16 +215,16 @@ export function CaseActions({ kase }) {
     <div className="mt-6 flex flex-col gap-4">
       {kase.allowedActions.includes('claim') && (
         <div>
-          <FormError error={claim.error} />
+          <FormError error={claim.error} onReload={() => onDone().then(claim.clearError)} />
           <Button disabled={claim.busy} onClick={() => claim.run()}>
             Claim case
           </Button>
         </div>
       )}
-      <AssignPanel key={`a-${kase.version}`} kase={kase} onDone={onDone} />
-      <DecisionPanel key={`d-${kase.version}`} kase={kase} onDone={onDone} />
-      <CheckerPanel key={`c-${kase.version}`} kase={kase} onDone={onDone} />
-      <ConditionsPanel key={`m-${kase.version}`} kase={kase} onDone={onDone} />
+      <AssignPanel kase={kase} onDone={onDone} />
+      <DecisionPanel kase={kase} onDone={onDone} />
+      <CheckerPanel kase={kase} onDone={onDone} />
+      <ConditionsPanel kase={kase} onDone={onDone} />
     </div>
   );
 }

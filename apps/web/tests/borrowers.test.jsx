@@ -142,6 +142,8 @@ describe('BorrowerEditPage', () => {
     await user.click(screen.getByRole('button', { name: 'Delete borrower' }));
     await heading('Borrowers');
     expect(deleted[0].headers.get('if-match')).toBe('"1"');
-    expect(within(screen.getByRole('table', { name: 'Borrowers' })).getAllByRole('row')).toHaveLength(2);
+    expect(within(await screen.findByRole('table', { name: 'Borrowers' })).getAllByRole('row')).toHaveLength(
+      2,
+    );
   });
 });

@@ -9,17 +9,8 @@ import { useAction } from '../../hooks/useAction.js';
 import { ProductForm, productRequest, LimitForm, limitRequest } from '../../forms/admin.forms.js';
 import { rateToPercent } from '../../lib/money.js';
 import { useCan } from '../../session.jsx';
-import {
-  Button,
-  Input,
-  Select,
-  Table,
-  Badge,
-  MoneyText,
-  FormError,
-  PageTitle,
-} from '../../components/ui.jsx';
-import { Pager } from '../../components/lists.jsx';
+import { Button, Input, Select, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { PagedTable } from '../../components/lists.jsx';
 
 const EMPTY = {
   code: '',
@@ -118,7 +109,9 @@ function LimitEditor({ products }) {
     await qc.invalidateQueries({ queryKey: ['products'] });
   }
   // A failed removal (409, 403) is shown like a failed save, never an unhandled rejection (review round 2, finding 8).
-  const remove = useAction(async () => save(form.getValues('productId') || first, null));
+  const remove = useAction(async () => save(form.getValues('productId') || first, null), {
+    confirm: () => 'Remove the limit? A maker could then approve any amount alone.',
+  });
   if (products.length === 0) return null;
   const options = products.map((p) => ({ value: p.id, label: `${p.code} ${p.name}` }));
   return (
@@ -147,14 +140,13 @@ export function ProductsPage() {
     <section>
       <PageTitle>Loan products</PageTitle>
       {can('products:manage') && <CreateProduct />}
-      <FormError error={products.error} />
-      <Table
+      <PagedTable
         caption="Loan products"
         columns={COLUMNS}
-        rows={products.data?.data ?? []}
+        result={products}
+        pages={pages}
         rowKey={(p) => p.id}
       />
-      <Pager pages={pages} nextCursor={products.data?.meta?.nextCursor} />
       {can('products:manage') && products.data && (
         <LimitEditor key={products.data.data[0]?.id ?? 'none'} products={products.data.data} />
       )}

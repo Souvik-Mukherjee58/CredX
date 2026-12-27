@@ -5,7 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
-import { checkpoint, unique, PASSWORD, postPolitely, logInPolitely } from './helpers.js';
+import { acceptDialogs, checkpoint, unique, PASSWORD, postPolitely, logInPolitely } from './helpers.js';
 
 const SHOTS = fileURLToPath(new URL('../../../docs/evidence/sde-3/screenshots/', import.meta.url));
 mkdirSync(SHOTS, { recursive: true });
@@ -71,6 +71,7 @@ test('UW assess, claim, refer to a checker, and a different senior underwriter a
   request,
 }) => {
   test.setTimeout(240_000); // may wait out a rate-limit window (Retry-After)
+  acceptDialogs(page);
   const { owner, senior, appId } = await seed(request);
 
   await logInPolitely(page, owner);
@@ -83,7 +84,7 @@ test('UW assess, claim, refer to a checker, and a different senior underwriter a
   await page.getByLabel('Enquiries in 6 months').fill('1');
   await shot(page, 'UW-01-assessment-form');
   await page.getByRole('button', { name: 'Run assessment' }).click();
-  await expect(page.getByRole('status')).toContainText('Assessment recorded: REFER.');
+  await expect(page.getByText('Assessment recorded: REFER.')).toBeVisible();
   await page.getByRole('link', { name: 'Open the case' }).click();
 
   await expect(page.getByRole('heading', { name: /^Case / })).toBeVisible();

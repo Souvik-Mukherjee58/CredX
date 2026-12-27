@@ -1,11 +1,12 @@
 // SDE-1 gate journey through the UI (03 "SDE-1 gate journey steps" G1-1 to G1-7), with axe on every screen.
 import { test, expect } from '@playwright/test';
-import { checkpoint, unique, PASSWORD, submitPolitely } from './helpers.js';
+import { acceptDialogs, checkpoint, unique, PASSWORD, submitPolitely } from './helpers.js';
 
 test('G1 register, log in, create a borrower and an application, retrieve, update and withdraw it', async ({
   page,
 }) => {
   test.setTimeout(240_000); // the public auth routes share 10 calls a minute per IP: may wait out a window or two
+  acceptDialogs(page);
   const tag = unique();
   const email = `owner-${tag}@example.com`;
 

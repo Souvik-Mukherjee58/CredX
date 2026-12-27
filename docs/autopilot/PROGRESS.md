@@ -9,7 +9,7 @@ The previous run's progress file is in git history (commit 6601985).
 ## Part A: correctness
 - [x] A1 Cached data leaks between users
 - [x] A2 Session start and return path
-- [ ] A3 Honest page states
+- [x] A3 Honest page states
 - [ ] A4 Silent cut-offs
 - [ ] A5 Database time limits
 - [ ] A6 Start-up and shutdown

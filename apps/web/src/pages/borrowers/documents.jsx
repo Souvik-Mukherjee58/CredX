@@ -6,8 +6,8 @@ import { keys, useDocuments } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useAction } from '../../hooks/useAction.js';
 import { useCan } from '../../session.jsx';
-import { Button, Input, Table, Badge, FormError } from '../../components/ui.jsx';
-import { Pager } from '../../components/lists.jsx';
+import { Button, Input, Badge, FormError } from '../../components/ui.jsx';
+import { PagedTable } from '../../components/lists.jsx';
 
 /** @param {{ id: string, originalFilename: string }} doc */
 async function download(doc) {
@@ -67,9 +67,8 @@ export function DocumentsPanel({ borrowerId }) {
           </Button>
         </div>
       )}
-      <FormError error={upload.error ?? fetchFile.error ?? docs.error} />
-      <Table caption="Documents" columns={cols} rows={docs.data?.data ?? []} rowKey={(d) => d.id} />
-      <Pager pages={pages} nextCursor={docs.data?.meta?.nextCursor} />
+      <FormError error={upload.error ?? fetchFile.error} />
+      <PagedTable caption="Documents" columns={cols} result={docs} pages={pages} rowKey={(d) => d.id} />
     </section>
   );
 }

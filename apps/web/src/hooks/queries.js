@@ -16,6 +16,9 @@ export const keys = {
   case: (/** @type {string} */ id) => ['case', id],
 };
 
+/** Reads a record again and returns it; a failed read rejects. @param {{ refetch: (o: { throwOnError: true }) => Promise<{ data?: any }> }} result */
+export const latestOf = async (result) => (await result.refetch({ throwOnError: true })).data.data;
+
 /** One page of borrowers; `limit` 100 serves a picker. @param {string} q @param {{ cursor?: string, limit?: number }} [page] */
 export const useBorrowers = (q, page = {}) =>
   useQuery({

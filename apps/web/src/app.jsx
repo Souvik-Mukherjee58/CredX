@@ -1,7 +1,9 @@
 // Application shell: layouts, navigation by permission, and the route table (03 "SDE-1 screens").
-import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
+import { useEffect } from 'react';
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useBlocker, useLocation } from 'react-router';
 import { QueryClient } from '@tanstack/react-query';
-import { Button } from './components/ui.jsx';
+import { Button, ErrorBoundary, PageTitle } from './components/ui.jsx';
+import { hasUnsaved, LEAVE_QUESTION } from './lib/unsaved.js';
 import { useSession, useCan } from './session.jsx';
 import { identityOf, logout } from './api/client.js';
 import { returnState } from './lib/return-path.js';
@@ -21,7 +23,12 @@ import { UnderwritingCasePage } from './pages/underwriting/case.jsx';
 
 /** One client per app instance (tests create their own). */
 export const newQueryClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } });
+  new QueryClient({
+    defaultOptions: {
+      // 'always': without a network a read fails, and says so, where the default would wait in "loading" for ever.
+      queries: { retry: false, refetchOnWindowFocus: false, networkMode: 'always', refetchOnReconnect: true },
+    },
+  });
 
 function AuthLayout() {
   return (
@@ -60,10 +67,48 @@ function SessionStarting() {
   );
 }
 
+/** Asks before unsaved text is lost, whether by a link, the back button, a reload or closing the tab. */
+function useLeaveGuard() {
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => hasUnsaved() && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm(LEAVE_QUESTION)) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
+  useEffect(() => {
+    const onUnload = (/** @type {BeforeUnloadEvent} */ event) => {
+      if (hasUnsaved()) event.preventDefault();
+    };
+    window.addEventListener('beforeunload', onUnload);
+    return () => window.removeEventListener('beforeunload', onUnload);
+  }, []);
+}
+
+const logOut = () => {
+  if (!hasUnsaved() || window.confirm(LEAVE_QUESTION)) void logout();
+};
+
+function NotFoundPage() {
+  return (
+    <section>
+      <PageTitle>Page not found</PageTitle>
+      <p>
+        There is no page at this address.{' '}
+        <Link className="text-blue-800 underline" to="/">
+          Go to the start page
+        </Link>
+      </p>
+    </section>
+  );
+}
+
 function AppLayout() {
   const { session, phase, endedBy } = useSession();
   const can = useCan();
   const location = useLocation();
+  useLeaveGuard();
   if (phase !== 'ready') return <SessionStarting />;
   if (!session) {
     const loggedOut = endedBy !== null && endedBy !== 'expired';
@@ -80,7 +125,7 @@ function AppLayout() {
           <span>
             {session.user.fullName} ({session.role})
           </span>
-          <Button variant="secondary" onClick={logout}>
+          <Button variant="secondary" onClick={logOut}>
             Log out
           </Button>
         </span>
@@ -104,7 +149,9 @@ function AppLayout() {
           </ul>
         </nav>
         <main id="main" className="flex-1 p-6">
-          <Outlet key={identityOf(session)} />
+          <ErrorBoundary resetKey={location.key}>
+            <Outlet key={`${identityOf(session)}:${location.pathname}`} />
+          </ErrorBoundary>
         </main>
       </div>
     </div>
@@ -135,8 +182,8 @@ export function App() {
         <Route path="/tools/calculators" element={<CalculatorsPage />} />
         <Route path="/settings/organization" element={<OrganizationPage />} />
         <Route path="/settings/users" element={<UsersPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

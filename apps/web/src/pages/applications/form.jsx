@@ -1,8 +1,10 @@
 // Create an application (G1-4) and edit a DRAFT (G1-6) (FR-APP-01, FR-APP-04).
 import { useNavigate, useParams } from 'react-router';
 import * as endpoints from '../../api/endpoints.js';
-import { useApplication, useBorrowers, useProducts } from '../../hooks/queries.js';
+import { latestOf, useApplication, useBorrowers, useProducts } from '../../hooks/queries.js';
+import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
+import { LoadStatus, Loaded } from '../../components/states.jsx';
 import {
   ApplicationForm,
   ApplicationEditForm,
@@ -56,12 +58,18 @@ function NewApplicationForm({ borrowers, products }) {
 export function ApplicationNewPage() {
   const products = useProducts('ACTIVE', { limit: 100 });
   const borrowers = useBorrowers('', { limit: 100 });
-  if (products.isPending || borrowers.isPending) return <p>Loading…</p>;
-  const productOptions = (products.data?.data ?? []).map((p) => ({
+  if (!products.data || !borrowers.data)
+    return (
+      <>
+        <LoadStatus result={products} name="loan products" />
+        <LoadStatus result={borrowers} name="borrowers" />
+      </>
+    );
+  const productOptions = products.data.data.map((p) => ({
     value: p.id,
     label: `${p.code} · ${p.name}`,
   }));
-  const borrowerOptions = (borrowers.data?.data ?? []).map((b) => ({
+  const borrowerOptions = borrowers.data.data.map((b) => ({
     value: b.id,
     label: `${b.fullName} (${b.panMasked})`,
   }));
@@ -70,24 +78,26 @@ export function ApplicationNewPage() {
   return <NewApplicationForm borrowers={borrowerOptions} products={productOptions} />;
 }
 
-/** @param {{ a: { id: string, version: number, referenceNo: string, amount: { amountMinor: string }, tenureMonths: number, purpose: string } }} p */
-function EditApplicationForm({ a }) {
+/** @param {{ a: { id: string, version: number, referenceNo: string, amount: { amountMinor: string }, tenureMonths: number, purpose: string }, load: () => Promise<any> }} p */
+function EditApplicationForm({ a, load }) {
   const navigate = useNavigate();
-  const { field, submit, error, busy } = useZodForm(ApplicationEditForm, {
-    defaultValues: {
-      amount: minorToRupees(a.amount.amountMinor),
-      tenureMonths: String(a.tenureMonths),
-      purpose: a.purpose,
-    },
-    onSubmit: async (v) => {
-      await endpoints.applications.update(a.id, a.version, applicationUpdateRequest(v));
+  const { field, submit, error, busy, loadLatest } = useRecordForm(ApplicationEditForm, {
+    record: a,
+    toValues: (saved) => ({
+      amount: minorToRupees(saved.amount.amountMinor),
+      tenureMonths: String(saved.tenureMonths),
+      purpose: saved.purpose,
+    }),
+    load,
+    onSubmit: async (v, base) => {
+      await endpoints.applications.update(a.id, base.version, applicationUpdateRequest(v));
       navigate(`/applications/${a.id}`);
     },
   });
   return (
     <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4">
       <PageTitle>Edit application {a.referenceNo}</PageTitle>
-      <FormError error={error} />
+      <FormError error={error} onReload={loadLatest} />
       <TermsFields field={field} />
       <Button type="submit" disabled={busy}>
         Save changes
@@ -99,7 +109,9 @@ function EditApplicationForm({ a }) {
 export function ApplicationEditPage() {
   const { id = '' } = useParams();
   const app = useApplication(id);
-  const a = app.data?.data;
-  if (!a) return app.error ? <FormError error={app.error} /> : <p>Loading…</p>;
-  return <EditApplicationForm a={a} />;
+  return (
+    <Loaded result={app} name="application">
+      {(body) => <EditApplicationForm a={body.data} load={() => latestOf(app)} />}
+    </Loaded>
+  );
 }
