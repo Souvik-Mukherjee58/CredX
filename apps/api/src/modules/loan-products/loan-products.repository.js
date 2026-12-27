@@ -43,3 +43,7 @@ export function list(tx, orgId, page) {
   if (page.status) q.where({ status: page.status });
   return paginate(q, page, { table: 'loan_products', timeOf: createdAt });
 }
+
+/** Whether the organization has any loan product. @param {Tx} tx @param {string} orgId */
+export const hasAny = async (tx, orgId) =>
+  (await tx('loan_products').where({ organization_id: orgId }).first('id')) !== undefined;

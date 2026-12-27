@@ -12,15 +12,15 @@ const EMPTY = { currentPassword: '', newPassword: '', repeated: '' };
 
 function PasswordPanel() {
   const [changed, setChanged] = useState(false);
-  const { form, field, submit, error, busy } = useZodForm(PasswordForm, {
+  const { field, submit, error, busy } = useZodForm(PasswordForm, {
     defaultValues: EMPTY,
     keepsText: false,
     onSubmit: async (v) => {
       setChanged(false);
       await endpoints.auth.changePassword(passwordRequest(v));
-      form.reset(EMPTY);
-      setChanged(true);
     },
+    afterSave: () => EMPTY,
+    onSaved: () => setChanged(true),
   });
   return (
     <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4 rounded bg-white p-4">

@@ -72,6 +72,25 @@ function useProactiveRefresh(session) {
   }, [session]);
 }
 
+/**
+ * Another tab logged in and replaced the cookie all tabs share: a refresh finds out whose session it is now. Only a 401
+ * ends this tab's session. Returns what stops the retries.
+ */
+function followOtherLogin() {
+  /** @type {ReturnType<typeof setTimeout>} */
+  let timer;
+  /** @param {number} failures */
+  const attempt = (failures) =>
+    refresh().catch((err) => {
+      if (err instanceof SessionEndedError) return;
+      const next = afterRefreshFailure(err, failures);
+      if (next.signOut) setClientSession(null, 'logout');
+      else timer = setTimeout(() => attempt(failures + 1), next.retryInMs);
+    });
+  void attempt(0);
+  return () => clearTimeout(timer);
+}
+
 /** @type {SessionState} */
 const SIGNED_OUT = { session: null, endedBy: null };
 
@@ -95,11 +114,16 @@ export function SessionProvider({ children }) {
       else if (reason !== 'expired') rememberUser(null);
       setState({ session: next, endedBy: next ? null : reason });
     });
-    return listenToOtherTabs((message) => {
+    let stopFollowing = () => {};
+    const stopListening = listenToOtherTabs((message) => {
+      stopFollowing();
       if (message === 'logout') setClientSession(null, 'logout');
-      // The other tab replaced the cookie both tabs share; a refresh finds out whose session it is now.
-      else if (identity.current) refresh().catch(() => setClientSession(null, 'logout'));
+      else if (identity.current) stopFollowing = followOtherLogin();
     });
+    return () => {
+      stopFollowing();
+      stopListening();
+    };
   }, [queryClient]);
 
   const { phase, retryStart } = useSessionStart();

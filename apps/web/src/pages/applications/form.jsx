@@ -35,10 +35,8 @@ function NewApplicationForm() {
   const products = useProductPages('ACTIVE');
   const { field, choice, submit, error, busy } = useZodForm(ApplicationForm, {
     defaultValues: { borrowerId: '', productId: '', amount: '', tenureMonths: '', purpose: '' },
-    onSubmit: async (v) => {
-      const res = await endpoints.applications.create(applicationCreateRequest(v));
-      navigate(`/applications/${res.data.id}`);
-    },
+    onSubmit: (v, key) => endpoints.applications.create(applicationCreateRequest(v), key),
+    onSaved: (res) => navigate(`/applications/${res.data.id}`),
   });
   return (
     <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4">
@@ -100,10 +98,8 @@ function EditApplicationForm({ a, load }) {
       purpose: saved.purpose,
     }),
     load,
-    onSubmit: async (v, base) => {
-      await endpoints.applications.update(a.id, base.version, applicationUpdateRequest(v));
-      navigate(`/applications/${a.id}`);
-    },
+    onSubmit: (v, base) => endpoints.applications.update(a.id, base.version, applicationUpdateRequest(v)),
+    onSaved: () => navigate(`/applications/${a.id}`),
   });
   return (
     <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4">

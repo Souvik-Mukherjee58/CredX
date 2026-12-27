@@ -11,16 +11,17 @@ export async function until(check) {
 
 /**
  * Resolves once some session waits for a PostgreSQL lock of one of `types` (pg_locks is readable by every role,
- * unlike another role's query text). Integration files run one at a time, so the waiter is the session under test.
+ * unlike another role's query text), or `sessions` of them do. Integration files run one at a time, so the waiter is the session under test.
  * @param {import('knex').Knex} admin @param {string[]} types such as ['advisory'] or ['transactionid', 'tuple']
+ * @param {number} [sessions]
  */
-export function lockWaiter(admin, types) {
+export function lockWaiter(admin, types, sessions = 1) {
   return until(async () => {
     const { rows } = await admin.raw(
       'SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted AND locktype = ANY(?)',
       [types],
     );
-    return rows[0].n > 0;
+    return rows[0].n >= sessions;
   });
 }
 

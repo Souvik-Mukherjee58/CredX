@@ -18,6 +18,9 @@ export async function insert(q, row) {
 /** @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>} */
 export const findById = (q, orgId) => q('organizations').where({ id: orgId }).first();
 
+/** The tenant row, whose settings cannot change before the transaction ends. @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>} */
+export const holdById = (q, orgId) => q('organizations').where({ id: orgId }).forShare().first();
+
 /** @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>} */
 export const lockById = (q, orgId) => q('organizations').where({ id: orgId }).forUpdate().first();
 

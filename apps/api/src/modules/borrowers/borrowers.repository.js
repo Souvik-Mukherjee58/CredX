@@ -19,6 +19,9 @@ const active = (tx, orgId) => tx('borrowers').where({ organization_id: orgId }).
 /** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<BorrowerRow | undefined>} */
 export const findActive = (tx, orgId, id) => active(tx, orgId).where({ id }).first();
 
+/** The active borrower, who cannot be deleted before this transaction ends. @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<BorrowerRow | undefined>} */
+export const holdActive = (tx, orgId, id) => active(tx, orgId).where({ id }).forShare().first();
+
 /** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<BorrowerRow | undefined>} */
 export const lockActive = (tx, orgId, id) => active(tx, orgId).where({ id }).forUpdate().first();
 
@@ -59,3 +62,7 @@ export async function countActive(tx, orgId) {
   const row = await active(tx, orgId).count({ n: '*' }).first();
   return Number(row?.n ?? 0);
 }
+
+/** Whether the organization has any borrower, deleted ones included. @param {Tx} tx @param {string} orgId */
+export const hasAny = async (tx, orgId) =>
+  (await tx('borrowers').where({ organization_id: orgId }).first('id')) !== undefined;

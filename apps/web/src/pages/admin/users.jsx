@@ -23,8 +23,8 @@ function ManageMember({ member }) {
     defaultValues: { role: member.role },
     onSubmit: async (v) => {
       await endpoints.users.changeRole(member.userId, member.version, roleRequest(v));
-      await refresh();
     },
+    onSaved: refresh,
   });
   const status = useAction(
     async (/** @type {'deactivate' | 'reactivate'} */ verb) => {
@@ -62,10 +62,14 @@ function ManageMember({ member }) {
 }
 
 function InvitePanel() {
-  const [link, setLink] = useState('');
+  const [invited, setInvited] = useState({ email: '', link: '' });
   const { field, submit, error, busy } = useZodForm(InviteForm, {
     defaultValues: { email: '', role: 'CREDIT_ANALYST' },
-    onSubmit: async (v) => setLink((await endpoints.users.invite(inviteRequest(v))).data.acceptUrl),
+    onSubmit: (v) => {
+      setInvited({ email: '', link: '' }); // the last person's link must not be sent to this one
+      return endpoints.users.invite(inviteRequest(v));
+    },
+    onSaved: ({ data }) => setInvited({ email: data.email, link: data.acceptUrl }),
   });
   return (
     <>
@@ -77,9 +81,9 @@ function InvitePanel() {
         </Button>
       </form>
       <FormError error={error} />
-      {link && (
+      {invited.link && (
         <p role="status" className="mb-4 break-all rounded bg-green-50 p-3 text-sm">
-          Share this one-time link with the invitee: <code>{link}</code>
+          Share this one-time link with {invited.email}: <code>{invited.link}</code>
         </p>
       )}
     </>

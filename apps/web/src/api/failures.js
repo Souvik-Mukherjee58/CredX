@@ -20,15 +20,21 @@ export class SessionEndedError extends Error {
   }
 }
 
-/** The server did not answer: too slow, or unreachable. A write that was sent once may or may not have been applied. */
+/** @typedef {'read' | 'write' | 'keyed write'} Sent a keyed write carries an Idempotency-Key, so it is applied once */
+
+/** @type {Record<Sent, string>} a write without an answer may or may not have been applied */
+const WHAT_NEXT = {
+  read: 'Check your connection and try again.',
+  write: 'Your change may have been saved: check before you send it again.',
+  'keyed write': 'Your change may have been saved. Sending it again unchanged is safe.',
+};
+
+/** The server did not answer: too slow, or unreachable. */
 export class UnansweredError extends Error {
-  /** @param {'TIMEOUT' | 'NETWORK'} code @param {boolean} mayBeSaved */
-  constructor(code, mayBeSaved) {
+  /** @param {'TIMEOUT' | 'NETWORK'} code @param {Sent} sent */
+  constructor(code, sent) {
     const what = code === 'TIMEOUT' ? 'CredX took too long to answer.' : 'CredX could not be reached.';
-    const next = mayBeSaved
-      ? 'Your change may have been saved: check before you send it again.'
-      : 'Check your connection and try again.';
-    super(`${what} ${next}`);
+    super(`${what} ${WHAT_NEXT[sent]}`);
     this.name = 'UnansweredError';
     this.code = code;
   }
@@ -46,7 +52,7 @@ export function deadline(owner, ms) {
   return {
     signal: AbortSignal.any([owner, late.signal]),
     done: () => clearTimeout(timer),
-    /** @param {boolean} mayBeSaved */
-    error: (mayBeSaved) => new UnansweredError(late.signal.aborted ? 'TIMEOUT' : 'NETWORK', mayBeSaved),
+    /** @param {Sent} sent */
+    error: (sent) => new UnansweredError(late.signal.aborted ? 'TIMEOUT' : 'NETWORK', sent),
   };
 }

@@ -96,6 +96,8 @@ function createColumns(input, currency) {
 
 /** @param {{ db: import('knex').Knex, organizations: import('../organizations/index.js').OrganizationsService }} deps */
 export function createLoanProductsService({ db, organizations }) {
+  organizations.registerAmountHolder(repo.hasAny);
+
   /** @param {ProductCreate} input @param {string} actorId */
   function create(input, actorId) {
     return inTenantTx(db, async (tx, orgId) => {

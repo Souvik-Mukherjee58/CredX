@@ -6,7 +6,7 @@ import { capture, server } from './msw.js';
 import * as f from './fixtures.js';
 
 describe('OrganizationPage', () => {
-  it('saves the name with If-Match; legal name is sent only when given', async () => {
+  it('saves the name with If-Match; an empty legal name is sent as none', async () => {
     const calls = capture('patch', '/organizations/current', { body: f.envelope(f.organization) });
     const { user } = renderAt('/settings/organization');
     await heading('Organization');
@@ -16,7 +16,7 @@ describe('OrganizationPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].headers.get('if-match')).toBe('"2"');
-    expect(calls[0].body).toEqual({ name: 'Example Lender Two' });
+    expect(calls[0].body).toEqual({ name: 'Example Lender Two', legalName: null });
   });
 
   it('is read-only for a role without org:update', async () => {

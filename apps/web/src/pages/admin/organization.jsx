@@ -1,6 +1,7 @@
 // Organization settings (FR-ORG-02): name and legal name; currency and time zone are shown, locked once used.
+import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
-import { latestOf, useOrganization } from '../../hooks/queries.js';
+import { keys, latestOf, useOrganization } from '../../hooks/queries.js';
 import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { OrganizationForm, organizationRequest } from '../../forms/admin.forms.js';
 import { Loaded } from '../../components/states.jsx';
@@ -13,14 +14,16 @@ import { Input, FormError } from '../../components/fields.jsx';
 /** @param {{ o: Organization, load: () => Promise<Organization> }} p */
 function SettingsForm({ o, load }) {
   const can = useCan();
+  const qc = useQueryClient();
   const editable = can('org:update');
   const { field, submit, error, busy, loadLatest, rebase } = useRecordForm(OrganizationForm, {
     record: o,
     toValues: (saved) => ({ name: saved.name, legalName: saved.legalName ?? '' }),
     load,
-    onSubmit: async (v, base) => {
-      await endpoints.organization.update(base.version, organizationRequest(v));
-      rebase(await load());
+    onSubmit: (v, base) => endpoints.organization.update(base.version, organizationRequest(v)),
+    onSaved: (saved) => {
+      qc.setQueryData(keys.organization(), saved);
+      rebase(saved.data);
     },
   });
   return (

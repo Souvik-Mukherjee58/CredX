@@ -28,17 +28,18 @@ export function toOrganizationDto(row) {
 }
 
 /** @param {OrganizationRow} current @param {OrganizationPatch} patch */
-function changesFinancialSettings(current, patch) {
-  const currency = patch.currency !== undefined && patch.currency !== current.currency;
-  const zone = patch.timeZone !== undefined && patch.timeZone !== current.time_zone;
-  return currency || zone;
-}
+const changesCurrency = (current, patch) =>
+  patch.currency !== undefined && patch.currency !== current.currency;
+
+/** @param {OrganizationRow} current @param {OrganizationPatch} patch */
+const changesTimeZone = (current, patch) =>
+  patch.timeZone !== undefined && patch.timeZone !== current.time_zone;
 
 /** @param {OrganizationRow} current @param {OrganizationPatch} patch @returns {repo.SettingsColumns} */
 function mergeSettings(current, patch) {
   return {
     name: patch.name ?? current.name,
-    legal_name: patch.legalName ?? current.legal_name,
+    legal_name: patch.legalName === undefined ? current.legal_name : patch.legalName,
     registration_identifiers: JSON.stringify(
       patch.registrationIdentifiers ?? current.registration_identifiers,
     ),
@@ -49,6 +50,23 @@ function mergeSettings(current, patch) {
 
 /** @param {{ db: import('knex').Knex, keyRing: import('../../platform/crypto.js').KeyRing }} deps */
 export function createOrganizationsService({ db, keyRing }) {
+  /** @type {((tx: Tx, orgId: string) => Promise<boolean>)[]} */
+  const amountHolders = [];
+
+  /**
+   * An amount belongs to the organization's currency, so the currency is fixed by the first record that holds amounts,
+   * and with the time zone by the first application. @param {Tx} tx @param {OrganizationRow} current @param {OrganizationPatch} patch
+   */
+  async function assertFinancialSettings(tx, current, patch) {
+    const currency = changesCurrency(current, patch);
+    if (current.financial_settings_locked_at && (currency || changesTimeZone(current, patch)))
+      throw businessRule('Currency and time zone are locked once an application exists.');
+    if (!currency) return;
+    for (const holdsAmounts of amountHolders)
+      if (await holdsAmounts(tx, current.id))
+        throw businessRule('The currency is locked once a loan product or a borrower exists.');
+  }
+
   /** @param {Tx} tx @param {string} orgId @returns {Promise<OrganizationRow>} */
   async function requireOrg(tx, orgId) {
     const row = await repo.findById(tx, orgId);
@@ -90,9 +108,14 @@ export function createOrganizationsService({ db, keyRing }) {
     async dataKey(tx, orgId) {
       return keyRing.unwrap(orgId, (await requireOrg(tx, orgId)).dek_wrapped);
     },
-    /** @param {Tx} tx @param {string} orgId */
+    /** Another module whose records hold amounts. @param {(tx: Tx, orgId: string) => Promise<boolean>} holdsAmounts */
+    registerAmountHolder(holdsAmounts) {
+      amountHolders.push(holdsAmounts);
+    },
+    /** The currency for a new record; it cannot change before this transaction ends. @param {Tx} tx @param {string} orgId */
     async currency(tx, orgId) {
-      const row = await requireOrg(tx, orgId);
+      const row = await repo.holdById(tx, orgId);
+      if (!row) throw notFound('Organization');
       return { currency: row.currency, timeZone: row.time_zone };
     },
     getCurrent() {
@@ -105,8 +128,7 @@ export function createOrganizationsService({ db, keyRing }) {
         if (!current) throw notFound('Organization');
         if (current.version !== version)
           throw new AppError('VERSION_MISMATCH', 'Organization was changed by someone else.');
-        if (changesFinancialSettings(current, patch) && current.financial_settings_locked_at)
-          throw businessRule('Currency and time zone are locked once an application exists.');
+        await assertFinancialSettings(tx, current, patch);
         const row = await repo.updateSettings(tx, orgId, {
           ...mergeSettings(current, patch),
           version: current.version + 1,

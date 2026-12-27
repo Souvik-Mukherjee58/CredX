@@ -5,13 +5,13 @@ import { useState } from 'react';
 import { useZodForm } from './useZodForm.js';
 
 /**
- * @template {import('react-hook-form').FieldValues} I @template O @template {{ version: number }} R
+ * @template {import('react-hook-form').FieldValues} I @template O @template {{ version: number }} R @template [S=void]
  * @param {import('zod').ZodType<O, I>} schema
  * @param {{ record: R, toValues: (record: R) => Record<string, string> & import('react-hook-form').DefaultValues<I>,
- *   load: () => Promise<R>, onSubmit: (values: O, record: R) => Promise<void>,
+ *   load: () => Promise<R>, onSubmit: (values: O, record: R) => Promise<S>, onSaved: (saved: S) => void,
  *   apiFields?: Record<string, string> }} opts
  */
-export function useRecordForm(schema, { record, toValues, load, onSubmit, apiFields }) {
+export function useRecordForm(schema, { record, toValues, load, onSubmit, onSaved, apiFields }) {
   const [base, setBase] = useState(record);
   /** @type {[Record<string, string>, (saved: Record<string, string>) => void]} */
   const [savedByOthers, setSavedByOthers] = useState({});
@@ -19,16 +19,17 @@ export function useRecordForm(schema, { record, toValues, load, onSubmit, apiFie
     defaultValues: toValues(record),
     apiFields,
     onSubmit: (values) => onSubmit(values, base),
+    onSaved,
   });
   const { form, isField } = zod;
   /** @param {string} name */
   const isTouched = (name) => isField(name) && form.getFieldState(name, form.formState).isDirty;
 
-  /** Starts again from the saved record, as after a successful save. @param {R} saved */
+  /** Goes on from the saved record; what was typed during the save stays. @param {R} saved */
   const rebase = (saved) => {
     setBase(saved);
     setSavedByOthers({});
-    form.reset(toValues(saved));
+    form.reset(toValues(saved), { keepDirtyValues: true });
   };
 
   const loadLatest = async () => {

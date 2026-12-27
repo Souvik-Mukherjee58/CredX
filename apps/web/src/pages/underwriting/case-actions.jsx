@@ -37,15 +37,16 @@ function DecisionPanel({ kase, onDone }) {
   const options = kase.allowedActions
     .flatMap((a) => DECISION_OF[a] ?? [])
     .map((value) => ({ value, label: labelOf('MakerDecision', value) }));
+  const empty = { decision: options[0]?.value, reasonCodes: '', conditions: '', justification: '' };
   const form = useZodForm(DecisionForm, {
-    defaultValues: { decision: options[0]?.value, reasonCodes: '', conditions: '', justification: '' },
+    defaultValues: empty,
     confirm: (v) =>
       `Record "${options.find((o) => o.value === v.decision)?.label}" for this case? It cannot be changed afterwards.`,
     onSubmit: async (v) => {
       await endpoints.underwriting.decide(kase.id, kase.version, decisionRequest(v));
-      form.form.reset();
-      await onDone();
     },
+    afterSave: () => empty,
+    onSaved: onDone,
   });
   const { getValues, setValue } = form.form;
   const [first] = options;
@@ -85,16 +86,22 @@ function CheckerPanel({ kase, onDone }) {
     confirm: () => 'Approve this case as checker? It cannot be changed afterwards.',
     onSubmit: async (v) => {
       await endpoints.underwriting.checkerApprove(kase.id, kase.version, checkerApproveRequest(v));
-      approve.form.reset();
-      await onDone();
+    },
+    afterSave: () => ({ conditions: '' }),
+    onSaved: () => {
+      ret.form.reset();
+      return onDone();
     },
   });
   const ret = useZodForm(CheckerReturnForm, {
     defaultValues: { reason: '' },
     onSubmit: async (v) => {
       await endpoints.underwriting.checkerReturn(kase.id, kase.version, checkerReturnRequest(v));
-      ret.form.reset();
-      await onDone();
+    },
+    afterSave: () => ({ reason: '' }),
+    onSaved: () => {
+      approve.form.reset();
+      return onDone();
     },
   });
   const can = (/** @type {import('@credx/contracts/responses').CaseActionValue} */ a) =>
@@ -183,8 +190,8 @@ function ConditionsPanel({ kase, onDone }) {
     confirm: () => 'Confirm that every condition is met? This cannot be undone.',
     onSubmit: async (v) => {
       await endpoints.underwriting.conditionsMet(kase.id, kase.version, conditionsMetRequest(v));
-      await onDone();
     },
+    onSaved: onDone,
   });
   if (!kase.allowedActions.includes('conditions_met')) return null;
   return (

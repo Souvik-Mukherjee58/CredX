@@ -27,7 +27,6 @@ const common = (v) => ({
   fullName: v.fullName,
   dateOfBirth: v.dateOfBirth,
   employmentType: v.employmentType,
-  ...(v.income ? { declaredMonthlyIncome: inr(v.income) } : {}),
 });
 
 /** @param {z.output<typeof BorrowerForm>} v */
@@ -35,12 +34,14 @@ export const borrowerCreateRequest = (v) =>
   schemas.BorrowerCreate.parse({
     type: 'INDIVIDUAL',
     ...common(v),
+    ...(v.income ? { declaredMonthlyIncome: inr(v.income) } : {}),
     pan: v.pan,
     ...ifPresent('phone', v.phone),
   });
 
-/** @param {z.output<typeof BorrowerEditForm>} v */
-export const borrowerUpdateRequest = (v) => schemas.BorrowerUpdate.parse(common(v));
+/** An emptied income removes the saved one. @param {z.output<typeof BorrowerEditForm>} v */
+export const borrowerUpdateRequest = (v) =>
+  schemas.BorrowerUpdate.parse({ ...common(v), declaredMonthlyIncome: v.income ? inr(v.income) : null });
 
 export const SearchForm = z.object({ exact: z.string().trim().min(1, 'Enter a PAN or a phone number') });
 

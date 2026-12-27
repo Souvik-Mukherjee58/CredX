@@ -49,8 +49,8 @@ function ActionsPanel({ app }) {
         version: app.version,
         body: withdrawRequest(v),
       });
-      await refresh();
     },
+    onSaved: refresh,
   });
   if (!can('applications:submit') || app.allowedActions.length === 0) return null;
   return (

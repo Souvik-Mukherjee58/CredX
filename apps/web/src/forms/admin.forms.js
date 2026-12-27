@@ -1,22 +1,13 @@
 // Organization, member and loan-product forms (FR-ORG-02, FR-IAM-05, FR-IAM-07, FR-PRD-01).
 import { z } from 'zod';
 import { schemas } from '@credx/contracts';
-import {
-  rupees,
-  optionalRupees,
-  percent,
-  wholeNumber,
-  optionalText,
-  inr,
-  rate,
-  ifPresent,
-} from './fields.js';
+import { rupees, optionalRupees, percent, wholeNumber, optionalText, inr, rate } from './fields.js';
 
 export const OrganizationForm = z.object({ name: schemas.Name, legalName: optionalText(300) });
 
-/** @param {z.output<typeof OrganizationForm>} v */
+/** An emptied legal name removes the saved one. @param {z.output<typeof OrganizationForm>} v */
 export const organizationRequest = (v) =>
-  schemas.OrganizationUpdate.parse({ name: v.name, ...ifPresent('legalName', v.legalName) });
+  schemas.OrganizationUpdate.parse({ name: v.name, legalName: v.legalName || null });
 
 export const InviteForm = z.object({ email: schemas.Email, role: schemas.RoleName });
 

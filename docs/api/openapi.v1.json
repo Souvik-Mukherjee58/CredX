@@ -4840,8 +4840,15 @@
             "maxLength": 200
           },
           "legalName": {
-            "type": "string",
-            "maxLength": 300
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "registrationIdentifiers": {
             "type": "object",
@@ -5417,22 +5424,29 @@
             ]
           },
           "declaredMonthlyIncome": {
-            "type": "object",
-            "properties": {
-              "amountMinor": {
-                "type": "string",
-                "pattern": "^[0-9]{1,18}$"
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "amountMinor": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,18}$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amountMinor",
+                  "currency"
+                ],
+                "additionalProperties": false
               },
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$"
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "amountMinor",
-              "currency"
-            ],
-            "additionalProperties": false
+            ]
           }
         },
         "additionalProperties": false

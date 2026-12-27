@@ -29,9 +29,9 @@ export function AssessPanel({ app }) {
       inquiries6m: '',
     },
     apiFields: BUREAU_FIELDS,
-    onSubmit: async (v) => {
-      const res = await endpoints.applications.assess(app.id, app.version, assessmentRequest(v));
-      setResult({ recommendation: res.data.score.recommendation, caseId: res.data.case.id });
+    onSubmit: (v) => endpoints.applications.assess(app.id, app.version, assessmentRequest(v)),
+    onSaved: async ({ data }) => {
+      setResult({ recommendation: data.score.recommendation, caseId: data.case.id });
       await qc.invalidateQueries({ queryKey: keys.application(app.id) });
     },
   });

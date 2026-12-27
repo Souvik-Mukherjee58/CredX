@@ -42,7 +42,7 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
 
   /** @param {Tx} tx @param {string} orgId @param {ApplicationCreate} input */
   async function eligibleProduct(tx, orgId, input) {
-    const borrower = await borrowers.requireActive(tx, orgId, input.borrowerId);
+    const borrower = await borrowers.holdActive(tx, orgId, input.borrowerId);
     // An unknown or foreign product id is 404, like any foreign id in a body (multi-tenancy, body injection).
     const product = await products.requireProduct(tx, orgId, input.productId);
     assertWithinProduct(product, input.amount, input.tenureMonths);

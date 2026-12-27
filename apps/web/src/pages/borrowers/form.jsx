@@ -44,10 +44,8 @@ export function BorrowerNewPage() {
       income: '',
     },
     apiFields: BORROWER_FIELDS,
-    onSubmit: async (v) => {
-      const res = await endpoints.borrowers.create(borrowerCreateRequest(v));
-      navigate(`/borrowers/${res.data.id}`);
-    },
+    onSubmit: (v, key) => endpoints.borrowers.create(borrowerCreateRequest(v), key),
+    onSaved: (res) => navigate(`/borrowers/${res.data.id}`),
   });
   return (
     <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4">
@@ -76,17 +74,20 @@ function EditForm({ d, load }) {
     }),
     load,
     apiFields: BORROWER_FIELDS,
-    onSubmit: async (v, base) => {
-      await endpoints.borrowers.update(d.id, base.version, borrowerUpdateRequest(v));
-      navigate(`/borrowers/${d.id}`);
-    },
+    onSubmit: (v, base) => endpoints.borrowers.update(d.id, base.version, borrowerUpdateRequest(v)),
+    onSaved: () => navigate(`/borrowers/${d.id}`),
   });
   const remove = useAction(
     async () => {
       await endpoints.borrowers.remove(d.id, d.version);
-      navigate('/borrowers');
     },
-    { confirm: () => `Delete ${d.fullName}? This cannot be undone.` },
+    {
+      confirm: () => `Delete ${d.fullName}? This cannot be undone.`,
+      onDone: () => {
+        save.markSaved();
+        navigate('/borrowers');
+      },
+    },
   );
   return (
     <section className="max-w-lg">

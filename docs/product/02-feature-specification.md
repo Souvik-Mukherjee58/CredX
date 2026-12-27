@@ -72,7 +72,7 @@ Related NFRs per capability are listed in the Capability column of [04 Requireme
   1. Registration creates the organization, the user and the ORG_OWNER membership in one transaction (FR-IAM-01).
   2. The slug is unique across CredX; a taken slug returns 409 DUPLICATE.
   3. An invite token is single-use and expires 72 hours after issue (FR-IAM-05).
-  4. Currency and time zone cannot change once the first application exists; a change returns 422 BUSINESS_RULE_VIOLATION (FR-ORG-02, NFR-FIN-05).
+  4. Currency and time zone cannot change once the first application exists, and the currency not once a loan product or a borrower exists, because their amounts are in it; a change returns 422 BUSINESS_RULE_VIOLATION (FR-ORG-02, NFR-FIN-05).
   5. The last active ORG_OWNER cannot be removed, demoted or deactivated; an attempt returns 422 BUSINESS_RULE_VIOLATION (FR-ORG-05).
   6. The password has at least 12 characters and is not on the bundled breached-password list; otherwise 400 VALIDATION_FAILED.
 - **Data touched:** organizations, users, memberships, roles, role_permissions, audit_events.

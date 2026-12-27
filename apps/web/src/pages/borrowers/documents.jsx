@@ -10,6 +10,8 @@ import { Button, Badge } from '../../components/ui.jsx';
 import { Input, FormError } from '../../components/fields.jsx';
 import { PagedTable } from '../../components/lists.jsx';
 
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // the API's limit; it would read all of a larger file to refuse it
+
 /** @param {{ id: string, originalFilename: string }} doc */
 async function download(doc) {
   const res = await endpoints.documents.content(doc.id);
@@ -29,6 +31,7 @@ export function DocumentsPanel({ borrowerId }) {
   const upload = useAction(async () => {
     const file = fileInput.current?.files?.[0];
     if (!file) throw new Error('Choose a PDF or CSV file to upload.');
+    if (file.size > MAX_UPLOAD_BYTES) throw new Error('This file is larger than 20 MB.');
     const form = new FormData();
     form.append('file', file);
     await endpoints.borrowers.upload(borrowerId, form);

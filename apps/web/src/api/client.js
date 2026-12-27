@@ -84,7 +84,7 @@ async function refreshRequest(owner) {
     signal: limit.signal,
   }).catch(() => {
     assertStillCurrent(owner);
-    throw limit.error(false);
+    throw limit.error('read');
   });
   const body = await r.json().catch(() => null);
   limit.done();
@@ -159,9 +159,9 @@ export const api = async (path, opts = {}) => (await request(path, opts)).body;
 export const apiFile = async (path) => (await request(path, { file: true })).res;
 
 /**
- * Sends the request, refreshing an expired token once. A request the API accepts an Idempotency-Key for (`idempotent`) gets one key for its whole life: the
- * retry after a silent refresh, and one retry after a network failure, send the same key, so the server applies it
- * at most once (task 9).
+ * Sends the request, refreshing an expired token once. A request the API accepts an Idempotency-Key for (`idempotent`)
+ * has one key for its whole life, its form's or its own: the retry after a silent refresh, and one retry after a network
+ * failure, send the same key, so the server applies it at most once.
  * @param {string} path @param {RequestOptions} options @param {boolean} [retried]
  */
 async function request(path, options, retried = false) {
@@ -175,7 +175,7 @@ async function request(path, options, retried = false) {
   assertStillCurrent(owner);
   if (!res) return request(path, opts, true);
   if (opts.file && res.ok) return { res, body: null };
-  const body = await readBody(res, () => limit.error(isWrite(opts)));
+  const body = await readBody(res, () => limit.error(sentBy(opts)));
   limit.done();
   assertStillCurrent(owner);
   if (!retried && isExpired(res, body)) {
@@ -187,12 +187,13 @@ async function request(path, options, retried = false) {
   return { res, body };
 }
 
-/** @param {RequestOptions} opts */
-const isWrite = (opts) => (opts.method ?? 'GET') !== 'GET';
+/** @param {RequestOptions} opts @returns {import('./failures.js').Sent} */
+const sentBy = ({ method = 'GET', idempotent }) =>
+  method === 'GET' ? 'read' : idempotent ? 'keyed write' : 'write';
 /** @param {RequestOptions} opts */
 const limitFor = (opts) => (opts.form || opts.file ? TRANSFER_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 
-/** An idempotent request gets its key once, before the first attempt. @param {RequestOptions} opts */
+/** A request without its form's key gets one before the first attempt. @param {RequestOptions} opts */
 const withKey = (opts) =>
   opts.idempotent && !opts.idempotencyKey ? { ...opts, idempotencyKey: crypto.randomUUID() } : opts;
 
@@ -208,7 +209,7 @@ async function send(path, opts, limit) {
     });
   } catch {
     limit.done();
-    throw limit.error(isWrite(opts) && !opts.idempotent);
+    throw limit.error(sentBy(opts));
   }
 }
 

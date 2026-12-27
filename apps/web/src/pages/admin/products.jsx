@@ -67,14 +67,14 @@ const COLUMNS = [
 
 function CreateProduct() {
   const qc = useQueryClient();
-  const { field, submit, error, busy, form } = useZodForm(ProductForm, {
+  const { field, submit, error, busy } = useZodForm(ProductForm, {
     defaultValues: EMPTY,
     apiFields: PRODUCT_FIELDS,
-    onSubmit: async (v) => {
-      await endpoints.products.create(productRequest(v));
-      form.reset(EMPTY);
-      await qc.invalidateQueries({ queryKey: ['products'] });
+    onSubmit: async (v, key) => {
+      await endpoints.products.create(productRequest(v), key);
     },
+    afterSave: () => EMPTY,
+    onSaved: () => qc.invalidateQueries({ queryKey: ['products'] }),
   });
   return (
     <form
@@ -109,13 +109,11 @@ function CreateProduct() {
 function LimitEditor() {
   const qc = useQueryClient();
   const { result, records } = useProductPages('');
-  const { field, choice, submit, error, clearError, busy, form } = useZodForm(LimitForm, {
+  const { field, choice, submit, error, clearError, busy } = useZodForm(LimitForm, {
     defaultValues: { productId: '', limit: '' },
     apiFields: { makerApprovalLimit: 'limit' },
-    onSubmit: async (v) => {
-      await save(v.limit);
-      form.reset({ productId: v.productId, limit: '' });
-    },
+    onSubmit: (v) => save(v.limit),
+    afterSave: (sent) => ({ ...sent, limit: '' }),
   });
   const product = choice('productId');
   const chosen = records.find((p) => p.id === product.value);

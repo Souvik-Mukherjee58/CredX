@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ROLES } from './permissions.js';
 import { isCalendarDate, isValidTimeZone } from './dates.js';
 
-export const Uuid = z.uuid();
+export const Uuid = z.uuid().toLowerCase(); // as the API writes ids: two spellings of one id compare as equal
 export const Money = z.strictObject({
   amountMinor: z.string().regex(/^[0-9]{1,18}$/, 'must be a non-negative integer string'),
   currency: z.string().regex(/^[A-Z]{3}$/),
@@ -74,7 +74,7 @@ export const RoleChangeRequest = z.strictObject({ role: RoleName });
 export const OrganizationUpdate = z
   .strictObject({
     name: Name.optional(),
-    legalName: z.string().max(300).optional(),
+    legalName: z.string().max(300).nullable().optional(),
     registrationIdentifiers: z.record(z.string().max(64), z.string().max(128)).optional(),
     currency: z
       .string()
@@ -99,7 +99,7 @@ export const BorrowerUpdate = z
     dateOfBirth: BusinessDate.optional(),
     phone: Phone.optional(),
     employmentType: EmploymentType.optional(),
-    declaredMonthlyIncome: Money.optional(),
+    declaredMonthlyIncome: Money.nullable().optional(),
   })
   .refine(nonEmpty, 'at least one field is required');
 export const BorrowerSearchRequest = z

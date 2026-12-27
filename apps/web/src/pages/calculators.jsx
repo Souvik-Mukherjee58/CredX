@@ -21,7 +21,7 @@ const SCHEDULE_COLUMNS = [
 function EmiCalculator() {
   /** @type {[EmiResult | undefined, (emi: EmiResult) => void]} */
   const [emi, setEmi] = useState();
-  const { field, submit, error } = useZodForm(EmiForm, {
+  const { field, submit, error, busy } = useZodForm(EmiForm, {
     defaultValues: { principal: '', rate: '', tenure: '' },
     apiFields: { annualRate: 'rate', tenureMonths: 'tenure' },
     keepsText: false,
@@ -35,7 +35,9 @@ function EmiCalculator() {
         <Input label="Principal (₹)" inputMode="decimal" {...field('principal')} />
         <Input label="Annual rate (%)" inputMode="decimal" {...field('rate')} />
         <Input label="Tenure (months)" type="number" {...field('tenure')} />
-        <Button type="submit">Calculate EMI</Button>
+        <Button type="submit" disabled={busy}>
+          Calculate EMI
+        </Button>
       </form>
       {emi && (
         <div className="mt-4" role="status">
@@ -62,7 +64,7 @@ function EmiCalculator() {
 function DtiCalculator() {
   /** @type {[DtiResult | undefined, (dti: DtiResult) => void]} */
   const [dti, setDti] = useState();
-  const { field, submit, error } = useZodForm(DtiForm, {
+  const { field, submit, error, busy } = useZodForm(DtiForm, {
     defaultValues: { income: '', obligations: '', emi: '' },
     apiFields: { monthlyIncome: 'income', monthlyObligations: 'obligations', proposedEmi: 'emi' },
     keepsText: false,
@@ -76,7 +78,9 @@ function DtiCalculator() {
         <Input label="Monthly income (₹)" inputMode="decimal" {...field('income')} />
         <Input label="Existing monthly obligations (₹)" inputMode="decimal" {...field('obligations')} />
         <Input label="Proposed EMI (₹)" inputMode="decimal" {...field('emi')} />
-        <Button type="submit">Calculate DTI</Button>
+        <Button type="submit" disabled={busy}>
+          Calculate DTI
+        </Button>
       </form>
       {dti && (
         <p className="mt-4" role="status">
