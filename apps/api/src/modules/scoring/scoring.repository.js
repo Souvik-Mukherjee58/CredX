@@ -6,7 +6,7 @@ import { paginate } from '../../platform/db.js';
 /**
  * @typedef {{ organization_id: string, id: string, application_id: string, model_name: string | null,
  *   model_version: string | null, feature_version: string | null, pd: string | null, score: string | null,
- *   recommendation: string, flags: string[], reasons: { code: string, text: string }[], bins: number[],
+ *   recommendation: import('@credx/contracts/responses').RecommendationValue, flags: import('@credx/contracts/responses').ScoreFlagValue[], reasons: { code: string, text: string }[], bins: number[],
  *   shadow: unknown, latency_ms: number, created_by: string, created_at: Date }} ScoreRow
  */
 

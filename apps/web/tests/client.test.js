@@ -1,6 +1,14 @@
 // API client: bearer token in memory only, one silent refresh on TOKEN_EXPIRED, error envelope (NFR-SEC-06).
 import { http, HttpResponse } from 'msw';
-import { api, refresh, logout, setSession, setSessionListener, ApiError } from '../src/api/client.js';
+import {
+  api,
+  apiFile,
+  refresh,
+  logout,
+  setSession,
+  setSessionListener,
+  ApiError,
+} from '../src/api/client.js';
 import { query } from '../src/api/endpoints.js';
 import { server, capture } from './msw.js';
 import * as f from './fixtures.js';
@@ -56,7 +64,7 @@ describe('api client', () => {
     server.use(
       http.get(`${f.BASE}/documents/:id/content`, () => new HttpResponse('%PDF-1.4', { status: 200 })),
     );
-    const res = await api('/documents/x/content', { raw: true });
+    const res = await apiFile('/documents/x/content');
     expect(await res.text()).toBe('%PDF-1.4');
   });
 

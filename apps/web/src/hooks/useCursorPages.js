@@ -3,9 +3,11 @@
 // calls reset(), so a cursor made for another filter is never sent.
 import { useState } from 'react';
 
+/** The first page has no cursor. @type {(string | undefined)[]} */
+const FIRST_PAGE = [undefined];
+
 export function useCursorPages() {
-  /** @type {[(string | undefined)[], (c: (string | undefined)[]) => void]} */
-  const [stack, setStack] = useState([undefined]);
+  const [stack, setStack] = useState(FIRST_PAGE);
   const cursor = stack[stack.length - 1];
   return {
     cursor,
@@ -13,6 +15,6 @@ export function useCursorPages() {
     /** @param {string} nextCursor */
     next: (nextCursor) => setStack([...stack, nextCursor]),
     previous: () => setStack(stack.length > 1 ? stack.slice(0, -1) : stack),
-    reset: () => setStack([undefined]),
+    reset: () => setStack(FIRST_PAGE),
   };
 }

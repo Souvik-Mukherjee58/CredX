@@ -127,7 +127,7 @@ export function outcomeFields({ model, result, flags }) {
   };
 }
 
-/** @param {ScoreRow} r */
+/** @param {ScoreRow} r @returns {import('@credx/contracts/responses').CreditScore} */
 export const toScoreDto = (r) => ({
   id: r.id,
   applicationId: r.application_id,

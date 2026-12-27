@@ -20,7 +20,7 @@ const EMPLOYMENT = ['SALARIED', 'SELF_EMPLOYED', 'UNEMPLOYED', 'RETIRED', 'OTHER
   label: v.replace('_', ' '),
 }));
 
-/** @param {{ field: (name: string) => Record<string, unknown> }} p */
+/** @param {{ field: (name: 'fullName' | 'dateOfBirth' | 'employmentType' | 'income') => import('../../components/ui.jsx').FieldProps }} p */
 function SharedFields({ field }) {
   return (
     <>
@@ -62,7 +62,7 @@ export function BorrowerNewPage() {
   );
 }
 
-/** @param {{ d: { id: string, version: number, fullName: string, dateOfBirth: string, employmentType: string, declaredMonthlyIncome: { amountMinor: string } | null }, load: () => Promise<any> }} p */
+/** @param {{ d: import('../../api/endpoints.js').Borrower, load: () => Promise<import('../../api/endpoints.js').Borrower> }} p */
 function EditForm({ d, load }) {
   const navigate = useNavigate();
   const save = useRecordForm(BorrowerEditForm, {

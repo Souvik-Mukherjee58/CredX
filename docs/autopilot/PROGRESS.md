@@ -15,7 +15,7 @@ The previous run's progress file is in git history (commit 6601985).
 - [x] A6 Start-up and shutdown
 
 ## Part B: SDE-1 and SDE-2 quality
-- [ ] B1 Type-check the web app
+- [x] B1 Type-check the web app
 - [ ] B2 Password change and sessions
 - [ ] B3 Underwriting screens
 - [ ] B4 Clear and consistent display

@@ -7,7 +7,9 @@ import { Loaded } from '../../components/states.jsx';
 import { useCan } from '../../session.jsx';
 import { Button, Input, FormError, PageTitle } from '../../components/ui.jsx';
 
-/** @param {{ o: { version: number, name: string, legalName: string | null, currency: string, timeZone: string, financialSettingsLocked: boolean }, load: () => Promise<any> }} p */
+/** @typedef {import('@credx/contracts/responses').Organization} Organization */
+
+/** @param {{ o: Organization, load: () => Promise<Organization> }} p */
 function SettingsForm({ o, load }) {
   const can = useCan();
   const editable = can('org:update');

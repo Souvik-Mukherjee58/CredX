@@ -3,10 +3,10 @@ import { paginate } from '../../platform/db.js';
 
 /** @typedef {import('knex').Knex.Transaction} Tx */
 /**
- * @typedef {{ organization_id: string, id: string, type: string, full_name: string, full_name_normalized: string,
+ * @typedef {{ organization_id: string, id: string, type: import('@credx/contracts/responses').BorrowerTypeValue, full_name: string, full_name_normalized: string,
  *   date_of_birth: string, pan_enc: Buffer, pan_bidx: Buffer, pan_last4: string, phone_enc: Buffer | null,
- *   phone_bidx: Buffer | null, phone_last4: string | null, enc_key_id: string, employment_type: string,
- *   declared_monthly_income_minor: string | null, currency: string, status: string, deleted_at: Date | null,
+ *   phone_bidx: Buffer | null, phone_last4: string | null, enc_key_id: string, employment_type: import('@credx/contracts/responses').EmploymentTypeValue,
+ *   declared_monthly_income_minor: string | null, currency: string, status: import('@credx/contracts/responses').BorrowerStatusValue, deleted_at: Date | null,
  *   created_by: string, created_at: Date, updated_at: Date, version: number }} BorrowerRow
  */
 

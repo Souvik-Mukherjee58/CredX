@@ -16,7 +16,7 @@ import {
 import { minorToRupees } from '../../lib/money.js';
 import { Button, Input, FormError, PageTitle } from '../../components/ui.jsx';
 
-/** @param {{ field: (name: string) => Record<string, unknown> }} p */
+/** @param {{ field: (name: 'amount' | 'tenureMonths' | 'purpose') => import('../../components/ui.jsx').FieldProps }} p */
 function TermsFields({ field }) {
   return (
     <>
@@ -88,7 +88,7 @@ export function ApplicationNewPage() {
   return <NewApplicationForm />;
 }
 
-/** @param {{ a: { id: string, version: number, referenceNo: string, amount: { amountMinor: string }, tenureMonths: number, purpose: string }, load: () => Promise<any> }} p */
+/** @param {{ a: import('../../api/endpoints.js').LoanApplication, load: () => Promise<import('../../api/endpoints.js').LoanApplication> }} p */
 function EditApplicationForm({ a, load }) {
   const navigate = useNavigate();
   const { field, submit, error, busy, loadLatest } = useRecordForm(ApplicationEditForm, {

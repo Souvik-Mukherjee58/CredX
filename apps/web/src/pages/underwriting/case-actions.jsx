@@ -20,18 +20,19 @@ import {
 } from '../../forms/underwriting.forms.js';
 import { Button, Input, Select, TextArea, FormError } from '../../components/ui.jsx';
 
+/** @typedef {import('@credx/contracts/responses').UnderwritingCase} UnderwritingCase */
+
+/** @type {Partial<Record<import('@credx/contracts/responses').CaseActionValue, { value: import('zod').output<typeof import('@credx/contracts/schemas').MakerDecision>, label: string }>>} */
 const DECISION_LABELS = {
-  approve: ['APPROVE', 'Approve'],
-  approve_with_conditions: ['APPROVE_WITH_CONDITIONS', 'Approve with conditions'],
-  reject: ['REJECT', 'Reject'],
-  refer_to_checker: ['REFER_TO_CHECKER', 'Refer to a checker'],
+  approve: { value: 'APPROVE', label: 'Approve' },
+  approve_with_conditions: { value: 'APPROVE_WITH_CONDITIONS', label: 'Approve with conditions' },
+  reject: { value: 'REJECT', label: 'Reject' },
+  refer_to_checker: { value: 'REFER_TO_CHECKER', label: 'Refer to a checker' },
 };
 
-/** @param {{ kase: { id: string, version: number, allowedActions: string[] }, onDone: () => Promise<void> }} p */
+/** @param {{ kase: UnderwritingCase, onDone: () => Promise<void> }} p */
 function DecisionPanel({ kase, onDone }) {
-  const options = kase.allowedActions
-    .filter((a) => a in DECISION_LABELS)
-    .map((a) => ({ value: DECISION_LABELS[a][0], label: DECISION_LABELS[a][1] }));
+  const options = kase.allowedActions.flatMap((a) => DECISION_LABELS[a] ?? []);
   const form = useZodForm(DecisionForm, {
     defaultValues: { decision: options[0]?.value, reasonCodes: '', conditions: '', justification: '' },
     confirm: (v) =>
@@ -43,12 +44,12 @@ function DecisionPanel({ kase, onDone }) {
     },
   });
   const { getValues, setValue } = form.form;
-  const offered = options.map((o) => o.value).join();
+  const [first] = options;
+  const stillOffered = options.some((o) => o.value === getValues('decision'));
   useEffect(() => {
     // Reloaded data may no longer allow the chosen decision; the typed reasons stay.
-    const [first] = offered.split(',');
-    if (first && !offered.split(',').includes(getValues('decision'))) setValue('decision', first);
-  }, [offered, getValues, setValue]);
+    if (first && !stillOffered) setValue('decision', first.value);
+  }, [first, stillOffered, setValue]);
   if (options.length === 0) return null;
   return (
     <form onSubmit={form.submit} noValidate className="flex max-w-xl flex-col gap-3 rounded bg-white p-4">
@@ -73,7 +74,7 @@ function DecisionPanel({ kase, onDone }) {
   );
 }
 
-/** @param {{ kase: { id: string, version: number, allowedActions: string[] }, onDone: () => Promise<void> }} p */
+/** @param {{ kase: UnderwritingCase, onDone: () => Promise<void> }} p */
 function CheckerPanel({ kase, onDone }) {
   const [conditions, setConditions] = useState('');
   useUnsaved(conditions !== '');
@@ -93,7 +94,8 @@ function CheckerPanel({ kase, onDone }) {
       await onDone();
     },
   });
-  const can = (/** @type {string} */ a) => kase.allowedActions.includes(a);
+  const can = (/** @type {import('@credx/contracts/responses').CaseActionValue} */ a) =>
+    kase.allowedActions.includes(a);
   if (!can('checker_approve') && !can('checker_return')) return null;
   return (
     <div className="flex max-w-xl flex-col gap-3 rounded bg-white p-4">
@@ -131,7 +133,7 @@ function CheckerPanel({ kase, onDone }) {
 }
 
 /**
- * @param {{ kase: { id: string, version: number, allowedActions: string[], assigneeId?: string | null },
+ * @param {{ kase: UnderwritingCase,
  *   onDone: () => Promise<void> }} p
  */
 function AssignPanel({ kase, onDone }) {
@@ -139,8 +141,8 @@ function AssignPanel({ kase, onDone }) {
   const members = useAssigneePages(allowed);
   // Another member only: the current assignee is not offered.
   const options = members.records
-    .filter((/** @type {{ userId: string }} */ m) => m.userId !== kase.assigneeId)
-    .map((/** @type {{ userId: string, fullName: string }} */ m) => ({ value: m.userId, label: m.fullName }));
+    .filter((m) => m.userId !== kase.assigneeId)
+    .map((m) => ({ value: m.userId, label: m.fullName }));
   const [picked, setPicked] = useState('');
   const target = picked === kase.assigneeId ? '' : picked;
   const assign = useAction(async (/** @type {string | null} */ to) => {
@@ -172,7 +174,7 @@ function AssignPanel({ kase, onDone }) {
   );
 }
 
-/** @param {{ kase: { id: string, version: number, allowedActions: string[] }, onDone: () => Promise<void> }} p */
+/** @param {{ kase: UnderwritingCase, onDone: () => Promise<void> }} p */
 function ConditionsPanel({ kase, onDone }) {
   const form = useZodForm(ConditionsMetForm, {
     defaultValues: { reason: '' },
@@ -197,7 +199,7 @@ function ConditionsPanel({ kase, onDone }) {
   );
 }
 
-/** @param {{ kase: { id: string, version: number, allowedActions: string[] } }} p */
+/** @param {{ kase: UnderwritingCase }} p */
 export function CaseActions({ kase }) {
   const qc = useQueryClient();
   const onDone = async () => {

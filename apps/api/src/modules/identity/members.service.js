@@ -21,7 +21,7 @@ const INVITE_TTL_MS = 72 * 60 * 60 * 1000;
  * @typedef {(tx: Tx, c: { orgId: string, userId: string, actorId: string, status: string, permissions: string[] }) => Promise<void>} AccessEffect
  */
 
-/** @param {MemberView} row */
+/** @param {MemberView} row @returns {import('@credx/contracts/responses').Member} */
 export function toMemberDto(row) {
   return {
     userId: row.user_id,
@@ -34,7 +34,7 @@ export function toMemberDto(row) {
   };
 }
 
-/** @param {import('./identity.repository.js').InvitationView} inv @param {string} role @param {string} acceptUrl */
+/** @param {import('./identity.repository.js').InvitationView} inv @param {import('@credx/contracts/responses').RoleName} role @param {string} acceptUrl @returns {import('@credx/contracts/responses').Invitation} */
 function toInvitationDto(inv, role, acceptUrl) {
   return {
     id: inv.id,
@@ -159,7 +159,7 @@ export function createMembersService({ db, clock, webBaseUrl }) {
       });
     },
 
-    /** POST /auth/invitations and POST /users. @param {Actor} actor @param {{ email: string, role: string }} input */
+    /** POST /auth/invitations and POST /users. @param {Actor} actor @param {{ email: string, role: import('@credx/contracts/responses').RoleName }} input */
     invite(actor, input) {
       return inTenantTx(db, async (tx, orgId) => {
         if (!canGrant(actor.role, input.role)) throw forbidden('Your role cannot grant this role.');

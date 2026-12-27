@@ -3,26 +3,28 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { problemOf } from '../lib/problem.js';
 import { useUnsaved } from '../lib/unsaved.js';
 
-/** @param {unknown} err @returns {{ path: string, message: string }[]} */
-function detailsOf(err) {
-  const details = err && typeof err === 'object' && 'details' in err ? err.details : null;
-  return Array.isArray(details) ? details : [];
-}
+/** @template {import('react-hook-form').FieldValues} I @typedef {import('react-hook-form').Path<I>} FieldName the fields of a form whose inputs are `I` */
 
 /**
- * @param {import('zod').ZodType} schema
- * @param {{ defaultValues?: Record<string, unknown>, onSubmit: (values: Record<string, unknown>) => Promise<void> | void,
- *   confirm?: (values: Record<string, unknown>) => string, keepsText?: boolean }} opts `confirm` gives the question to
+ * @template {import('react-hook-form').FieldValues} I what the inputs hold
+ * @template O what the schema makes of it
+ * @param {import('zod').ZodType<O, I>} schema
+ * @param {{ defaultValues: import('react-hook-form').DefaultValues<I>, onSubmit: (values: O) => Promise<void> | void,
+ *   confirm?: (values: O) => string, keepsText?: boolean }} opts `confirm` gives the question to
  *   ask before an action that cannot be undone; `keepsText` false is for a search or calculator, where leaving loses nothing
  */
 export function useZodForm(schema, { defaultValues, onSubmit, confirm, keepsText = true }) {
   const form = useForm({ resolver: zodResolver(schema), defaultValues });
-  const [error, setError] = useState(null);
-  const fields = new Set(Object.keys(defaultValues ?? {}));
+  /** @type {[unknown, (error: unknown) => void]} */
+  const [error, setError] = useState();
   const { isDirty, isSubmitting } = form.formState;
   const markSaved = useUnsaved(keepsText && isDirty && !isSubmitting);
+
+  /** @param {string} path @returns {path is FieldName<I>} */
+  const isField = (path) => Object.hasOwn(defaultValues, path);
 
   const submit = form.handleSubmit(async (values) => {
     if (confirm && !window.confirm(confirm(values))) return;
@@ -33,20 +35,38 @@ export function useZodForm(schema, { defaultValues, onSubmit, confirm, keepsText
       form.reset(form.getValues());
     } catch (err) {
       setError(err);
-      for (const d of detailsOf(err)) if (fields.has(d.path)) form.setError(d.path, { message: d.message });
+      for (const { path, message } of problemOf(err).details)
+        if (isField(path)) form.setError(path, { message });
     }
   });
 
-  /** Props for Input and Select: name, ref, handlers and the field's error message. @param {string} name */
-  const field = (name) => ({ ...form.register(name), error: form.formState.errors[name]?.message });
+  /** @param {FieldName<I>} name */
+  const errorOf = (name) => form.getFieldState(name, form.formState).error?.message;
 
-  /** Props for a RecordPicker, whose value the form holds. @param {string} name */
-  const choice = (name) => ({
-    value: String(form.watch(name) ?? ''),
-    onChange: (/** @type {string} */ value) =>
-      form.setValue(name, value, { shouldDirty: true, shouldValidate: true }),
-    error: form.formState.errors[name]?.message,
-  });
+  /** Props for Input and Select: name, ref, handlers and the field's error message. @param {FieldName<I>} name */
+  const field = (name) => ({ ...form.register(name), error: errorOf(name) });
 
-  return { form, field, choice, submit, error, clearError: () => setError(null), busy: isSubmitting };
+  /** Props for a RecordPicker, whose value the form holds. @param {FieldName<I>} name */
+  const choice = (name) => {
+    const { onChange } = form.register(name);
+    return {
+      value: String(form.watch(name) ?? ''),
+      onChange: async (/** @type {string} */ value) => {
+        await onChange({ target: { name, value } });
+        await form.trigger(name);
+      },
+      error: errorOf(name),
+    };
+  };
+
+  return {
+    form,
+    field,
+    choice,
+    isField,
+    submit,
+    error,
+    clearError: () => setError(null),
+    busy: isSubmitting,
+  };
 }

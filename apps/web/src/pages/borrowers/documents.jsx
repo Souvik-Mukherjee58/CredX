@@ -21,6 +21,7 @@ async function download(doc) {
 export function DocumentsPanel({ borrowerId }) {
   const can = useCan();
   const qc = useQueryClient();
+  /** @type {import('react').RefObject<HTMLInputElement | null>} */
   const fileInput = useRef(null);
   const pages = useCursorPages();
   const docs = useDocuments(borrowerId, pages.cursor);
@@ -34,6 +35,7 @@ export function DocumentsPanel({ borrowerId }) {
     await qc.invalidateQueries({ queryKey: keys.documents(borrowerId) });
   });
   const fetchFile = useAction(download);
+  /** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').StoredDocument>[]} */
   const cols = [
     { key: 'originalFilename', label: 'File' },
     { key: 'status', label: 'Status', render: (d) => <Badge value={d.status} /> },

@@ -2,7 +2,9 @@
 import { LoadStatus } from './states.jsx';
 import { Button, Select, Table } from './ui.jsx';
 
-/** A list filter: changing it goes back to the first page, so a cursor made for another filter is never sent. */
+/** @typedef {ReturnType<typeof import('../hooks/useCursorPages.js').useCursorPages>} CursorPages */
+
+/** A list filter: changing it goes back to the first page, so a cursor made for another filter is never sent. @param {{ label: string, value: string, options: import('./ui.jsx').Option[], onChange: (value: string) => void, pages: CursorPages }} p */
 export function FilterSelect({ label, value, options, onChange, pages }) {
   return (
     <div className="mb-4 max-w-xs">
@@ -19,7 +21,12 @@ export function FilterSelect({ label, value, options, onChange, pages }) {
   );
 }
 
-/** A table of one page of an API list (a React Query result) with its states and pager. */
+/**
+ * A table of one page of an API list (a React Query result) with its states and pager.
+ * @template T
+ * @param {{ caption: string, columns: import('./ui.jsx').Column<T>[], pages: CursorPages, rowKey: (row: T) => string,
+ *   result: import('./states.jsx').QueryResult<import('../api/endpoints.js').Page<T>> }} p
+ */
 export function PagedTable({ caption, columns, result, pages, rowKey }) {
   const body = result.data;
   const rows = body?.data ?? [];
@@ -27,12 +34,12 @@ export function PagedTable({ caption, columns, result, pages, rowKey }) {
     <div aria-busy={result.isFetching}>
       <LoadStatus result={result} name={caption.toLowerCase()} empty={rows.length === 0} />
       {rows.length > 0 && <Table caption={caption} columns={columns} rows={rows} rowKey={rowKey} />}
-      <Pager pages={pages} nextCursor={body?.meta?.nextCursor} />
+      <Pager pages={pages} nextCursor={body?.meta.nextCursor} />
     </div>
   );
 }
 
-/** Next, previous and first page for a cursor list. @param {{ pages: ReturnType<typeof import('../hooks/useCursorPages.js').useCursorPages>, nextCursor?: string | null }} p */
+/** Next, previous and first page for a cursor list. @param {{ pages: CursorPages, nextCursor?: string | null }} p */
 export function Pager({ pages, nextCursor }) {
   if (pages.isFirst && !nextCursor) return null;
   return (

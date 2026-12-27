@@ -2,9 +2,9 @@
 // in the page so a screen reader announces each change.
 import { Button, FormError } from './ui.jsx';
 
-/** @typedef {{ data?: unknown, error: Error | null, isFetching: boolean, refetch: () => unknown }} QueryResult a React Query result */
+/** @template B @typedef {{ data?: B, error: Error | null, isFetching: boolean, refetch: () => unknown }} QueryResult a React Query result */
 
-/** @param {{ result: QueryResult, name: string, empty?: boolean }} p `name` is what is being loaded, in lower case */
+/** @param {{ result: QueryResult<unknown>, name: string, empty?: boolean }} p `name` is what is being loaded, in lower case */
 export function LoadStatus({ result, name, empty = false }) {
   const loading = !result.data && result.isFetching;
   const text = loading ? `Loading ${name}…` : empty && !result.error ? 'Nothing here yet.' : '';
@@ -27,7 +27,8 @@ export function LoadStatus({ result, name, empty = false }) {
 
 /**
  * Shows `children(body)` once there is an API body, and keeps showing it while a later read runs or fails.
- * @param {{ result: QueryResult, name: string, children: (body: any) => import('react').ReactNode }} p
+ * @template B
+ * @param {{ result: QueryResult<B>, name: string, children: (body: B) => import('react').ReactNode }} p
  */
 export function Loaded({ result, name, children }) {
   return (

@@ -9,6 +9,7 @@
     "./finance": "./src/finance.js",
     "./dates": "./src/dates.js",
     "./schemas": "./src/schemas.js",
+    "./responses": "./src/responses.js",
     "./permissions": "./src/permissions.js",
     "./errors": "./src/errors.js"
   },

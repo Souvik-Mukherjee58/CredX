@@ -27,7 +27,7 @@ export function createUnderwritingQueries({ db, applications, scoring, members }
       });
     },
 
-    /** @param {string} id @param {Actor} actor */
+    /** @param {string} id @param {Actor} actor @returns {Promise<import('@credx/contracts/responses').UnderwritingCaseDetail>} */
     get(id, actor) {
       return inTenantTx(db, async (tx, orgId) => {
         const c = await repo.findCase(tx, orgId, id);

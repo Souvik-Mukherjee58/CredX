@@ -7,7 +7,7 @@ import { businessRule, validation } from '@credx/contracts/errors';
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').DtiRequest>} DtiInput */
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').Money>} Money */
 
-/** @param {EmiInput} input */
+/** @param {EmiInput} input @returns {import('@credx/contracts/responses').EmiResult} */
 export function emiResult(input) {
   const principal = BigInt(input.principal.amountMinor);
   if (principal <= 0n)
@@ -33,7 +33,7 @@ export function emiResult(input) {
   };
 }
 
-/** @param {DtiInput} input */
+/** @param {DtiInput} input @returns {import('@credx/contracts/responses').DtiResult} */
 export function dtiResult(input) {
   /** @type {Money[]} */
   const amounts = [input.monthlyIncome, input.monthlyObligations];

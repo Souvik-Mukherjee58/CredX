@@ -3,6 +3,18 @@
 // Every control has a visible label and keyboard access (NFR-ACC-01).
 import { Component, useId } from 'react';
 import { formatMoney } from '../lib/money.js';
+import { problemOf } from '../lib/problem.js';
+
+/** @typedef {import('react').ReactNode} ReactNode */
+/** @typedef {{ value: string, label: string }} Option */
+/** @typedef {import('react-hook-form').UseFormRegisterReturn & { error?: string, hint?: string }} FieldProps what a form hook gives a control */
+/** @typedef {{ label: string, error?: string, hint?: string }} Labelled what every form control takes */
+/**
+ * One table column: `render` makes the cell, or `key` names a text or number of the row.
+ * @template T
+ * @typedef {{ key: string, label: string, render: (row: T) => ReactNode }
+ *   | { key: keyof T & string, label: string, render?: undefined }} Column
+ */
 
 const BTN = {
   primary: 'bg-blue-700 text-white hover:bg-blue-800 disabled:bg-slate-400',
@@ -10,7 +22,7 @@ const BTN = {
   danger: 'bg-red-700 text-white hover:bg-red-800',
 };
 
-/** A plain button unless told otherwise: one inside a form must not submit it by accident. */
+/** A plain button unless told otherwise: one inside a form must not submit it by accident. @param {import('react').ComponentProps<'button'> & { variant?: keyof typeof BTN }} p */
 export function Button({ variant = 'primary', type = 'button', className = '', ...props }) {
   return (
     <button
@@ -21,9 +33,15 @@ export function Button({ variant = 'primary', type = 'button', className = '', .
   );
 }
 
-function Field({ error, hint, children }) {
+const CONTROL = 'rounded border border-slate-500 bg-white px-3 py-2';
+
+/** A label, its control, and the hint and error below it. @param {Labelled & { id: string, children: ReactNode }} p */
+function Field({ id, label, error, hint, children }) {
   return (
     <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
       {children}
       {hint && <p className="text-xs text-slate-600">{hint}</p>}
       {error && (
@@ -35,38 +53,41 @@ function Field({ error, hint, children }) {
   );
 }
 
-export function Input({ label, error, hint, id, as: Tag = 'input', ...props }) {
+/** @param {import('react').ComponentProps<'input'> & Labelled} p */
+export function Input({ label, error, hint, id, ...props }) {
   const auto = useId();
   const fieldId = id ?? auto;
   return (
-    <Field error={error} hint={hint}>
-      <label htmlFor={fieldId} className="text-sm font-medium">
-        {label}
-      </label>
-      <Tag
+    <Field id={fieldId} label={label} error={error} hint={hint}>
+      <input id={fieldId} aria-invalid={error ? 'true' : undefined} className={CONTROL} {...props} />
+    </Field>
+  );
+}
+
+/** A multi-line Input. @param {import('react').ComponentProps<'textarea'> & Labelled} p */
+export function TextArea({ label, error, hint, id, ...props }) {
+  const auto = useId();
+  const fieldId = id ?? auto;
+  return (
+    <Field id={fieldId} label={label} error={error} hint={hint}>
+      <textarea
         id={fieldId}
+        rows={3}
         aria-invalid={error ? 'true' : undefined}
-        className="rounded border border-slate-500 bg-white px-3 py-2"
+        className={CONTROL}
         {...props}
       />
     </Field>
   );
 }
 
-/** A multi-line Input. */
-export function TextArea(props) {
-  return <Input as="textarea" rows={3} {...props} />;
-}
-
-export function Select({ label, options, error, id, ...props }) {
+/** @param {import('react').ComponentProps<'select'> & Labelled & { options: Option[] }} p */
+export function Select({ label, options, error, hint, id, ...props }) {
   const auto = useId();
   const fieldId = id ?? auto;
   return (
-    <Field error={error}>
-      <label htmlFor={fieldId} className="text-sm font-medium">
-        {label}
-      </label>
-      <select id={fieldId} className="rounded border border-slate-500 bg-white px-3 py-2" {...props}>
+    <Field id={fieldId} label={label} error={error} hint={hint}>
+      <select id={fieldId} className={CONTROL} {...props}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -77,6 +98,17 @@ export function Select({ label, options, error, id, ...props }) {
   );
 }
 
+/** A column without `render` shows the row's text or number. @template T @param {T} row @param {Column<T>} column */
+function cellOf(row, column) {
+  if (column.render) return column.render(row);
+  const value = row[column.key];
+  return typeof value === 'string' || typeof value === 'number' ? value : null;
+}
+
+/**
+ * @template T
+ * @param {{ caption: string, columns: Column<T>[], rows: T[], rowKey: (row: T) => string | number, empty?: string }} p
+ */
 export function Table({ caption, columns, rows, rowKey, empty = 'Nothing here yet.' }) {
   return (
     <table className="w-full border-collapse bg-white text-left text-sm">
@@ -102,7 +134,7 @@ export function Table({ caption, columns, rows, rowKey, empty = 'Nothing here ye
           <tr key={rowKey(r)} className="border-b border-slate-200">
             {columns.map((c) => (
               <td key={c.key} className="px-3 py-2">
-                {c.render ? c.render(r) : r[c.key]}
+                {cellOf(r, c)}
               </td>
             ))}
           </tr>
@@ -112,6 +144,7 @@ export function Table({ caption, columns, rows, rowKey, empty = 'Nothing here ye
   );
 }
 
+/** @type {Record<string, string>} */
 const BADGE = {
   DRAFT: 'bg-slate-200 text-slate-900',
   QUEUED: 'bg-blue-100 text-blue-900',
@@ -124,6 +157,7 @@ const BADGE = {
   ACTIVE: 'bg-green-100 text-green-900',
 };
 
+/** @param {{ value: string }} p */
 export function Badge({ value }) {
   return (
     <span
@@ -134,33 +168,36 @@ export function Badge({ value }) {
   );
 }
 
+/** @param {{ value: import('@credx/contracts/responses').Money | null | undefined }} p */
 export function MoneyText({ value }) {
   if (!value) return <span>-</span>;
   return <span className="tabular-nums">{formatMoney(value)}</span>;
 }
 
+/** The message for working on old data; null keeps the API's own. @type {Record<string, string | null>} */
 const CONFLICT = {
   VERSION_MISMATCH:
     'Someone else changed this after you opened it, so nothing was saved. What you typed is still here.',
   INVALID_STATE_TRANSITION: null,
 };
 
-/** @param {{ error: any, onReload?: () => unknown }} p `onReload` is offered when the person was working on old data */
+/** @param {{ error: unknown, onReload?: () => unknown }} p `onReload` is offered when the person was working on old data */
 export function FormError({ error, onReload }) {
   if (!error) return null;
+  const { code, message, details } = problemOf(error);
   return (
     <div role="alert" className="rounded border border-red-700 bg-red-50 p-3 text-sm text-red-900">
-      <p>{CONFLICT[error.code] ?? error.message}</p>
-      {error.details?.length > 0 && (
+      <p>{CONFLICT[code] ?? message}</p>
+      {details.length > 0 && (
         <ul className="list-disc pl-5">
-          {error.details.map((d) => (
+          {details.map((d) => (
             <li key={`${d.path}-${d.message}`}>
               {d.path}: {d.message}
             </li>
           ))}
         </ul>
       )}
-      {onReload && error.code in CONFLICT && (
+      {onReload && code in CONFLICT && (
         <Button type="button" variant="secondary" className="mt-2" onClick={onReload}>
           Load the latest data
         </Button>
@@ -169,8 +206,11 @@ export function FormError({ error, onReload }) {
   );
 }
 
-/** Catches a page that breaks. A new `resetKey` (the next navigation) tries again. */
+/** @typedef {{ children?: ReactNode, resetKey?: string }} BoundaryProps */
+
+/** Catches a page that breaks. A new `resetKey` (the next navigation) tries again. @extends {Component<BoundaryProps, { failed: boolean }>} */
 export class ErrorBoundary extends Component {
+  /** @param {BoundaryProps} props */
   constructor(props) {
     super(props);
     this.state = { failed: false };
@@ -180,6 +220,7 @@ export class ErrorBoundary extends Component {
     return { failed: true };
   }
 
+  /** @param {BoundaryProps} previous */
   componentDidUpdate(previous) {
     if (this.state.failed && previous.resetKey !== this.props.resetKey) this.setState({ failed: false });
   }
@@ -197,6 +238,7 @@ export class ErrorBoundary extends Component {
   }
 }
 
+/** @param {{ children: ReactNode, actions?: ReactNode }} p */
 export function PageTitle({ children, actions }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-4">

@@ -1,5 +1,6 @@
 // LoanApplication state machine, copied from 06 Domain model (FR-APP-02). Pure: no I/O.
 // Any (state, action) pair not listed is an illegal transition (409 INVALID_STATE_TRANSITION).
+import { ApplicationAction } from '@credx/contracts/responses';
 
 export const STATES = Object.freeze([
   'DRAFT',
@@ -43,8 +44,8 @@ const TRANSITIONS = {
   APPROVED: { book: 'BOOKED', expire: 'EXPIRED' },
 };
 
-/** User actions exposed as `allowedActions` and /actions/{verb} routes. */
-export const USER_ACTIONS = Object.freeze(['submit', 'withdraw']);
+/** Actions exposed as `allowedActions` and /actions/{verb} routes. */
+export const USER_ACTIONS = ApplicationAction.options;
 
 /** Actions that require a reason (400 VALIDATION_FAILED without one). */
 export const REASON_REQUIRED = Object.freeze(['withdraw', 'reject', 'checker_return', 'conditions_met']);
@@ -54,7 +55,7 @@ export function nextState(from, action) {
   return TRANSITIONS[from]?.[action] ?? null;
 }
 
-/** @param {string} status @param {string[]} permissions @returns {string[]} */
+/** @param {string} status @param {string[]} permissions @returns {import('@credx/contracts/responses').ApplicationActionValue[]} */
 export function allowedActions(status, permissions) {
   if (!permissions.includes('applications:submit')) return [];
   return USER_ACTIONS.filter((a) => nextState(status, a) !== null);

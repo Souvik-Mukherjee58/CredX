@@ -18,7 +18,7 @@ export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 /** @typedef {(doc: DocumentRow, orgId: string) => Promise<DocumentRow | void>} UploadHook */
 /** @typedef {{ fields: Record<string, string>, file: { filename: string, data: Buffer } | null }} Upload */
 
-/** @param {DocumentRow} r */
+/** @param {DocumentRow} r @returns {import('@credx/contracts/responses').StoredDocument} */
 export const toDocumentDto = (r) => ({
   id: r.id,
   borrowerId: r.borrower_id,

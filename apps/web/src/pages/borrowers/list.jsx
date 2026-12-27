@@ -10,6 +10,9 @@ import { useCan } from '../../session.jsx';
 import { Button, Input, Table, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
 import { PagedTable } from '../../components/lists.jsx';
 
+/** @typedef {import('../../api/endpoints.js').Borrower} Borrower */
+
+/** @type {import('../../components/ui.jsx').Column<Borrower>[]} */
 export const BORROWER_COLUMNS = [
   {
     key: 'fullName',
@@ -28,7 +31,8 @@ export const BORROWER_COLUMNS = [
 export function BorrowersPage() {
   const can = useCan();
   const [q, setQ] = useState('');
-  const [found, setFound] = useState(null);
+  /** @type {[Borrower[] | null | undefined, (found: Borrower[] | null) => void]} */
+  const [found, setFound] = useState();
   const pages = useCursorPages();
   const list = useBorrowers(q, { cursor: pages.cursor });
   // Task 9: only the newest search may show its result; a new filter or an edited search clears an old result.

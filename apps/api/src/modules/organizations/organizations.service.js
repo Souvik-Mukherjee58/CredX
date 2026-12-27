@@ -9,7 +9,7 @@ import * as audit from '../audit/index.js';
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').OrganizationUpdate>} OrganizationPatch */
 /** @typedef {import('knex').Knex.Transaction} Tx */
 
-/** @param {OrganizationRow} row */
+/** @param {OrganizationRow} row @returns {import('@credx/contracts/responses').Organization} */
 export function toOrganizationDto(row) {
   return {
     id: row.id,

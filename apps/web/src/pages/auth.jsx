@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { startSession } from '../api/client.js';
+import { problemOf } from '../lib/problem.js';
 import { returnPathFor } from '../lib/return-path.js';
 import { useSession } from '../session.jsx';
 import * as endpoints from '../api/endpoints.js';
@@ -20,7 +21,7 @@ import { Button, Input, FormError } from '../components/ui.jsx';
 function useSignedIn() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  return (/** @type {{ data: { user: { id: string } } }} */ res) => {
+  return (/** @type {import('../api/endpoints.js').One<import('../api/endpoints.js').Session>} */ res) => {
     startSession(res.data);
     navigate(returnPathFor(state, res.data.user.id), { replace: true });
   };
@@ -66,12 +67,8 @@ export function RegisterPage() {
 
 /** @param {unknown} err */
 const needsOrganization = (err) =>
-  err instanceof Error &&
-  'code' in err &&
-  err.code === 'BUSINESS_RULE_VIOLATION' &&
-  'details' in err &&
-  Array.isArray(err.details) &&
-  err.details.some((d) => d.path === 'organizationSlug');
+  problemOf(err).code === 'BUSINESS_RULE_VIOLATION' &&
+  problemOf(err).details.some((d) => d.path === 'organizationSlug');
 
 export function LoginPage() {
   const signedIn = useSignedIn();

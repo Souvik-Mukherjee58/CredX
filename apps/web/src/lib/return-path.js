@@ -2,7 +2,7 @@
 const LAST_USER = 'credx-last-user';
 const SIGNED_OUT_PAGES = ['/login', '/register', '/invitations'];
 
-/** Whether the browser reads the text as a path of this site, and it is a page for signed-in users. @param {unknown} raw */
+/** Whether the browser reads the text as a path of this site, and it is a page for signed-in users. @param {unknown} raw @returns {raw is string} */
 export function isInternalPath(raw) {
   if (typeof raw !== 'string' || !/^\/(?![/\\])/.test(raw) || hasControlCharacter(raw)) return false;
   const { origin } = window.location;
@@ -39,7 +39,8 @@ export const returnState = ({ pathname, search, hash }) => ({
 
 /** @param {unknown} state the login page's router state @param {string} userId who has just logged in */
 export function returnPathFor(state, userId) {
-  const asked = /** @type {{ returnTo?: unknown, askedBy?: unknown } | null} */ (state);
-  const mayReturn = !asked?.askedBy || asked.askedBy === userId;
-  return mayReturn && isInternalPath(asked?.returnTo) ? String(asked?.returnTo) : '/';
+  if (typeof state !== 'object' || state === null || !('returnTo' in state)) return '/';
+  const askedBy = 'askedBy' in state ? state.askedBy : null;
+  const mayReturn = !askedBy || askedBy === userId;
+  return mayReturn && isInternalPath(state.returnTo) ? state.returnTo : '/';
 }

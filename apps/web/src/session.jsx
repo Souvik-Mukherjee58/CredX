@@ -14,17 +14,18 @@ import { afterRefreshFailure } from './lib/session-retry.js';
 
 /** @typedef {'loading' | 'waiting' | 'failed' | 'ready'} StartPhase the first refresh: running, to be retried, given up, answered */
 
-const SessionContext = createContext({
-  session: null,
-  phase: /** @type {StartPhase} */ ('loading'),
-  endedBy: null,
-  retryStart: () => {},
-});
+/** @typedef {import('./api/client.js').Session} Session */
+/** @typedef {{ session: Session | null, endedBy: import('./api/client.js').EndReason | null }} SessionState */
+
+/** @type {SessionState & { phase: StartPhase, retryStart: () => void }} */
+const NOT_STARTED = { session: null, phase: 'loading', endedBy: null, retryStart: () => {} };
+const SessionContext = createContext(NOT_STARTED);
 
 /** Finds out, once per page load, whether the browser holds a session. */
 function useSessionStart() {
-  const [phase, setPhase] = useState(/** @type {StartPhase} */ ('loading'));
-  const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
+  const [phase, setPhase] = useState(NOT_STARTED.phase);
+  /** @type {import('react').RefObject<ReturnType<typeof setTimeout> | undefined>} */
+  const timer = useRef(undefined);
 
   const attempt = useCallback((/** @type {number} */ failures) => {
     refresh().then(
@@ -53,7 +54,7 @@ function useSessionStart() {
   return { phase, retryStart };
 }
 
-/** Refreshes before the access token expires; only 401 ends the session. */
+/** Refreshes before the access token expires; only 401 ends the session. @param {Session | null} session */
 function useProactiveRefresh(session) {
   useEffect(() => {
     if (!session) return undefined;
@@ -71,10 +72,15 @@ function useProactiveRefresh(session) {
   }, [session]);
 }
 
+/** @type {SessionState} */
+const SIGNED_OUT = { session: null, endedBy: null };
+
+/** @param {{ children: import('react').ReactNode }} p */
 export function SessionProvider({ children }) {
-  const [{ session, endedBy }, setState] = useState({ session: null, endedBy: null });
+  const [{ session, endedBy }, setState] = useState(SIGNED_OUT);
   const queryClient = useQueryClient();
-  const identity = useRef(/** @type {string | null} */ (null));
+  /** @type {import('react').RefObject<string | null>} */
+  const identity = useRef(null);
 
   useEffect(() => {
     setSessionListener((next, reason) => {
@@ -113,5 +119,5 @@ export function useSession() {
 /** Display gating only; the API enforces every permission. */
 export function useCan() {
   const { session } = useSession();
-  return (permission) => Boolean(session?.permissions?.includes(permission));
+  return (/** @type {string} */ permission) => Boolean(session?.permissions.includes(permission));
 }

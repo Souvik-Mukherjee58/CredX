@@ -12,6 +12,7 @@ const STATUSES = ['', 'DRAFT', 'SUBMITTED', 'WITHDRAWN'].map((s) => ({
   label: s || 'All statuses',
 }));
 
+/** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').LoanApplication>[]} */
 const COLUMNS = [
   {
     key: 'referenceNo',

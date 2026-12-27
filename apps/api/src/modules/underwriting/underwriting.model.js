@@ -5,6 +5,7 @@ import { assertVersion } from '../../platform/concurrency.js';
 
 /** @typedef {import('./underwriting.repository.js').CaseRow} CaseRow */
 /** @typedef {{ userId: string, permissions: string[] }} Actor */
+/** @typedef {import('@credx/contracts/responses').CaseActionValue} CaseAction */
 /** @typedef {'APPROVE' | 'APPROVE_WITH_CONDITIONS' | 'REJECT' | 'REFER_TO_CHECKER'} MakerDecision */
 
 /** Case statuses that still need work; a case in any other status is finished. */
@@ -21,6 +22,7 @@ export const DECISIONS = Object.freeze({
   REFER_TO_CHECKER: { action: 'refer_to_checker', outcome: null },
 });
 
+/** @type {readonly CaseAction[]} */
 export const MAKER_ACTIONS = Object.freeze([
   'approve',
   'approve_with_conditions',
@@ -61,27 +63,30 @@ function mayConfirmConditions(c, actor, participants) {
   return !aboveLimit(c) || !participants.includes(actor.userId);
 }
 
-/** A decided case: conditions met, for whoever may confirm them. @param {CaseRow} c @param {Actor} actor @param {(string | null)[] | undefined} participants */
+/** A decided case: conditions met, for whoever may confirm them. @param {CaseRow} c @param {Actor} actor @param {(string | null)[] | undefined} participants @returns {CaseAction[]} */
 const decidedActions = (c, actor, participants) =>
   mayConfirmConditions(c, actor, participants ?? [c.assignee_id, c.maker_id, c.checker_id])
     ? ['conditions_met']
     : [];
 
-/** A claimed case: the maker decisions for its assignee, assign for a holder of underwriting:assign. @param {CaseRow} c @param {Actor} actor */
+/** @param {boolean} allowed @param {CaseAction} action @returns {CaseAction[]} */
+const when = (allowed, action) => (allowed ? [action] : []);
+
+/** A claimed case: the maker decisions for its assignee, assign for a holder of underwriting:assign. @param {CaseRow} c @param {Actor} actor @returns {CaseAction[]} */
 function claimedActions(c, actor) {
   const can = (/** @type {string} */ p) => actor.permissions.includes(p);
   const mine = c.assignee_id === actor.userId && can('underwriting:decide');
   const decisions = makerMayApprove(c)
     ? MAKER_ACTIONS
     : MAKER_ACTIONS.filter((a) => !a.startsWith('approve'));
-  return [...(mine ? decisions : []), ...(can('underwriting:assign') ? ['assign'] : [])];
+  return [...(mine ? decisions : []), ...when(can('underwriting:assign'), 'assign')];
 }
 
 /**
  * @param {CaseRow} c @param {Actor} actor
  * @param {(string | null)[]} [participants] everyone who took part in an approval of the case, when known (the case
  *   screen passes them from the decisions); otherwise the people on the case row
- * @returns {string[]} the actions the caller may take on the case now
+ * @returns {CaseAction[]} the actions the caller may take on the case now
  */
 export function allowedCaseActions(c, actor, participants) {
   const can = (/** @type {string} */ p) => actor.permissions.includes(p);
@@ -90,8 +95,8 @@ export function allowedCaseActions(c, actor, participants) {
   if (c.status === 'DECIDED') return decidedActions(c, actor, participants);
   if (c.status !== 'PENDING_APPROVAL' || c.maker_id === actor.userId) return [];
   return [
-    ...(can('underwriting:approve-as-checker') ? ['checker_approve'] : []),
-    ...(can('underwriting:return') ? ['checker_return'] : []),
+    ...when(can('underwriting:approve-as-checker'), 'checker_approve'),
+    ...when(can('underwriting:return'), 'checker_return'),
   ];
 }
 
@@ -204,7 +209,7 @@ export function assertJustified(override, justification) {
 const money = (amountMinor, currency) =>
   typeof amountMinor === 'string' && typeof currency === 'string' ? { amountMinor, currency } : null;
 
-/** @param {CaseRow} c @param {Actor} actor @param {(string | null)[]} [participants] */
+/** @param {CaseRow} c @param {Actor} actor @param {(string | null)[]} [participants] @returns {import('@credx/contracts/responses').UnderwritingCase} */
 export const toCaseDto = (c, actor, participants) => ({
   id: c.id,
   applicationId: c.application_id,
@@ -226,7 +231,7 @@ export const toCaseDto = (c, actor, participants) => ({
   updatedAt: c.updated_at.toISOString(),
 });
 
-/** @param {import('./underwriting.repository.js').DecisionRow} d */
+/** @param {import('./underwriting.repository.js').DecisionRow} d @returns {import('@credx/contracts/responses').UnderwritingDecision} */
 export const toDecisionDto = (d) => ({
   id: d.id,
   kind: d.kind,

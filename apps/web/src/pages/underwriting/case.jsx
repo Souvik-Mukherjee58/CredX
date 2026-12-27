@@ -6,6 +6,10 @@ import { Table, Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
 import { LoadStatus } from '../../components/states.jsx';
 import { CaseActions } from './case-actions.jsx';
 
+/** @typedef {import('@credx/contracts/responses').UnderwritingDecision} UnderwritingDecision */
+/** @typedef {import('@credx/contracts/responses').CreditScore} CreditScore */
+
+/** @type {import('../../components/ui.jsx').Column<UnderwritingDecision>[]} */
 const DECISION_COLUMNS = [
   { key: 'createdAt', label: 'When', render: (d) => new Date(d.createdAt).toLocaleString('en-IN') },
   { key: 'kind', label: 'Decision' },
@@ -18,7 +22,7 @@ const DECISION_COLUMNS = [
   { key: 'isOverride', label: 'Override', render: (d) => (d.isOverride ? `Yes: ${d.justification}` : 'No') },
 ];
 
-/** @param {{ score: null | { recommendation: string, flags: string[], reasons: { code: string, text: string }[], model: null | { version: string } } }} p */
+/** @param {{ score: CreditScore | null }} p */
 function ScorePanel({ score }) {
   return (
     <section aria-label="Score and reasons" className="mt-6 max-w-xl rounded bg-white p-4">

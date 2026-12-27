@@ -17,8 +17,12 @@ export const keys = {
   case: (/** @type {string} */ id) => ['case', id],
 };
 
-/** Reads a record again and returns it; a failed read rejects. @param {{ refetch: (o: { throwOnError: true }) => Promise<{ data?: any }> }} result */
-export const latestOf = async (result) => (await result.refetch({ throwOnError: true })).data.data;
+/** Reads a record again and returns it; a failed read rejects. @template T @param {import('@tanstack/react-query').UseQueryResult<import('../api/endpoints.js').One<T>>} result */
+export async function latestOf(result) {
+  const { data } = await result.refetch({ throwOnError: true });
+  if (!data) throw new Error('The latest data could not be loaded.');
+  return data.data;
+}
 
 /** One page of borrowers. @param {string} q @param {{ cursor?: string }} [page] */
 export const useBorrowers = (q, page = {}) =>
@@ -83,22 +87,28 @@ export const useOrganization = () =>
 export const useDashboard = () =>
   useQuery({ queryKey: keys.dashboard(), queryFn: endpoints.dashboard.summary });
 
+/** @type {{ cursor?: string }} */
+const FIRST_PAGE = {};
+
 /**
  * Every record of a list, one page after another, for a picker. A record that moves between pages while they are read
  * appears once.
- * @param {readonly unknown[]} queryKey @param {(cursor: string | undefined) => Promise<any>} read
- * @param {(record: any) => string} idOf @param {boolean} [enabled]
+ * @template T
+ * @param {readonly unknown[]} queryKey
+ * @param {(cursor: string | undefined) => Promise<import('../api/endpoints.js').Page<T>>} read
+ * @param {(record: T) => string} idOf @param {boolean} [enabled]
  */
 function usePages(queryKey, read, idOf, enabled = true) {
   const result = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => read(pageParam),
-    initialPageParam: /** @type {string | undefined} */ (undefined),
-    getNextPageParam: (/** @type {any} */ last) => last.meta?.nextCursor ?? undefined,
+    initialPageParam: FIRST_PAGE.cursor,
+    getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
     enabled,
   });
-  const records = (result.data?.pages ?? []).flatMap((page) => page.data);
-  return { result, records: [...new Map(records.map((r) => [idOf(r), r])).values()] };
+  const pages = result.data?.pages ?? [];
+  const records = new Map(pages.flatMap((page) => page.data).map((r) => [idOf(r), r]));
+  return { result, records: [...records.values()] };
 }
 
 const byId = (/** @type {{ id: string }} */ r) => r.id;

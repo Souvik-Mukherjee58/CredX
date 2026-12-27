@@ -10,13 +10,14 @@ import { AssessmentForm, assessmentRequest } from '../../forms/underwriting.form
 import { useCan } from '../../session.jsx';
 import { Button, Input, FormError } from '../../components/ui.jsx';
 
-/** @param {{ app: { id: string, version: number, status: string } }} p */
+/** @typedef {{ recommendation: string, caseId: string } | undefined} Result */
+
+/** @param {{ app: import('../../api/endpoints.js').LoanApplication }} p */
 export function AssessPanel({ app }) {
   const can = useCan();
   const qc = useQueryClient();
-  const [result, setResult] = useState(
-    /** @type {null | { recommendation: string, caseId: string }} */ (null),
-  );
+  /** @type {[Result, (result: Result) => void]} */
+  const [result, setResult] = useState();
   const form = useZodForm(AssessmentForm, {
     defaultValues: {
       monthlyObligations: '',

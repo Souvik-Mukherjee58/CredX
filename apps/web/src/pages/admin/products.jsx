@@ -9,7 +9,7 @@ import { useAction } from '../../hooks/useAction.js';
 import { ProductForm, productRequest, LimitForm, limitRequest } from '../../forms/admin.forms.js';
 import { rateToPercent } from '../../lib/money.js';
 import { useCan } from '../../session.jsx';
-import { Button, Input, Select, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, Input, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
 import { RecordPicker } from '../../components/picker.jsx';
 import { PagedTable } from '../../components/lists.jsx';
 
@@ -27,6 +27,7 @@ const EMPTY = {
 
 const NO_LIMIT = 'No limit: a maker approves any amount alone';
 
+/** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').LoanProduct>[]} */
 const COLUMNS = [
   { key: 'code', label: 'Code' },
   { key: 'name', label: 'Name' },
@@ -108,6 +109,7 @@ function LimitEditor() {
   const reload = () => qc.invalidateQueries({ queryKey: ['products'] });
   /** Saves against the version whose limit is on the screen. @param {string | null} limit */
   async function save(limit) {
+    if (!chosen) return;
     await endpoints.products.update(chosen.id, chosen.version, limitRequest(limit));
     await reload();
   }

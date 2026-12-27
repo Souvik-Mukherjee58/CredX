@@ -14,7 +14,7 @@ import { PagedTable } from '../../components/lists.jsx';
 
 const ROLE_OPTIONS = ROLES.map((r) => ({ value: r, label: r }));
 
-/** @param {{ member: { userId: string, fullName: string, role: string, status: string, version: number } }} p */
+/** @param {{ member: import('../../api/endpoints.js').Member }} p */
 function ManageMember({ member }) {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: keys.users() });
@@ -61,7 +61,7 @@ function ManageMember({ member }) {
 }
 
 function InvitePanel() {
-  const [link, setLink] = useState(null);
+  const [link, setLink] = useState('');
   const { field, submit, error, busy } = useZodForm(InviteForm, {
     defaultValues: { email: '', role: 'CREDIT_ANALYST' },
     onSubmit: async (v) => setLink((await endpoints.users.invite(inviteRequest(v))).data.acceptUrl),
@@ -90,6 +90,7 @@ export function UsersPage() {
   const { session } = useSession();
   const pages = useCursorPages();
   const users = useUsers(pages.cursor);
+  /** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').Member>[]} */
   const columns = [
     { key: 'fullName', label: 'Name' },
     { key: 'email', label: 'Email' },

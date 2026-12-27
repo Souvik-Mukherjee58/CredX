@@ -7,12 +7,14 @@ import { Button, Select } from './ui.jsx';
 /** @typedef {{ value: string, label: string }} Option */
 
 /**
- * @param {{ label: string, name: string, result: import('@tanstack/react-query').UseInfiniteQueryResult<any, Error>,
- *   options: Option[], value: string, onChange: (value: string) => void, error?: string }} p
+ * @param {{ label: string, name: string,
+ *   result: import('./states.jsx').QueryResult<unknown> & { hasNextPage: boolean, fetchNextPage: () => unknown },
+ *   options: Option[], value: string, onChange: (value: string) => unknown, error?: string }} p
  *   `name` is what the records are called, in lower case and plural; `result` comes from a usePages hook
  */
 export function RecordPicker({ label, name, result, options, value, onChange, error }) {
-  const chosen = useRef(/** @type {Option | undefined} */ (undefined));
+  /** @type {import('react').RefObject<Option | undefined>} */
+  const chosen = useRef(undefined);
   chosen.current =
     options.find((o) => o.value === value) ?? (chosen.current?.value === value ? chosen.current : undefined);
   const missing = chosen.current && !options.includes(chosen.current) ? [chosen.current] : [];

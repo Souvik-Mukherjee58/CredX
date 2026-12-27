@@ -13,6 +13,7 @@ const STATUSES = [
   { value: 'DECIDED,CLOSED', label: 'Finished' },
 ];
 
+/** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').UnderwritingCase>[]} */
 const COLUMNS = [
   {
     key: 'id',

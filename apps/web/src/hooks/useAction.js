@@ -7,7 +7,8 @@ import { useState } from 'react';
  * @param {{ confirm?: (...args: A) => string | null }} [opts] the question to ask before an action that cannot be undone
  */
 export function useAction(fn, { confirm } = {}) {
-  const [error, setError] = useState(null);
+  /** @type {[unknown, (error: unknown) => void]} */
+  const [error, setError] = useState();
   const [busy, setBusy] = useState(false);
   /** @param {A} args */
   const run = async (...args) => {

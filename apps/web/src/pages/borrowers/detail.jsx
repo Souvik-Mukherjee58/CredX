@@ -9,6 +9,7 @@ import { PagedTable } from '../../components/lists.jsx';
 import { LoadStatus } from '../../components/states.jsx';
 import { DocumentsPanel } from './documents.jsx';
 
+/** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').LoanApplication>[]} */
 const APPLICATION_COLUMNS = [
   {
     key: 'referenceNo',
@@ -23,7 +24,7 @@ const APPLICATION_COLUMNS = [
   { key: 'amount', label: 'Amount', render: (a) => <MoneyText value={a.amount} /> },
 ];
 
-/** @param {{ d: Record<string, unknown> }} p */
+/** @param {{ d: import('../../api/endpoints.js').Borrower }} p */
 function BorrowerFacts({ d }) {
   return (
     <dl className="grid max-w-xl grid-cols-2 gap-2 rounded bg-white p-4">

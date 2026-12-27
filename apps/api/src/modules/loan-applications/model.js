@@ -16,7 +16,7 @@ export function referenceNo(now) {
   return `APP-${ym}-${tail}`;
 }
 
-/** @param {ApplicationRow} r @param {string[]} permissions */
+/** @param {ApplicationRow} r @param {string[]} permissions @returns {import('@credx/contracts/responses').LoanApplication} */
 export function toApplicationDto(r, permissions) {
   return {
     id: r.id,
@@ -35,7 +35,7 @@ export function toApplicationDto(r, permissions) {
   };
 }
 
-/** @param {HistoryRow} h */
+/** @param {HistoryRow} h @returns {import('@credx/contracts/responses').HistoryEntry} */
 export const toHistoryDto = (h) => ({
   id: h.id,
   fromStatus: h.from_status,

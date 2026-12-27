@@ -50,6 +50,7 @@ export function createSessions({ tokens, clock }) {
       user_agent: s.userAgent ?? null,
     });
     extendContext({ familyId });
+    /** @type {import('@credx/contracts/responses').Session} */
     const session = {
       accessToken: tokens.signAccess({ userId: s.userId, orgId: s.orgId, roleVersion: m.role_version }),
       tokenType: 'Bearer',

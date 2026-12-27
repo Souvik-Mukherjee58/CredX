@@ -3,7 +3,7 @@
 /** @typedef {import('knex').Knex | import('knex').Knex.Transaction} Q */
 /**
  * @typedef {{ id: string, name: string, legal_name: string | null, slug: string,
- *   registration_identifiers: Record<string, string> | null, currency: string, time_zone: string, status: string,
+ *   registration_identifiers: Record<string, string> | null, currency: string, time_zone: string, status: import('@credx/contracts/responses').OrganizationStatusValue,
  *   financial_settings_locked_at: Date | null, dek_wrapped: Buffer, dek_key_id: string, version: number,
  *   created_at: Date, updated_at: Date }} OrganizationRow
  */

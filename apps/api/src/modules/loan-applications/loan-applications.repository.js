@@ -5,12 +5,12 @@ import { paginate } from '../../platform/db.js';
 /** @typedef {import('../../platform/db.js').PageRequest} PageRequest */
 /**
  * @typedef {{ organization_id: string, id: string, reference_no: string, borrower_id: string, product_id: string,
- *   amount_minor: string, currency: string, tenure_months: number, purpose: string, status: string, version: number,
+ *   amount_minor: string, currency: string, tenure_months: number, purpose: string, status: import('@credx/contracts/responses').ApplicationStatusValue, version: number,
  *   submitted_at: Date | null, decided_at: Date | null, created_by: string, created_at: Date, updated_at: Date }} ApplicationRow
  */
 /**
- * @typedef {{ organization_id: string, id: string, application_id: string, from_status: string | null, to_status: string,
- *   action: string, reason: string | null, actor_type: string, actor_id: string | null, request_id: string | null,
+ * @typedef {{ organization_id: string, id: string, application_id: string, from_status: import('@credx/contracts/responses').ApplicationStatusValue | null, to_status: import('@credx/contracts/responses').ApplicationStatusValue,
+ *   action: import('@credx/contracts/responses').ApplicationEventValue, reason: string | null, actor_type: 'USER' | 'SYSTEM' | 'INTEGRATION', actor_id: string | null, request_id: string | null,
  *   application_version: number, at: Date }} HistoryRow
  */
 /** @typedef {{ status?: string[], borrowerId?: string, productId?: string }} ApplicationFilter */

@@ -36,6 +36,10 @@ export function DashboardPage() {
   );
 }
 
+/** @typedef {import('@credx/contracts/responses').EmiResult} EmiResult */
+/** @typedef {import('@credx/contracts/responses').DtiResult} DtiResult */
+
+/** @type {import('../components/ui.jsx').Column<EmiResult['schedule'][number]>[]} */
 const SCHEDULE_COLUMNS = [
   { key: 'instalmentNo', label: '#' },
   { key: 'instalment', label: 'Instalment', render: (r) => <MoneyText value={r.instalment} /> },
@@ -45,7 +49,8 @@ const SCHEDULE_COLUMNS = [
 ];
 
 function EmiCalculator() {
-  const [emi, setEmi] = useState(null);
+  /** @type {[EmiResult | undefined, (emi: EmiResult) => void]} */
+  const [emi, setEmi] = useState();
   const { field, submit, error } = useZodForm(EmiForm, {
     defaultValues: { principal: '', rate: '', tenure: '' },
     keepsText: false,
@@ -84,7 +89,8 @@ function EmiCalculator() {
 }
 
 function DtiCalculator() {
-  const [dti, setDti] = useState(null);
+  /** @type {[DtiResult | undefined, (dti: DtiResult) => void]} */
+  const [dti, setDti] = useState();
   const { field, submit, error } = useZodForm(DtiForm, {
     defaultValues: { income: '', obligations: '', emi: '' },
     keepsText: false,

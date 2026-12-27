@@ -3,16 +3,16 @@ import { paginate } from '../../platform/db.js';
 
 /** @typedef {import('knex').Knex.Transaction} Tx */
 /**
- * @typedef {{ organization_id: string, id: string, application_id: string, product_id: string, status: string,
- *   recommendation: string | null, score_id: string | null, assignee_id: string | null, maker_id: string | null,
- *   checker_id: string | null, outcome: string | null, amount_minor: string | null, currency: string | null,
+ * @typedef {{ organization_id: string, id: string, application_id: string, product_id: string, status: import('@credx/contracts/responses').CaseStatusValue,
+ *   recommendation: import('@credx/contracts/responses').RecommendationValue | null, score_id: string | null, assignee_id: string | null, maker_id: string | null,
+ *   checker_id: string | null, outcome: import('@credx/contracts/responses').CaseOutcomeValue | null, amount_minor: string | null, currency: string | null,
  *   approval_limit_minor: string | null, conditions_met_by: string | null, conditions_met_at: Date | null,
  *   version: number, created_at: Date, updated_at: Date }} CaseRow
  */
 /**
- * @typedef {{ organization_id: string, id: string, case_id: string, application_id: string, kind: string,
+ * @typedef {{ organization_id: string, id: string, case_id: string, application_id: string, kind: import('@credx/contracts/responses').DecisionKindValue,
  *   decided_by: string, maker_id: string | null, reason_codes: string[], conditions: string[],
- *   justification: string | null, is_override: boolean, recommendation: string | null, case_version: number,
+ *   justification: string | null, is_override: boolean, recommendation: import('@credx/contracts/responses').RecommendationValue | null, case_version: number,
  *   created_at: Date }} DecisionRow
  */
 

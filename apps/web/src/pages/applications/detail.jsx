@@ -13,6 +13,7 @@ import { PagedTable } from '../../components/lists.jsx';
 import { LoadStatus } from '../../components/states.jsx';
 import { AssessPanel } from './assess.jsx';
 
+/** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').HistoryEntry>[]} */
 const HISTORY_COLUMNS = [
   { key: 'at', label: 'When', render: (h) => new Date(h.at).toLocaleString('en-IN') },
   { key: 'action', label: 'Action' },
@@ -20,7 +21,7 @@ const HISTORY_COLUMNS = [
   { key: 'reason', label: 'Reason', render: (h) => h.reason ?? '-' },
 ];
 
-/** @param {{ app: { id: string, version: number, allowedActions: string[] } }} p */
+/** @param {{ app: import('../../api/endpoints.js').LoanApplication }} p */
 function ActionsPanel({ app }) {
   const qc = useQueryClient();
   const can = useCan();
@@ -72,7 +73,7 @@ function ActionsPanel({ app }) {
   );
 }
 
-/** @param {{ a: Record<string, unknown> }} p */
+/** @param {{ a: import('../../api/endpoints.js').LoanApplication }} p */
 function Facts({ a }) {
   return (
     <dl className="grid max-w-xl grid-cols-2 gap-2 rounded bg-white p-4">
