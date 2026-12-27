@@ -168,28 +168,38 @@ export function createSessions({ tokens, clock }) {
   }
 
   /**
-   * Logout (FR-IAM-06): revokes the whole session family of the access token, so a refresh that raced the logout cannot
-   * leave a live successor behind. The presented cookie goes too: when it is the caller's but of another session (a login
-   * in another tab), that session loses its only cookie here.
-   * @param {import('knex').Knex} db @param {string | undefined} presented
-   * @param {{ userId: string, orgId: string, sessionId: string }} auth
+   * Ends sessions of one user in one organization: `sessionId`, and the one `presented` (a refresh token's hash) belongs
+   * to. A whole family each, so a refresh that raced the logout cannot leave a live successor behind.
+   * @param {import('knex').Knex} db @param {{ orgId: string, userId: string, sessionId?: string, presented?: Buffer }} s
    */
-  async function logout(db, presented, auth) {
-    await inOrgTx(db, auth.orgId, async (tx) => {
-      await repo.lockUserSessions(tx, auth.userId);
-      const cookieFamily = presented
-        ? await repo.findPresentedFamily(tx, auth.orgId, auth.userId, sha256(presented))
-        : undefined;
-      for (const familyId of new Set([auth.sessionId, cookieFamily ?? auth.sessionId]))
-        await repo.revokeFamily(tx, familyId, 'LOGOUT');
+  async function endSessions(db, { orgId, userId, sessionId, presented }) {
+    await inOrgTx(db, orgId, async (tx) => {
+      await repo.lockUserSessions(tx, userId);
+      const cookieFamily = presented && (await repo.findPresentedFamily(tx, orgId, userId, presented));
+      const families = new Set([sessionId, cookieFamily].filter((id) => id !== undefined));
+      if (families.size === 0) return; // somebody else's cookie
+      for (const familyId of families) await repo.revokeFamily(tx, familyId, 'LOGOUT');
       await audit.record(tx, {
-        orgId: auth.orgId,
-        actorId: auth.userId,
+        orgId,
+        actorId: userId,
         action: 'user.logged_out',
         entityType: 'user',
-        entityId: auth.userId,
+        entityId: userId,
       });
     });
+  }
+
+  /**
+   * Logout (FR-IAM-06): ends the session of the access token. The presented cookie's goes too: when it is the caller's
+   * but of another session (a login in another tab, also to another organization), that one loses its only cookie here.
+   * @param {import('knex').Knex} db @param {string | undefined} cookie
+   * @param {{ userId: string, orgId: string, sessionId: string }} auth
+   */
+  async function logout(db, cookie, { userId, orgId, sessionId }) {
+    const presented = cookie ? sha256(cookie) : undefined;
+    await endSessions(db, { orgId, userId, sessionId, presented });
+    const cookieOrg = presented && (await repo.refreshTokenTenant(db, presented));
+    if (cookieOrg && cookieOrg !== orgId) await endSessions(db, { orgId: cookieOrg, userId, presented });
   }
 
   /** @param {import('knex').Knex} db @param {{ userId: string, orgId: string }} auth */

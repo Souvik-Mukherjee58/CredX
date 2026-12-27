@@ -2,7 +2,7 @@
 // files that no document row points at are swept once they are old enough.
 import { createHash } from 'node:crypto';
 import { AppError } from '@credx/contracts/errors';
-import { inOrgTx } from '../../platform/db.js';
+import { inOrgTx, isUnavailable } from '../../platform/db.js';
 import { readLimited } from './multipart.js';
 import * as repo from './documents.repository.js';
 
@@ -28,7 +28,8 @@ export function createDocumentLifecycle({ db, storage, logger }) {
     };
     const stream = await storage.open(row);
     // GridFS reports missing or resized chunks as stream errors: also an integrity failure, never a partial file.
-    const data = await readLimited(stream, MAX_BYTES).catch(() => {
+    const data = await readLimited(stream, MAX_BYTES).catch((err) => {
+      if (isUnavailable(err)) throw err; // the document may well be intact
       throw refuse('DOCUMENT_UNREADABLE');
     });
     if (createHash('sha256').update(data).digest('hex') !== row.sha256) throw refuse('DOCUMENT_INTEGRITY');

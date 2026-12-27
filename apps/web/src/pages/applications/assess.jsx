@@ -28,10 +28,10 @@ function AssessForm({ app, onAssessed }) {
     },
     apiFields: BUREAU_FIELDS,
     onSubmit: (v) => endpoints.applications.assess(app.id, app.version, assessmentRequest(v)),
-    onSaved: async ({ data }) => {
+    onSaved: ({ data }) => {
       onAssessed({ recommendation: data.score.recommendation, caseId: data.case.id });
       qc.setQueryData(keys.application(app.id), { data: data.application });
-      await refresh();
+      void refresh(); // the assessment is done, however long this takes
     },
   });
   return (

@@ -38,9 +38,10 @@ export function createMembersService({ db, clock, webBaseUrl }) {
 
   /** @param {Tx} tx @param {{ orgId: string, userId: string, actorId: string, status: string, roleId: string, roleName: string }} c */
   async function accessChanged(tx, { roleId, roleName, ...c }) {
-    await endInvitations(tx, c.orgId, { ...c, roleName, now: clock.now() });
     const permissions = c.status === 'ACTIVE' ? await repo.rolePermissions(tx, roleId) : [];
+    // First, because they lock applications and cases: the audit chain, which both write to, is the last lock taken.
     for (const effect of accessEffects) await effect(tx, { ...c, permissions });
+    await endInvitations(tx, c.orgId, { ...c, roleName, now: clock.now() });
   }
 
   /**

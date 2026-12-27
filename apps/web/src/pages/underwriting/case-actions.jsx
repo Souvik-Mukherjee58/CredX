@@ -26,7 +26,7 @@ import { Input, Select, TextArea, FormError } from '../../components/fields.jsx'
 
 /** @typedef {import('@credx/contracts/responses').UnderwritingCase} UnderwritingCase */
 
-/** @typedef {(saved?: import('../../api/endpoints.js').One<UnderwritingCase>) => Promise<void>} OnDone shows the saved case, and reads everything about it again */
+/** @typedef {(saved?: import('../../api/endpoints.js').One<UnderwritingCase>) => Promise<void>} OnDone shows the saved case at once, or else waits until everything about it was read again */
 
 /** @type {Partial<Record<import('@credx/contracts/responses').CaseActionValue, import('zod').output<typeof import('@credx/contracts/schemas').MakerDecision>>>} the decision each allowed action offers */
 const DECISION_OF = {
@@ -212,8 +212,10 @@ export function CaseActions({ kase }) {
   /** @type {OnDone} */
   const onDone = async (saved) => {
     if (saved) showSavedCase(qc, saved.data);
-    await qc.invalidateQueries({ queryKey: keys.case(kase.id) });
-    await qc.invalidateQueries({ queryKey: ['cases'] });
+    const read = Promise.all(
+      [keys.case(kase.id), ['cases']].map((queryKey) => qc.invalidateQueries({ queryKey })),
+    );
+    if (!saved) await read;
   };
   const can = (/** @type {import('@credx/contracts/responses').CaseActionValue} */ a) =>
     kase.allowedActions.includes(a);

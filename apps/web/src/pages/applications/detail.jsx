@@ -33,17 +33,15 @@ const HISTORY_COLUMNS = [
 function ActionsPanel({ app }) {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: keys.application(app.id) });
-  /** @param {import('../../api/endpoints.js').One<import('../../api/endpoints.js').LoanApplication>} saved */
+  /** Without waiting for the read after it: the action is done. @param {import('../../api/endpoints.js').One<import('../../api/endpoints.js').LoanApplication>} saved */
   const showSaved = (saved) => {
     qc.setQueryData(keys.application(app.id), saved);
-    return refresh();
+    void refresh();
   };
   const panel = usePanel();
   const submitApp = useAction(
     async () => {
-      await showSaved(
-        await endpoints.applications.act(app.id, { verb: 'submit', version: app.version, body: {} }),
-      );
+      showSaved(await endpoints.applications.act(app.id, { verb: 'submit', version: app.version, body: {} }));
     },
     {
       confirm: () => 'Submit this application? It cannot be edited afterwards.',

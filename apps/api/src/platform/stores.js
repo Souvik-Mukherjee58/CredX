@@ -23,6 +23,8 @@ export function previousKey(config) {
 }
 
 const REDIS_READY_TIMEOUT_MS = 5000;
+/** A command without an answer for this long: the connection is dead, and is opened again. Longer than any blocking read. */
+const REDIS_SILENCE_MS = 5000;
 
 /**
  * Waits until Redis is ready, so the first requests do not race the connection: the public auth routes refuse with 503
@@ -70,9 +72,16 @@ export function reportRedisErrors(redis, logger) {
  */
 export async function connectStores(config, { limits = apiDatabaseLimits(config), logger } = {}) {
   const db = createDb(config.DATABASE_URL, config.DB_POOL_MAX, limits, logger);
-  const mongoClient = new MongoClient(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
+  const mongoClient = new MongoClient(config.MONGO_URL, {
+    serverSelectionTimeoutMS: 5000,
+    socketTimeoutMS: config.MONGO_SOCKET_TIMEOUT_MS,
+  });
   await mongoClient.connect();
-  const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 3, lazyConnect: false });
+  const redis = new Redis(config.REDIS_URL, {
+    maxRetriesPerRequest: 3,
+    lazyConnect: false,
+    socketTimeout: REDIS_SILENCE_MS,
+  });
   reportRedisErrors(redis, logger);
   await redisReady(redis);
   const keyRing = createKeyRing({

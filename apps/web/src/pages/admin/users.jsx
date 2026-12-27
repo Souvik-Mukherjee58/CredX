@@ -21,10 +21,10 @@ const ROLE_OPTIONS = optionsOf('RoleName');
 function ManageMember({ member }) {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: keys.users() });
-  /** @param {import('../../api/endpoints.js').One<import('../../api/endpoints.js').Member>} saved */
+  /** Without waiting for the read after it: the change is made. @param {import('../../api/endpoints.js').One<import('../../api/endpoints.js').Member>} saved */
   const showSaved = ({ data }) => {
     showSavedInLists(qc, keys.users(), data, (m) => m.userId);
-    return refresh();
+    void refresh();
   };
   const panel = usePanel();
   const role = useZodForm(RoleForm, {
@@ -35,7 +35,7 @@ function ManageMember({ member }) {
   });
   const status = useAction(
     async (/** @type {'deactivate' | 'reactivate'} */ verb) => {
-      await showSaved(await endpoints.users.setStatus(member.userId, verb, member.version));
+      showSaved(await endpoints.users.setStatus(member.userId, verb, member.version));
     },
     {
       confirm: (verb) =>

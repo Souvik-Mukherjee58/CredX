@@ -77,7 +77,7 @@ function CreateProduct() {
       await endpoints.products.create(productRequest(v));
     },
     afterSave: () => EMPTY,
-    onSaved: () => qc.invalidateQueries({ queryKey: ['products'] }),
+    onSaved: () => void qc.invalidateQueries({ queryKey: ['products'] }),
   });
   return (
     <form
@@ -129,7 +129,7 @@ function LimitEditor() {
     if (!chosen) throw new Error('Choose the product again: it is no longer among those loaded.');
     const { data } = await endpoints.products.update(chosen.id, chosen.version, limitRequest(limit));
     showSavedInLists(qc, ['products'], data, (p) => p.id);
-    await reload();
+    void reload(); // the limit is saved, however long this takes
   }
   const remove = useAction(async () => save(null), {
     confirm: () => 'Remove the limit? A maker could then approve any amount alone.',

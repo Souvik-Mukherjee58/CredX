@@ -1,4 +1,5 @@
 // ADR-0021: only connection-level failures map to 503; every other error stays a 500 (a bug signal).
+import { MongoGridFSChunkError, MongoNetworkError, MongoNetworkTimeoutError } from 'mongodb';
 import { isUnavailable, isBusy, isDataException } from '../../src/platform/db.js';
 import { withTimeout, TimeoutError } from '../../src/platform/timeout.js';
 
@@ -7,7 +8,16 @@ const withCode = (code) => Object.assign(new Error('x'), { code });
 
 describe('ADR-0021 store-unavailable classification', () => {
   it('treats refused, reset and shutdown connections and pool timeouts as unavailable', () => {
-    for (const code of ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', '57P01', '57P03', '08006'])
+    for (const code of [
+      'ECONNREFUSED',
+      'ECONNRESET',
+      'ETIMEDOUT',
+      'EPIPE',
+      '57P01',
+      '57P03',
+      '08006',
+      '25006',
+    ])
       expect(isUnavailable(withCode(code))).toBe(true);
     expect(isUnavailable(Object.assign(new Error('pool'), { name: 'KnexTimeoutError' }))).toBe(true);
     for (const message of [
@@ -18,6 +28,16 @@ describe('ADR-0021 store-unavailable classification', () => {
     ])
       expect(isUnavailable(new Error(message))).toBe(true);
     expect(isUnavailable(new AggregateError([withCode('ECONNREFUSED')]))).toBe(true);
+  });
+
+  it('treats a MongoDB that cannot be reached or stopped answering as unavailable, a missing chunk not', () => {
+    for (const E of [MongoNetworkError, MongoNetworkTimeoutError])
+      expect(isUnavailable(new E('connection 3 to 127.0.0.1:27017 closed'))).toBe(true);
+    expect(isUnavailable(new MongoGridFSChunkError('ChunkIsMissing'))).toBe(false);
+  });
+
+  it('treats a server without disk space, memory or free connections as unavailable', () => {
+    for (const code of ['53100', '53200', '53300']) expect(isUnavailable(withCode(code))).toBe(true);
   });
 
   it('keeps query errors, constraint violations and non-errors as 500 material', () => {

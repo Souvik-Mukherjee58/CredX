@@ -7,6 +7,7 @@ import pg from 'pg';
 import { AppError } from '@credx/contracts/errors';
 import { requireOrgId } from './context.js';
 import { isUuid } from './ids.js';
+import { closeWhenSilent } from './silent-connection.js';
 import { TenantClient } from './tenant-client.js';
 import { errorFields, quietly } from './logger.js';
 
@@ -50,10 +51,15 @@ export function createDb(url, max = 10, limits, logger) {
     lock_timeout: limits.lockMs,
     idle_in_transaction_session_timeout: limits.idleTransactionMs,
   };
+  /** @param {unknown} conn @param {(err: unknown, conn: unknown) => void} done */
+  const afterCreate = (conn, done) => {
+    closeWhenSilent(conn, limits.statementMs);
+    done(null, conn);
+  };
   const db = knex({
     client: TenantClient,
     connection,
-    pool: { min: 0, max },
+    pool: { min: 0, max, afterCreate },
     acquireConnectionTimeout: limits.acquireMs,
     ...(logger ? { log: { warn: silent, error: silent, deprecate: silent, debug: silent } } : {}),
   });
@@ -168,7 +174,10 @@ export async function paginate(query, page, { table, timeColumn = 'created_at', 
   return { rows: pageRows, nextCursor: more && last ? encodeCursor(timeOf(last), last.id, page.sort) : null };
 }
 
-/** Connection-level failure codes: the store is down or restarting, not a bug in the request (ADR-0021). */
+/**
+ * The store is down, restarting, read-only (a standby after a failover) or out of disk, memory or connections: not a
+ * bug in the request (ADR-0021).
+ */
 const UNAVAILABLE_CODES = new Set([
   'ECONNREFUSED',
   'ECONNRESET',
@@ -178,19 +187,25 @@ const UNAVAILABLE_CODES = new Set([
   '57P02',
   '57P03',
   '25P03',
+  '25006',
+  '53100',
+  '53200',
+  '53300',
   '08000',
   '08001',
   '08003',
   '08006',
 ]);
+/** By name: knex's pool, and the MongoDB driver's connection failures, which have no code. */
+const UNAVAILABLE_NAMES = new Set(['KnexTimeoutError', 'MongoNetworkError', 'MongoNetworkTimeoutError']);
 // pg reports a dropped socket in several wordings; all mean the connection, not the query, failed.
 const UNAVAILABLE_MESSAGES =
   /Connection terminated|Connection ended unexpectedly|Client has encountered a connection error|not queryable|terminating connection|Timeout acquiring a connection|connect ECONNREFUSED|^timeout expired$/;
 
-/** @param {unknown} err @returns {boolean} true when the database could not be reached or dropped the connection */
+/** @param {unknown} err @returns {boolean} true when the store could not be reached, dropped the connection or cannot work now */
 export function isUnavailable(err) {
   if (!(err instanceof Error)) return false;
-  if (err.name === 'KnexTimeoutError') return true;
+  if (UNAVAILABLE_NAMES.has(err.name)) return true;
   if ('code' in err && typeof err.code === 'string' && UNAVAILABLE_CODES.has(err.code)) return true;
   if (err instanceof AggregateError && err.errors.some(isUnavailable)) return true;
   return UNAVAILABLE_MESSAGES.test(err.message);

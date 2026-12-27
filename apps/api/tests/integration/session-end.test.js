@@ -106,6 +106,25 @@ describe('an ended session gets 401 on its next request', () => {
     expect([await reads(later), await reads(a), await reads(other)]).toEqual([ENDED, ENDED, [200]]);
   });
 
+  it('after logout with the cookie of a session in another organization: both, and no other', async () => {
+    const [a, b] = [await registerOrg(t.api()), await registerOrg(t.api())];
+    const there = await join(a, b);
+    const other = await login(a.email, a.slug);
+    expect((await post({ token: a.token, cookie: there.cookie }, '/auth/logout')).status).toBe(204);
+    expect([await reads(a), await reads(there), await reads(other)]).toEqual([ENDED, ENDED, [200]]);
+    expect((await refresh(there.cookie)).status).toBe(401);
+    const events = await t
+      .admin('audit_events')
+      .where({ organization_id: b.orgId, action: 'user.logged_out' });
+    expect(events).toHaveLength(1);
+  });
+
+  it('after logout with the cookie of another person: only the session of the token', async () => {
+    const [a, b] = [await registerOrg(t.api()), await registerOrg(t.api())];
+    expect((await post({ token: a.token, cookie: b.cookie }, '/auth/logout')).status).toBe(204);
+    expect([await reads(a), await reads(b)]).toEqual([ENDED, [200]]);
+  });
+
   it('after logout without the refresh cookie: the token names its session', async () => {
     const a = await registerOrg(t.api());
     expect((await post({ token: a.token }, '/auth/logout')).status).toBe(204);

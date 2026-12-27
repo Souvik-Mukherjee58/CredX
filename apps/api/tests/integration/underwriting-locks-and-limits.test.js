@@ -2,12 +2,13 @@
 // against a withdrawal or an assign), ways around the copied approval limit and the checker rule by direct SQL, the
 // worker role inserting a decided case, and an orphan sweep that deleted stored files when its lookup failed.
 import { randomUUID } from 'node:crypto';
-import { addMember, bearer } from '../helpers/harness.js';
+import { addMember, bearer, unique } from '../helpers/harness.js';
 import { inOrgTx, createDb } from '../../src/platform/db.js';
 import { createDocumentLifecycle } from '../../src/modules/documents/documents-lifecycle.service.js';
 import { createDocumentStorage } from '../../src/modules/documents/documents.storage.js';
 import { createUnderwritingWorld } from '../helpers/underwriting.js';
 import { smallPdf } from '../helpers/pdf.js';
+import { lockWaiter } from '../helpers/waits.js';
 
 /** @type {Awaited<ReturnType<typeof createUnderwritingWorld>>} */
 let w;
@@ -45,6 +46,31 @@ describe('claim racing withdraw takes the locks in one order', () => {
 });
 
 describe('a deactivation releasing several cases', () => {
+  it('of a member with an open invitation waits for a withdrawal under way, and both succeed', async () => {
+    const leaver = await addMember(w.t.api(), w.o.token, 'ORG_OWNER');
+    await w.t
+      .api()
+      .post('/api/v1/auth/invitations')
+      .set(bearer(leaver.token))
+      .send({ email: `x-${unique()}@example.com`, role: 'AUDITOR' })
+      .expect(201);
+    const { app } = await w.claimed(leaver);
+    // The withdrawal has locked its application and waits to write its history, before its audit event.
+    const hold = await w.t.admin.transaction();
+    await hold.raw('LOCK TABLE application_state_history IN SHARE MODE');
+    const withdrawal = withdraw(app);
+    await lockWaiter(w.t.admin, ['relation']);
+    const removal = w.t
+      .api()
+      .post(`/api/v1/users/${leaver.userId}/deactivate`)
+      .set({ ...bearer(w.o.token), 'If-Match': '"1"' })
+      .send({})
+      .then((r) => r);
+    await lockWaiter(w.t.admin, ['transactionid', 'tuple']);
+    await hold.commit();
+    expect([(await withdrawal).status, (await removal).status]).toEqual([200, 200]);
+  });
+
   it('racing a withdrawal and an assign of its cases never deadlocks', async () => {
     for (let i = 0; i < 5; i += 1) {
       const leaver = await addMember(w.t.api(), w.o.token, 'UNDERWRITER');

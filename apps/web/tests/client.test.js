@@ -60,12 +60,23 @@ describe('api client', () => {
     expect([err.message, err.code]).toEqual(['Request failed (502)', 'INTERNAL_ERROR']);
   });
 
-  it('returns the raw response for downloads', async () => {
+  it('returns the file of a download', async () => {
     server.use(
       http.get(`${f.BASE}/documents/:id/content`, () => new HttpResponse('%PDF-1.4', { status: 200 })),
     );
-    const res = await apiFile('/documents/x/content');
-    expect(await res.text()).toBe('%PDF-1.4');
+    const file = await apiFile('/documents/x/content');
+    expect(await file.text()).toBe('%PDF-1.4');
+  });
+
+  it('a download cut off half-way says so in words a person can use', async () => {
+    let part = 0;
+    const cutOff = new ReadableStream({
+      pull: (c) => (part++ ? c.error(new TypeError('network error')) : c.enqueue(new Uint8Array(10))),
+    });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(cutOff));
+    await expect(apiFile('/documents/x/content')).rejects.toThrow(
+      'CredX could not be reached. Check your connection and try again.',
+    );
   });
 
   it('a failed refresh rejects with ApiError and leaves no session', async () => {

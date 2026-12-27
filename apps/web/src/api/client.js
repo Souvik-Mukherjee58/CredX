@@ -132,8 +132,8 @@ const bodyFor = (opts) => opts.form ?? (opts.body !== undefined ? JSON.stringify
  */
 export const api = async (path, opts = {}) => (await request(path, opts)).body;
 
-/** One API call that answers with a file. @param {string} path @returns {Promise<Response>} */
-export const apiFile = async (path) => (await request(path, { file: true })).res;
+/** One API call that answers with a file. @param {string} path @returns {Promise<Blob>} */
+export const apiFile = async (path) => (await request(path, { file: true })).body;
 
 /** @param {string} path @param {RequestOptions} options */
 async function request(path, options) {
@@ -158,8 +158,7 @@ async function attempt(path, opts, done = {}) {
   });
   assertStillCurrent(owner);
   if (!res) return attempt(path, opts, { ...done, resent: true });
-  if (opts.file && res.ok) return { res, body: null };
-  const body = await readBody(res, () => limit.error(sentBy(opts)));
+  const body = await readBody(res, opts, limit);
   limit.done();
   assertStillCurrent(owner);
   if (!done.refreshed && isExpired(res, body)) {
@@ -168,7 +167,7 @@ async function attempt(path, opts, done = {}) {
     return attempt(path, opts, { ...done, refreshed: true });
   }
   if (!res.ok) throw new ApiError(res.status, body);
-  return { res, body };
+  return { body };
 }
 
 /** @param {RequestOptions} opts @returns {import('./failures.js').Sent} */
@@ -193,11 +192,14 @@ async function send(path, opts, limit) {
   }
 }
 
-/** The JSON body. A success whose body is cut off is a failure; an error without one keeps its status. @param {Response} res @param {() => Error} cutOff */
-async function readBody(res, cutOff) {
+/**
+ * The file asked for, or the JSON body. A success whose body is cut off is a failure; an error without one keeps its
+ * status. @param {Response} res @param {RequestOptions} opts @param {ReturnType<typeof deadline>} limit
+ */
+async function readBody(res, opts, limit) {
   if (res.status === 204) return null;
-  return res.json().catch(() => {
-    if (res.ok) throw cutOff();
+  return (opts.file && res.ok ? res.blob() : res.json()).catch(() => {
+    if (res.ok) throw limit.error(sentBy(opts));
     return null;
   });
 }

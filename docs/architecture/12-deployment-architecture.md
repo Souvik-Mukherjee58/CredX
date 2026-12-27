@@ -114,6 +114,7 @@ Added CX-A.R03, closing PA-F-07. Every variable is parsed with Zod at start-up (
 | `WORKER_DATABASE_URL` | Yes for the worker | Yes (contains a password) | `postgres://credx_worker:<set-locally>@postgres:5432/credx` | worker only (role `credx_worker`, finish run task 7; runbook "Add the worker database role"); the API container gets an empty value | SDE-3 |
 | `MIGRATION_DATABASE_URL` | Yes for the migration command | Yes | `postgres://credx_migrator:<set-locally>@postgres:5432/credx` | migration Job, `db:migrate` | SDE-1 |
 | `MONGO_URL` | Yes | Yes when it contains a password | `mongodb://mongo:27017/?replicaSet=rs0` | api, worker | SDE-1 |
+| `MONGO_SOCKET_TIMEOUT_MS` | No (default 30000, for each of the driver's two attempts; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `30000` | api, worker | SDE-2 |
 | `MONGO_DB_NAME` | Yes | No | `credx` | api, worker | SDE-1 |
 | `REDIS_URL` | Yes | Yes when it contains a password | `redis://redis:6379` | api (rate limits, permission cache), worker | SDE-1 |
 | `DB_POOL_MAX` | No (default 10; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `10` | api, worker | SDE-2 |

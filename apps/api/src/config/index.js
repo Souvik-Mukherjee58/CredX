@@ -35,6 +35,8 @@ const schema = z.object({
   WORKER_DB_LOCK_TIMEOUT_MS: limitMs(10_000),
   WORKER_DB_IDLE_TX_TIMEOUT_MS: limitMs(60_000),
   MONGO_URL: z.string().min(1),
+  // How long MongoDB may stay silent during an operation; the driver tries a second time.
+  MONGO_SOCKET_TIMEOUT_MS: limitMs(30_000),
   MONGO_DB_NAME: z.string().min(1),
   REDIS_URL: z.string().min(1),
   JWT_SIGNING_KEY: base64Key,

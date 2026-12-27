@@ -62,5 +62,18 @@ file is in git history (commit f77f7a3).
         7. Low: the password-change migration blocks logins while it checks rows. Not changed (LG-15).
         8. Suspicion, confirmed: an event was lost when Redis restarted between its publish and the
            record of it (migration 20261229000003).
+      - Round 4 (9df4843): 3 medium, 6 low; eight fixed, each with a test that failed first.
+        1. Medium: PostgreSQL connections that went silent stayed in the pool, so the API could not
+           work again until TCP gave up.
+        2. Medium: an upload, and the worker's sweep, waited forever for a MongoDB that stopped
+           answering. Redis had the same gap; it is closed too.
+        3. Medium: MongoDB lost while a document was read was reported as a damaged document.
+        4. Low: a deactivation of a member with open invitations could deadlock with a withdrawal.
+        5. Low: a logout with the cookie of a session in another organization left that one alive.
+        6. Low: a read-only or full database gave 500 and used up the consumer's attempts.
+        7. Low: the web app enters rupees only: known (LG-13).
+        8. Low: after a saved action the page stayed busy, and asked before leaving, until the read
+           after it had ended.
+        9. Low: a download cut off half-way showed the browser's own error.
 - [ ] Task 7 Final checks
 - [ ] Report
