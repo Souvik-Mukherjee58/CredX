@@ -35,7 +35,8 @@ const EVENTS = {
 /** @typedef {{ actorType: 'USER' | 'SYSTEM' | 'INTEGRATION', userId?: string, permissions: string[] }} Actor */
 /** @typedef {(tx: Tx, row: ApplicationRow, orgId: string) => Promise<void>} TransitionGuard */
 /** @typedef {(app: ApplicationRow, orgId: string) => Promise<void>} SubmitHook */
-/** @typedef {{ id: string, action: string, version: number | null, reason?: string, guard?: TransitionGuard }} TransitionRequest */
+/** @typedef {{ id: string, action: string, version: number | null, reason?: string, guard?: TransitionGuard,
+ *   locked?: ApplicationRow }} TransitionRequest `locked`: the current row, when the caller's transaction already locked it */
 /**
  * Work that must commit with a transition (closing an underwriting case on withdraw), run inside its transaction.
  * @typedef {(tx: Tx, t: { orgId: string, row: ApplicationRow, saved: ApplicationRow, request: TransitionRequest, actor: Actor }) => Promise<void>} TransitionEffect
@@ -98,18 +99,14 @@ async function recordTransition(tx, { orgId, row, saved, request, actor }) {
  *   clock: { now: () => Date }, members?: import('../identity/index.js').MembersAccess }} deps
  */
 export function createTransitions({ db, products, clock, members }) {
-  /** Members already locked in a transaction, so the lock and its lookup run once per transaction. @type {WeakMap<Tx, Set<string>>} */
-  const lockedIn = new WeakMap();
-
   /**
    * The acting member's row, share-locked, and still active: a deactivation committed after the request's access check
    * is seen here (review round 3, finding 4). @param {Tx} tx @param {string} orgId @param {string} userId
    */
   async function lockActingMember(tx, orgId, userId) {
-    if (!members || lockedIn.get(tx)?.has(userId)) return;
+    if (!members) return;
     const access = await members.lockAccess(tx, orgId, userId);
     if (access?.status !== 'ACTIVE') throw new AppError('UNAUTHENTICATED', 'Authentication required.');
-    lockedIn.set(tx, new Set([...(lockedIn.get(tx) ?? []), userId]));
   }
 
   /** Guards registered by later modules (consent at SDE-2). @type {TransitionGuard[]} */
@@ -129,7 +126,7 @@ export function createTransitions({ db, products, clock, members }) {
     // The acting member's row first (a share lock), before the application: the history row's foreign key would take a
     // key-share lock on it after the application lock, the reverse of a deactivation (review round 2, finding 5).
     if (actor.actorType === 'USER' && actor.userId) await lockActingMember(tx, orgId, actor.userId);
-    const row = await lockApplication(tx, orgId, request.id);
+    const row = request.locked ?? (await lockApplication(tx, orgId, request.id));
     const to = checkTransition(row, request.action, request.version, { reason: request.reason });
     if (request.guard) await request.guard(tx, row, orgId);
     const final = ['APPROVED', 'CONDITIONALLY_APPROVED', 'REJECTED'].includes(to);

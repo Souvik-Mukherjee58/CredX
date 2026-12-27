@@ -12,7 +12,7 @@ const MIGRATIONS = path.join(API, 'migrations');
 /** Platform-wide repository functions: no tenant exists yet, or the work spans tenants on purpose. */
 const PLATFORM_WIDE = {
   'audit.repository.js advanceHead': 'chain key is the tenant id, or the platform chain',
-  'audit.repository.js setHeadHash': 'chain key is the tenant id, or the platform chain',
+  'audit.repository.js appendEvent': 'chain key is the tenant id, or the platform chain',
   'audit.repository.js head': 'chain key is the tenant id, or the platform chain',
   'audit.repository.js chain': 'chain key is the tenant id, or the platform chain',
   'identity.repository.js findUserByEmail': 'login and registration, before a tenant is known',

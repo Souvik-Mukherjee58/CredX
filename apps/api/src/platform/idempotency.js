@@ -24,12 +24,14 @@ export function requestHash(method, path, body, userId) {
     .digest();
 }
 
-/** The live (unexpired) record for a key, inside the tenant's transaction. @param {Knex | Tx} q @param {string} orgId @param {string} key @param {Date} now @returns {Promise<IdempotencyRecord | undefined>} */
-export function findRecord(q, orgId, key, now) {
-  return q('idempotency_keys')
-    .where({ organization_id: orgId, key })
-    .where('expires_at', '>', now)
-    .first('request_hash', 'response_status', 'response_body');
+/**
+ * The live (unexpired) record for a key. One round trip outside any transaction: the function sets the tenant and reads
+ * with the caller's rights, so row-level security applies as it does everywhere else.
+ * @param {Knex} db @param {string} orgId @param {string} key @param {Date} now @returns {Promise<IdempotencyRecord | undefined>}
+ */
+export async function findRecord(db, orgId, key, now) {
+  const { rows } = await db.raw('SELECT * FROM credx_idempotency_record(?, ?, ?)', [orgId, key, now]);
+  return rows[0];
 }
 
 /**

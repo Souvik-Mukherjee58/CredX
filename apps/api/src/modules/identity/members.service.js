@@ -109,6 +109,9 @@ export function createMembersService({ db, clock, webBaseUrl }) {
     return pending?.id ?? null;
   }
 
+  /** What each transaction has already locked: a share-locked membership cannot change until it ends. @type {WeakMap<Tx, Map<string, ReturnType<typeof memberRepo.lockMemberAccess>>>} */
+  const lockedAccess = new WeakMap();
+
   return {
     /** @param {AccessEffect} effect */
     onAccessChange(effect) {
@@ -119,7 +122,12 @@ export function createMembersService({ db, clock, webBaseUrl }) {
      * A member's status and permissions inside the caller's transaction, the membership share-locked until it ends.
      * @param {Tx} tx @param {string} orgId @param {string} userId
      */
-    lockAccess: (tx, orgId, userId) => memberRepo.lockMemberAccess(tx, orgId, userId),
+    lockAccess(tx, orgId, userId) {
+      const locked = lockedAccess.get(tx) ?? new Map();
+      const access = locked.get(userId) ?? memberRepo.lockMemberAccess(tx, orgId, userId);
+      lockedAccess.set(tx, locked.set(userId, access));
+      return access;
+    },
 
     /**
      * One page of the active members holding `permission`, by name. @param {Tx} tx @param {string} orgId

@@ -114,7 +114,7 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 - **Where:** accepted on every financial or state-changing POST, and required on LMS integration events. Optional everywhere else, underwriting decisions included: there `If-Match` already stops a second effect, and the key only lets the client read the first answer again. The web app always sends it. The OpenAPI document names the header on exactly the routes that honour it, which a contract test checks.
 - **Not on:** invitations (`POST /auth/invitations`, `POST /users`), whose answer holds a one-time secret that must not be stored for 24 hours, and where a repeat replaces the pending invitation; document upload, where a repeat of the same file is 409 CONFLICT by its checksum; the auth routes.
 - **Scope:** (organization, key). Keys are client-generated UUIDs.
-- **Storage:** `idempotency_keys` holds the request hash (method, path and canonical body), the response status and the response body for 24 hours.
+- **Storage:** `idempotency_keys` holds the request hash (method, path and canonical body), the response status and the response body for 24 hours. The lookup is one statement outside the business transaction (`credx_idempotency_record`); the function runs with the caller's rights, so row-level security applies.
 - **Same key, same hash, completed:** the stored response is returned with header `Idempotent-Replayed: true`, and no side effects run.
 - **Same key, different hash:** 409 IDEMPOTENCY_KEY_REUSED.
 - **Same key still in flight** (Redis lock `lock:idem:{orgId}:{key}`, 30 seconds): 409 CONFLICT, and the client retries later.

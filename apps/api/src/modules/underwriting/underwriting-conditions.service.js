@@ -19,13 +19,13 @@ export function createConditionsMet({ db, applications, steps }) {
     confirm({ id, version, reason }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
         await steps.lockActor(tx, orgId, actor, 'underwriting:decide');
-        const c = await steps.lockForAction(tx, orgId, id);
+        const { app, c } = await steps.lockForAction(tx, orgId, id);
         const approvers = await repo.approversOf(tx, orgId, [c.id]);
         checkConditionsMet(c, actor, version, approvers.get(c.id) ?? []);
         const saved = await applications.applyInTx(
           tx,
           orgId,
-          { id: c.application_id, action: 'conditions_met', version: null, reason },
+          { id: app.id, locked: app, action: 'conditions_met', version: null, reason },
           { actorType: 'USER', ...actor },
         );
         const changes = { conditions_met_by: actor.userId, conditions_met_at: saved.updated_at };

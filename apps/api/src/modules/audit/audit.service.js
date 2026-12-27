@@ -7,6 +7,8 @@ import { timed } from '../../platform/timings.js';
 
 /** Timing name: how long advancing the chain head takes, including the wait for its row lock (task 8). */
 export const AUDIT_HEAD_TIMING = 'audit_chain_head';
+/** Occurrence name: a check found a broken chain. */
+export const AUDIT_CHECK_FAILED = 'audit_check_failed';
 
 /**
  * @typedef {{ orgId: string | null, actorType?: 'USER' | 'SYSTEM' | 'INTEGRATION' | 'ANONYMOUS', actorId?: string | null,
@@ -60,17 +62,15 @@ export async function record(tx, event) {
     entity_type: event.entityType,
     request_id: ctx.requestId,
   };
-  const hash = eventHash(row, head.last_hash);
-  await repo.insertEvent(tx, {
+  await repo.appendEvent(tx, chainKey, {
     ...row,
     before: jsonOrNull(row.before),
     after: jsonOrNull(row.after),
     ip: ctx.ip,
     user_agent: ctx.userAgent,
     prev_hash: head.last_hash,
-    hash,
+    hash: eventHash(row, head.last_hash),
   });
-  await repo.setHeadHash(tx, chainKey, hash);
 }
 
 /** Creates the tenant's chain head at registration. @param {import('knex').Knex.Transaction} tx @param {string} orgId */

@@ -3,7 +3,7 @@
 import { AppError, businessRule, notFound } from '@credx/contracts/errors';
 import { uuidv7 } from '../../platform/ids.js';
 import { recordResponse } from '../../platform/idempotency.js';
-import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
+import { inTenantTx } from '../../platform/db.js';
 import { assertVersion } from '../../platform/concurrency.js';
 import { referenceNo, toApplicationDto, toHistoryDto, assertWithinProduct } from './model.js';
 import { createTransitions, writeHistory, lockApplication } from './loan-applications.transitions.js';
@@ -34,15 +34,8 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
   /** Retries the reference number on the rare collision. @param {Tx} tx @param {Record<string, unknown>} base */
   async function insertWithReference(tx, base) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      const sp = await tx.transaction();
-      try {
-        const row = await repo.insert(sp, { ...base, reference_no: referenceNo(clock.now()) });
-        await sp.commit();
-        return row;
-      } catch (err) {
-        await sp.rollback();
-        if (!isUniqueViolation(err, 'uq_loan_applications_organization_id_reference_no')) throw err;
-      }
+      const row = await repo.insert(tx, { ...base, reference_no: referenceNo(clock.now()) });
+      if (row) return row;
     }
     throw new AppError('CONFLICT', 'Could not allocate a reference number; retry.');
   }

@@ -23,9 +23,13 @@ const historyAt = (r) => r.at;
 /** @param {Tx} tx @param {string} orgId */
 const apps = (tx, orgId) => tx('loan_applications').where({ organization_id: orgId });
 
-/** @param {Tx} tx @param {Record<string, unknown>} row @returns {Promise<ApplicationRow>} */
+/** Nothing is inserted when the reference number is taken. @param {Tx} tx @param {Record<string, unknown>} row @returns {Promise<ApplicationRow | undefined>} */
 export async function insert(tx, row) {
-  const [saved] = await tx('loan_applications').insert(row).returning('*');
+  const [saved] = await tx('loan_applications')
+    .insert(row)
+    .onConflict(['organization_id', 'reference_no'])
+    .ignore()
+    .returning('*');
   return saved;
 }
 

@@ -45,14 +45,14 @@ export function createCaseSteps({ applications, members }) {
       throw businessRule('The assignee must be an active member who can decide underwriting cases.');
   }
 
-  /** Locks the application, then the case. @param {Tx} tx @param {string} orgId @param {string} caseId @returns {Promise<CaseRow>} */
+  /** Locks the application, then the case. @param {Tx} tx @param {string} orgId @param {string} caseId */
   async function lockForAction(tx, orgId, caseId) {
     const found = await repo.findCase(tx, orgId, caseId);
     if (!found) throw notFound('Underwriting case');
-    await applications.lockInTx(tx, orgId, found.application_id);
+    const app = await applications.lockInTx(tx, orgId, found.application_id);
     const locked = await repo.lockCase(tx, orgId, caseId);
     if (!locked) throw notFound('Underwriting case');
-    return locked;
+    return { app, c: locked };
   }
 
   /**

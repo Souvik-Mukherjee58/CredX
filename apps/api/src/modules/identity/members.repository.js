@@ -3,7 +3,6 @@
 import { AppError } from '@credx/contracts/errors';
 import { paginate } from '../../platform/db.js';
 import { isUuid } from '../../platform/ids.js';
-import { rolePermissions } from './identity.repository.js';
 
 /** @typedef {import('knex').Knex | import('knex').Knex.Transaction} Q */
 
@@ -24,12 +23,15 @@ export function lockMember(tx, orgId, userId) {
  * @returns {Promise<{ status: string, permissions: string[] } | undefined>}
  */
 export async function lockMemberAccess(tx, orgId, userId) {
-  /** @type {{ status: string, role_id: string } | undefined} */
-  const m = await tx('memberships')
-    .where({ organization_id: orgId, user_id: userId })
-    .forShare()
-    .first('status', 'role_id');
-  return m && { status: m.status, permissions: await rolePermissions(tx, m.role_id) };
+  return tx('memberships as m')
+    .where({ 'm.organization_id': orgId, 'm.user_id': userId })
+    .forShare('m')
+    .first(
+      'm.status',
+      tx.raw(
+        'ARRAY(SELECT rp.permission::text FROM role_permissions rp WHERE rp.role_id = m.role_id ORDER BY 1) AS permissions',
+      ),
+    );
 }
 
 /** The position after a member in name order; the order is named, so another list's cursor is refused. @param {{ user_id: string, full_name: string }} m */
