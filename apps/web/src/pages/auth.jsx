@@ -1,7 +1,7 @@
 // Register organization (G1-1), log in with organization choice (G1-2), accept invitation (token from the fragment).
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { setSession } from '../api/client.js';
+import { startSession } from '../api/client.js';
 import * as endpoints from '../api/endpoints.js';
 import { useZodForm } from '../hooks/useZodForm.js';
 import {
@@ -18,7 +18,7 @@ import { Button, Input, FormError } from '../components/ui.jsx';
 function useSignedIn() {
   const navigate = useNavigate();
   return (/** @type {{ data: unknown }} */ res) => {
-    setSession(res.data);
+    startSession(res.data);
     navigate('/');
   };
 }

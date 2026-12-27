@@ -11,8 +11,9 @@ import { auth } from './msw.js';
 export function renderAt(path, opts = {}) {
   auth.role = opts.role === undefined ? 'ORG_OWNER' : opts.role;
   const user = userEvent.setup();
+  const client = newQueryClient();
   const utils = render(
-    <QueryClientProvider client={newQueryClient()}>
+    <QueryClientProvider client={client}>
       <SessionProvider>
         <MemoryRouter initialEntries={[path]}>
           <App />
@@ -20,7 +21,7 @@ export function renderAt(path, opts = {}) {
       </SessionProvider>
     </QueryClientProvider>,
   );
-  return { user, ...utils };
+  return { user, client, ...utils };
 }
 
 /** Waits for a page heading. @param {string | RegExp} name */

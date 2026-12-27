@@ -1,9 +1,15 @@
 // API client. The access token lives in this module only: never localStorage, sessionStorage or IndexedDB
 // (NFR-SEC-06). Refresh uses the httpOnly cookie plus the X-CSRF header.
+import { tellOtherTabs } from '../lib/session-broadcast.js';
+
 const BASE = import.meta.env.VITE_API_BASE_PATH ?? '/api/v1';
 let accessToken = null;
 /** @type {((session: unknown) => void) | null} */
 let onSession = null;
+/** Whose session this tab holds; null when signed out. @type {string | null} */
+let identity = null;
+/** Aborted, and replaced, when the session ends or passes to another user or organization. */
+let current = new AbortController();
 
 export class ApiError extends Error {
   constructor(status, body) {
@@ -14,13 +20,42 @@ export class ApiError extends Error {
   }
 }
 
+/** Work started under a session that has since ended: its answer must not reach the next one. */
+export class SessionEndedError extends Error {
+  constructor() {
+    super('Your session ended before this request finished.');
+    this.name = 'SessionEndedError';
+  }
+}
+
+/** @param {AbortSignal} owner the signal of the session the work began under */
+function assertStillCurrent(owner) {
+  if (owner.aborted) throw new SessionEndedError();
+}
+
 export function setSessionListener(fn) {
   onSession = fn;
 }
 
+/** The user and organization a session belongs to; a token refresh keeps it. */
+export const identityOf = (session) => (session ? `${session.user.id}:${session.organization.id}` : null);
+
 export function setSession(session) {
+  const next = identityOf(session);
+  if (next === null || next !== identity) {
+    current.abort();
+    current = new AbortController();
+    refreshing = null;
+  }
+  identity = next;
   accessToken = session?.accessToken ?? null;
   onSession?.(session);
+}
+
+/** Starts the session that a login, registration or invitation returned. */
+export function startSession(session) {
+  setSession(session);
+  tellOtherTabs('login');
 }
 
 /** Web Lock that serializes refresh across the tabs of one browser (they share the refresh cookie). */
@@ -28,13 +63,17 @@ export const REFRESH_LOCK = 'credx-session-refresh';
 /** How long a tab waits for another tab's refresh before refreshing anyway. */
 const LOCK_WAIT_MS = 10_000;
 
-async function refreshRequest() {
+/** @param {AbortSignal} owner */
+async function refreshRequest(owner) {
+  assertStillCurrent(owner);
   const r = await fetch(`${BASE}/auth/refresh`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'X-CSRF': '1' },
   });
   const body = await r.json().catch(() => null);
+  assertStillCurrent(owner);
+  if (r.status === 401 && identity) setSession(null);
   if (!r.ok)
     throw Object.assign(new ApiError(r.status, body), {
       retryAfter: r.headers.get('retry-after') ?? undefined,
@@ -68,10 +107,13 @@ async function withTabLock(fn) {
 let refreshing = null;
 /** One refresh per tab at a time, and one per browser at a time across tabs. */
 export async function refresh() {
-  refreshing ??= withTabLock(refreshRequest).finally(() => {
-    refreshing = null;
+  if (refreshing) return refreshing;
+  const owner = current.signal;
+  const mine = withTabLock(() => refreshRequest(owner)).finally(() => {
+    if (refreshing === mine) refreshing = null;
   });
-  return refreshing;
+  refreshing = mine;
+  return mine;
 }
 
 function headersFor(path, opts) {
@@ -96,12 +138,16 @@ const bodyFor = (opts) => opts.form ?? (opts.body !== undefined ? JSON.stringify
  */
 export async function api(path, opts = {}, retried = false) {
   opts = withKey(opts);
-  const res = await send(path, opts, retried);
+  const owner = current.signal;
+  const res = await send(path, opts, retried, owner);
+  assertStillCurrent(owner);
   if (res === RETRY) return api(path, opts, true);
   if (opts.raw && res.ok) return res;
   const body = await readBody(res);
+  assertStillCurrent(owner);
   if (!retried && isExpired(res, body)) {
     await refresh();
+    assertStillCurrent(owner);
     return api(path, opts, true);
   }
   if (!res.ok) throw new ApiError(res.status, body);
@@ -115,15 +161,17 @@ const withKey = (opts) =>
   opts.idempotent && !opts.idempotencyKey ? { ...opts, idempotencyKey: crypto.randomUUID() } : opts;
 
 /** The fetch; a network failure of an idempotent request asks for one retry (with the same key). */
-async function send(path, opts, retried) {
+async function send(path, opts, retried, owner) {
   try {
     return await fetch(`${BASE}${path}`, {
       method: opts.method ?? 'GET',
       headers: headersFor(path, opts),
       credentials: 'include',
       body: bodyFor(opts),
+      signal: owner,
     });
   } catch (err) {
+    assertStillCurrent(owner);
     if (opts.idempotent && !retried) return RETRY;
     throw err;
   }
@@ -137,5 +185,6 @@ export async function logout() {
     await api('/auth/logout', { method: 'POST' });
   } finally {
     setSession(null);
+    tellOtherTabs('logout');
   }
 }

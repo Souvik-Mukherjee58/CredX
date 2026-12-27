@@ -1,19 +1,34 @@
-# Progress: "Finish CredX" run (branch `sde3-hardening`)
+# Progress: "final-polish" run (branch `final-polish`)
 
-One line per task. A task is ticked only when its commit is on the branch and the branch is green.
+A task is ticked only when its commits are on the branch and its tests pass.
+The previous run's progress file is in git history (commit 6601985).
 
-- [x] 1 Stuck cases (assign, release on deactivate or role change)
-- [x] 2 Stale score (422 while a case is open; case shows its own score)
-- [x] 3 Approval limit (product limit, copied to the case, enforced in service and database)
-- [x] 4 Conditional approvals (conditions_met action)
-- [x] 5 Migrations (rollback one batch, rollback-all guarded, upgrade from main)
-- [x] 6 Reliable tests (no fixed wall-clock limits; 5x unit and integration, 3x browser)
-- [x] 7 Separate worker database role (credx_worker)
-- [x] 8 More than one process (3 API, 2 workers, kill under load, scaling numbers)
-- [x] 9 PDF memory limit (refuse --max-old-space-size)
-- [x] 10 Tracing one request (request id end to end, consumer metrics)
-- [x] 11 Failure recovery (PostgreSQL, Redis, MongoDB outages)
-- [x] Final checks
-- [x] Reviewer rounds
-- [x] Push and CI
-- [x] Report
+## Setup
+- [x] Clean tree checked, `final-polish` created from origin/main (6601985)
+
+## Part A: correctness
+- [x] A1 Cached data leaks between users
+- [ ] A2 Session start and return path
+- [ ] A3 Honest page states
+- [ ] A4 Silent cut-offs
+- [ ] A5 Database time limits
+- [ ] A6 Start-up and shutdown
+
+## Part B: SDE-1 and SDE-2 quality
+- [ ] B1 Type-check the web app
+- [ ] B2 Password change and sessions
+- [ ] B3 Underwriting screens
+- [ ] B4 Clear and consistent display
+- [ ] B5 Browser tests
+- [ ] B6 Consistency review
+
+## Part C: SDE-3
+- [ ] C1 Fewer round trips
+- [ ] C2 Failure combinations
+- [ ] C3 Useful operations
+
+## Part D: prove it
+- [ ] D1 Independent bug hunt
+- [ ] D2 Readability
+- [ ] D3 Final checks, push, CI
+- [ ] Report

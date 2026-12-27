@@ -3,7 +3,7 @@ import { Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-rou
 import { QueryClient } from '@tanstack/react-query';
 import { Button } from './components/ui.jsx';
 import { useSession, useCan } from './session.jsx';
-import { logout } from './api/client.js';
+import { identityOf, logout } from './api/client.js';
 import { RegisterPage, LoginPage, AcceptInvitationPage } from './pages/auth.jsx';
 import { DashboardPage, CalculatorsPage } from './pages/tools.jsx';
 import { BorrowersPage } from './pages/borrowers/list.jsx';
@@ -83,7 +83,7 @@ function AppLayout() {
           </ul>
         </nav>
         <main id="main" className="flex-1 p-6">
-          <Outlet />
+          <Outlet key={identityOf(session)} />
         </main>
       </div>
     </div>
