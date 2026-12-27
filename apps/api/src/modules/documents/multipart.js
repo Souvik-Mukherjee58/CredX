@@ -2,16 +2,23 @@
 // The body is read with a hard byte limit, then split on the boundary. Fields are small; the file is one part.
 import { validation } from '@credx/contracts/errors';
 
-/** @param {import('node:stream').Readable} stream @param {number} limit @returns {Promise<Buffer>} */
+/**
+ * Reads at most `limit` bytes. The rest of a request that is too large is read and dropped: ending it here would reset
+ * the connection before the client, still sending, sees the answer.
+ * @param {import('node:stream').Readable} stream @param {number} limit @returns {Promise<Buffer>}
+ */
 export async function readLimited(stream, limit) {
   /** @type {Buffer[]} */
   const chunks = [];
   let size = 0;
-  for await (const chunk of stream) {
+  for await (const chunk of stream.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > limit)
-      throw validation('Upload is larger than 20 MB.', [{ path: 'file', message: 'too large' }]);
+    if (size > limit) break;
     chunks.push(chunk);
+  }
+  if (size > limit) {
+    stream.resume();
+    throw validation('Upload is larger than 20 MB.', [{ path: 'file', message: 'too large' }]);
   }
   return Buffer.concat(chunks);
 }

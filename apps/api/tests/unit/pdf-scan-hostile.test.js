@@ -175,6 +175,23 @@ describe('review round 1: hiding active content and pages', () => {
     );
   });
 
+  it('a colour profile, which has /N too, is accepted; /N alone on an index of objects is still scanned', () => {
+    const profile = noise(4096);
+    profile.writeUInt32BE(profile.length, 0); // an ICC profile starts with its size
+    profile.write('acsp', 36, 'latin1');
+    const icc = '<< /N 3 /Alternate /DeviceRGB /Filter /FlateDecode /Length LEN >>';
+    expect(scanPdf(flate(icc, profile.toString('latin1')))).toEqual({
+      activeContent: [],
+      pages: 0,
+      refused: null,
+    });
+    const hidden = '5 0 << /S /JavaScript /JS (x) >>';
+    for (const start of ['', '\0\n ', '%c\n', `${' '.repeat(2000)}`])
+      expect(
+        scanPdf(flate('<< /N 1 /Filter /FlateDecode /Length LEN >>', start + hidden)).activeContent,
+      ).toEqual(['JS', 'JavaScript']);
+  });
+
   it('pages are counted from dictionaries: comments between key and value, leaf pages without /Type, /Count', () => {
     expect(scanPdf(pdf(pageObjs(201, () => '<< /Type %/x\n/Page >>'))).pages).toBe(201);
     expect(scanPdf(pdf(pageObjs(201, () => '<< /Parent 2 0 R /MediaBox [0 0 1 1] >>'))).pages).toBe(201);

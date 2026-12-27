@@ -153,7 +153,7 @@ Kafka message headers repeat `eventId`, `eventType`, `schemaVersion`, `organizat
 2. **Select a batch:** `SELECT ... FROM outbox_events WHERE published_at IS NULL ORDER BY created_at, id LIMIT 100 FOR UPDATE SKIP LOCKED`. SKIP LOCKED is a second safeguard.
 3. **Publish:** with the kafkajs producer configured `idempotent: true`, `acks: all` (-1) and `maxInFlightRequests: 1`, keyed by aggregate id, with the envelope and headers.
 4. **Mark published:** after the broker acknowledges, set `published_at = now()` for the batch and commit.
-5. **On a publish error:** increment `publish_attempts`, store `last_error`, and stop the batch at the failing row, so later events of the same aggregate are not published ahead of it. Alert when the oldest unpublished row is older than 60 seconds (target).
+5. **On a publish error:** increment `publish_attempts`, store `last_error`, and stop the batch at the failing row, so later events of the same aggregate are not published ahead of it. Alert when the oldest unpublished row is older than 60 seconds (target). When the sink cannot be reached, or refuses every event, the pass ends and no attempt is counted: an outage of any length dead-letters nothing.
 6. **Cleanup:** published rows are purged 7 days after `published_at` by the maintenance queue.
 
 **Crash between publish and marking.** If the relay crashes after Kafka acknowledged but before `published_at` was committed, the batch is published again. This is the at-least-once case. Consumers deduplicate on eventId.

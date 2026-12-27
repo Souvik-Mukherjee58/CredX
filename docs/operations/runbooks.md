@@ -33,7 +33,8 @@ An event passes two stages, each with its own age: PostgreSQL to Redis (the rela
 2. Check the worker: the container health check reads `/tmp/worker-heartbeat`, written after each relay pass. A
    stale heartbeat means the relay loop stopped: restart the worker. Leases expire after 30 s, so another relay
    republishes anything that was in flight (at-least-once delivery; consumers deduplicate on event id).
-3. Check the sink (Redis Streams, ADR-0020): if Redis is down, events stay in the outbox and drain when it returns.
+3. Check the sink (Redis Streams, ADR-0020): if Redis is down, or refuses
+   every write (out of memory, loading), events stay in the outbox, spend no attempt and drain when it returns.
 4. Outbox dead letters, `credx_outbox_dead_letters_waiting` above 0 (publishing an event failed 8 times). Later events of the same aggregate are parked behind a dead letter and
    stay unpublished (the age gauge keeps rising) until it is replayed, which keeps their order (ADR-0020). Find the organizations, as the database administrator:
    `SELECT organization_id, count(*), max(last_error) FROM outbox_dead_letters WHERE replayed_at IS NULL GROUP BY 1;`

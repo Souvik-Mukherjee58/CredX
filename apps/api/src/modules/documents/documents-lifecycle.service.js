@@ -51,8 +51,8 @@ export function createDocumentLifecycle({ db, storage, logger }) {
   }
   /**
    * Deletes GridFS files that no document row points at, once older than minAgeMs (an upload writes GridFS before
-   * Postgres and removes the file if its row fails; only a crash in between leaves an orphan, and no upload is still
-   * running after minAgeMs). One call checks at most batch x maxBatches files from `after` on and returns where it
+   * Postgres, so one whose row fails or that dies in between leaves an orphan, and no upload is still running after
+   * minAgeMs). One call checks at most batch x maxBatches files from `after` on and returns where it
    * stopped (null once it reached the newest old-enough file), so the next call resumes there and every file is
    * reached in turn however many are kept. Safe on several workers: a file another sweep deleted is skipped.
    * @param {{ now: Date, minAgeMs: number, batch?: number, maxBatches?: number, after?: Position | null }} opts

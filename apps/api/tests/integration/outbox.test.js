@@ -7,6 +7,8 @@ import {
   createApplication,
   unique,
 } from '../helpers/harness.js';
+import { Redis } from 'ioredis';
+import { redisStreamSink } from '../../src/platform/outbox-sink.js';
 import {
   createRelay,
   consume,
@@ -237,6 +239,34 @@ describe('NFR-FIN-07 transactional outbox', () => {
       ['loan_application.submitted', 1, 'publish failed', null],
       ['loan_application.withdrawn', 0, null, null],
     ]);
+  });
+});
+
+describe('the event store cannot be reached', () => {
+  it('however long that lasts, events wait with their attempts intact and are published when it returns', async () => {
+    await drain();
+    const apps = [await submittedApplication('OUTAG1234F'), await submittedApplication('OUTAG1235F')];
+    const ids = apps.map((a) => a.id);
+    await t
+      .admin('outbox_events')
+      .whereIn('aggregate_id', ids)
+      .update({ publish_attempts: MAX_ATTEMPTS - 1 });
+    // Nothing listens on this port.
+    const redis = new Redis('redis://127.0.0.1:6399/1', { maxRetriesPerRequest: 1 });
+    redis.on('error', () => undefined);
+    try {
+      const relay = createRelay({ db: t.workerDb, sink: redisStreamSink(redis), owner: 'relay-u', now });
+      expect(await relay.tick()).toBe(0);
+    } finally {
+      redis.disconnect();
+    }
+    const rows = await t.admin('outbox_events').whereIn('aggregate_id', ids);
+    expect(rows.map((r) => [r.publish_attempts, r.lease_owner])).toEqual([
+      [MAX_ATTEMPTS - 1, null],
+      [MAX_ATTEMPTS - 1, null],
+    ]);
+    const sink = recordingSink();
+    expect(await createRelay({ db: t.workerDb, sink, owner: 'relay-v', now }).tick()).toBe(2);
   });
 });
 

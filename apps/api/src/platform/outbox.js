@@ -1,11 +1,11 @@
 // Transactional outbox (10 Event architecture "Transactional outbox", NFR-FIN-07, ADR-0008).
 // - enqueue(): the owning service writes the event in the SAME transaction as the state change and its audit event.
-// - Relay: claims a batch with a lease (lease_owner, lease_until) through FOR UPDATE SKIP LOCKED, publishes in
-//   order, marks published_at only after the sink acknowledges. A relay that dies mid-lease leaves rows whose
-//   lease expires; another relay then publishes them again: at-least-once delivery.
+// - Relay: claims a batch with a lease through FOR UPDATE SKIP LOCKED, publishes in order, marks published_at only after
+//   the sink acknowledges. The lease of a relay that dies expires and another publishes again: at-least-once delivery.
 // - Consumers deduplicate on event id in processed_events (consume()), so each side effect happens exactly once.
 // - A publish error schedules a retry with exponential backoff; after MAX_ATTEMPTS the row moves to
 //   outbox_dead_letters, which the tenant-scoped replay command can put back (dry run by default).
+// - A sink that cannot be reached (SinkUnavailable) says nothing about the event: the pass ends, no attempt is spent.
 import { uuidv7 } from './ids.js';
 import { currentContext } from './context.js';
 import { inOrgTx } from './db.js';
@@ -25,6 +25,9 @@ export const CLAIM_LOCK = 7_262_019_001;
  */
 /** @typedef {{ eventId: string, eventType: string, schemaVersion: number, occurredAt: string, organizationId: string, aggregateType: string, aggregateId: string, correlationId: string | null, causationId: string | null, producer: string, payload: unknown }} Envelope */
 /** @typedef {{ publish: (topic: string, key: string, envelope: Envelope) => Promise<void> }} Sink */
+
+/** The sink cannot be reached or refuses every event now. */
+export class SinkUnavailable extends Error {}
 
 /**
  * Writes one domain event inside the caller's transaction.
@@ -80,8 +83,7 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
     const at = now();
     // Claims are serialized across relays (R2-F-04): credx_outbox_claim takes the advisory lock, held until this
     // transaction commits, and its UPDATE's snapshot is taken after it is granted, so a second relay always sees the
-    // first relay's leases and its NOT EXISTS checks block the successors. Publishing itself still runs in parallel.
-    // The claim spans tenants, so it is a reviewed platform function (row-level security, migration 20261226000002).
+    // first relay's leases and its NOT EXISTS checks block the successors. It spans tenants, so it is a platform function.
     /** @type {OutboxRow[]} */
     const rows = await db.transaction(async (tx) => {
       const result = await tx.raw('SELECT * FROM credx_outbox_claim(?, ?, ?, ?)', [
@@ -147,7 +149,18 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
     });
   }
 
-  /** Publishes one claimed batch; a failure stops later events of the same aggregate. @param {OutboxRow[]} rows */
+  /** Gives back what a pass claimed and did not publish. @param {string[]} orgIds */
+  async function release(orgIds) {
+    for (const orgId of new Set(orgIds))
+      await inOrgTx(db, orgId, (tx) =>
+        tx('outbox_events')
+          .where({ organization_id: orgId, lease_owner: owner })
+          .whereNull('published_at')
+          .update({ lease_owner: null, lease_until: null }),
+      );
+  }
+
+  /** A failure stops later events of the same aggregate. @param {OutboxRow[]} rows @returns {Promise<number>} published */
   async function publishBatch(rows) {
     /** @type {Map<string, string>} blocked aggregate id -> its tenant */
     const blocked = new Map();
@@ -159,25 +172,22 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
         await markPublished(r);
         published += 1;
       } catch (err) {
+        if (err instanceof SinkUnavailable) {
+          await release(rows.map((row) => row.organization_id));
+          return published;
+        }
         blocked.set(r.aggregate_id, r.organization_id);
         await markFailed(r, err);
       }
     }
-    // Rows skipped behind a failure keep their lease until it expires; release them now, inside each tenant.
-    for (const [aggregateId, orgId] of blocked)
-      await inOrgTx(db, orgId, (tx) =>
-        tx('outbox_events')
-          .where({ organization_id: orgId, aggregate_id: aggregateId, lease_owner: owner })
-          .whereNull('published_at')
-          .update({ lease_owner: null, lease_until: null }),
-      );
+    await release([...blocked.values()]);
     return published;
   }
 
   return {
     claim,
     publishBatch,
-    /** One relay pass. @returns {Promise<number>} events published */
+    /** One relay pass. */
     tick: async () => publishBatch(await claim()),
   };
 }

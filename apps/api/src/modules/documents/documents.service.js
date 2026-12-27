@@ -130,41 +130,39 @@ export function createDocumentsService({ db, mongo, borrowers, applications, sca
     await assertTarget(orgId, { borrowerId, applicationId, sha256 });
     const id = uuidv7();
     const storageId = await storage.store(file.data, id, { organizationId: orgId, documentId: id, sha256 });
-    try {
-      const row = await inTenantTx(db, async (tx) => {
-        const saved = await repo.insert(tx, {
-          organization_id: orgId,
-          id,
-          borrower_id: borrowerId,
-          application_id: applicationId,
-          type,
-          content_type: file.contentType,
-          original_filename: file.filename,
-          sha256,
-          size_bytes: file.data.length,
-          storage_ref: storageId.toHexString(),
-          uploaded_by: actorId,
-        });
-        const after = { borrowerId, sha256, sizeBytes: file.data.length, contentType: file.contentType };
-        await audit.record(tx, {
-          orgId,
-          actorId,
-          action: 'document.uploaded',
-          entityType: 'document',
-          entityId: id,
-          after,
-        });
-        return saved;
+    const row = await inTenantTx(db, async (tx) => {
+      const saved = await repo.insert(tx, {
+        organization_id: orgId,
+        id,
+        borrower_id: borrowerId,
+        application_id: applicationId,
+        type,
+        content_type: file.contentType,
+        original_filename: file.filename,
+        sha256,
+        size_bytes: file.data.length,
+        storage_ref: storageId.toHexString(),
+        uploaded_by: actorId,
       });
-      let current = row;
-      for (const hook of afterUpload) current = (await hook(current, orgId)) ?? current;
-      return toDocumentDto(current);
-    } catch (err) {
+      const after = { borrowerId, sha256, sizeBytes: file.data.length, contentType: file.contentType };
+      await audit.record(tx, {
+        orgId,
+        actorId,
+        action: 'document.uploaded',
+        entityType: 'document',
+        entityId: id,
+        after,
+      });
+      return saved;
+    }).catch(async (err) => {
+      // After any other failure the row may have been committed; the sweep removes the file if it was not.
+      if (!isUniqueViolation(err, 'uq_documents_organization_id_borrower_id_sha256')) throw err;
       await storage.remove(storageId);
-      if (isUniqueViolation(err, 'uq_documents_organization_id_borrower_id_sha256'))
-        throw duplicate('This file was already uploaded for the borrower.');
-      throw err;
-    }
+      throw duplicate('This file was already uploaded for the borrower.');
+    });
+    let current = row;
+    for (const hook of afterUpload) current = (await hook(current, orgId)) ?? current;
+    return toDocumentDto(current);
   }
 
   /** @param {string} id */

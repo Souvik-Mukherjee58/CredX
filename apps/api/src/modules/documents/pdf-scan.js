@@ -70,9 +70,21 @@ function kindOf(dict) {
   return objectStreamKind(filter, valueOf(dict, 'DecodeParms'));
 }
 
+/** What an object stream starts with, after white space: the first pair of its index, or a comment before it. */
+const INDEX_START = /^[\0\t\n\f\r ]*(?:%|[+-]?\d+(?:[\0\t\n\f\r ]+[+-]?\d|[\0\t\n\f\r ]*%))/;
+
+/**
+ * A colour profile (ICCBased) has /N, its number of colours, but neither /First nor /Type /ObjStm. It is told from an
+ * object stream with those keys left out by its data, which does not start with an index: no viewer can read objects
+ * from it. @param {Dict | null} dict @param {string} text its data
+ */
+const isColourProfile = (dict, text) =>
+  valueOf(dict, 'Type') === null && valueOf(dict, 'First') === null && !INDEX_START.test(text);
+
 /**
  * A viewer reads an object stream through the cross-reference stream and needs only /N and /First, so a stream with
- * either one is an object stream whatever its /Type says; an indirect /N or /First cannot be checked.
+ * either one is treated as an object stream whatever its /Type says (but see isColourProfile); an indirect /N or
+ * /First cannot be checked.
  * @param {Dict | null} dict @param {ReturnType<typeof valueOf>} type @returns {boolean | 'unsupported compression'}
  */
 function isObjectStream(dict, type) {
@@ -108,7 +120,6 @@ function inflate(data, budget) {
   }
 }
 
-/** @param {Buffer} pdf @returns {ScanResult} */
 /**
  * The contents of one object stream to scan: the plain data, or the data inflated within the budget; or a refusal.
  * @param {Buffer} pdf @param {import('./pdf-lexer.js').Stream} s @param {'plain' | 'flate'} kind @param {number} budget
@@ -129,11 +140,13 @@ function scanStream(pdf, s, { budget, active, count, lex }) {
   if (kind !== 'flate' && kind !== 'plain') return kind;
   const data = contentsOf(pdf, s, kind, budget.left);
   if (typeof data === 'string') return data;
+  const text = data.toString('latin1');
   if (kind === 'flate') {
     budget.left -= data.length;
     if (budget.left < 0) return 'too large';
-    count.raw += scanNames(data.toString('latin1'), active);
+    count.raw += scanNames(text, active);
   }
+  if (isColourProfile(s.dict, text)) return null;
   return lex(data, true).refused;
 }
 

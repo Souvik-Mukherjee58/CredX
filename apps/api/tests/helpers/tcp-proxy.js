@@ -11,6 +11,8 @@ export async function createTcpProxy(url, defaultPort) {
   const sockets = new Set();
   /** @type {string | null} */
   let holdAfter = null;
+  /** @type {string | null} */
+  let onlyOnceSent = null;
   const handle = (/** @type {net.Socket} */ client) => {
     const upstream = net.connect(targetPort, host);
     for (const s of [client, upstream]) {
@@ -19,8 +21,10 @@ export async function createTcpProxy(url, defaultPort) {
       s.on('error', () => s.destroy());
     }
     let held = false;
+    let sent = false;
     client.on('data', (chunk) => {
-      if (holdAfter && chunk.includes(holdAfter)) held = true;
+      if (onlyOnceSent && chunk.includes(onlyOnceSent)) sent = true;
+      if (holdAfter && (sent || !onlyOnceSent) && chunk.includes(holdAfter)) held = true;
       upstream.write(chunk);
     });
     upstream.on('data', (chunk) => {
@@ -45,10 +49,12 @@ export async function createTcpProxy(url, defaultPort) {
     },
     /**
      * Once a client has sent `text`, the store still gets it but its answers no longer reach that client: the moment
-     * between a commit and hearing about it. @param {string | null} text
+     * between a commit and hearing about it. With `sentBefore`, only for a client that has already sent that.
+     * @param {string | null} text @param {string | null} [sentBefore]
      */
-    holdRepliesAfter(text) {
+    holdRepliesAfter(text, sentBefore = null) {
       holdAfter = text;
+      onlyOnceSent = sentBefore;
     },
     async cut() {
       for (const s of sockets) s.destroy();
