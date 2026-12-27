@@ -1,34 +1,21 @@
-# Progress: "final-polish" run (branch `final-polish`)
+# Progress: "last-gaps" run (branch `last-gaps`)
 
-A task is ticked only when its commits are on the branch and its tests pass.
-The previous run's progress file is in git history (commit 6601985).
+The prompt is [LAST-GAPS-PROMPT.md](LAST-GAPS-PROMPT.md), word for word. A task is
+ticked only when it is committed and its tests pass. The previous run's progress
+file is in git history (commit f77f7a3).
 
 ## Setup
-- [x] Clean tree checked, `final-polish` created from origin/main (6601985)
+- [x] `last-gaps` created from origin/main (f77f7a3) in the worktree `A:\CredX-last-gaps`.
+      `A:\CredX` held one uncommitted change that this run did not make: the newline at
+      the end of `docs/autopilot/PROGRESS.md` is gone. It was left as it is.
+- [ ] Draft pull request opened
 
-## Part A: correctness
-- [x] A1 Cached data leaks between users
-- [x] A2 Session start and return path
-- [x] A3 Honest page states
-- [x] A4 Silent cut-offs
-- [x] A5 Database time limits
-- [x] A6 Start-up and shutdown
-
-## Part B: SDE-1 and SDE-2 quality
-- [x] B1 Type-check the web app
-- [x] B2 Password change and sessions
-- [x] B3 Underwriting screens
-- [x] B4 Clear and consistent display
-- [x] B5 Browser tests
-- [x] B6 Consistency review
-
-## Part C: SDE-3
-- [x] C1 Fewer round trips
-- [x] C2 Failure combinations
-- [x] C3 Useful operations
-
-## Part D: prove it
-- [x] D1 Independent bug hunt
-- [x] D2 Readability
-- [x] D3 Final checks, push, CI
-- [x] Report
+## Tasks
+- [ ] Task 1 Ended sessions stop working at once
+- [ ] Task 2 A safe way back for a forgotten password
+- [ ] Task 3 Two known gaps (FP-13 invitations, FP-14 dates of birth)
+- [ ] Task 4 A PDF check that fails closed
+- [ ] Task 5 Find and move the real scaling limit
+- [ ] Task 6 Independent review until it is really clean
+- [ ] Task 7 Final checks
+- [ ] Report
