@@ -42,6 +42,18 @@ export function parseArgs(args) {
 }
 
 /**
+ * Drops indexes that a stopped migration left half built. No query uses them, and the migration, which runs again, would
+ * take an index of that name for finished (IF NOT EXISTS). @param {import('knex').Knex} db
+ */
+async function dropUnfinishedIndexes(db) {
+  const { rows } = await db.raw(
+    `SELECT c.relname AS name FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+     WHERE NOT i.indisvalid AND c.relnamespace = current_schema()::regnamespace`,
+  );
+  for (const { name } of rows) await db.raw('DROP INDEX CONCURRENTLY IF EXISTS ??', [name]);
+}
+
+/**
  * @param {string} url @param {Command} [command]
  * @param {{ yes?: boolean, nodeEnv?: string }} [opts] for rollback-all only
  * @returns {Promise<string[]>} the migrations applied or undone
@@ -51,7 +63,11 @@ export async function migrate(url, command = 'latest', opts = {}) {
   const db = createDb(url, 1);
   try {
     const config = { directory: dir, loadExtensions: ['.js'] };
-    if (command === 'latest') return (await db.migrate.latest(config))[1];
+    if (command === 'latest') {
+      const [, pending] = await db.migrate.list(config);
+      if (pending.length > 0) await dropUnfinishedIndexes(db);
+      return (await db.migrate.latest(config))[1];
+    }
     // Undoing a migration may have to change rows, and row-level security hides every tenant's from the owner as well.
     // The pool holds one connection, so the setting reaches every migration.
     await db.raw("SET app.scope = 'platform'");

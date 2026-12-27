@@ -82,5 +82,16 @@ file is in git history (commit f77f7a3).
            refresh found a session.
         4. Low: the password-change migration blocks requests while it checks rows: known (LG-15).
         5. Low: a product with a minimum amount of 0 was refused with a false reason.
+      - Round 6 (e93b7ea): 2 medium, 3 low (one rated "low/medium"); four fixed, each with a test that
+        failed first.
+        1. Medium: after a start without the API, a login and then a logout said "You have not been
+           logged out".
+        2. Medium: checking a long audit chain held up every other request (6 s at 300,000 events) and
+           read all of it into memory. It now reads 1,000 events at a time.
+        3. Low: the PDF check did not see a forbidden action (such as Hide) in an array behind a
+           reference. Scripts and program starts there were refused already.
+        4. Low/medium: an index left half built by a stopped migration was taken for finished when the
+           migrations ran again.
+        5. Low: undoing the drift function's migration in two steps breaks it: known (LG-12).
 - [ ] Task 7 Final checks
 - [ ] Report

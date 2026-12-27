@@ -52,25 +52,29 @@ function endsAt(head, lastSeq, lastHash) {
   return lastHash.equals(head.last_hash);
 }
 
+/** The last event known to be right. @typedef {{ seq: bigint, hash: Buffer | null }} Link */
+/** Before the first event. @type {Link} */
+export const START = { seq: 0n, hash: null };
+
 /**
- * Walks events in seq order and reports the first break. With the chain head, the walk must also end exactly at the
- * head's sequence number and hash, so deleting the newest events is a break too; the first missing seq is
- * reported.
+ * Walks events in seq order, from the one after `after`, and reports the first break. With the chain head, the walk
+ * must also end exactly at the head's sequence number and hash, so deleting the newest events is a break too; the first
+ * missing seq is reported.
  * @param {(ChainFields & { prev_hash: Buffer | null, hash: Buffer | null })[]} events
- * @param {{ last_seq: string, last_hash: Buffer | null }} [head]
- * @returns {{ valid: boolean, checked: number, brokenAtSeq: string | null }}
+ * @param {{ last_seq: string, last_hash: Buffer | null }} [head] @param {Link} [after]
+ * @returns {{ valid: boolean, checked: number, brokenAtSeq: string | null }} `checked` counts from the first event
  */
-export function verifyEvents(events, head) {
-  /** @type {Buffer | null} */
-  let prev = null;
-  let expectedSeq = 1n;
+export function verifyEvents(events, head, after = START) {
+  let prev = after.hash;
+  let expectedSeq = after.seq + 1n;
   for (const e of events) {
     if (!linksTo(e, prev, expectedSeq))
       return { valid: false, checked: Number(expectedSeq) - 1, brokenAtSeq: String(e.seq) };
     prev = e.hash;
     expectedSeq += 1n;
   }
+  const checked = Number(expectedSeq) - 1;
   if (head && !endsAt(head, expectedSeq - 1n, prev))
-    return { valid: false, checked: events.length, brokenAtSeq: String(expectedSeq) };
-  return { valid: true, checked: events.length, brokenAtSeq: null };
+    return { valid: false, checked, brokenAtSeq: String(expectedSeq) };
+  return { valid: true, checked, brokenAtSeq: null };
 }

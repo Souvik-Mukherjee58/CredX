@@ -303,3 +303,25 @@ it.each([
   const link = `<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI ${address} >> >>`;
   expect(accepted(scanPdf(pdfOf({ 7: link, 8: '(x)' })))).toBe(ok);
 });
+
+describe('an action behind a reference', () => {
+  const go = (next) => `<< /S /GoTo /D [3 0 R /Fit] /Next ${next} >>`;
+  const opens = (action) => `<< /Type /Catalog /Pages 2 0 R /OpenAction ${action} >>`;
+  const hide = '<< /S /Hide /T (x) >>';
+
+  it.each([
+    ['itself', { 9: hide }],
+    ['in an array', { 9: `[${hide}]` }],
+    ['in an array of references', { 9: '[10 0 R]', 10: hide }],
+    ['after an allowed one', { 9: `[${go('10 0 R')}]`, 10: `[${hide}]` }],
+  ])('is refused when it is not allowed: %s', (_where, objects) => {
+    expect(scanPdf(pdfOf({ 1: opens(go('9 0 R')), ...objects })).refused).toBe('not allowed');
+  });
+
+  it('is accepted when it is allowed, as is an array that only names a page', () => {
+    expect(accepted(scanPdf(pdfOf({ 1: opens(go('9 0 R')), 9: `[${go('10 0 R')}]`, 10: go('[]') })))).toBe(
+      true,
+    );
+    expect(accepted(scanPdf(pdfOf({ 1: opens('9 0 R'), 9: '[3 0 R /Fit]' })))).toBe(true);
+  });
+});

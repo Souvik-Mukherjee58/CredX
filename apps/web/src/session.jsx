@@ -134,8 +134,10 @@ export function SessionProvider({ children }) {
   const { phase, retryStart } = useSessionStart();
   useProactiveRefresh(session);
 
+  // A session that opened, and perhaps ended since, answers what a failed start left open.
+  const known = session !== null || endedBy !== null;
   return (
-    <SessionContext.Provider value={{ session, phase: session ? 'ready' : phase, endedBy, retryStart }}>
+    <SessionContext.Provider value={{ session, phase: known ? 'ready' : phase, endedBy, retryStart }}>
       {children}
     </SessionContext.Provider>
   );

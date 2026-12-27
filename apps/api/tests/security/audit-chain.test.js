@@ -1,6 +1,7 @@
 // FR-AUD-02 tamper evidence: the per-tenant hash chain verifies after normal activity, and a
 // change made behind the application's back (trigger disabled by the table owner) is detected by both the API
 // route and the verify command, at the exact event changed.
+import { randomUUID } from 'node:crypto';
 import {
   createTestApp,
   registerOrg,
@@ -158,4 +159,50 @@ describe('a request id in upper case', () => {
       .first('hash');
     expect(eventHash(events[0], before?.hash ?? null).equals(events[0].hash)).toBe(true);
   });
+});
+
+it('a long chain is read in parts, and a break is found on either side of a part', async () => {
+  const o = await registerOrg(t.api());
+  const head = await t.admin('audit_chain_heads').where({ chain_key: o.orgId }).first();
+  let [seq, prev] = [Number(head.last_seq), head.last_hash];
+  const rows = Array.from({ length: 2500 }, () => {
+    const event = {
+      id: randomUUID(),
+      organization_id: o.orgId,
+      seq: (seq += 1),
+      at: new Date(),
+      actor_type: 'SYSTEM',
+      actor_id: null,
+      session_family_id: null,
+      action: 'test.happened',
+      entity_type: 'test',
+      entity_id: null,
+      before: null,
+      after: null,
+      request_id: null,
+    };
+    const row = { ...event, prev_hash: prev, hash: eventHash(event, prev) };
+    prev = row.hash;
+    return row;
+  });
+  await t.admin.batchInsert('audit_events', rows, 500);
+  await t.admin('audit_chain_heads').where({ chain_key: o.orgId }).update({ last_seq: seq, last_hash: prev });
+
+  let largest = 0;
+  const measure = (/** @type {unknown} */ res) => {
+    if (Array.isArray(res)) largest = Math.max(largest, res.length);
+  };
+  t.stores.db.on('query-response', measure);
+  const verify = async () => (await verifyAll(t.stores.db, o.orgId))[0];
+  expect(await verify()).toEqual({ orgId: o.orgId, valid: true, checked: seq, brokenAtSeq: null });
+  t.stores.db.off('query-response', measure);
+  expect(largest).toBeLessThanOrEqual(1000);
+  for (const broken of [2001, 2000, 1001, 1000]) {
+    await tamper(o.orgId, broken);
+    expect(await verify()).toMatchObject({
+      valid: false,
+      checked: broken - 1,
+      brokenAtSeq: String(broken),
+    });
+  }
 });

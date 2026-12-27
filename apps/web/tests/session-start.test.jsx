@@ -50,6 +50,22 @@ describe('first refresh', () => {
     },
   );
 
+  it('that failed is forgotten after a login: a logout then leads to the login page', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    refreshFails(503);
+    const { user } = renderAt('/login');
+    await heading('Log in');
+    for (const delay of RETRY_DELAYS_MS) await act(() => vi.advanceTimersByTimeAsync(delay + 100));
+    vi.useRealTimers();
+    server.resetHandlers();
+    await logIn(user);
+    await heading('Dashboard');
+    capture('post', '/auth/logout', { status: 204 });
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await heading('Log in');
+    expect(screen.queryByText(/You have not been logged out/)).not.toBeInTheDocument();
+  });
+
   it('401 shows the login page at once', async () => {
     renderAt('/borrowers', { role: null });
     await heading('Log in');

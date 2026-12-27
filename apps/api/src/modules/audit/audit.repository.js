@@ -32,15 +32,16 @@ export const head = (tx, chainKey) =>
   tx('audit_chain_heads').where({ chain_key: chainKey }).first('last_seq', 'last_hash');
 
 /**
- * A chain in sequence order up to `throughSeq` (events after the head read are ignored, so a commit in between never
- * looks like a break). The platform chain is the events with no organization.
- * @param {Tx} tx @param {string} chainKey @param {string} throughSeq @returns {Promise<EventRow[]>}
+ * A part of a chain in sequence order: `limit` events after seq `after`, up to `through` (events after the head read are
+ * ignored, so a commit in between never looks like a break). The platform chain is the events with no organization.
+ * @param {Tx} tx @param {string} chainKey @param {{ after: string, through: string, limit: number }} part
+ * @returns {Promise<EventRow[]>}
  */
-export function chain(tx, chainKey, throughSeq) {
+export function chain(tx, chainKey, { after, through, limit }) {
   const q = tx('audit_events');
   if (chainKey === 'platform') q.whereNull('organization_id');
   else q.where({ organization_id: chainKey });
-  return q.where('seq', '<=', throughSeq).orderBy('seq', 'asc');
+  return q.where('seq', '>', after).where('seq', '<=', through).orderBy('seq', 'asc').limit(limit);
 }
 
 /** @param {Tx} tx @param {string} orgId @param {{ entityType: string, entityId: string }} entity */
