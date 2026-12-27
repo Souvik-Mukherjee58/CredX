@@ -30,12 +30,13 @@ export async function updateSettings(q, orgId, cols) {
   return row;
 }
 
-/** @param {import('knex').Knex.Transaction} tx @param {string} orgId */
+/** Whether this transaction locked them: false when they were locked before. @param {import('knex').Knex.Transaction} tx @param {string} orgId @returns {Promise<boolean>} */
 export async function lockFinancialSettings(tx, orgId) {
-  await tx('organizations')
+  const changed = await tx('organizations')
     .where({ id: orgId })
     .whereNull('financial_settings_locked_at')
     .update({ financial_settings_locked_at: tx.fn.now() });
+  return changed > 0;
 }
 
 /**

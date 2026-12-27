@@ -1,5 +1,6 @@
-// Task 8 (performance): the proven bottleneck is connections held across sequential round trips while the event loop
-// is busy. These budgets pin how many PostgreSQL round trips the hot paths cost, so a regression shows up here.
+// The proven limit of an API process is its CPU, and the largest part of that is sending statements to PostgreSQL and
+// reading the answers, while a connection is held (docs/operations/capacity.md). These budgets pin how many round trips
+// the hot paths cost, so the cause cannot come back unseen.
 import { randomUUID } from 'node:crypto';
 import {
   createTestApp,
@@ -34,11 +35,11 @@ async function roundTrips(fn, on = t) {
 }
 
 describe('round-trip budgets', () => {
-  it('the access check of an authenticated request is one round trip; a list request is five in all', async () => {
+  it('the access check of an authenticated request is one round trip; a list request is four in all', async () => {
     const o = await registerOrg(t.api());
     await t.api().get('/api/v1/loan-applications').set(bearer(o.token)); // warm caches
     const n = await roundTrips(() => t.api().get('/api/v1/loan-applications').set(bearer(o.token)));
-    expect(n).toBe(5);
+    expect(n).toBe(4);
   });
 
   it('the requests of the credit path stay within their budgets', async () => {
@@ -47,6 +48,7 @@ describe('round-trip budgets', () => {
       const token = w.o.token;
       const seed = await seedLending(w.t.api(), token, 'TRIPS1234F');
       const app = await createApplication(w.t.api(), token, seed);
+      await createApplication(w.t.api(), token, seed); // the first locks the financial settings, this one finds them locked
       /** One keyed POST at a version. @param {string} path @param {number | null} version @param {object} body */
       const post = (path, version, body) =>
         w.t
@@ -88,7 +90,7 @@ describe('round-trip budgets', () => {
       await measure('decide', () =>
         post(`${cases}/decisions`, claimed.version, { decision: 'APPROVE', reasonCodes: ['WITHIN_POLICY'] }),
       );
-      const budgets = { create: 13, submit: 14, assess: 36, queue: 6, claim: 13, decide: 19 };
+      const budgets = { create: 10, submit: 13, assess: 35, queue: 5, claim: 12, decide: 18 };
       const over = Object.entries(budgets).filter(([name, most]) => spent[name] > most);
       expect({ spent, over }).toEqual({ spent, over: [] });
     } finally {

@@ -7,6 +7,7 @@ import pg from 'pg';
 import { AppError } from '@credx/contracts/errors';
 import { requireOrgId } from './context.js';
 import { isUuid } from './ids.js';
+import { TenantClient } from './tenant-client.js';
 import { errorFields, quietly } from './logger.js';
 
 // BIGINT (money) and NUMERIC (rates, ratios) stay strings; they become BigInt only through contracts helpers.
@@ -40,7 +41,7 @@ const silent = () => undefined;
  * @param {import('pino').Logger} [logger] @returns {Knex}
  */
 export function createDb(url, max = 10, limits, logger) {
-  if (!limits) return knex({ client: 'pg', connection: url, pool: { min: 0, max } });
+  if (!limits) return knex({ client: TenantClient, connection: url, pool: { min: 0, max } });
   /** @type {import('knex').Knex.PgConnectionConfig & { lock_timeout: number }} */
   const connection = {
     connectionString: url,
@@ -50,7 +51,7 @@ export function createDb(url, max = 10, limits, logger) {
     idle_in_transaction_session_timeout: limits.idleTransactionMs,
   };
   const db = knex({
-    client: 'pg',
+    client: TenantClient,
     connection,
     pool: { min: 0, max },
     acquireConnectionTimeout: limits.acquireMs,
@@ -68,10 +69,7 @@ export function createDb(url, max = 10, limits, logger) {
  */
 export async function inTenantTx(db, fn) {
   const orgId = requireOrgId();
-  return db.transaction(async (tx) => {
-    await tx.raw("select set_config('app.org_id', ?, true)", [orgId]);
-    return fn(tx, orgId);
-  });
+  return inOrgTx(db, orgId, (tx) => fn(tx, orgId));
 }
 
 /** Sets the tenant of an open transaction (registration, where the tenant is created inside it). @param {Tx} tx @param {string} orgId */
@@ -85,10 +83,11 @@ export async function setTenant(tx, orgId) {
  * @param {Knex} db @param {string} orgId @param {(tx: Tx) => Promise<T>} fn @returns {Promise<T>}
  */
 export async function inOrgTx(db, orgId, fn) {
-  return db.transaction(async (tx) => {
-    await tx.raw("select set_config('app.org_id', ?, true)", [orgId]);
-    return fn(tx);
-  });
+  // Any other client would ignore the tenant, and every read would find nothing.
+  if (!(db.client instanceof TenantClient)) throw new Error('This connection was not opened by createDb.');
+  /** @type {import('./tenant-client.js').TenantConfig} */
+  const tenant = { orgId };
+  return db.transaction(fn, tenant);
 }
 
 /** @param {unknown} err @param {string} constraint */

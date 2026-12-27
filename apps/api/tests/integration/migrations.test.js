@@ -13,7 +13,7 @@ import { migrate, MigrateRefusedError } from '../../scripts/migrate.js';
 import { createTestApp, bearer, PASSWORD } from '../helpers/harness.js';
 import { hashPassword } from '../../src/platform/passwords.js';
 import { seal } from '../../src/platform/crypto.js';
-import { inOrgTx } from '../../src/platform/db.js';
+import { createDb, inOrgTx } from '../../src/platform/db.js';
 import { SCORE } from '../helpers/underwriting.js';
 
 const API = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -294,7 +294,7 @@ describe('upgrading a database created at main, with rows, to the newest schema'
   });
 
   it('puts the old rows under row-level security: each tenant sees its own, a connection without one sees none', async () => {
-    const app = connect(APP);
+    const app = createDb(APP, 2);
     try {
       const mine = await inOrgTx(app, ORG, (tx) => tx('loan_applications').select('id'));
       expect(mine.map((r) => r.id).sort()).toEqual([SUBMITTED, DRAFT].sort());

@@ -4,9 +4,10 @@ import { AppError, businessRule, notFound } from '@credx/contracts/errors';
 import { uuidv7 } from '../../platform/ids.js';
 import { recordResponse } from '../../platform/idempotency.js';
 import { inTenantTx } from '../../platform/db.js';
+import { currentContext } from '../../platform/context.js';
 import { assertVersion } from '../../platform/concurrency.js';
 import { referenceNo, toApplicationDto, toHistoryDto, assertWithinProduct } from './model.js';
-import { createTransitions, writeHistory, lockApplication } from './loan-applications.transitions.js';
+import { createTransitions, lockApplication } from './loan-applications.transitions.js';
 import { TERMINAL } from './state-machine.js';
 import * as repo from './loan-applications.repository.js';
 import * as audit from '../audit/index.js';
@@ -31,10 +32,11 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
       throw businessRule('The borrower has an open application.');
   });
 
-  /** Retries the reference number on the rare collision. @param {Tx} tx @param {Record<string, unknown>} base */
+  /** Also writes the first row of its history. Retries the reference number on the rare collision. @param {Tx} tx @param {Record<string, unknown>} base */
   async function insertWithReference(tx, base) {
+    const history = { id: uuidv7(), requestId: currentContext()?.requestId ?? null };
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      const row = await repo.insert(tx, { ...base, reference_no: referenceNo(clock.now()) });
+      const row = await repo.insert(tx, { ...base, reference_no: referenceNo(clock.now()) }, history);
       if (row) return row;
     }
     throw new AppError('CONFLICT', 'Could not allocate a reference number; retry.');
@@ -67,16 +69,6 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
         created_by: actor.userId,
       });
       await organizations.lockFinancialSettings(tx, orgId);
-      await writeHistory(tx, {
-        organization_id: orgId,
-        application_id: row.id,
-        from_status: null,
-        to_status: 'DRAFT',
-        action: 'create',
-        actor_type: 'USER',
-        actor_id: actor.userId,
-        application_version: 1,
-      });
       const dto = toApplicationDto(row, actor.permissions);
       await audit.record(tx, {
         orgId,

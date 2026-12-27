@@ -52,6 +52,8 @@ function mergeSettings(current, patch) {
 export function createOrganizationsService({ db, keyRing }) {
   /** @type {((tx: Tx, orgId: string) => Promise<boolean>)[]} */
   const amountHolders = [];
+  /** @type {Set<string>} tenants whose financial settings a committed transaction has locked */
+  const settingsLocked = new Set();
 
   /**
    * An amount belongs to the organization's currency, so the currency is fixed by the first record that holds amounts,
@@ -102,8 +104,15 @@ export function createOrganizationsService({ db, keyRing }) {
       }
     },
     findById: repo.findById,
-    /** Locks currency and time zone on the tenant's first application. */
-    lockFinancialSettings: repo.lockFinancialSettings,
+    /**
+     * Locks currency and time zone on the tenant's first application. Nothing ever unlocks them, so a tenant once found
+     * locked is not asked about again. The transaction that locks them may still roll back, so it does not count.
+     * @param {Tx} tx @param {string} orgId
+     */
+    async lockFinancialSettings(tx, orgId) {
+      if (settingsLocked.has(orgId)) return;
+      if (!(await repo.lockFinancialSettings(tx, orgId))) settingsLocked.add(orgId);
+    },
     /** The tenant's data-encryption key. @param {Tx} tx @param {string} orgId @returns {Promise<Buffer>} */
     async dataKey(tx, orgId) {
       return keyRing.unwrap(orgId, (await requireOrg(tx, orgId)).dek_wrapped);

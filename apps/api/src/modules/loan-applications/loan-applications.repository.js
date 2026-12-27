@@ -23,14 +23,28 @@ const historyAt = (r) => r.at;
 /** @param {Tx} tx @param {string} orgId */
 const apps = (tx, orgId) => tx('loan_applications').where({ organization_id: orgId });
 
-/** Nothing is inserted when the reference number is taken. @param {Tx} tx @param {Record<string, unknown>} row @returns {Promise<ApplicationRow | undefined>} */
-export async function insert(tx, row) {
-  const [saved] = await tx('loan_applications')
+/** The first row of an application's history: created, by the person who created it. */
+const FIRST_HISTORY = `INSERT INTO application_state_history
+  (organization_id, id, application_id, to_status, action, actor_type, actor_id, request_id, application_version)
+  SELECT organization_id, ?::uuid, id, status, 'create', 'USER', created_by, ?::uuid, version FROM saved`;
+
+/**
+ * An application and the first row of its history, in one statement. Nothing is inserted when the reference number is
+ * taken.
+ * @param {Tx} tx @param {Record<string, unknown>} row @param {{ id: string, requestId: string | null }} history
+ * @returns {Promise<ApplicationRow | undefined>}
+ */
+export function insert(tx, row, history) {
+  const application = tx('loan_applications')
     .insert(row)
     .onConflict(['organization_id', 'reference_no'])
     .ignore()
     .returning('*');
-  return saved;
+  return tx
+    .with('saved', application)
+    .with('history', tx.raw(FIRST_HISTORY, [history.id, history.requestId]))
+    .from('saved')
+    .first('*');
 }
 
 /** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<ApplicationRow | undefined>} */
