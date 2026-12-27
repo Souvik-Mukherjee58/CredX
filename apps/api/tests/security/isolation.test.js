@@ -4,12 +4,12 @@ import {
   registerOrg,
   bearer,
   seedLending,
-  createApplication,
   addMember,
   refreshCookie,
   PASSWORD,
   inr,
 } from '../helpers/harness.js';
+import { bodyFor, idFor, seedIds } from '../helpers/tenant.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -52,44 +52,10 @@ beforeAll(async () => {
   t = await createTestApp();
   A = await registerOrg(t.api());
   B = await registerOrg(t.api());
-  const seed = await seedLending(t.api(), A.token);
-  const app = await createApplication(t.api(), A.token, seed);
-  const doc = await t
-    .api()
-    .post(`/api/v1/borrowers/${seed.borrower.id}/documents`)
-    .set(bearer(A.token))
-    .attach('file', Buffer.from('%PDF-1.4 tenant A\n'), 'a.pdf');
-  const member = await addMember(t.api(), A.token, 'CREDIT_ANALYST');
-  // A second application of A, submitted and assessed, so A has an underwriting case.
-  const assessed = await createApplication(t.api(), A.token, seed, '20000000');
-  await t
-    .api()
-    .post(`/api/v1/loan-applications/${assessed.id}/actions/submit`)
-    .set(bearer(A.token))
-    .set('If-Match', '"1"')
-    .send({});
-  const assessment = await t
-    .api()
-    .post(`/api/v1/loan-applications/${assessed.id}/assessment`)
-    .set(bearer(A.token))
-    .set('If-Match', '"2"')
-    .send(SCORE_BODY);
-  A.ids = {
-    borrowers: seed.borrower.id,
-    'loan-products': seed.product.id,
-    'loan-applications': app.id,
-    documents: doc.body.data.id,
-    users: member.userId,
-    underwriting: assessment.body.data.case.id,
-  };
+  A.ids = await seedIds(t.api(), A.token);
   await seedLending(t.api(), B.token);
 });
 afterAll(() => t.close());
-
-/** @param {string} path */
-function idKind(path) {
-  return /** @type {string} */ (path.split('/')[1]);
-}
 
 describe('NFR-SEC-01 endpoint sweep', () => {
   it('NFR-SEC-01 every tenant-scoped route with an id returns 404 to another tenant and changes nothing', async () => {
@@ -97,7 +63,7 @@ describe('NFR-SEC-01 endpoint sweep', () => {
     const routes = t.routes.filter((r) => r.tenantScoped && r.path.includes('{id}'));
     expect(routes.length).toBeGreaterThanOrEqual(15);
     for (const r of routes) {
-      const url = `/api/v1${r.path.replace('{id}', A.ids[idKind(r.path)])}`;
+      const url = `/api/v1${r.path.replace('{id}', idFor(r.path, A.ids))}`;
       const req = t.api()[r.method](url).set(bearer(B.token)).set('If-Match', '"1"');
       const res = r.method === 'get' || r.method === 'delete' ? await req : await req.send(bodyFor(r.path));
       expect({ route: `${r.method} ${r.path}`, status: res.status }).toEqual({
@@ -229,30 +195,3 @@ describe('NFR-SEC-01 CX-A.R07 cross-tenant side effects through a global user', 
     expect(oldA.status).toBe(401);
   });
 });
-
-const SCORE_BODY = {
-  monthlyObligations: inr('100000'),
-  bureau: { historyMonths: 12, delinquencies24m: 0, utilization: '0.1000', inquiries6m: 0 },
-};
-
-/** @type {Record<string, unknown>} */
-const EXACT_BODIES = {
-  '/loan-applications/{id}/scores': SCORE_BODY,
-  '/loan-applications/{id}/assessment': SCORE_BODY,
-  '/underwriting/cases/{id}/decisions': { decision: 'APPROVE', reasonCodes: ['TEST_CODE'] },
-  '/underwriting/cases/{id}/checker-return': { reason: 'test' },
-  '/underwriting/cases/{id}/assign': { assigneeId: null },
-  '/underwriting/cases/{id}/conditions-met': { reason: 'test' },
-};
-
-/** Minimal valid-looking bodies so a 404 is not masked by a 400. @param {string} path */
-function bodyFor(path) {
-  if (path.startsWith('/users/{id}/role')) return { role: 'AUDITOR' };
-  if (path.startsWith('/borrowers/{id}/documents')) return {};
-  if (path.startsWith('/borrowers/{id}')) return { fullName: 'Y Example' };
-  if (path.startsWith('/loan-products/{id}')) return { name: 'Y' };
-  if (path.includes('/actions/')) return { reason: 'test' };
-  if (path in EXACT_BODIES) return EXACT_BODIES[path];
-  if (path.startsWith('/loan-applications/{id}')) return { purpose: 'y' };
-  return {};
-}

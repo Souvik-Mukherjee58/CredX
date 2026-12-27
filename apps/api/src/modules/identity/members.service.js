@@ -5,7 +5,9 @@ import { AppError, forbidden, notFound, businessRule } from '@credx/contracts/er
 import { canGrant } from '@credx/contracts/permissions';
 import { uuidv7, randomToken, sha256 } from '../../platform/ids.js';
 import { inTenantTx } from '../../platform/db.js';
+import { recordResponse } from '../../platform/idempotency.js';
 import * as repo from './identity.repository.js';
+import { toInvitationDto, toMemberDto } from './members.dto.js';
 import * as memberRepo from './members.repository.js';
 import * as audit from '../audit/index.js';
 
@@ -20,32 +22,6 @@ const INVITE_TTL_MS = 72 * 60 * 60 * 1000;
  * assignee can no longer decide), run inside the change's transaction with the membership row locked.
  * @typedef {(tx: Tx, c: { orgId: string, userId: string, actorId: string, status: string, permissions: string[] }) => Promise<void>} AccessEffect
  */
-
-/** @param {MemberView} row @returns {import('@credx/contracts/responses').Member} */
-export function toMemberDto(row) {
-  return {
-    userId: row.user_id,
-    email: row.email,
-    fullName: row.full_name,
-    role: row.role_name,
-    status: row.status,
-    version: row.version,
-    createdAt: row.created_at.toISOString(),
-  };
-}
-
-/** @param {import('./identity.repository.js').InvitationView} inv @param {import('@credx/contracts/responses').RoleName} role @param {string} acceptUrl @returns {import('@credx/contracts/responses').Invitation} */
-function toInvitationDto(inv, role, acceptUrl) {
-  return {
-    id: inv.id,
-    email: inv.email,
-    role,
-    expiresAt: inv.expires_at.toISOString(),
-    status: 'PENDING',
-    acceptUrl,
-    createdAt: inv.created_at.toISOString(),
-  };
-}
 
 /** @param {Tx} tx @param {string} name */
 async function systemRole(tx, name) {
@@ -93,7 +69,7 @@ export function createMembersService({ db, clock, webBaseUrl }) {
     return toMemberDto(row);
   }
 
-  /** @param {Tx} tx @param {{ orgId: string, actor: Actor, target: MemberView, status: 'ACTIVE' | 'DEACTIVATED' }} c */
+  /** The member after the change, also stored for a repeat of the request (Idempotency-Key). @param {Tx} tx @param {{ orgId: string, actor: Actor, target: MemberView, status: 'ACTIVE' | 'DEACTIVATED' }} c */
   async function setStatus(tx, { orgId, actor, target, status }) {
     await memberRepo.updateMembership(tx, orgId, target.id, {
       status,
@@ -112,6 +88,9 @@ export function createMembersService({ db, clock, webBaseUrl }) {
       before: { status: target.status },
       after: { status },
     });
+    const saved = await reload(tx, orgId, target.user_id);
+    await recordResponse(tx, orgId, saved);
+    return saved;
   }
 
   /** @param {Tx} tx @param {string} orgId @param {{ actor: Actor, email: string, role: string }} input */
@@ -229,8 +208,7 @@ export function createMembersService({ db, clock, webBaseUrl }) {
         if (target.status !== 'ACTIVE')
           throw new AppError('INVALID_STATE_TRANSITION', 'Member is already deactivated.');
         await assertNotLastOwner(tx, orgId, target);
-        await setStatus(tx, { orgId, actor, target, status: 'DEACTIVATED' });
-        return reload(tx, orgId, change.targetId);
+        return setStatus(tx, { orgId, actor, target, status: 'DEACTIVATED' });
       });
     },
 
@@ -240,8 +218,7 @@ export function createMembersService({ db, clock, webBaseUrl }) {
         const target = await loadTarget(tx, orgId, actor, change);
         if (target.status !== 'DEACTIVATED')
           throw new AppError('INVALID_STATE_TRANSITION', 'Member is already active.');
-        await setStatus(tx, { orgId, actor, target, status: 'ACTIVE' });
-        return reload(tx, orgId, change.targetId);
+        return setStatus(tx, { orgId, actor, target, status: 'ACTIVE' });
       });
     },
   };

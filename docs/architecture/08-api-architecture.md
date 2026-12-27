@@ -111,7 +111,8 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 ## Idempotency and concurrency
 
 **Idempotency-Key (SDE-2, NFR-FIN-03):**
-- **Where:** accepted on every financial or state-changing POST, and required on LMS integration events and on underwriting decisions.
+- **Where:** accepted on every financial or state-changing POST, and required on LMS integration events. Optional everywhere else, underwriting decisions included: there `If-Match` already stops a second effect, and the key only lets the client read the first answer again. The web app always sends it. The OpenAPI document names the header on exactly the routes that honour it, which a contract test checks.
+- **Not on:** invitations (`POST /auth/invitations`, `POST /users`), whose answer holds a one-time secret that must not be stored for 24 hours, and where a repeat replaces the pending invitation; document upload, where a repeat of the same file is 409 CONFLICT by its checksum; the auth routes.
 - **Scope:** (organization, key). Keys are client-generated UUIDs.
 - **Storage:** `idempotency_keys` holds the request hash (method, path and canonical body), the response status and the response body for 24 hours.
 - **Same key, same hash, completed:** the stored response is returned with header `Idempotent-Replayed: true`, and no side effects run.

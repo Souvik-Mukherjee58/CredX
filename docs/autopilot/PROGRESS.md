@@ -20,7 +20,7 @@ The previous run's progress file is in git history (commit 6601985).
 - [x] B3 Underwriting screens
 - [x] B4 Clear and consistent display
 - [x] B5 Browser tests
-- [ ] B6 Consistency review
+- [x] B6 Consistency review
 
 ## Part C: SDE-3
 - [ ] C1 Fewer round trips

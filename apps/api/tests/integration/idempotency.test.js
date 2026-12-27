@@ -146,6 +146,33 @@ describe('NFR-FIN-03 Idempotency-Key', () => {
     expect(history).toHaveLength(1);
   });
 
+  it('deactivating and reactivating a member are idempotent too', async () => {
+    const member = await addMember(t.api(), o.token, 'AUDITOR');
+    /** @param {string} verb @param {string} key @param {number} version */
+    const act = (verb, key, version) =>
+      t
+        .api()
+        .post(`/api/v1/users/${member.userId}/${verb}`)
+        .set({ ...bearer(o.token), 'Idempotency-Key': key, 'If-Match': `"${version}"` });
+    for (const [verb, version] of /** @type {[string, number][]} */ ([
+      ['deactivate', 1],
+      ['reactivate', 2],
+    ])) {
+      const key = `${verb}-${unique()}`;
+      const first = await act(verb, key, version);
+      const again = await act(verb, key, version);
+      expect([first.status, again.status]).toEqual([200, 200]);
+      expect(again.headers['idempotent-replayed']).toBe('true');
+      expect(again.body.data).toEqual(first.body.data);
+      expect(again.headers.etag).toBe(first.headers.etag);
+    }
+    const events = await t
+      .admin('audit_events')
+      .where({ organization_id: o.orgId })
+      .whereIn('action', ['user.deactivated', 'user.reactivated']);
+    expect(events).toHaveLength(2);
+  });
+
   it('borrower and product creation are idempotent too', async () => {
     const key = `key-${unique()}`;
     const borrower = () =>

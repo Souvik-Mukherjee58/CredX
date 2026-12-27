@@ -45,6 +45,7 @@ export function identityRoutes({ auth, credentials, sessions, members, db, confi
       path: `/users/{id}/${verb}`,
       access: 'users:manage',
       tenantScoped: true,
+      idempotent: 200,
       schemas: MemberChange,
       handler: async (req, res) => {
         const change = { targetId: req.valid.params.id, version: req.valid.headers['if-match'] };

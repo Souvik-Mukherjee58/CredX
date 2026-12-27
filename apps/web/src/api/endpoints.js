@@ -143,7 +143,8 @@ export const users = {
   /** @param {string} id @param {number} version @param {unknown} body @returns {Promise<One<Member>>} */
   changeRole: (id, version, body) => api(`/users/${id}/role`, { method: 'PATCH', ifMatch: version, body }),
   /** @param {string} id @param {'deactivate' | 'reactivate'} verb @param {number} version @returns {Promise<One<Member>>} */
-  setStatus: (id, verb, version) => api(`/users/${id}/${verb}`, { method: 'POST', ifMatch: version }),
+  setStatus: (id, verb, version) =>
+    api(`/users/${id}/${verb}`, { method: 'POST', ifMatch: version, idempotent: true }),
 };
 
 export const calculations = {
