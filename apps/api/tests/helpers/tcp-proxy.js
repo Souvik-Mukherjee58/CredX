@@ -9,6 +9,8 @@ export async function createTcpProxy(url, defaultPort) {
   const targetPort = Number(target.port || defaultPort);
   /** @type {Set<net.Socket>} */
   const sockets = new Set();
+  /** @type {string | null} */
+  let holdAfter = null;
   const handle = (/** @type {net.Socket} */ client) => {
     const upstream = net.connect(targetPort, host);
     for (const s of [client, upstream]) {
@@ -16,7 +18,16 @@ export async function createTcpProxy(url, defaultPort) {
       s.on('close', () => sockets.delete(s));
       s.on('error', () => s.destroy());
     }
-    client.pipe(upstream).pipe(client);
+    let held = false;
+    client.on('data', (chunk) => {
+      if (holdAfter && chunk.includes(holdAfter)) held = true;
+      upstream.write(chunk);
+    });
+    upstream.on('data', (chunk) => {
+      if (!held) client.write(chunk);
+    });
+    client.on('end', () => upstream.end());
+    upstream.on('end', () => client.end());
   };
   let server = net.createServer(handle);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)));
@@ -31,6 +42,13 @@ export async function createTcpProxy(url, defaultPort) {
       u.hostname = '127.0.0.1';
       u.port = String(port);
       return u.toString();
+    },
+    /**
+     * Once a client has sent `text`, the store still gets it but its answers no longer reach that client: the moment
+     * between a commit and hearing about it. @param {string | null} text
+     */
+    holdRepliesAfter(text) {
+      holdAfter = text;
     },
     async cut() {
       for (const s of sockets) s.destroy();

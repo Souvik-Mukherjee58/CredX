@@ -7,6 +7,7 @@ import { sendData, sendList } from '../../http/respond.js';
 import { createUnderwritingService } from './underwriting.service.js';
 import { createUnderwritingQueries } from './underwriting-queries.service.js';
 import { createStreamConsumer } from '../../platform/stream-consumer.js';
+import { createStreamRecovery } from '../../platform/stream-recovery.js';
 import { APPLICATION_TOPIC } from '../loan-applications/index.js';
 
 /** @typedef {import('./underwriting.service.js').UnderwritingService} UnderwritingService */
@@ -16,17 +17,23 @@ export const SUBMISSION_GROUP = 'underwriting-cases';
 
 /**
  * The submission consumer: reads the loan-applications stream in group SUBMISSION_GROUP and opens one case per
- * submitted application. `prefix` is the relay sink's stream prefix.
- * @param {Omit<Parameters<typeof createStreamConsumer>[0], 'stream' | 'group' | 'eventTypes' | 'handle'> &
- *   { service: UnderwritingService, prefix?: string, group?: string }} deps
+ * submitted application. `prefix` is the relay sink's stream prefix; `recoverLost` publishes unprocessed events again after Redis
+ * restarted or lost its data (the worker).
+ * @param {Omit<Parameters<typeof createStreamConsumer>[0], 'stream' | 'group' | 'eventTypes' | 'handle' | 'recover'> &
+ *   { service: UnderwritingService, prefix?: string, group?: string, recoverLost?: boolean }} deps
  */
-export function createSubmissionConsumer({ service, prefix = 'events:', group = SUBMISSION_GROUP, ...rest }) {
-  return createStreamConsumer({
-    ...rest,
+export function createSubmissionConsumer(deps) {
+  const { service, prefix = 'events:', group = SUBMISSION_GROUP, recoverLost = false, ...rest } = deps;
+  const source = {
     stream: `${prefix}${APPLICATION_TOPIC}`,
     group,
     eventTypes: ['loan_application.submitted'],
+  };
+  return createStreamConsumer({
+    ...rest,
+    ...source,
     handle: service.onSubmitted,
+    recover: recoverLost ? createStreamRecovery({ ...rest, ...source, topic: APPLICATION_TOPIC }) : undefined,
   });
 }
 

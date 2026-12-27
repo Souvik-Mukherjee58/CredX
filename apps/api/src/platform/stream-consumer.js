@@ -20,7 +20,9 @@ import { z } from 'zod';
 import { consume } from './outbox.js';
 import { isUnavailable } from './db.js';
 import { runWithContext } from './context.js';
+import { errorFields } from './logger.js';
 import { uuidv7 } from './ids.js';
+import { envelopeOfEntry, entriesOf } from './stream-entries.js';
 
 /** A failure that no retry can fix (unknown aggregate, malformed payload): the entry goes to the dead letters. */
 export class PoisonMessageError extends Error {
@@ -40,58 +42,35 @@ const RequestId = z.uuid();
 const requestIdOf = (event) =>
   RequestId.safeParse(event.correlationId).success ? String(event.correlationId) : uuidv7();
 
-const Envelope = z.object({
-  eventId: z.uuid(),
-  eventType: z.string().min(1).max(200),
-  schemaVersion: z.int().min(1),
-  occurredAt: z.string(),
-  organizationId: z.uuid(),
-  aggregateType: z.string().min(1),
-  aggregateId: z.uuid(),
-  correlationId: z.string().nullable(),
-  causationId: z.string().nullable(),
-  producer: z.string(),
-  payload: z.unknown(),
-});
-
 /** @typedef {import('./outbox.js').Envelope} Envelope */
 /** @typedef {import('knex').Knex.Transaction} Tx */
-/** @typedef {[id: string, fields: string[]]} StreamEntry */
+/** @typedef {import('./stream-entries.js').StreamEntry} StreamEntry */
 /**
  * Test seams for crash testing: beforeCommit runs inside the transaction after the side effect, beforeAck between the
  * commit and the acknowledgement. @typedef {{ beforeCommit?: () => Promise<void> | void, beforeAck?: () => Promise<void> | void }} Hooks
  */
 
-/** The envelope of an entry, or null when it is not one. @param {string[]} fields @returns {Envelope | null} */
-export function envelopeOfEntry(fields) {
-  const at = fields.indexOf('envelope');
-  if (at === -1 || at % 2 !== 0) return null;
-  try {
-    const parsed = Envelope.safeParse(JSON.parse(fields[at + 1]));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
-/** @param {unknown} e @returns {e is StreamEntry} */
-const isEntry = (e) =>
-  Array.isArray(e) &&
-  typeof e[0] === 'string' &&
-  Array.isArray(e[1]) &&
-  e[1].every((f) => typeof f === 'string');
-
-/** The entries of an XREADGROUP or XAUTOCLAIM reply (deleted entries come back without fields and are skipped). @param {unknown} list */
-const entriesOf = (list) => (Array.isArray(list) ? list.filter(isEntry) : []);
-
 /**
  * @param {{ db: import('knex').Knex, redis: import('ioredis').Redis, stream: string, group: string, consumer: string,
  *   eventTypes: string[], handle: (tx: Tx, event: Envelope) => Promise<void>, logger?: import('pino').Logger,
  *   minIdleMs?: number, maxDeliveries?: number, batch?: number, blockMs?: number, hooks?: Hooks,
- *   signal?: AbortSignal }} opts `signal` stops a batch after the entry in hand; the rest stay pending
+ *   recover?: () => Promise<void>, signal?: AbortSignal }} opts `signal` stops a batch after the entry in hand; the
+ *   rest stay pending. `recover` runs before each pass (stream-recovery.js)
  */
 export function createStreamConsumer(opts) {
-  const { db, redis, stream, group, consumer, eventTypes, handle, logger, signal, hooks = {} } = opts;
+  const {
+    db,
+    redis,
+    stream,
+    group,
+    consumer,
+    eventTypes,
+    handle,
+    logger,
+    signal,
+    recover,
+    hooks = {},
+  } = opts;
   const { minIdleMs = 30_000, maxDeliveries = 5, batch = 50, blockMs = 1000 } = opts;
   const dlq = `${stream}:dlq`;
 
@@ -137,10 +116,7 @@ export function createStreamConsumer(opts) {
       if (err instanceof PoisonMessageError) return deadLetter(id, fields, err.message).then(() => 'dead');
       if (isUnavailable(err)) return redis.hincrby(attemptsKey, id, -1).then(() => 'stop');
       await redis.hincrby(metricsKey(stream, group), 'failed', 1);
-      logger?.warn(
-        { stream, group, entryId: id, err: { name: err instanceof Error ? err.name : 'unknown' } },
-        'event will be retried',
-      );
+      logger?.warn({ stream, group, entryId: id, err: errorFields(err) }, 'event will be retried');
       return 'retry';
     }
     await hooks.beforeAck?.();
@@ -207,6 +183,7 @@ export function createStreamConsumer(opts) {
         return idle;
       }
       try {
+        await recover?.();
         return await processAll(await fetch());
       } catch (err) {
         if (!String(err instanceof Error ? err.message : err).includes('NOGROUP')) throw err;

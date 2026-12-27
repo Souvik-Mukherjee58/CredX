@@ -49,13 +49,15 @@ export function idempotency({ db, redis, status, now }) {
         throw new AppError('SERVICE_UNAVAILABLE', 'The service is temporarily unavailable; retry shortly.');
       },
     );
-    if (acquired !== 'OK')
-      throw new AppError('CONFLICT', 'A request with this Idempotency-Key is still in progress.');
-    res.on('close', () => {
-      // Release only our own lock: a request that outlived the TTL must not delete a newer request's lock (G2-F-07).
-      redis.eval(RELEASE_IF_OWNER, 1, lock, owner).catch(() => undefined);
-    });
+    if (acquired === 'OK')
+      res.on('close', () => {
+        // Release only our own lock: a request that outlived the TTL must not delete a newer request's lock (G2-F-07).
+        redis.eval(RELEASE_IF_OWNER, 1, lock, owner).catch(() => undefined);
+      });
     const record = await findRecord(db, orgId, key, now());
+    // A process that died after its commit leaves its lock behind, but the record already holds the answer.
+    if (!record && acquired !== 'OK')
+      throw new AppError('CONFLICT', 'A request with this Idempotency-Key is still in progress.');
     if (record && !record.request_hash.equals(hash))
       throw new AppError('IDEMPOTENCY_KEY_REUSED', 'This Idempotency-Key was used with a different request.');
     if (record) {

@@ -27,6 +27,7 @@ const ALLOWED = {
   done: 'count',
   dead: 'count',
   retry: 'count',
+  requeued: 'count',
   outboxDeleted: 'count',
   idempotencyDeleted: 'count',
   streamEntriesTrimmed: 'count',

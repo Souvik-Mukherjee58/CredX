@@ -15,6 +15,7 @@ const REVIEWED = {
   credx_organization_ids: 'app', // the audit verification script walks every tenant's chain
   credx_orgs_with_other_key: 'app', // master-key rotation spans tenants
   credx_oldest_unclaimed_case: 'app', // /metrics: age of the oldest unclaimed case, a timestamp only
+  credx_outbox_dead_letters_waiting: 'app', // /metrics: how many dead letters wait, one number
   credx_outbox_stats: 'app', // /metrics: outbox depth and lag, no tenant in the labels
   credx_recent_score_bins: 'app', // /metrics: aggregate drift over every tenant
   credx_refresh_token_tenant: 'app', // refresh presents only the token hash
@@ -22,6 +23,7 @@ const REVIEWED = {
   credx_revoke_user_sessions: 'app', // logout-all revokes the user's sessions in every tenant
   credx_session_access: 'app', // every request: the membership of the token's own (organization, user)
   credx_outbox_claim: 'worker', // the relay claims due events of every tenant
+  credx_requeue_unprocessed_events: 'worker', // recovery: published events a consumer group never processed
   credx_purge_expired_idempotency: 'worker', // retention: expired idempotency records of every tenant
   credx_purge_published_outbox: 'worker', // retention: old published outbox rows of every tenant
 };
@@ -79,7 +81,7 @@ describe('platform functions, by role', () => {
     const rows = (await definers()).filter(
       (r) => REVIEWED[/** @type {keyof typeof REVIEWED} */ (r.proname)] === 'worker',
     );
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(4);
     for (const r of rows)
       await expect(t.stores.db.raw(callOf(r.signature))).rejects.toThrow(
         `permission denied for function ${r.proname}`,
@@ -90,7 +92,7 @@ describe('platform functions, by role', () => {
     const rows = (await definers()).filter(
       (r) => REVIEWED[/** @type {keyof typeof REVIEWED} */ (r.proname)] === 'app',
     );
-    expect(rows).toHaveLength(11);
+    expect(rows).toHaveLength(12);
     for (const r of rows)
       await expect(worker.raw(callOf(r.signature))).rejects.toThrow(
         `permission denied for function ${r.proname}`,

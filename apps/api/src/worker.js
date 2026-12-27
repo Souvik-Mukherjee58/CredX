@@ -60,6 +60,7 @@ async function main() {
     logger,
     consumer: owner,
     service: modules.services.underwriting,
+    recoverLost: true,
     signal,
   });
   await retryUntilStopped(() => consumer.ensureGroup(), {
