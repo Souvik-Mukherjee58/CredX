@@ -14,9 +14,9 @@ import { toCaseDto, toDecisionDto } from './underwriting.model.js';
  */
 export function createUnderwritingQueries({ db, applications, scoring, members }) {
   return {
-    /** Who a case may be assigned to: active members holding underwriting:decide (task 1). */
-    assignees() {
-      return inTenantTx(db, (tx, orgId) => members.withPermission(tx, orgId, 'underwriting:decide'));
+    /** Who a case may be assigned to: active members holding underwriting:decide. @param {{ limit: number, cursor?: string }} page */
+    assignees(page) {
+      return inTenantTx(db, (tx, orgId) => members.withPermission(tx, orgId, 'underwriting:decide', page));
     },
 
     /** @param {import('../../platform/db.js').PageRequest & { status?: string[] }} page @param {Actor} actor */

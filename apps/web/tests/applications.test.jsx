@@ -28,6 +28,8 @@ describe('ApplicationNewPage', () => {
     const calls = capture('post', '/loan-applications', { status: 201, body: f.envelope(f.application()) });
     const { user } = renderAt('/applications/new');
     await heading('New application');
+    await user.selectOptions(screen.getByLabelText('Borrower'), f.BORROWER_ID);
+    await user.selectOptions(screen.getByLabelText('Loan product'), f.PRODUCT_ID);
     await user.type(screen.getByLabelText('Amount (₹)'), '500000');
     await user.type(screen.getByLabelText('Tenure (months)'), '36');
     await user.type(screen.getByLabelText('Purpose'), 'Home renovation');

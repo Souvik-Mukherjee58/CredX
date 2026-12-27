@@ -1,5 +1,5 @@
 // React Query hooks for every read the pages make. Keys are listed here so mutations can invalidate them.
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import * as endpoints from '../api/endpoints.js';
 
 export const keys = {
@@ -10,6 +10,7 @@ export const keys = {
   application: (/** @type {string} */ id) => ['application', id],
   products: (/** @type {string} */ status) => ['products', status],
   users: () => ['users'],
+  assignees: () => ['assignees'],
   organization: () => ['organization'],
   dashboard: () => ['dashboard'],
   cases: (/** @type {Record<string, string | undefined>} */ filter) => ['cases', filter],
@@ -19,11 +20,11 @@ export const keys = {
 /** Reads a record again and returns it; a failed read rejects. @param {{ refetch: (o: { throwOnError: true }) => Promise<{ data?: any }> }} result */
 export const latestOf = async (result) => (await result.refetch({ throwOnError: true })).data.data;
 
-/** One page of borrowers; `limit` 100 serves a picker. @param {string} q @param {{ cursor?: string, limit?: number }} [page] */
+/** One page of borrowers. @param {string} q @param {{ cursor?: string }} [page] */
 export const useBorrowers = (q, page = {}) =>
   useQuery({
     queryKey: [...keys.borrowers(q), page],
-    queryFn: () => endpoints.borrowers.list({ q, limit: page.limit ?? 25, cursor: page.cursor }),
+    queryFn: () => endpoints.borrowers.list({ q, limit: 25, cursor: page.cursor }),
   });
 
 /** @param {string} id @param {boolean} unmask */
@@ -56,11 +57,11 @@ export const useHistory = (id, version, cursor) =>
     enabled: version !== undefined,
   });
 
-/** One page of products ('' for every status); `limit` 100 serves a picker. @param {string} status @param {{ cursor?: string, limit?: number }} [page] */
+/** One page of products ('' for every status). @param {string} status @param {{ cursor?: string }} [page] */
 export const useProducts = (status, page = {}) =>
   useQuery({
     queryKey: [...keys.products(status), page],
-    queryFn: () => endpoints.products.list({ status, limit: page.limit ?? 25, cursor: page.cursor }),
+    queryFn: () => endpoints.products.list({ status, limit: 25, cursor: page.cursor }),
   });
 
 /** The underwriting queue, one page at a time. @param {{ status?: string, cursor?: string }} filter */
@@ -81,3 +82,48 @@ export const useOrganization = () =>
   useQuery({ queryKey: keys.organization(), queryFn: endpoints.organization.get });
 export const useDashboard = () =>
   useQuery({ queryKey: keys.dashboard(), queryFn: endpoints.dashboard.summary });
+
+/**
+ * Every record of a list, one page after another, for a picker. A record that moves between pages while they are read
+ * appears once.
+ * @param {readonly unknown[]} queryKey @param {(cursor: string | undefined) => Promise<any>} read
+ * @param {(record: any) => string} idOf @param {boolean} [enabled]
+ */
+function usePages(queryKey, read, idOf, enabled = true) {
+  const result = useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }) => read(pageParam),
+    initialPageParam: /** @type {string | undefined} */ (undefined),
+    getNextPageParam: (/** @type {any} */ last) => last.meta?.nextCursor ?? undefined,
+    enabled,
+  });
+  const records = (result.data?.pages ?? []).flatMap((page) => page.data);
+  return { result, records: [...new Map(records.map((r) => [idOf(r), r])).values()] };
+}
+
+const byId = (/** @type {{ id: string }} */ r) => r.id;
+
+/** @param {string} q a name prefix, '' for every borrower */
+export const useBorrowerPages = (q) =>
+  usePages(
+    [...keys.borrowers(q), 'pages'],
+    (cursor) => endpoints.borrowers.list({ q, limit: 100, cursor }),
+    byId,
+  );
+
+/** @param {string} status '' for every status */
+export const useProductPages = (status) =>
+  usePages(
+    [...keys.products(status), 'pages'],
+    (cursor) => endpoints.products.list({ status, limit: 100, cursor }),
+    byId,
+  );
+
+/** Members a case may be assigned to. @param {boolean} enabled */
+export const useAssigneePages = (enabled) =>
+  usePages(
+    keys.assignees(),
+    (cursor) => endpoints.underwriting.assignees({ cursor }),
+    (m) => m.userId,
+    enabled,
+  );

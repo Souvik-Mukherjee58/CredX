@@ -55,6 +55,8 @@ test('G1 register, log in, create a borrower and an application, retrieve, updat
 
   await page.getByRole('link', { name: 'Applications' }).click();
   await page.getByRole('link', { name: 'New application' }).click();
+  await page.getByLabel('Borrower', { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel('Loan product').selectOption({ index: 1 });
   await page.getByLabel('Amount (₹)').fill('500000');
   await page.getByLabel('Tenure (months)').fill('36');
   await page.getByLabel('Purpose').fill('Home renovation');

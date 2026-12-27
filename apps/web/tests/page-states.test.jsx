@@ -51,11 +51,12 @@ describe.each(PAGES)('%s waiting for %s', (path, request, loaded) => {
     let broken = true;
     server.use(http.get(`${f.BASE}${request}`, () => (broken ? fail() : undefined)));
     const { user } = renderAt(path);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Broken for now.');
+    const [alert] = await screen.findAllByRole('alert');
+    expect(alert).toHaveTextContent('Broken for now.');
     broken = false;
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    for (const retry of screen.getAllByRole('button', { name: 'Retry' })) await user.click(retry);
     expect((await screen.findAllByText(loaded)).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryAllByRole('alert')).toEqual([]));
   });
 });
 

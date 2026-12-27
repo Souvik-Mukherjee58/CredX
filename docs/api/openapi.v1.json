@@ -3476,7 +3476,7 @@
           "Underwriting"
         ],
         "summary": "Members a case can be assigned to",
-        "description": "Active members whose role holds underwriting:decide, by name (at most 200). Permission: underwriting:assign. Level: SDE-2.",
+        "description": "One page of the active members whose role holds underwriting:decide, by name. Permission: underwriting:assign. Level: SDE-2.",
         "x-credx-permission": "underwriting:assign",
         "x-credx-requirements": [
           "FR-UW-02"
@@ -3495,7 +3495,7 @@
                 "schema": {
                   "allOf": [
                     {
-                      "$ref": "#/components/schemas/Envelope"
+                      "$ref": "#/components/schemas/ListEnvelope"
                     },
                     {
                       "type": "object",
@@ -3513,6 +3513,9 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
@@ -3525,7 +3528,29 @@
           "500": {
             "$ref": "#/components/responses/InternalError"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 200
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        ]
       }
     },
     "/underwriting/cases/{id}": {
@@ -4291,7 +4316,7 @@
           "limit": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 100
+            "maximum": 200
           }
         }
       },

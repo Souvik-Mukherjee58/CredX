@@ -1,9 +1,11 @@
 // Create an application (G1-4) and edit a DRAFT (G1-6) (FR-APP-01, FR-APP-04).
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import * as endpoints from '../../api/endpoints.js';
-import { latestOf, useApplication, useBorrowers, useProducts } from '../../hooks/queries.js';
+import { latestOf, useApplication, useBorrowerPages, useProductPages } from '../../hooks/queries.js';
 import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
+import { RecordPicker } from '../../components/picker.jsx';
 import { LoadStatus, Loaded } from '../../components/states.jsx';
 import {
   ApplicationForm,
@@ -12,7 +14,7 @@ import {
   applicationUpdateRequest,
 } from '../../forms/application.forms.js';
 import { minorToRupees } from '../../lib/money.js';
-import { Button, Input, Select, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, Input, FormError, PageTitle } from '../../components/ui.jsx';
 
 /** @param {{ field: (name: string) => Record<string, unknown> }} p */
 function TermsFields({ field }) {
@@ -25,17 +27,13 @@ function TermsFields({ field }) {
   );
 }
 
-/** @param {{ borrowers: { value: string, label: string }[], products: { value: string, label: string }[] }} p */
-function NewApplicationForm({ borrowers, products }) {
+function NewApplicationForm() {
   const navigate = useNavigate();
-  const { field, submit, error, busy } = useZodForm(ApplicationForm, {
-    defaultValues: {
-      borrowerId: borrowers[0].value,
-      productId: products[0].value,
-      amount: '',
-      tenureMonths: '',
-      purpose: '',
-    },
+  const [name, setName] = useState('');
+  const borrowers = useBorrowerPages(name);
+  const products = useProductPages('ACTIVE');
+  const { field, choice, submit, error, busy } = useZodForm(ApplicationForm, {
+    defaultValues: { borrowerId: '', productId: '', amount: '', tenureMonths: '', purpose: '' },
     onSubmit: async (v) => {
       const res = await endpoints.applications.create(applicationCreateRequest(v));
       navigate(`/applications/${res.data.id}`);
@@ -45,8 +43,28 @@ function NewApplicationForm({ borrowers, products }) {
     <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4">
       <PageTitle>New application</PageTitle>
       <FormError error={error} />
-      <Select label="Borrower" options={borrowers} {...field('borrowerId')} />
-      <Select label="Loan product" options={products} {...field('productId')} />
+      <Input
+        label="Find a borrower by name"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.preventDefault(); // searching must not send the application
+        }}
+      />
+      <RecordPicker
+        label="Borrower"
+        name="borrowers"
+        result={borrowers.result}
+        options={borrowers.records.map((b) => ({ value: b.id, label: `${b.fullName} (${b.panMasked})` }))}
+        {...choice('borrowerId')}
+      />
+      <RecordPicker
+        label="Loan product"
+        name="loan products"
+        result={products.result}
+        options={products.records.map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }))}
+        {...choice('productId')}
+      />
       <TermsFields field={field} />
       <Button type="submit" disabled={busy}>
         Create application
@@ -56,26 +74,18 @@ function NewApplicationForm({ borrowers, products }) {
 }
 
 export function ApplicationNewPage() {
-  const products = useProducts('ACTIVE', { limit: 100 });
-  const borrowers = useBorrowers('', { limit: 100 });
-  if (!products.data || !borrowers.data)
+  const products = useProductPages('ACTIVE');
+  const borrowers = useBorrowerPages('');
+  if (!products.result.data || !borrowers.result.data)
     return (
       <>
-        <LoadStatus result={products} name="loan products" />
-        <LoadStatus result={borrowers} name="borrowers" />
+        <LoadStatus result={products.result} name="loan products" />
+        <LoadStatus result={borrowers.result} name="borrowers" />
       </>
     );
-  const productOptions = products.data.data.map((p) => ({
-    value: p.id,
-    label: `${p.code} · ${p.name}`,
-  }));
-  const borrowerOptions = borrowers.data.data.map((b) => ({
-    value: b.id,
-    label: `${b.fullName} (${b.panMasked})`,
-  }));
-  if (productOptions.length === 0 || borrowerOptions.length === 0)
+  if (products.records.length === 0 || borrowers.records.length === 0)
     return <p>Create a loan product and a borrower first.</p>;
-  return <NewApplicationForm borrowers={borrowerOptions} products={productOptions} />;
+  return <NewApplicationForm />;
 }
 
 /** @param {{ a: { id: string, version: number, referenceNo: string, amount: { amountMinor: string }, tenureMonths: number, purpose: string }, load: () => Promise<any> }} p */

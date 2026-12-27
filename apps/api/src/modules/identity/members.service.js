@@ -142,10 +142,13 @@ export function createMembersService({ db, clock, webBaseUrl }) {
      */
     lockAccess: (tx, orgId, userId) => memberRepo.lockMemberAccess(tx, orgId, userId),
 
-    /** Active members holding `permission`, by name. @param {Tx} tx @param {string} orgId @param {string} permission */
-    async withPermission(tx, orgId, permission) {
-      const rows = await memberRepo.activeWithPermission(tx, orgId, permission);
-      return rows.map((r) => ({ userId: r.user_id, fullName: r.full_name }));
+    /**
+     * One page of the active members holding `permission`, by name. @param {Tx} tx @param {string} orgId
+     * @param {string} permission @param {{ limit: number, cursor?: string }} page
+     */
+    async withPermission(tx, orgId, permission, page) {
+      const { rows, nextCursor } = await memberRepo.activeWithPermission(tx, orgId, permission, page);
+      return { data: rows.map((r) => ({ userId: r.user_id, fullName: r.full_name })), nextCursor };
     },
 
     /** @param {import('../../platform/db.js').PageRequest} page */

@@ -65,7 +65,7 @@ export const underwriting = {
   /** @param {string} id @param {number} version */
   claim: (id, version) =>
     api(`/underwriting/cases/${id}/claim`, { method: 'POST', ifMatch: version, idempotent: true }),
-  assignees: () => api('/underwriting/assignees'),
+  /** @param {{ cursor?: string }} [p] */ assignees: (p = {}) => api(`/underwriting/assignees${query(p)}`),
   /** @param {string} id @param {number} version @param {string | null} assigneeId */
   assign: (id, version, assigneeId) =>
     api(`/underwriting/cases/${id}/assign`, {

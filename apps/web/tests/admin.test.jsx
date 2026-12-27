@@ -147,11 +147,14 @@ describe('ProductsPage', () => {
   });
 
   it('sets and removes the limit of an existing product with If-Match (task 3)', async () => {
+    const limited = { ...f.product, makerApprovalLimit: { amountMinor: '100', currency: 'INR' } };
+    server.use(http.get(`${f.BASE}/loan-products`, () => HttpResponse.json(f.page([limited]))));
     const calls = capture('patch', '/loan-products/:id', { body: f.envelope(f.product) });
     const { user } = renderAt('/products');
     await heading('Loan products');
     const editor = await screen.findByRole('region', { name: 'Maker approval limit' });
     await within(editor).findByRole('option', { name: 'PL-1 Personal loan' });
+    await user.selectOptions(within(editor).getByLabelText('Product'), f.PRODUCT_ID);
     await user.type(within(editor).getByLabelText('Limit (₹)'), '250000');
     await user.click(within(editor).getByRole('button', { name: 'Save limit' }));
     await waitFor(() => expect(calls).toHaveLength(1));

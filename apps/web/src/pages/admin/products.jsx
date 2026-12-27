@@ -2,7 +2,7 @@
 // run, task 3): above it a maker must refer a case to a checker. A product without one is flagged in the list.
 import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
-import { useProducts } from '../../hooks/queries.js';
+import { useProductPages, useProducts } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
@@ -10,6 +10,7 @@ import { ProductForm, productRequest, LimitForm, limitRequest } from '../../form
 import { rateToPercent } from '../../lib/money.js';
 import { useCan } from '../../session.jsx';
 import { Button, Input, Select, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { RecordPicker } from '../../components/picker.jsx';
 import { PagedTable } from '../../components/lists.jsx';
 
 const EMPTY = {
@@ -92,42 +93,67 @@ function CreateProduct() {
   );
 }
 
-/** @param {{ products: { id: string, code: string, name: string, version: number }[] }} p */
-function LimitEditor({ products }) {
+function LimitEditor() {
   const qc = useQueryClient();
-
-  const first = products[0]?.id ?? '';
-  const { field, submit, error, busy, form } = useZodForm(LimitForm, {
-    defaultValues: { productId: first, limit: '' },
-    onSubmit: async (v) => save(v.productId, v.limit),
+  const { result, records } = useProductPages('');
+  const { field, choice, submit, error, clearError, busy, form } = useZodForm(LimitForm, {
+    defaultValues: { productId: '', limit: '' },
+    onSubmit: async (v) => {
+      await save(v.limit);
+      form.reset({ productId: v.productId, limit: '' });
+    },
   });
-  /** @param {string} id @param {string | null} limit */
-  async function save(id, limit) {
-    const p = products.find((x) => x.id === id);
-    if (!p) return;
-    await endpoints.products.update(p.id, p.version, limitRequest(limit));
-    await qc.invalidateQueries({ queryKey: ['products'] });
+  const product = choice('productId');
+  const chosen = records.find((p) => p.id === product.value);
+  const reload = () => qc.invalidateQueries({ queryKey: ['products'] });
+  /** Saves against the version whose limit is on the screen. @param {string | null} limit */
+  async function save(limit) {
+    await endpoints.products.update(chosen.id, chosen.version, limitRequest(limit));
+    await reload();
   }
-  // A failed removal (409, 403) is shown like a failed save, never an unhandled rejection (review round 2, finding 8).
-  const remove = useAction(async () => save(form.getValues('productId') || first, null), {
+  const remove = useAction(async () => save(null), {
     confirm: () => 'Remove the limit? A maker could then approve any amount alone.',
   });
-  if (products.length === 0) return null;
-  const options = products.map((p) => ({ value: p.id, label: `${p.code} ${p.name}` }));
   return (
     <section aria-label="Maker approval limit" className="mt-6 max-w-3xl rounded bg-white p-4">
       <h2 className="mb-2 text-lg font-semibold">Maker approval limit</h2>
-      <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
-        <Select label="Product" options={options} {...field('productId')} />
+      <form onSubmit={submit} noValidate className="flex flex-col items-start gap-3">
+        <RecordPicker
+          label="Product"
+          name="loan products"
+          result={result}
+          options={records.map((p) => ({ value: p.id, label: `${p.code} ${p.name}` }))}
+          {...product}
+        />
+        {chosen && (
+          <p>
+            Current limit:{' '}
+            {chosen.makerApprovalLimit ? <MoneyText value={chosen.makerApprovalLimit} /> : NO_LIMIT}
+          </p>
+        )}
         <Input label="Limit (₹)" inputMode="decimal" {...field('limit')} />
-        <Button type="submit" disabled={busy || remove.busy}>
-          Save limit
-        </Button>
-        <Button type="button" variant="secondary" disabled={busy || remove.busy} onClick={() => remove.run()}>
-          Remove limit
-        </Button>
+        <div className="flex gap-3">
+          <Button type="submit" disabled={busy || remove.busy}>
+            Save limit
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy || remove.busy || !chosen?.makerApprovalLimit}
+            onClick={() => remove.run()}
+          >
+            Remove limit
+          </Button>
+        </div>
       </form>
-      <FormError error={error ?? remove.error} />
+      <FormError
+        error={error ?? remove.error}
+        onReload={async () => {
+          await reload();
+          clearError();
+          remove.clearError();
+        }}
+      />
     </section>
   );
 }
@@ -147,9 +173,7 @@ export function ProductsPage() {
         pages={pages}
         rowKey={(p) => p.id}
       />
-      {can('products:manage') && products.data && (
-        <LimitEditor key={products.data.data[0]?.id ?? 'none'} products={products.data.data} />
-      )}
+      {can('products:manage') && <LimitEditor />}
     </section>
   );
 }

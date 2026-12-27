@@ -41,6 +41,11 @@ const CaseListQuery = z.strictObject({
   cursor: z.string().max(200).optional(),
   status: StatusList.optional(),
 });
+/** By name. The default page of 200 is what the route returned before it had pages; a cursor holds a full name. */
+const AssigneeListQuery = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(200).default(200),
+  cursor: z.string().max(2000).optional(),
+});
 const Versioned = { params: schemas.IdParams, headers: schemas.IfMatchHeaders };
 
 /** @param {Parameters<typeof createUnderwritingService>[0]} deps */
@@ -85,7 +90,9 @@ export function createUnderwritingModule(deps) {
       path: '/underwriting/assignees',
       access: 'underwriting:assign',
       tenantScoped: true,
-      handler: async (_req, res) => sendData(res, 200, await queries.assignees()),
+      schemas: { query: AssigneeListQuery },
+      handler: async (req, res) =>
+        sendList(res, await queries.assignees(req.valid.query), req.valid.query.limit),
     }),
     route({
       method: 'get',

@@ -10,8 +10,8 @@ const editable = {
 };
 
 export const ApplicationForm = z.object({
-  borrowerId: schemas.Uuid,
-  productId: schemas.Uuid,
+  borrowerId: z.string().min(1, 'Choose a borrower').pipe(schemas.Uuid),
+  productId: z.string().min(1, 'Choose a loan product').pipe(schemas.Uuid),
   ...editable,
 });
 export const ApplicationEditForm = z.object(editable);

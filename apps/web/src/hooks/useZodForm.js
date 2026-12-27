@@ -40,5 +40,13 @@ export function useZodForm(schema, { defaultValues, onSubmit, confirm, keepsText
   /** Props for Input and Select: name, ref, handlers and the field's error message. @param {string} name */
   const field = (name) => ({ ...form.register(name), error: form.formState.errors[name]?.message });
 
-  return { form, field, submit, error, clearError: () => setError(null), busy: isSubmitting };
+  /** Props for a RecordPicker, whose value the form holds. @param {string} name */
+  const choice = (name) => ({
+    value: String(form.watch(name) ?? ''),
+    onChange: (/** @type {string} */ value) =>
+      form.setValue(name, value, { shouldDirty: true, shouldValidate: true }),
+    error: form.formState.errors[name]?.message,
+  });
+
+  return { form, field, choice, submit, error, clearError: () => setError(null), busy: isSubmitting };
 }

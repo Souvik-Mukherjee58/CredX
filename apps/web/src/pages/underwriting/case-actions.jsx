@@ -2,13 +2,13 @@
 // the checker's approval (with conditions or not) or return, and confirming conditions met. Every call sends the case
 // version as If-Match.
 import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
-import { keys } from '../../hooks/queries.js';
+import { keys, useAssigneePages } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
 import { useUnsaved } from '../../lib/unsaved.js';
-import { LoadStatus } from '../../components/states.jsx';
+import { RecordPicker } from '../../components/picker.jsx';
 import {
   DecisionForm,
   decisionRequest,
@@ -136,32 +136,29 @@ function CheckerPanel({ kase, onDone }) {
  */
 function AssignPanel({ kase, onDone }) {
   const allowed = kase.allowedActions.includes('assign');
-  const members = useQuery({
-    queryKey: ['assignees'],
-    queryFn: () => endpoints.underwriting.assignees(),
-    enabled: allowed,
-  });
-  // Another member only: the current assignee is not offered (review round 2, finding 7).
-  const options = (members.data?.data ?? [])
+  const members = useAssigneePages(allowed);
+  // Another member only: the current assignee is not offered.
+  const options = members.records
     .filter((/** @type {{ userId: string }} */ m) => m.userId !== kase.assigneeId)
     .map((/** @type {{ userId: string, fullName: string }} */ m) => ({ value: m.userId, label: m.fullName }));
   const [picked, setPicked] = useState('');
+  const target = picked === kase.assigneeId ? '' : picked;
   const assign = useAction(async (/** @type {string | null} */ to) => {
     await endpoints.underwriting.assign(kase.id, kase.version, to);
     await onDone();
   });
   if (!allowed) return null;
-  const target = options.some((o) => o.value === picked) ? picked : (options[0]?.value ?? '');
   return (
     <section aria-label="Assign" className="flex max-w-xl flex-col gap-3 rounded bg-white p-4">
       <h2 className="text-lg font-semibold">Assign</h2>
       <FormError error={assign.error} onReload={() => onDone().then(assign.clearError)} />
-      <LoadStatus result={members} name="members" empty={members.data && options.length === 0} />
-      <Select
+      <RecordPicker
         label="Assign to"
+        name="members"
+        result={members.result}
         options={options}
         value={target}
-        onChange={(e) => setPicked(e.target.value)}
+        onChange={setPicked}
       />
       <div className="flex gap-2">
         <Button disabled={assign.busy || !target} onClick={() => assign.run(target)}>
