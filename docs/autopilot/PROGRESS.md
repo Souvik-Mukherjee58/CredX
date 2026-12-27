@@ -11,8 +11,8 @@ The previous run's progress file is in git history (commit 6601985).
 - [x] A2 Session start and return path
 - [x] A3 Honest page states
 - [x] A4 Silent cut-offs
-- [ ] A5 Database time limits
-- [ ] A6 Start-up and shutdown
+- [x] A5 Database time limits
+- [x] A6 Start-up and shutdown
 
 ## Part B: SDE-1 and SDE-2 quality
 - [ ] B1 Type-check the web app

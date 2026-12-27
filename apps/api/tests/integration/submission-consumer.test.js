@@ -346,3 +346,24 @@ describe('review round 1, finding 6: outages, lost groups and dead-letter replay
     expect(await casesOf(app.id)).toHaveLength(1);
   });
 });
+
+describe('a stop signal in the middle of a batch', () => {
+  it('finishes the entry in hand; the next consumer handles the rest, each exactly once', async () => {
+    const l = lane();
+    const events = [await submitted(), await submitted(), await submitted()];
+    for (const e of events) await publish(l.stream, e.envelope);
+    const stopping = new AbortController();
+    const first = consumerFor(l, 'consumer-a', {
+      signal: stopping.signal,
+      hooks: { beforeCommit: () => stopping.abort() },
+    });
+    await first.ensureGroup();
+    expect(await first.tick()).toEqual({ done: 1, dead: 0, retry: 0 });
+    expect(await pendingOf(l)).toBe(2);
+
+    const next = consumerFor(l, 'consumer-b', { minIdleMs: 0 });
+    expect(await next.tick()).toEqual({ done: 2, dead: 0, retry: 0 });
+    expect(await pendingOf(l)).toBe(0);
+    for (const e of events) expect(await casesOf(e.app.id)).toHaveLength(1);
+  });
+});
