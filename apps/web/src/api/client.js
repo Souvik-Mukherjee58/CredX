@@ -208,9 +208,11 @@ const isExpired = (res, body) => res.status === 401 && body?.error?.code === 'TO
 
 /**
  * Always signs out here and in the other tabs. When the server did not confirm it, the reason says so, because the
- * refresh cookie may still open the session. A 401 means the server had already ended it.
+ * refresh cookie may still open the session. A 401 means the server had already ended it. When the session has ended or
+ * passed to somebody else meanwhile, through another tab, there is nothing left to end.
  */
 export async function logout() {
+  const owner = current.signal;
   /** @type {EndReason} */
   let reason = 'logout';
   try {
@@ -218,6 +220,7 @@ export async function logout() {
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 401)) reason = 'logout-unconfirmed';
   }
+  if (owner.aborted) return;
   setSession(null, reason);
   tellOtherTabs('logout');
 }

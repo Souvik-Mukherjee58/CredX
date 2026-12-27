@@ -168,7 +168,7 @@ export function AppLayout() {
     const question = leaveQuestion();
     if (question && !window.confirm(question)) return;
     setLeaving(true);
-    void logout();
+    void logout().then(() => setLeaving(false)); // somebody else may have logged in meanwhile
   };
   return (
     <div className="min-h-screen">

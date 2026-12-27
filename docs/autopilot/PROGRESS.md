@@ -103,5 +103,13 @@ file is in git history (commit f77f7a3).
         whole file). A test then showed a real defect there: a process that was busy itself for that
         long gave up on an answer that had already arrived. Fixed. Whether that, or a short stall of
         Redis, was the cause in CI is not proven: the refusal left no log line. It does now.
+      - Round 8 (9506150): 1 medium, 4 low; three fixed, each with a test that failed first.
+        1. Medium: a logout that was still waiting signed out the person who had logged in in another
+           tab meanwhile.
+        2. Low: logging out in two tabs at once warned that the session might still be open.
+        3. Low: the refusal of a member change was lost when the list was turned to its next page.
+        4. Low: undoing the drift function's migration in two steps breaks it: known (LG-12).
+        5. Low: of more than five logins at once with the right password some are refused. Not changed
+           (LG-17).
 - [ ] Task 7 Final checks
 - [ ] Report
