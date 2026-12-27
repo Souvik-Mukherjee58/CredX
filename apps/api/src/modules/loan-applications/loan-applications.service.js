@@ -24,7 +24,7 @@ import * as audit from '../audit/index.js';
  *   clock: { now: () => Date }, members?: import('../identity/index.js').MembersAccess }} deps
  */
 export function createLoanApplicationsService({ db, organizations, borrowers, products, clock, members }) {
-  const transitions = createTransitions({ db, products, clock, members });
+  const transitions = createTransitions({ db, borrowers, products, clock, members });
 
   // A borrower with a non-terminal application cannot be deleted (05 Module boundaries, rule 5).
   borrowers.registerDeletionGuard(async (tx, orgId, borrowerId) => {
@@ -47,9 +47,7 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
     const borrower = await borrowers.holdActive(tx, orgId, input.borrowerId);
     // An unknown or foreign product id is 404, like any foreign id in a body (multi-tenancy, body injection).
     const product = await products.requireProduct(tx, orgId, input.productId);
-    assertWithinProduct(product, input.amount, input.tenureMonths);
-    if (!product.eligibleBorrowerTypes.includes(borrower.type))
-      throw businessRule('The borrower type is not eligible for this product.');
+    assertWithinProduct(product, input.amount, input.tenureMonths, borrower.type);
     return { borrower, product };
   }
 
@@ -96,7 +94,8 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
       const product = await products.requireProduct(tx, orgId, patch.productId ?? row.product_id);
       const amount = patch.amount ?? { amountMinor: row.amount_minor, currency: row.currency };
       const tenure = patch.tenureMonths ?? row.tenure_months;
-      assertWithinProduct(product, amount, tenure);
+      const borrower = await borrowers.requireActive(tx, orgId, row.borrower_id);
+      assertWithinProduct(product, amount, tenure, borrower.type);
       const saved = await repo.update(tx, orgId, id, {
         product_id: product.id,
         amount_minor: amount.amountMinor,

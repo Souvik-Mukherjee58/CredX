@@ -21,8 +21,12 @@ export const findById = (q, orgId) => q('organizations').where({ id: orgId }).fi
 /** The tenant row, whose settings cannot change before the transaction ends. @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>} */
 export const holdById = (q, orgId) => q('organizations').where({ id: orgId }).forShare().first();
 
-/** @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>} */
-export const lockById = (q, orgId) => q('organizations').where({ id: orgId }).forUpdate().first();
+/**
+ * The tenant row, for a change of it. Not FOR UPDATE: the foreign key of every audit event share-locks this row's key,
+ * and the writer of one may hold the audit chain this transaction needs next.
+ * @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>}
+ */
+export const lockById = (q, orgId) => q('organizations').where({ id: orgId }).forNoKeyUpdate().first();
 
 /** @param {Q} q @param {string} orgId @param {SettingsColumns & { version: number }} cols @returns {Promise<OrganizationRow>} */
 export async function updateSettings(q, orgId, cols) {

@@ -132,6 +132,28 @@ describe('UnderwritingCasePage', () => {
     expect(calls[0].headers.get('if-match')).toBe('"2"');
   });
 
+  it.each(['APPROVE', 'REJECT', 'REFER_TO_CHECKER'])(
+    'does not drop conditions typed with %s without a word',
+    async (decision) => {
+      serveCase({
+        status: 'CLAIMED',
+        assigneeId: f.USER_ID,
+        allowedActions: ['approve', 'approve_with_conditions', 'reject', 'refer_to_checker'],
+      });
+      const calls = capture('post', '/underwriting/cases/:id/decisions');
+      const { user } = renderAt(`/underwriting/${f.CASE_ID}`, { role: 'UNDERWRITER' });
+      await heading(/^Case /);
+      await user.selectOptions(screen.getByLabelText('Decision'), decision);
+      await user.type(screen.getByLabelText('Reason codes'), 'income_verified');
+      const box = screen.getByLabelText('Conditions (one per line)');
+      await user.type(box, 'Guarantor signs first');
+      await user.click(screen.getByRole('button', { name: 'Record decision' }));
+      expect(await screen.findByText(/Only a conditional approval records conditions/)).toBeInTheDocument();
+      expect(box).toHaveValue('Guarantor signs first');
+      expect(calls).toHaveLength(0);
+    },
+  );
+
   it('names who decided and who has the case', async () => {
     const decision = {
       id: 'd1',

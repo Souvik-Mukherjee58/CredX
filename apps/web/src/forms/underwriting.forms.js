@@ -58,6 +58,11 @@ export const DecisionForm = z
   .refine((v) => v.decision !== 'APPROVE_WITH_CONDITIONS' || linesOf(v.conditions).length > 0, {
     path: ['conditions'],
     message: 'A conditional approval needs at least one condition',
+  })
+  .refine((v) => v.decision === 'APPROVE_WITH_CONDITIONS' || linesOf(v.conditions).length === 0, {
+    path: ['conditions'],
+    message:
+      'Only a conditional approval records conditions: choose that decision, or empty this box and write them in the justification',
   });
 
 /** @param {z.output<typeof DecisionForm>} v */

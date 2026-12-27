@@ -108,6 +108,14 @@ describe('AcceptInvitationPage', () => {
     });
   });
 
+  it.each(['', '#token=cut-short'])('asks for the whole link when it was opened with "%s"', async (hash) => {
+    window.location.hash = hash;
+    renderAt('/invitations/accept', { role: null });
+    expect(await screen.findByRole('alert')).toHaveTextContent('needs the whole link');
+    expect(screen.getByRole('button', { name: 'Join organization' })).toBeDisabled();
+    window.location.hash = '';
+  });
+
   it('cannot be submitted without a token', async () => {
     renderAt('/invitations/accept', { role: null });
     await heading('Accept invitation');

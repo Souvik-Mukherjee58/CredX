@@ -48,8 +48,12 @@ export const toHistoryDto = (h) => ({
   at: h.at.toISOString(),
 });
 
-/** Amount and tenure within the product's bounds, product ACTIVE (422). @param {ProductDto} product @param {{ amountMinor: string, currency: string }} amount @param {number} tenure */
-export function assertWithinProduct(product, amount, tenure) {
+/**
+ * Amount and tenure within the product's bounds, a borrower type it accepts, product ACTIVE (422).
+ * @param {ProductDto} product @param {{ amountMinor: string, currency: string }} amount @param {number} tenure
+ * @param {ProductDto['eligibleBorrowerTypes'][number]} borrowerType
+ */
+export function assertWithinProduct(product, amount, tenure, borrowerType) {
   if (product.status !== 'ACTIVE') throw businessRule('The loan product is not active.');
   if (amount.currency !== product.minAmount.currency)
     throw businessRule('Amount must be in the organization currency.');
@@ -58,6 +62,8 @@ export function assertWithinProduct(product, amount, tenure) {
     throw businessRule('Amount is outside the product bounds.');
   if (tenure < product.minTenureMonths || tenure > product.maxTenureMonths)
     throw businessRule('Tenure is outside the product bounds.');
+  if (!product.eligibleBorrowerTypes.includes(borrowerType))
+    throw businessRule('The borrower type is not eligible for this product.');
 }
 
 /**

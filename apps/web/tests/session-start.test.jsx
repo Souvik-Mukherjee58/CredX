@@ -53,6 +53,7 @@ describe('first refresh', () => {
   it('401 shows the login page at once', async () => {
     renderAt('/borrowers', { role: null });
     await heading('Log in');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 
@@ -95,6 +96,26 @@ describe('return path', () => {
       unmount();
       act(() => setSession(null));
     }
+  });
+
+  it('a session that ends during a save says that nothing was saved', async () => {
+    server.use(
+      http.post(`${f.BASE}/borrowers`, () => {
+        auth.role = null;
+        return HttpResponse.json(f.apiError('TOKEN_EXPIRED', 'x'), { status: 401 });
+      }),
+    );
+    const { user } = renderAt('/borrowers/new');
+    await heading('New borrower');
+    await user.type(screen.getByLabelText('Full name'), 'Asha Example');
+    await user.type(screen.getByLabelText('Date of birth'), '1990-01-01');
+    await user.type(screen.getByLabelText('PAN'), 'ABCDE1234F');
+    await user.click(screen.getByRole('button', { name: 'Create borrower' }));
+    await heading('Log in');
+    expect(screen.getByRole('alert')).toHaveTextContent('Your session has ended');
+    // Another refused refresh, such as that of a request still under way, does not take the explanation away.
+    await act(() => api('/borrowers').catch(() => null));
+    expect(screen.getByRole('alert')).toHaveTextContent('not saved');
   });
 
   it('a logout leaves no return path', async () => {

@@ -113,7 +113,11 @@ export function SessionProvider({ children }) {
       identity.current = nextIdentity;
       if (next) rememberUser(next.user.id);
       else if (reason !== 'expired') rememberUser(null);
-      setState({ session: next, endedBy: next ? null : reason });
+      setState((shown) => {
+        if (next) return { session: next, endedBy: null };
+        // A refused refresh ends nothing where no session was open: at the first visit, or after it has ended already.
+        return shown.session || reason !== 'expired' ? { session: null, endedBy: reason } : shown;
+      });
     });
     let stopFollowing = () => {};
     const stopListening = listenToOtherTabs((message) => {

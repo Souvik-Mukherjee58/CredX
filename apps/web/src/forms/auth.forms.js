@@ -65,6 +65,12 @@ export const AcceptForm = z.object({
   password: z.string().min(1, 'Password is required').max(128),
 });
 
+/** The token in the fragment of a link that was given to someone; empty when the link was cut short. @param {string} hash */
+export function linkToken(hash) {
+  const token = new URLSearchParams(hash.slice(1)).get('token');
+  return schemas.AcceptInvitationRequest.shape.token.safeParse(token).data ?? '';
+}
+
 /** @param {z.output<typeof AcceptForm>} v @param {string} token */
 export const acceptRequest = (v, token) =>
   schemas.AcceptInvitationRequest.parse({

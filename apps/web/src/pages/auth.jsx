@@ -14,6 +14,7 @@ import {
   loginRequest,
   AcceptForm,
   acceptRequest,
+  linkToken,
 } from '../forms/auth.forms.js';
 import { Button, PageTitle } from '../components/ui.jsx';
 import { Input, FormError } from '../components/fields.jsx';
@@ -72,6 +73,14 @@ const needsOrganization = (err) =>
   problemOf(err).code === 'BUSINESS_RULE_VIOLATION' &&
   problemOf(err).details.some((d) => d.path === 'organizationSlug');
 
+/** What the person must know when they did not log out themselves. @type {Partial<Record<import('../api/client.js').EndReason, string>>} */
+const ENDED = {
+  expired:
+    'Your session has ended. Log in again to go back to your page. What you had typed there was not saved: enter it again.',
+  'logout-unconfirmed':
+    'You are logged out on this page, but the server did not confirm it. Your session may still be open in this browser. On a shared computer, log in and log out again.',
+};
+
 export function LoginPage() {
   const signedIn = useSignedIn();
   const { endedBy } = useSession();
@@ -90,10 +99,9 @@ export function LoginPage() {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <PageTitle>Log in</PageTitle>
-      {endedBy === 'logout-unconfirmed' && (
+      {endedBy && ENDED[endedBy] && (
         <p role="alert" className="rounded border border-amber-700 bg-amber-50 p-3 text-sm text-amber-950">
-          You are logged out on this page, but the server did not confirm it. Your session may still be open
-          in this browser. On a shared computer, log in and log out again.
+          {ENDED[endedBy]}
         </p>
       )}
       <FormError error={error} />
@@ -119,7 +127,7 @@ export function LoginPage() {
 
 export function AcceptInvitationPage() {
   const signedIn = useSignedIn();
-  const token = new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '';
+  const token = linkToken(window.location.hash);
   const { field, submit, error, busy } = useZodForm(AcceptForm, {
     defaultValues: { fullName: '', password: '' },
     onSubmit: async (v) => signedIn(await endpoints.auth.accept(acceptRequest(v, token))),
@@ -127,6 +135,11 @@ export function AcceptInvitationPage() {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <PageTitle>Accept invitation</PageTitle>
+      {!token && (
+        <p role="alert">
+          This page needs the whole link you were given. Open the link again, or ask for a new invitation.
+        </p>
+      )}
       <FormError error={error} />
       <Input label="Full name (new accounts only)" autoComplete="name" {...field('fullName')} />
       <Input

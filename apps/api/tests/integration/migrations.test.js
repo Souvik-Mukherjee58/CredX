@@ -332,6 +332,11 @@ describe('upgrading a database created at main, with rows, to the newest schema'
 
 describe('rolling back', () => {
   it('rollback undoes the latest batch only: main’s tables and rows stay', async () => {
+    // A reason main does not know, on a row that only the platform scope can see.
+    const platform = connect(MIGRATOR, 'platform');
+    const session = platform('refresh_tokens').where({ user_id: USER });
+    expect(await session.update({ revoked_at: new Date(), revoked_reason: 'PASSWORD_CHANGED' })).toBe(1);
+    await platform.destroy();
     const undone = await migrate(MIGRATOR, 'rollback');
     expect(undone.length).toBeGreaterThan(0);
     expect(undone.every((f) => !MAIN.includes(f))).toBe(true);
@@ -341,6 +346,9 @@ describe('rolling back', () => {
       expect(left).toContain('loan_applications');
       expect(left).not.toContain('underwriting_cases');
       expect(Number((await owner('loan_applications').count('* as n'))[0].n)).toBe(2);
+      expect(await owner('refresh_tokens').distinct('revoked_reason')).toEqual([
+        { revoked_reason: 'LOGOUT_ALL' },
+      ]);
       expect((await owner('knex_migrations').select('name')).map((r) => r.name).sort()).toEqual(
         [...MAIN].sort(),
       );

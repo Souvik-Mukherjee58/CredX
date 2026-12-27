@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import * as endpoints from '../api/endpoints.js';
 import { useZodForm } from '../hooks/useZodForm.js';
-import { ResetForm, resetRequest } from '../forms/auth.forms.js';
+import { ResetForm, resetRequest, linkToken } from '../forms/auth.forms.js';
 import { Button, PageTitle } from '../components/ui.jsx';
 import { Input, FormError } from '../components/fields.jsx';
 
@@ -12,17 +12,14 @@ import { Input, FormError } from '../components/fields.jsx';
 function useTokenFromLink() {
   const { hash, pathname } = useLocation();
   const navigate = useNavigate();
-  const [token, setToken] = useState(tokenIn(hash));
+  const [token, setToken] = useState(linkToken(hash));
   useEffect(() => {
     if (!hash) return;
-    setToken(tokenIn(hash)); // also when another link is opened in this tab
+    setToken(linkToken(hash)); // also when another link is opened in this tab
     navigate(pathname, { replace: true });
   }, [hash, pathname, navigate]);
   return token;
 }
-
-/** @param {string} hash */
-const tokenIn = (hash) => new URLSearchParams(hash.slice(1)).get('token') ?? '';
 
 const EMPTY = { newPassword: '', repeated: '' };
 

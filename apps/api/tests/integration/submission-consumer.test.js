@@ -279,6 +279,7 @@ describe('outages, lost groups and dead-letter replay', () => {
     const { app, envelope } = await submitted();
     const refused = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
     const down = /** @type {any} */ ({
+      client: t.workerDb.client,
       raw: async () => {
         throw refused;
       },
@@ -304,6 +305,7 @@ describe('outages, lost groups and dead-letter replay', () => {
     const subs = [await submitted(), await submitted(), await submitted()];
     const refused = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
     const flapping = /** @type {any} */ ({
+      client: t.workerDb.client,
       raw: (/** @type {string} */ sql) => t.workerDb.raw(sql),
       transaction: async () => {
         throw refused;

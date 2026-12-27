@@ -52,6 +52,9 @@ export async function migrate(url, command = 'latest', opts = {}) {
   try {
     const config = { directory: dir, loadExtensions: ['.js'] };
     if (command === 'latest') return (await db.migrate.latest(config))[1];
+    // Undoing a migration may have to change rows, and row-level security hides every tenant's from the owner as well.
+    // The pool holds one connection, so the setting reaches every migration.
+    await db.raw("SET app.scope = 'platform'");
     return (await db.migrate.rollback(config, command === 'rollback-all'))[1];
   } finally {
     await db.destroy();

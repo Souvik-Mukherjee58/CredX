@@ -93,6 +93,12 @@ describe('the password reset page', () => {
     expect(screen.queryByRole('button', { name: 'Set password' })).not.toBeInTheDocument();
   });
 
+  it('asks for the whole link when it was cut short', async () => {
+    open('/password-reset#token=cut-short');
+    expect(await screen.findByRole('alert')).toHaveTextContent('needs the whole link');
+    expect(screen.queryByRole('button', { name: 'Set password' })).not.toBeInTheDocument();
+  });
+
   it('is never a page to come back to after a login', () => {
     expect(isInternalPath(`/password-reset#token=${TOKEN}`)).toBe(false);
   });

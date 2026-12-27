@@ -24,5 +24,17 @@ file is in git history (commit f77f7a3).
       Not tested: a file linearized by Acrobat itself; none was at hand.
 - [x] Task 5 Find and move the real scaling limit (e7df5d1; docs/operations/capacity.md)
 - [ ] Task 6 Independent review until it is really clean
+      - Round 1 (whole system at 8193d86 plus Task 5): 2 high, 1 medium, 4 low; all fixed, each
+        with a test that failed first.
+        1. High: a draft could move to, and be submitted for, a product that does not accept
+           its borrower's type.
+        2. High: the password-change migration could not be undone once somebody had changed a
+           password (LG-11).
+        3. Medium: conditions typed for a decision other than the conditional approval were
+           dropped without a word.
+        4. Low: saving the organization settings deadlocked with audited work.
+        5. Low: a link that was cut short gave only "Something went wrong."
+        6. Low: a session that ended during a save lost the form without an explanation.
+        7. Low: two outage tests of the submission consumer no longer tested the outage.
 - [ ] Task 7 Final checks
 - [ ] Report

@@ -90,7 +90,7 @@ describe('round-trip budgets', () => {
       await measure('decide', () =>
         post(`${cases}/decisions`, claimed.version, { decision: 'APPROVE', reasonCodes: ['WITHIN_POLICY'] }),
       );
-      const budgets = { create: 10, submit: 13, assess: 35, queue: 5, claim: 12, decide: 18 };
+      const budgets = { create: 10, submit: 14, assess: 35, queue: 5, claim: 12, decide: 18 };
       const over = Object.entries(budgets).filter(([name, most]) => spent[name] > most);
       expect({ spent, over }).toEqual({ spent, over: [] });
     } finally {

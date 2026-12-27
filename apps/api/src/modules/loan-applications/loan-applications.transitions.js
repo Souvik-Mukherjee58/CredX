@@ -95,10 +95,11 @@ async function recordTransition(tx, { orgId, row, saved, request, actor }) {
 }
 
 /**
- * @param {{ db: import('knex').Knex, products: import('../loan-products/index.js').LoanProductsService,
+ * @param {{ db: import('knex').Knex, borrowers: import('../borrowers/index.js').BorrowersService,
+ *   products: import('../loan-products/index.js').LoanProductsService,
  *   clock: { now: () => Date }, members?: import('../identity/index.js').MembersAccess }} deps
  */
-export function createTransitions({ db, products, clock, members }) {
+export function createTransitions({ db, borrowers, products, clock, members }) {
   /**
    * The acting member's row, share-locked, and still active: a deactivation committed after the request's access check
    * is seen here. @param {Tx} tx @param {string} orgId @param {string} userId
@@ -159,10 +160,12 @@ export function createTransitions({ db, products, clock, members }) {
   const userGuards = {
     async submit(tx, row, orgId) {
       const product = await products.requireProduct(tx, orgId, row.product_id);
+      const borrower = await borrowers.requireActive(tx, orgId, row.borrower_id);
       assertWithinProduct(
         product,
         { amountMinor: row.amount_minor, currency: row.currency },
         row.tenure_months,
+        borrower.type,
       );
       for (const g of submitGuards) await g(tx, row, orgId);
     },

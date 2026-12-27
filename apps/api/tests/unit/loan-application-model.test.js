@@ -49,6 +49,7 @@ const product = {
   maxAmount: { amountMinor: '9000000', currency: 'INR' },
   minTenureMonths: 6,
   maxTenureMonths: 60,
+  eligibleBorrowerTypes: ['INDIVIDUAL'],
 };
 const productDto = /** @type {import('../../src/modules/loan-products/index.js').ProductDto} */ (
   /** @type {unknown} */ (product)
@@ -124,8 +125,8 @@ describe('assertWithinProduct', () => {
   const rule = (/** @type {string} */ message) => ({ code: 'BUSINESS_RULE_VIOLATION', message, details: [] });
 
   it('accepts both bounds inclusively', () => {
-    expect(thrown(() => assertWithinProduct(productDto, amount('100000'), 6))).toBeNull();
-    expect(thrown(() => assertWithinProduct(productDto, amount('9000000'), 60))).toBeNull();
+    expect(thrown(() => assertWithinProduct(productDto, amount('100000'), 6, 'INDIVIDUAL'))).toBeNull();
+    expect(thrown(() => assertWithinProduct(productDto, amount('9000000'), 60, 'INDIVIDUAL'))).toBeNull();
   });
 
   it('refuses each rule with its own message', () => {
@@ -135,20 +136,24 @@ describe('assertWithinProduct', () => {
           /** @type {typeof productDto} */ ({ ...productDto, status: 'RETIRED' }),
           amount('100000'),
           6,
+          'INDIVIDUAL',
         ),
       ),
     ).toEqual(rule('The loan product is not active.'));
-    expect(thrown(() => assertWithinProduct(productDto, amount('100000', 'USD'), 6))).toEqual(
+    expect(thrown(() => assertWithinProduct(productDto, amount('100000', 'USD'), 6, 'INDIVIDUAL'))).toEqual(
       rule('Amount must be in the organization currency.'),
     );
     for (const m of ['99999', '9000001'])
-      expect(thrown(() => assertWithinProduct(productDto, amount(m), 6))).toEqual(
+      expect(thrown(() => assertWithinProduct(productDto, amount(m), 6, 'INDIVIDUAL'))).toEqual(
         rule('Amount is outside the product bounds.'),
       );
     for (const n of [5, 61])
-      expect(thrown(() => assertWithinProduct(productDto, amount('100000'), n))).toEqual(
+      expect(thrown(() => assertWithinProduct(productDto, amount('100000'), n, 'INDIVIDUAL'))).toEqual(
         rule('Tenure is outside the product bounds.'),
       );
+    expect(thrown(() => assertWithinProduct(productDto, amount('100000'), 6, 'SOLE_PROPRIETOR'))).toEqual(
+      rule('The borrower type is not eligible for this product.'),
+    );
   });
 });
 
