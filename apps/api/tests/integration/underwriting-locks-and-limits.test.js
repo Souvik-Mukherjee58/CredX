@@ -190,7 +190,7 @@ describe('the orphan sweep never deletes a file it could not check', () => {
       });
       await expect(
         lifecycle.sweepOrphans({ now: new Date(Date.now() + 86_400_000), minAgeMs: 0 }),
-      ).rejects.toThrow();
+      ).rejects.toThrow(/ECONNREFUSED/);
     } finally {
       await broken.destroy();
     }

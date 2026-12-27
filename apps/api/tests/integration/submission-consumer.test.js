@@ -13,6 +13,7 @@ import {
   createApplication,
   unique,
 } from '../helpers/harness.js';
+import { createDb } from '../../src/platform/db.js';
 import { createRelay, envelopeOf } from '../../src/platform/outbox.js';
 import { redisStreamSink } from '../../src/platform/outbox-sink.js';
 import { createStreamConsumer, replayStreamDeadLetters } from '../../src/platform/stream-consumer.js';
@@ -274,19 +275,17 @@ describe('poison entries and capped retries', () => {
 });
 
 describe('outages, lost groups and dead-letter replay', () => {
+  /** A real client whose connections are refused: a made-up one could fail for another reason than an outage. */
+  function unreachable() {
+    const db = createDb('postgres://credx_worker:x@127.0.0.1:1/none', 1);
+    onTestFinished(() => db.destroy());
+    return db;
+  }
+
   it('while the database is down nothing is claimed or dead-lettered; when it is back the entry is processed once', async () => {
     const l = lane();
     const { app, envelope } = await submitted();
-    const refused = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
-    const down = /** @type {any} */ ({
-      client: t.workerDb.client,
-      raw: async () => {
-        throw refused;
-      },
-      transaction: async () => {
-        throw refused;
-      },
-    });
+    const down = unreachable();
     const outage = consumerFor(l, 'consumer-a', { db: down, minIdleMs: 0, maxDeliveries: 2 });
     await outage.ensureGroup();
     await publish(l.stream, envelope);
@@ -303,14 +302,12 @@ describe('outages, lost groups and dead-letter replay', () => {
   it('transactions failing while select 1 still answers spend no attempt, even for untried entries', async () => {
     const l = lane();
     const subs = [await submitted(), await submitted(), await submitted()];
-    const refused = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
-    const flapping = /** @type {any} */ ({
-      client: t.workerDb.client,
-      raw: (/** @type {string} */ sql) => t.workerDb.raw(sql),
-      transaction: async () => {
-        throw refused;
-      },
-    });
+    const dead = unreachable();
+    const flapping = {
+      client: dead.client,
+      transaction: dead.transaction.bind(dead),
+      raw: t.workerDb.raw.bind(t.workerDb),
+    };
     const outage = consumerFor(l, 'consumer-a', { db: flapping, minIdleMs: 0, maxDeliveries: 2 });
     await outage.ensureGroup();
     for (const s of subs) await publish(l.stream, s.envelope);

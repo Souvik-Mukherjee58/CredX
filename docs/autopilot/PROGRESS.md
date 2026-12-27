@@ -36,5 +36,9 @@ file is in git history (commit f77f7a3).
         5. Low: a link that was cut short gave only "Something went wrong."
         6. Low: a session that ended during a save lost the form without an explanation.
         7. Low: two outage tests of the submission consumer no longer tested the outage.
+      - The owner's reviewer found number 7 from CI (runs 56 and 57 on 4173c92) as well: Task 5 was
+        ticked and pushed after a partial run. The tests now use a real client whose connections are
+        refused; two more outage tests, which accepted any error, now name the one they mean. From
+        here on the full suite runs before every push.
 - [ ] Task 7 Final checks
 - [ ] Report

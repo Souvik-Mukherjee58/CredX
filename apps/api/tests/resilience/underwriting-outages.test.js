@@ -198,7 +198,8 @@ describe('Redis stops and returns', () => {
     const consumer = lane.consumerFor(w.t.workerDb, viaProxy);
     await proxy.redis.cut();
     try {
-      for (let i = 0; i < 2; i += 1) await expect(consumer.tick()).rejects.toThrow();
+      for (let i = 0; i < 2; i += 1)
+        await expect(consumer.tick()).rejects.toThrow(/max retries|closed|ECONN/i);
       expect(await lane.cases()).toEqual([]);
     } finally {
       await proxy.redis.restore();
