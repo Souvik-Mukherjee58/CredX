@@ -90,7 +90,7 @@ Each of these is listed in its table specification.
 - **Foreign keys:** none at SDE-1. `fk_organizations_default_policy` is added at SDE-2.
 - **CHECK constraints:**
   - `ck_organizations_slug_format`: `slug ~ '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$'`.
-  - `ck_organizations_currency`: `currency ~ '^[A-Z]{3}$'`.
+  - `ck_organizations_currency`: `currency ~ '^[A-Z]{3}$'`; the API accepts only ISO 4217 codes with two decimals.
   - `ck_organizations_status`: `status IN ('ACTIVE','SUSPENDED','OFFBOARDING','OFFBOARDED')`.
 - **Triggers:** `trg_organizations_lock_financial_settings` raises an error if currency or time_zone changes while financial_settings_locked_at is set. This is the database backstop for FR-ORG-02. The IANA zone is validated by the application.
 - **Indexes:** the slug unique index serves the login lookup by slug.

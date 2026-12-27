@@ -12,6 +12,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** The token was issued to this client: same IP and user agent. @param {{ ip: string | null, user_agent: string | null }} t @param {{ ip?: string | null, userAgent?: string | null }} c */
 const sameClient = (t, c) =>
   (t.ip ?? null) === (c.ip ?? null) && (t.user_agent ?? null) === (c.userAgent ?? null);
+/** @param {{ status: string, org_status: string }} m */
+const isActive = (m) => m.status === 'ACTIVE' && m.org_status === 'ACTIVE';
 export const REFRESH_TTL_MS = 7 * DAY_MS;
 export const FAMILY_TTL_MS = 30 * DAY_MS;
 /** Grace window for a rotated token presented again by the same client (two tabs refreshing together). */
@@ -24,14 +26,14 @@ export const MAX_GRACE_REISSUES = 2;
  */
 export function createSessions({ tokens, clock }) {
   /**
-   * Inserts a refresh token and builds the Session body.
+   * Inserts a refresh token and builds the Session body. Only an active member of an active organization gets one.
    * @param {import('knex').Knex.Transaction} tx
    * @param {{ orgId: string, userId: string, familyId?: string, familyExpiresAt?: Date, ip?: string | null, userAgent?: string | null }} s
    */
   async function issue(tx, s) {
     const m = await repo.findMembership(tx, s.orgId, s.userId);
     const user = await repo.findUserById(tx, s.userId);
-    if (!m || !user) throw unauthenticated();
+    if (!user || !m || !isActive(m)) throw unauthenticated();
     const now = clock.now();
     const familyExpiresAt = s.familyExpiresAt ?? new Date(now.getTime() + FAMILY_TTL_MS);
     const expiresAt = new Date(Math.min(now.getTime() + REFRESH_TTL_MS, familyExpiresAt.getTime()));
@@ -80,7 +82,7 @@ export function createSessions({ tokens, clock }) {
     const now = clock.now();
     if (old.expires_at <= now || old.family_expires_at <= now) return { error: true };
     const m = await repo.findMembership(tx, old.organization_id, old.user_id);
-    if (!m || m.status !== 'ACTIVE' || m.org_status !== 'ACTIVE') return { error: true };
+    if (!m || !isActive(m)) return { error: true };
     const next = await issue(tx, {
       orgId: old.organization_id,
       userId: old.user_id,

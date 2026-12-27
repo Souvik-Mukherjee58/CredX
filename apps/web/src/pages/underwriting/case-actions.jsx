@@ -84,11 +84,11 @@ function DecisionPanel({ kase, onDone }) {
 function CheckerPanel({ kase, onDone }) {
   const panel = usePanel();
   const approve = useZodForm(CheckerApproveForm, {
-    defaultValues: { conditions: '' },
+    defaultValues: { conditions: '', justification: '' },
     confirm: () => 'Approve this case as checker? It cannot be changed afterwards.',
     panel,
     onSubmit: (v) => endpoints.underwriting.checkerApprove(kase.id, kase.version, checkerApproveRequest(v)),
-    afterSave: () => ({ conditions: '' }),
+    afterSave: () => ({ conditions: '', justification: '' }),
     onSaved: (saved) => {
       ret.form.reset();
       return onDone(saved);
@@ -121,6 +121,11 @@ function CheckerPanel({ kase, onDone }) {
           <TextArea
             label="Conditions for approval (one per line, optional)"
             {...approve.field('conditions')}
+          />
+          <TextArea
+            label="Justification"
+            hint="Required when the approval goes against the recommendation"
+            {...approve.field('justification')}
           />
           <Button type="submit" disabled={panel.busy}>
             Approve as checker

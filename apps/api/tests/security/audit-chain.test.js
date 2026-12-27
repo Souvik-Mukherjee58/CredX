@@ -110,3 +110,18 @@ describe('FR-AUD-02 audit hash chain', () => {
     expect((await t.api().get('/api/v1/audit-events/verify').set(bearer(analyst.token))).status).toBe(403);
   });
 });
+
+describe('threat T-18: who did it, and in which session', () => {
+  it('every event of a signed-in request names the session of its access token', async () => {
+    const o = await registerOrg(t.api());
+    await seedLending(t.api(), o.token, 'AUDTS1234F');
+    const { sid } = JSON.parse(Buffer.from(o.token.split('.')[1], 'base64url').toString());
+    const events = await t
+      .admin('audit_events')
+      .where({ organization_id: o.orgId })
+      .whereNot({ action: 'organization.registered' }) // before the first session exists
+      .select('action', 'session_family_id');
+    expect(events.length).toBeGreaterThan(1);
+    for (const e of events) expect(e).toEqual({ action: e.action, session_family_id: sid });
+  });
+});

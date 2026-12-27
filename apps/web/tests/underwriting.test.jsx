@@ -321,9 +321,13 @@ describe('UnderwritingCasePage', () => {
       screen.getByLabelText('Conditions for approval (one per line, optional)'),
       'Guarantor{enter}ITR',
     );
+    await user.type(screen.getByLabelText('Justification'), 'Income seen on paper');
     await user.click(screen.getByRole('button', { name: 'Approve as checker' }));
     await waitFor(() => expect(approve).toHaveLength(1));
-    expect(approve[0].body).toEqual({ conditions: ['Guarantor', 'ITR'] });
+    expect(approve[0].body).toEqual({
+      conditions: ['Guarantor', 'ITR'],
+      justification: 'Income seen on paper',
+    });
   });
 
   it('offers no assign panel without the assign action', async () => {

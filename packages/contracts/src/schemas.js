@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { ROLES } from './permissions.js';
 import { isCalendarDate, isValidTimeZone } from './dates.js';
+import { isSupportedCurrency } from './money.js';
 
 export const Uuid = z.uuid().toLowerCase(); // as the API writes ids: two spellings of one id compare as equal
 export const Money = z.strictObject({
@@ -36,16 +37,17 @@ export const Slug = z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/);
 export const Pan = z.string().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'must be a PAN such as ABCDE1234F');
 export const Phone = z.string().regex(/^\+[1-9][0-9]{7,14}$/, 'must be E.164, for example +910000000000');
 export const Name = z.string().trim().min(1).max(200);
+const OrganizationCurrency = z
+  .string()
+  .regex(/^[A-Z]{3}$/)
+  .refine(isSupportedCurrency, 'must be an ISO 4217 currency with two decimals, such as INR');
 const nonEmpty = (/** @type {Record<string, unknown>} */ v) => Object.keys(v).length > 0;
 
 export const RegisterOrganizationRequest = z.strictObject({
   organization: z.strictObject({
     name: Name,
     slug: Slug,
-    currency: z
-      .string()
-      .regex(/^[A-Z]{3}$/)
-      .default('INR'),
+    currency: OrganizationCurrency.default('INR'),
     timeZone: TimeZone.default('Asia/Kolkata'),
   }),
   owner: z.strictObject({ fullName: Name, email: Email, password: Password }),
@@ -77,10 +79,7 @@ export const OrganizationUpdate = z
     name: Name.optional(),
     legalName: z.string().max(300).nullable().optional(),
     registrationIdentifiers: z.record(z.string().max(64), z.string().max(128)).optional(),
-    currency: z
-      .string()
-      .regex(/^[A-Z]{3}$/)
-      .optional(),
+    currency: OrganizationCurrency.optional(),
     timeZone: TimeZone.optional(),
   })
   .refine(nonEmpty, 'at least one field is required');

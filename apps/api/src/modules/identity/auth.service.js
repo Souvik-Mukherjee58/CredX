@@ -146,6 +146,8 @@ export function createAuthService({ db, organizations, sessions, credentials, cl
       }
       const orgId = chosen[0].organization_id;
       return inOrgTx(db, orgId, async (tx) => {
+        // A deactivation that has begun ends the sessions it sees: this waits for it, and the new session is refused.
+        await repo.lockUserSessions(tx, user.id);
         if (!(await stillValid(tx, user, input.password))) throw unauthenticated();
         await markLoginSuccess(tx, user, input.password);
         const issued = await sessions.issue(tx, { orgId, userId: user.id, ...client });

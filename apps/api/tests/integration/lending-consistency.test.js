@@ -7,6 +7,8 @@ import {
   seedLending,
   createApplication,
   inr,
+  unique,
+  PASSWORD,
 } from '../helpers/harness.js';
 import { lockWaiter } from '../helpers/waits.js';
 
@@ -191,5 +193,27 @@ describe('saving the organization settings while audited work goes on', () => {
       statuses.push(...answers.map((r) => r.status));
     }
     expect(statuses.filter((s) => s !== 200)).toEqual([]);
+  });
+});
+
+describe('the currency of an organization', () => {
+  it('is one that exists and has two decimals, as every amount is stored and shown', async () => {
+    const { version } = (await t.api().get('/api/v1/organizations/current').set(bearer(o.token))).body.data;
+    for (const currency of ['JPY', 'KWD', 'ZZZ']) {
+      const registered = await t
+        .api()
+        .post('/api/v1/auth/register-organization')
+        .send({
+          organization: { name: 'Lender', slug: `c-${unique()}`, currency },
+          owner: { fullName: 'Owner', email: `c-${unique()}@example.com`, password: PASSWORD },
+        });
+      const changed = await t
+        .api()
+        .patch('/api/v1/organizations/current')
+        .set(bearer(o.token))
+        .set('If-Match', `"${version}"`)
+        .send({ currency });
+      expect([currency, registered.status, changed.status]).toEqual([currency, 400, 400]);
+    }
   });
 });

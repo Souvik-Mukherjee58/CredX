@@ -93,6 +93,12 @@ function groupIndian(digits) {
 /** @type {Record<string, string>} */
 const SYMBOLS = { INR: '₹' };
 
+/** A code of ISO 4217 whose unit has a hundred parts, as `format` and the web forms assume. @param {string} code */
+export const isSupportedCurrency = (code) =>
+  Intl.supportedValuesOf('currency').includes(code) &&
+  new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions()
+    .maximumFractionDigits === 2;
+
 /**
  * Display formatting only; never feeds back into calculation. Assumes two minor digits.
  * @param {Money | MoneyJson} m

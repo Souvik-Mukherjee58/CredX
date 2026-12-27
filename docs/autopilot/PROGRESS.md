@@ -40,5 +40,14 @@ file is in git history (commit f77f7a3).
         ticked and pushed after a partial run. The tests now use a real client whose connections are
         refused; two more outage tests, which accepted any error, now name the one they mean. From
         here on the full suite runs before every push.
+      - Round 2 (9c6a1c2): 2 medium, 4 low; five fixed, each with a test that failed first.
+        1. Medium: a checker could not enter the justification that approving against DECLINE needs.
+        2. Medium: audit events did not name the session (threat T-18).
+        3. Low: a login that overlapped a deactivation left a session that worked again after a
+           reactivation.
+        4. Low: after a late answer of Redis, retries with the same key were refused for 30 seconds.
+        5. Low: undoing the drift function's migration to a boundary no release had leaves it broken.
+           Not fixed (LG-12).
+        6. Low: any three letters were accepted as a currency (LG-13).
 - [ ] Task 7 Final checks
 - [ ] Report

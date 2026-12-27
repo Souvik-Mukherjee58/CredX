@@ -63,7 +63,7 @@ function tenantContext(auth) {
     const claims = claimsOf(req);
     const access = await auth.loadAccess(claims);
     stateOf(req).auth = { ...claims, ...access };
-    extendContext({ orgId: claims.orgId, userId: claims.userId });
+    extendContext({ orgId: claims.orgId, userId: claims.userId, familyId: claims.sessionId });
     next();
   };
 }

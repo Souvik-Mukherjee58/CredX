@@ -1,5 +1,6 @@
 // Invitations and member changes made at the same moment, or after the caller's own access changed.
-import { createTestApp, registerOrg, addMember, bearer, unique } from '../helpers/harness.js';
+import { createTestApp, registerOrg, addMember, bearer, unique, PASSWORD } from '../helpers/harness.js';
+import { lockWaiter } from '../helpers/waits.js';
 
 let t, o;
 beforeAll(async () => {
@@ -49,4 +50,22 @@ it('an owner deactivated while their own role grant waits does not get to finish
   const [a, b] = await Promise.all([removal, grant]);
   expect(a.status).toBe(200);
   expect([b.status, b.body.error?.code]).toEqual([403, 'FORBIDDEN']);
+});
+
+it('a login that overlaps a deactivation gives no session, also not after a reactivation', async () => {
+  const m = await addMember(t.api(), o.token, 'UNDERWRITER');
+  // The deactivation has done its work and waits to write its audit event, as it does behind any other audited change.
+  const hold = await t.admin.transaction();
+  await hold('audit_chain_heads').where({ chain_key: o.orgId }).forUpdate();
+  const removal = change('post', o.token, `${m.userId}/deactivate`).then((r) => r);
+  await lockWaiter(t.admin, ['transactionid', 'tuple']);
+  const login = t
+    .api()
+    .post('/api/v1/auth/login')
+    .send({ email: m.email, password: PASSWORD })
+    .then((r) => r);
+  await new Promise((r) => setTimeout(r, 700)); // the login finishes here, or waits for the deactivation
+  await hold.commit();
+  expect([(await removal).status, (await login).status]).toEqual([200, 401]);
+  expect(await t.admin('refresh_tokens').where({ user_id: m.userId, revoked_at: null })).toEqual([]);
 });

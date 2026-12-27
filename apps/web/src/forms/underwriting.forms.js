@@ -48,12 +48,15 @@ const conditions = z.string().check((ctx) => {
   else if (long >= 0) refuse(`Condition ${long + 1} is longer than ${MAX_CONDITION_LENGTH} characters`);
 });
 
+/** Whether it is needed depends on the recommendation: the API decides, and its answer is shown at the box. */
+const justification = z.string().trim().max(2000);
+
 export const DecisionForm = z
   .object({
     decision: schemas.MakerDecision,
     reasonCodes,
     conditions,
-    justification: z.string().trim().max(2000),
+    justification,
   })
   .refine((v) => v.decision !== 'APPROVE_WITH_CONDITIONS' || linesOf(v.conditions).length > 0, {
     path: ['conditions'],
@@ -81,12 +84,15 @@ export const CheckerReturnForm = z.object({
 /** @param {z.output<typeof CheckerReturnForm>} v */
 export const checkerReturnRequest = (v) => schemas.CheckerReturnRequest.parse({ reason: v.reason });
 
-export const CheckerApproveForm = z.object({ conditions });
+export const CheckerApproveForm = z.object({ conditions, justification });
 
 /** A checker approval; conditions make it conditional. @param {z.output<typeof CheckerApproveForm>} v */
 export const checkerApproveRequest = (v) => {
   const lines = linesOf(v.conditions);
-  return schemas.CheckerApproveRequest.parse(lines.length ? { conditions: lines } : {});
+  return schemas.CheckerApproveRequest.parse({
+    ...(lines.length ? { conditions: lines } : {}),
+    ...ifPresent('justification', v.justification),
+  });
 };
 
 export const ConditionsMetForm = z.object({
