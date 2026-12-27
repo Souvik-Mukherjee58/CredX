@@ -113,12 +113,15 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
   async function markFailed(r, err) {
     const attempts = r.publish_attempts + 1;
     const message = err instanceof Error ? err.message.slice(0, 500) : 'publish failed';
-    await inOrgTx(db, r.organization_id, async (tx) => {
+    const orgId = r.organization_id;
+    await inOrgTx(db, orgId, async (tx) => {
+      const leased = tx('outbox_events').where({ organization_id: orgId, id: r.id, lease_owner: owner });
       if (attempts >= MAX_ATTEMPTS) {
+        if ((await leased.delete()) === 0) return; // another relay took it over
         await tx('outbox_dead_letters')
           .insert({
             id: r.id,
-            organization_id: r.organization_id,
+            organization_id: orgId,
             aggregate_type: r.aggregate_type,
             aggregate_id: r.aggregate_id,
             event_type: r.event_type,
@@ -134,18 +137,15 @@ export function createRelay({ db, sink, owner, leaseMs = 30_000, batch = 100, no
           // A replayed event that dies again updates its earlier dead-letter row.
           .onConflict('id')
           .merge();
-        await tx('outbox_events').where({ organization_id: r.organization_id, id: r.id }).delete();
         return;
       }
-      await tx('outbox_events')
-        .where({ organization_id: r.organization_id, id: r.id, lease_owner: owner })
-        .update({
-          publish_attempts: attempts,
-          last_error: message,
-          next_attempt_at: new Date(now().getTime() + backoffMs(attempts)),
-          lease_owner: null,
-          lease_until: null,
-        });
+      await leased.update({
+        publish_attempts: attempts,
+        last_error: message,
+        next_attempt_at: new Date(now().getTime() + backoffMs(attempts)),
+        lease_owner: null,
+        lease_until: null,
+      });
     });
   }
 

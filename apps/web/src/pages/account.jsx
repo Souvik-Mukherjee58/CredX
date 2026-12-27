@@ -16,14 +16,18 @@ function PasswordPanel() {
     defaultValues: EMPTY,
     keepsText: false,
     onSubmit: async (v) => {
-      setChanged(false);
       await endpoints.auth.changePassword(passwordRequest(v));
     },
     afterSave: () => EMPTY,
     onSaved: () => setChanged(true),
   });
+  /** @param {import('react').FormEvent} event */
+  const attempt = (event) => {
+    setChanged(false); // also when the form itself refuses the next attempt
+    return submit(event);
+  };
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4 rounded bg-white p-4">
+    <form onSubmit={attempt} noValidate className="flex max-w-lg flex-col gap-4 rounded bg-white p-4">
       <h2 className="text-lg font-semibold">Change password</h2>
       <FormError error={error} />
       <p role="status">

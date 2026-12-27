@@ -87,6 +87,9 @@ function valueOf(dict, key) {
   return typeof v === 'number' ? 'other' : v;
 }
 
+/** Data kept in another file, and the short names some viewers take for /Filter and /DecodeParms. */
+const OTHER_ENCODING = ['F', 'FFilter', 'FDecodeParms', 'DP'];
+
 /**
  * How to treat one stream: 'skip' (it cannot define objects), 'plain' or 'flate' (an object stream to scan), or a
  * refusal. @param {Dict | null} dict @returns {'skip' | 'plain' | 'flate' | Refusal}
@@ -98,6 +101,7 @@ function kindOf(dict) {
   if (type === 'indirect' || filter === 'indirect') return 'unsupported compression';
   const objStm = isObjectStream(dict, type);
   if (objStm !== true) return objStm ? objStm : 'skip';
+  if (OTHER_ENCODING.some((key) => valueOf(dict, key) !== null)) return 'unsupported compression';
   return objectStreamKind(filter, valueOf(dict, 'DecodeParms'));
 }
 

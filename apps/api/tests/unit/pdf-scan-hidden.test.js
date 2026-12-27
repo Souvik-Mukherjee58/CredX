@@ -109,3 +109,88 @@ it.each([
   ]);
   expect(scanPdf(pdf).refused).toBe('ambiguous');
 });
+
+/** A PDF whose catalog and pages are in an object stream with `filterEntry` in its dictionary. @param {string} filterEntry @param {(b: Buffer) => Buffer} encode */
+function withObjectStream(filterEntry, encode) {
+  const objs = [
+    [1, '<< /Type /Catalog /Pages 2 0 R /OpenAction << /S /JavaScript /JS (app.alert\\(1\\)) >> >>'],
+    [2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>'],
+    [
+      3,
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R /Resources << /Font << /F1 4 0 R >> >> >>',
+    ],
+    [4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'],
+  ];
+  let index = '',
+    data = '';
+  for (const [n, b] of objs) {
+    index += `${n} ${data.length} `;
+    data += `${b} `;
+  }
+  const z = encode(L(index + data));
+  let out = L('%PDF-1.5\n');
+  const add = (b) => {
+    const at = out.length;
+    out = Buffer.concat([out, b]);
+    return at;
+  };
+  const o9 = add(
+    Buffer.concat([
+      L(
+        `9 0 obj\n<< /Type /ObjStm /N 4 /First ${index.length} ${filterEntry} /Length ${z.length} >>\nstream\n`,
+      ),
+      z,
+      L('\nendstream\nendobj\n'),
+    ]),
+  );
+  const text = 'BT /F1 12 Tf 20 100 Td (HIDDEN PAGE WAS READ) Tj ET';
+  const o5 = add(L(`5 0 obj\n<< /Length ${text.length} >>\nstream\n${text}\nendstream\nendobj\n`));
+  const o10 = out.length;
+  const row = (t, a, b) => {
+    const x = Buffer.alloc(7);
+    x[0] = t;
+    x.writeUInt32BE(a, 1);
+    x.writeUInt16BE(b, 5);
+    return x;
+  };
+  const rows = Buffer.concat([
+    row(0, 0, 65535),
+    row(2, 9, 0),
+    row(2, 9, 1),
+    row(2, 9, 2),
+    row(2, 9, 3),
+    row(1, o5, 0),
+    row(0, 0, 0),
+    row(0, 0, 0),
+    row(0, 0, 0),
+    row(1, o9, 0),
+    row(1, o10, 0),
+  ]);
+  add(
+    Buffer.concat([
+      L(`10 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Root 1 0 R /Length ${rows.length} >>\nstream\n`),
+      rows,
+      L(`\nendstream\nendobj\nstartxref\n${o10}\n%%EOF\n`),
+    ]),
+  );
+  return out;
+}
+
+/** Without an end marker: the data ends with the stream. @param {Buffer} b */
+const hex = (b) => L(b.toString('hex'));
+
+it.each([
+  ['/F /ASCIIHexDecode', hex],
+  ['/F /FlateDecode', deflateSync],
+  ['/Filter null /F /ASCIIHexDecode', hex],
+  ['/FFilter /ASCIIHexDecode', hex],
+  ['/Filter /FlateDecode /DP << /Predictor 12 >>', deflateSync],
+])('an object stream whose encoding is under another key is refused: %s', (entry, encode) => {
+  expect(scanPdf(withObjectStream(entry, encode)).refused).toBe('unsupported compression');
+});
+
+it('the same object stream under /Filter is read', () => {
+  expect(scanPdf(withObjectStream('/Filter /FlateDecode', deflateSync)).activeContent).toContain(
+    'JavaScript',
+  );
+});

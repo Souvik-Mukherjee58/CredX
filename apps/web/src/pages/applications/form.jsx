@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
 import { keys, latestOf, useApplication, useBorrowerPages, useProductPages } from '../../hooks/queries.js';
+import { showSaved } from '../../hooks/saved.js';
 import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { RecordPicker } from '../../components/picker.jsx';
@@ -108,8 +109,8 @@ function EditApplicationForm({ a, load }) {
     }),
     load,
     onSubmit: (v, base) => endpoints.applications.update(a.id, base.version, applicationUpdateRequest(v)),
-    onSaved: (saved) => {
-      qc.setQueryData(keys.application(a.id), saved); // the page it goes to shows what was saved at once
+    onSaved: async (saved) => {
+      await showSaved(qc, keys.application(a.id), saved); // the page it goes to shows what was saved at once
       rebase(saved.data);
       navigate(`/applications/${a.id}`);
     },

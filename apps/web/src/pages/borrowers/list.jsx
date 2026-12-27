@@ -41,7 +41,7 @@ export function BorrowersPage() {
   const [found, setFound] = useState();
   const pages = useCursorPages();
   const list = useBorrowers(q, { cursor: pages.cursor });
-  // Task 9: only the newest search may show its result; a new filter or an edited search clears an old result.
+  // Only the newest search may show its result or its failure; a new filter or an edited search clears an old result.
   const latest = useRef(0);
   const clearFound = () => {
     latest.current += 1;
@@ -53,8 +53,12 @@ export function BorrowersPage() {
     onSubmit: async (v) => {
       latest.current += 1;
       const mine = latest.current;
-      const data = (await endpoints.borrowers.search(searchRequest(v))).data;
-      if (mine === latest.current) setFound(data);
+      try {
+        const { data } = await endpoints.borrowers.search(searchRequest(v));
+        if (mine === latest.current) setFound(data);
+      } catch (err) {
+        if (mine === latest.current) throw err;
+      }
     },
   });
   const exact = search.field('exact');

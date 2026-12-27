@@ -122,8 +122,9 @@ export function useZodForm(
 
   /** Props for a RecordPicker, whose value the form holds. @param {FieldName<I>} name */
   const choice = (name) => {
-    const { onChange } = form.register(name);
+    const { onChange, ref } = form.register(name);
     return {
+      ref,
       value: String(form.watch(name) ?? ''),
       onChange: async (/** @type {string} */ value) => {
         await onChange({ target: { name, value } });

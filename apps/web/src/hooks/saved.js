@@ -5,6 +5,15 @@
 /** @template T @typedef {Rows<T> | { pages: Rows<T>[] } | undefined} CachedList one page, or the pages of a picker */
 
 /**
+ * Shows the saved record under its key. A read that began before the save is dropped: its answer is older.
+ * @template T @param {QueryClient} qc @param {readonly unknown[]} queryKey @param {T} saved
+ */
+export async function showSaved(qc, queryKey, saved) {
+  await qc.cancelQueries({ queryKey, exact: true });
+  qc.setQueryData(queryKey, saved);
+}
+
+/**
  * Replaces a record in every cached list under `queryKey`.
  * @template {object} T @param {QueryClient} qc @param {readonly unknown[]} queryKey @param {T} record
  * @param {(record: T) => string} idOf

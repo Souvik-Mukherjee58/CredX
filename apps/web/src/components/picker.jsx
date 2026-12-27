@@ -10,10 +10,11 @@ import { Select } from './fields.jsx';
 /**
  * @param {{ label: string, name: string,
  *   result: import('./states.jsx').QueryResult<unknown> & { hasNextPage: boolean, fetchNextPage: () => unknown },
- *   options: Option[], value: string, onChange: (value: string) => unknown, error?: string }} p
+ *   options: Option[], value: string, onChange: (value: string) => unknown, error?: string,
+ *   ref?: import('react').Ref<HTMLSelectElement> }} p
  *   `name` is what the records are called, in lower case and plural; `result` comes from a usePages hook
  */
-export function RecordPicker({ label, name, result, options, value, onChange, error }) {
+export function RecordPicker({ label, name, result, options, value, onChange, error, ref }) {
   /** @type {import('react').RefObject<Option | undefined>} */
   const chosen = useRef(undefined);
   chosen.current =
@@ -22,6 +23,7 @@ export function RecordPicker({ label, name, result, options, value, onChange, er
   return (
     <div className="flex flex-col gap-2">
       <Select
+        ref={ref}
         label={label}
         error={error}
         value={chosen.current ? value : ''}

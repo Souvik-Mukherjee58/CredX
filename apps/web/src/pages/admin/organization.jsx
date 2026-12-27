@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
 import { refresh } from '../../api/client.js';
 import { keys, latestOf, useOrganization } from '../../hooks/queries.js';
+import { showSaved } from '../../hooks/saved.js';
 import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { OrganizationForm, organizationRequest } from '../../forms/admin.forms.js';
 import { Loaded } from '../../components/states.jsx';
@@ -22,8 +23,8 @@ function SettingsForm({ o, load }) {
     toValues: (saved) => ({ name: saved.name, legalName: saved.legalName ?? '' }),
     load,
     onSubmit: (v, base) => endpoints.organization.update(base.version, organizationRequest(v)),
-    onSaved: (saved) => {
-      qc.setQueryData(keys.organization(), saved);
+    onSaved: async (saved) => {
+      await showSaved(qc, keys.organization(), saved);
       rebase(saved.data);
       refresh().catch(() => undefined); // the session carries the name shown above every page; the next refresh does it too
     },

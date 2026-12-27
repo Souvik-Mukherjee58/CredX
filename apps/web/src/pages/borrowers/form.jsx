@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
 import { keys, latestOf, useBorrower } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
+import { showSaved } from '../../hooks/saved.js';
 import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useAction } from '../../hooks/useAction.js';
 import { usePanel } from '../../hooks/usePanel.js';
@@ -87,8 +88,8 @@ function EditForm({ d, load }) {
     apiFields: BORROWER_FIELDS,
     onSubmit: (v, base) => endpoints.borrowers.update(d.id, base.version, borrowerUpdateRequest(v)),
     panel,
-    onSaved: (saved) => {
-      qc.setQueryData(keys.borrower(d.id, false), saved); // the page it goes to shows what was saved at once
+    onSaved: async (saved) => {
+      await showSaved(qc, keys.borrower(d.id, false), saved); // the page it goes to shows what was saved at once
       save.rebase(saved.data);
       navigate(`/borrowers/${d.id}`);
     },

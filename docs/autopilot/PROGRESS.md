@@ -28,7 +28,7 @@ The previous run's progress file is in git history (commit 6601985).
 - [x] C3 Useful operations
 
 ## Part D: prove it
-- [ ] D1 Independent bug hunt
+- [x] D1 Independent bug hunt
 - [x] D2 Readability
 - [ ] D3 Final checks, push, CI
 - [ ] Report
