@@ -10,9 +10,14 @@ const BTN = {
   danger: 'bg-red-700 text-white hover:bg-red-800',
 };
 
-export function Button({ variant = 'primary', className = '', ...props }) {
+/** A plain button unless told otherwise: one inside a form must not submit it by accident. */
+export function Button({ variant = 'primary', type = 'button', className = '', ...props }) {
   return (
-    <button className={`rounded px-4 py-2 text-sm font-medium ${BTN[variant]} ${className}`} {...props} />
+    <button
+      type={type}
+      className={`rounded px-4 py-2 text-sm font-medium ${BTN[variant]} ${className}`}
+      {...props}
+    />
   );
 }
 

@@ -53,6 +53,8 @@ describe.each(PAGES)('%s waiting for %s', (path, request, loaded) => {
     const { user } = renderAt(path);
     const [alert] = await screen.findAllByRole('alert');
     expect(alert).toHaveTextContent('Broken for now.');
+    // A page may make the request twice (a list and a picker): wait until both have failed.
+    await waitFor(() => expect(screen.getByRole('main')).not.toHaveTextContent(/Loading/));
     broken = false;
     for (const retry of screen.getAllByRole('button', { name: 'Retry' })) await user.click(retry);
     expect((await screen.findAllByText(loaded)).length).toBeGreaterThan(0);
