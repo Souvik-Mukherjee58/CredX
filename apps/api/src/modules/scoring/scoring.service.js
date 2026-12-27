@@ -1,7 +1,8 @@
 // scoring service (FR-ASM-02, FR-ML-02, FR-ML-03, ADR-0019): scores a loan application with the active scorecard,
 // stores the result with its reason codes, and records a shadow result when a shadow model is set. The result is a
 // recommendation to a human (ADR-0009): APPROVE or DECLINE by the model's cost-based threshold, or REFER with flag
-// POLICY_ONLY when no model serves, the served model failed its integrity check, or the scorer is too slow.
+// POLICY_ONLY when no model serves, the served model failed its integrity check, the scorer is too slow, or the borrower
+// has no income.
 import { businessRule, notFound } from '@credx/contracts/errors';
 import { uuidv7 } from '../../platform/ids.js';
 import { inTenantTx } from '../../platform/db.js';
@@ -73,8 +74,9 @@ export function createScoringService({
     return { app, input };
   }
 
-  /** The served result, or the degraded REFER. @param {Record<string, number | string>} input */
+  /** The served result, or REFER without one. @param {Record<string, number | string> | null} input */
   async function served(input) {
+    if (!input) return { model: null, result: null, flags: ['POLICY_ONLY', 'DTI_UNDEFINED'] };
     if (!models.active) {
       const reason = models.integrityError ? 'MODEL_INTEGRITY' : 'NO_ACTIVE_MODEL';
       return { model: null, result: null, flags: ['POLICY_ONLY', reason] };
@@ -87,9 +89,9 @@ export function createScoringService({
     return { model, result, flags: [] };
   }
 
-  /** Shadow result: recorded for comparison, never returned or used. @param {Record<string, number | string>} input */
+  /** Shadow result: recorded for comparison, never returned or used. @param {Record<string, number | string> | null} input */
   function shadowOf(input) {
-    if (!models.shadow) return null;
+    if (!models.shadow || !input) return null;
     const r = scoreModel(models.shadow, input);
     return {
       version: models.shadow.version,

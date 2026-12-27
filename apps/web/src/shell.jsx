@@ -11,9 +11,11 @@ import { identityOf, logout } from './api/client.js';
 import { forgetKeys } from './api/open-writes.js';
 import { useSession, useCan } from './session.jsx';
 
-/** The page at this address: its code may still be loading, may fail to load, or may break. */
-function Page() {
-  const { session } = useSession();
+/**
+ * The page at this address: its code may still be loading, may fail to load, or may break. It starts afresh for another
+ * address or `owner`. @param {{ owner?: string | null }} p
+ */
+function Page({ owner = null }) {
   const location = useLocation();
   // Until the page has its heading; before any effect of the page itself.
   useLayoutEffect(() => {
@@ -23,7 +25,7 @@ function Page() {
   return (
     <ErrorBoundary resetKey={location.key}>
       <Suspense fallback={<p role="status">Loading the page…</p>}>
-        <Outlet key={`${identityOf(session)}:${location.pathname}`} />
+        <Outlet key={`${owner}:${location.pathname}`} />
       </Suspense>
     </ErrorBoundary>
   );
@@ -33,6 +35,7 @@ export function AuthLayout() {
   return (
     <main className="mx-auto max-w-md bg-white p-6 sm:mt-16 sm:rounded sm:p-8 sm:shadow">
       <p className="mb-6 text-2xl font-bold text-blue-800">CredX</p>
+      {/* No owner: a session found late must not take away the link's token or what was typed. */}
       <Page />
     </main>
   );
@@ -176,7 +179,7 @@ export function AppLayout() {
       <div className="md:flex">
         <MainNavigation open={menuOpen} onChosen={() => setMenuOpen(false)} />
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 md:p-6">
-          <Page />
+          <Page owner={identityOf(session)} />
         </main>
       </div>
     </div>

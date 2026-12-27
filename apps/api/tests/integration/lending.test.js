@@ -233,6 +233,17 @@ describe('loan applications', () => {
       .set('If-Match', '"1"')
       .send({ minTenureMonths: 100 });
     expect(inv.status).toBe(422);
+    const none = await t
+      .api()
+      .patch(`/api/v1/loan-products/${product.id}`)
+      .set(bearer(o.token))
+      .set('If-Match', '"1"')
+      .send({ minAmount: inr('0') });
+    expect([none.status, none.body.error.message, none.body.error.details]).toEqual([
+      422,
+      'The minimum amount must be above zero.',
+      [{ path: 'minAmount', message: 'must be above zero' }],
+    ]);
     const ok = await t
       .api()
       .patch(`/api/v1/loan-products/${product.id}`)

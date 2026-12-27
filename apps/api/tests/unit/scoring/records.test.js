@@ -44,6 +44,10 @@ describe('FR-ASM-02 model inputs', () => {
     expect([f.dti, f.utilization, f.log_income]).toEqual([5, 1.5, 0]);
   });
 
+  it('has no inputs for a borrower without any income: there is no DTI', () => {
+    expect(featuresOf({ ...app, incomeMinor: '0' }, body)).toBeNull();
+  });
+
   it('only submitted, undecided applications may be scored', () => {
     expect(SCORABLE).toEqual([
       'SUBMITTED',

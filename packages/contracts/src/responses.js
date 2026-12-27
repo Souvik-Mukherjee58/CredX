@@ -39,7 +39,13 @@ export const ApplicationEvent = z.enum([
 ]);
 export const Recommendation = z.enum(['APPROVE', 'DECLINE', 'REFER']);
 /** Why a score has no model result. */
-export const ScoreFlag = z.enum(['POLICY_ONLY', 'MODEL_INTEGRITY', 'NO_ACTIVE_MODEL', 'SCORER_TIMEOUT']);
+export const ScoreFlag = z.enum([
+  'POLICY_ONLY',
+  'MODEL_INTEGRITY',
+  'NO_ACTIVE_MODEL',
+  'SCORER_TIMEOUT',
+  'DTI_UNDEFINED',
+]);
 export const CaseOutcome = z.enum(['APPROVED', 'CONDITIONALLY_APPROVED', 'REJECTED', 'WITHDRAWN']);
 /** What a caller may do to an underwriting case now (`allowedActions`). */
 export const CaseAction = z.enum([

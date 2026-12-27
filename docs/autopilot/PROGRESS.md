@@ -75,5 +75,12 @@ file is in git history (commit f77f7a3).
         8. Low: after a saved action the page stayed busy, and asked before leaving, until the read
            after it had ended.
         9. Low: a download cut off half-way showed the browser's own error.
+      - Round 5 (2752dcd): 3 medium, 2 low; four fixed, each with a test that failed first.
+        1. Medium: a borrower with an income of 0 could be submitted but never assessed (500).
+        2. Medium: a password-reset link did not work in a browser that still had a session.
+        3. Medium: text typed on the invitation, login and register pages was lost when the first
+           refresh found a session.
+        4. Low: the password-change migration blocks requests while it checks rows: known (LG-15).
+        5. Low: a product with a minimum amount of 0 was refused with a false reason.
 - [ ] Task 7 Final checks
 - [ ] Report

@@ -140,6 +140,28 @@ describe('FR-ASM-02 scoring with the shipped registry (no model serves)', () => 
     ]);
   });
 
+  it('refers a borrower without any income to a person, whatever model serves', async () => {
+    const served = await createTestApp({ MODEL_DIR: modelDir() });
+    for (const app of [t, served]) {
+      const o = await registerOrg(app.api());
+      const { app: loan, seed } = await submitted(app, o.token, 'SCORZ0000Z');
+      await app
+        .api()
+        .patch(`/api/v1/borrowers/${seed.borrower.id}`)
+        .set({ ...bearer(o.token), 'If-Match': '"1"' })
+        .send({ employmentType: 'UNEMPLOYED', declaredMonthlyIncome: { amountMinor: '0', currency: 'INR' } })
+        .expect(200);
+      const { data } = (await score(app, o.token, loan.id).expect(201)).body;
+      expect([data.recommendation, data.flags, data.model, data.pd]).toEqual([
+        'REFER',
+        ['POLICY_ONLY', 'DTI_UNDEFINED'],
+        null,
+        null,
+      ]);
+    }
+    await served.close();
+  });
+
   it('tenant isolation: another organization can neither score nor read the scores (404), and its drift is its own', async () => {
     const a = await registerOrg(t.api());
     const b = await registerOrg(t.api());

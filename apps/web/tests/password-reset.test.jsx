@@ -1,5 +1,5 @@
 // Setting a new password with a link (FR-IAM-10).
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, delay } from 'msw';
 import { render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
@@ -85,6 +85,27 @@ describe('the password reset page', () => {
     await user.type(screen.getByLabelText('New password again'), NEW);
     await user.click(screen.getByRole('button', { name: 'Set password' }));
     expect(await screen.findByText('Password is too common; choose another.')).toBeInTheDocument();
+  });
+
+  it('works in a browser that still has a session, however late that is known', async () => {
+    const calls = capture('post', '/auth/password-reset/confirm', { status: 204 });
+    let answer;
+    const late = new Promise((resolve) => (answer = resolve));
+    server.use(
+      http.post(`${f.BASE}/auth/refresh`, async () => {
+        await late;
+        return HttpResponse.json(f.envelope(f.session()));
+      }),
+    );
+    const { user } = open(`/password-reset#token=${TOKEN}`);
+    await user.type(await screen.findByLabelText('New password'), NEW);
+    answer();
+    await delay(100);
+    expect(screen.getByLabelText('New password')).toHaveValue(NEW);
+    await user.type(screen.getByLabelText('New password again'), NEW);
+    await user.click(screen.getByRole('button', { name: 'Set password' }));
+    await heading('Password set');
+    expect(calls.map((c) => c.body)).toEqual([{ token: TOKEN, newPassword: NEW }]);
   });
 
   it('without a token asks for the whole link', async () => {

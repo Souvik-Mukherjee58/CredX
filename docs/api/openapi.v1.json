@@ -6522,7 +6522,7 @@
           "latencyMs",
           "createdAt"
         ],
-        "description": "A PD score: a recommendation to a human, never a decision (ADR-0009). REFER with flag POLICY_ONLY means no model scored it (NO_ACTIVE_MODEL, MODEL_INTEGRITY or SCORER_TIMEOUT); model, pd and score are then null. A shadow model result is stored but never returned.",
+        "description": "A PD score: a recommendation to a human, never a decision (ADR-0009). REFER with flag POLICY_ONLY means no model scored it (NO_ACTIVE_MODEL, MODEL_INTEGRITY, SCORER_TIMEOUT, or DTI_UNDEFINED for a borrower without income); model, pd and score are then null. A shadow model result is stored but never returned.",
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Uuid"
@@ -6589,7 +6589,8 @@
                 "POLICY_ONLY",
                 "NO_ACTIVE_MODEL",
                 "MODEL_INTEGRITY",
-                "SCORER_TIMEOUT"
+                "SCORER_TIMEOUT",
+                "DTI_UNDEFINED"
               ]
             }
           },
