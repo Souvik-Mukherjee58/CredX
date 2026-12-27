@@ -141,6 +141,15 @@ describe('stored shapes', () => {
       latencyMs: 3,
       createdAt: '2026-12-15T00:00:00.000Z',
     });
+    const served = toScoreDto(
+      /** @type {any} */ ({
+        model_name: 'credx-pd',
+        model_version: '1.2.0',
+        feature_version: '1',
+        created_at: at,
+      }),
+    );
+    expect(served.model).toEqual({ name: 'credx-pd', version: '1.2.0', featureVersion: '1' });
   });
 });
 
