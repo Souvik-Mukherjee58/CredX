@@ -18,7 +18,7 @@ The previous run's progress file is in git history (commit 6601985).
 - [x] B1 Type-check the web app
 - [x] B2 Password change and sessions
 - [x] B3 Underwriting screens
-- [ ] B4 Clear and consistent display
+- [x] B4 Clear and consistent display
 - [ ] B5 Browser tests
 - [ ] B6 Consistency review
 

@@ -70,7 +70,7 @@ describe('ApplicationDetailPage', () => {
     });
     const { user } = renderAt(`/applications/${f.APP_ID}`);
     await heading(/^Application APP-/);
-    expect(await screen.findByRole('table', { name: 'State history' })).toHaveTextContent('create');
+    expect(await screen.findByRole('table', { name: 'State history' })).toHaveTextContent('Created');
     await user.click(screen.getByRole('button', { name: 'Submit application' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].headers.get('if-match')).toBe('"1"');

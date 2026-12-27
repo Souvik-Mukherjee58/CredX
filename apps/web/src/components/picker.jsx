@@ -2,7 +2,8 @@
 // always among the options, so what the screen shows is what will be sent.
 import { useRef } from 'react';
 import { LoadStatus } from './states.jsx';
-import { Button, Select } from './ui.jsx';
+import { Button } from './ui.jsx';
+import { Select } from './fields.jsx';
 
 /** @typedef {{ value: string, label: string }} Option */
 

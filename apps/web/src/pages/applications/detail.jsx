@@ -7,17 +7,24 @@ import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
 import { WithdrawForm, withdrawRequest } from '../../forms/application.forms.js';
+import { labelOf } from '../../lib/labels.js';
 import { useCan } from '../../session.jsx';
-import { Button, Input, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
+import { Input, FormError } from '../../components/fields.jsx';
+import { DateTime } from '../../components/dates.jsx';
 import { PagedTable } from '../../components/lists.jsx';
 import { LoadStatus } from '../../components/states.jsx';
 import { AssessPanel } from './assess.jsx';
 
 /** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').HistoryEntry>[]} */
 const HISTORY_COLUMNS = [
-  { key: 'at', label: 'When', render: (h) => new Date(h.at).toLocaleString('en-IN') },
-  { key: 'action', label: 'Action' },
-  { key: 'toStatus', label: 'New status', render: (h) => <Badge value={h.toStatus} /> },
+  { key: 'at', label: 'When', render: (h) => <DateTime value={h.at} /> },
+  { key: 'action', label: 'Action', render: (h) => labelOf('ApplicationEvent', h.action) },
+  {
+    key: 'toStatus',
+    label: 'New status',
+    render: (h) => <Badge of="ApplicationStatus" value={h.toStatus} />,
+  },
   { key: 'reason', label: 'Reason', render: (h) => h.reason ?? '-' },
 ];
 
@@ -62,7 +69,7 @@ function ActionsPanel({ app }) {
         </Button>
       )}
       {app.allowedActions.includes('withdraw') && (
-        <form onSubmit={withdraw.submit} noValidate className="flex items-end gap-2">
+        <form onSubmit={withdraw.submit} noValidate className="flex flex-wrap items-end gap-2">
           <Input label="Reason for withdrawal" {...withdraw.field('reason')} />
           <Button type="submit" variant="danger" disabled={withdraw.busy}>
             Withdraw
@@ -79,7 +86,7 @@ function Facts({ a }) {
     <dl className="grid max-w-xl grid-cols-2 gap-2 rounded bg-white p-4">
       <dt className="font-medium">Status</dt>
       <dd>
-        <Badge value={a.status} />
+        <Badge of="ApplicationStatus" value={a.status} />
       </dd>
       <dt className="font-medium">Amount</dt>
       <dd>

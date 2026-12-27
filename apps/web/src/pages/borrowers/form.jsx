@@ -8,19 +8,19 @@ import { useAction } from '../../hooks/useAction.js';
 import {
   BorrowerForm,
   BorrowerEditForm,
+  BORROWER_FIELDS,
   borrowerCreateRequest,
   borrowerUpdateRequest,
 } from '../../forms/borrower.forms.js';
 import { Loaded } from '../../components/states.jsx';
+import { optionsOf } from '../../lib/labels.js';
 import { minorToRupees } from '../../lib/money.js';
-import { Button, Input, Select, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, PageTitle } from '../../components/ui.jsx';
+import { Input, Select, FormError } from '../../components/fields.jsx';
 
-const EMPLOYMENT = ['SALARIED', 'SELF_EMPLOYED', 'UNEMPLOYED', 'RETIRED', 'OTHER'].map((v) => ({
-  value: v,
-  label: v.replace('_', ' '),
-}));
+const EMPLOYMENT = optionsOf('EmploymentType');
 
-/** @param {{ field: (name: 'fullName' | 'dateOfBirth' | 'employmentType' | 'income') => import('../../components/ui.jsx').FieldProps }} p */
+/** @param {{ field: (name: 'fullName' | 'dateOfBirth' | 'employmentType' | 'income') => import('../../components/fields.jsx').FieldProps }} p */
 function SharedFields({ field }) {
   return (
     <>
@@ -43,6 +43,7 @@ export function BorrowerNewPage() {
       employmentType: 'SALARIED',
       income: '',
     },
+    apiFields: BORROWER_FIELDS,
     onSubmit: async (v) => {
       const res = await endpoints.borrowers.create(borrowerCreateRequest(v));
       navigate(`/borrowers/${res.data.id}`);
@@ -74,6 +75,7 @@ function EditForm({ d, load }) {
       income: b.declaredMonthlyIncome ? minorToRupees(b.declaredMonthlyIncome.amountMinor) : '',
     }),
     load,
+    apiFields: BORROWER_FIELDS,
     onSubmit: async (v, base) => {
       await endpoints.borrowers.update(d.id, base.version, borrowerUpdateRequest(v));
       navigate(`/borrowers/${d.id}`);

@@ -5,7 +5,7 @@ import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import './styles.css';
-import { ErrorBoundary } from './components/ui.jsx';
+import { ErrorBoundary } from './components/error-boundary.jsx';
 import { SessionProvider } from './session.jsx';
 import { App, newQueryClient } from './app.jsx';
 

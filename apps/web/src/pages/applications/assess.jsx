@@ -6,11 +6,13 @@ import { useState } from 'react';
 import * as endpoints from '../../api/endpoints.js';
 import { keys } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
-import { AssessmentForm, assessmentRequest } from '../../forms/underwriting.forms.js';
+import { AssessmentForm, BUREAU_FIELDS, assessmentRequest } from '../../forms/underwriting.forms.js';
+import { labelOf } from '../../lib/labels.js';
 import { useCan } from '../../session.jsx';
-import { Button, Input, FormError } from '../../components/ui.jsx';
+import { Button } from '../../components/ui.jsx';
+import { Input, FormError } from '../../components/fields.jsx';
 
-/** @typedef {{ recommendation: string, caseId: string } | undefined} Result */
+/** @typedef {{ recommendation: import('@credx/contracts/responses').RecommendationValue, caseId: string } | undefined} Result */
 
 /** @param {{ app: import('../../api/endpoints.js').LoanApplication }} p */
 export function AssessPanel({ app }) {
@@ -26,6 +28,7 @@ export function AssessPanel({ app }) {
       utilization: '',
       inquiries6m: '',
     },
+    apiFields: BUREAU_FIELDS,
     onSubmit: async (v) => {
       const res = await endpoints.applications.assess(app.id, app.version, assessmentRequest(v));
       setResult({ recommendation: res.data.score.recommendation, caseId: res.data.case.id });
@@ -35,7 +38,7 @@ export function AssessPanel({ app }) {
   if (result)
     return (
       <p className="mt-4 rounded bg-white p-4" role="status">
-        Assessment recorded: {result.recommendation}.{' '}
+        Assessment recorded. Recommendation: {labelOf('Recommendation', result.recommendation).toLowerCase()}.{' '}
         {can('underwriting:read') && (
           <Link className="text-blue-800 underline" to={`/underwriting/${result.caseId}`}>
             Open the case

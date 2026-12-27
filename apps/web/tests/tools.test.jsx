@@ -10,7 +10,7 @@ describe('DashboardPage', () => {
   it('shows the borrower total and one tile per application status', async () => {
     renderAt('/');
     await heading('Dashboard');
-    expect(await screen.findByText('Applications DRAFT')).toBeInTheDocument();
+    expect(await screen.findByText('Applications: Draft')).toBeInTheDocument();
     expect(screen.getByText('Borrowers', { selector: 'p' }).nextSibling).toHaveTextContent('3');
   });
 

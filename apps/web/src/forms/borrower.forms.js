@@ -19,6 +19,9 @@ const shared = {
 export const BorrowerForm = z.object({ ...shared, pan: PanInput, phone: PhoneInput });
 export const BorrowerEditForm = z.object(shared);
 
+/** Where the API's name of a field differs from the form's. */
+export const BORROWER_FIELDS = { declaredMonthlyIncome: 'income' };
+
 /** @param {z.output<typeof BorrowerEditForm>} v */
 const common = (v) => ({
   fullName: v.fullName,

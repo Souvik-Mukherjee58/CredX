@@ -5,7 +5,8 @@ import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { OrganizationForm, organizationRequest } from '../../forms/admin.forms.js';
 import { Loaded } from '../../components/states.jsx';
 import { useCan } from '../../session.jsx';
-import { Button, Input, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, PageTitle } from '../../components/ui.jsx';
+import { Input, FormError } from '../../components/fields.jsx';
 
 /** @typedef {import('@credx/contracts/responses').Organization} Organization */
 

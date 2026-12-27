@@ -5,7 +5,8 @@ import * as endpoints from '../api/endpoints.js';
 import { useAction } from '../hooks/useAction.js';
 import { useZodForm } from '../hooks/useZodForm.js';
 import { PasswordForm, passwordRequest } from '../forms/auth.forms.js';
-import { Button, Input, FormError, PageTitle } from '../components/ui.jsx';
+import { Button, PageTitle } from '../components/ui.jsx';
+import { Input, FormError } from '../components/fields.jsx';
 
 const EMPTY = { currentPassword: '', newPassword: '', repeated: '' };
 

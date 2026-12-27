@@ -14,9 +14,10 @@ import {
   applicationUpdateRequest,
 } from '../../forms/application.forms.js';
 import { minorToRupees } from '../../lib/money.js';
-import { Button, Input, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, PageTitle } from '../../components/ui.jsx';
+import { Input, FormError } from '../../components/fields.jsx';
 
-/** @param {{ field: (name: 'amount' | 'tenureMonths' | 'purpose') => import('../../components/ui.jsx').FieldProps }} p */
+/** @param {{ field: (name: 'amount' | 'tenureMonths' | 'purpose') => import('../../components/fields.jsx').FieldProps }} p */
 function TermsFields({ field }) {
   return (
     <>

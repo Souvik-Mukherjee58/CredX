@@ -68,3 +68,15 @@ export async function submitPolitely(page, button, success) {
     await page.waitForTimeout(61_000);
   }
 }
+
+/**
+ * Goes to a path as a link would (history push): a full reload would spend one call of the shared refresh budget.
+ * @param {import('@playwright/test').Page} page @param {string} path @param {string | RegExp} heading
+ */
+export async function openInApp(page, path, heading) {
+  await page.evaluate((to) => {
+    window.history.pushState({}, '', to);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+  await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+}

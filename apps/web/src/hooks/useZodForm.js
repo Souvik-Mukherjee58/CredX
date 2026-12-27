@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { problemOf } from '../lib/problem.js';
+import { problemOf, withoutDetails } from '../lib/problem.js';
 import { useUnsaved } from '../lib/unsaved.js';
 
 /** @template {import('react-hook-form').FieldValues} I @typedef {import('react-hook-form').Path<I>} FieldName the fields of a form whose inputs are `I` */
@@ -13,10 +13,11 @@ import { useUnsaved } from '../lib/unsaved.js';
  * @template O what the schema makes of it
  * @param {import('zod').ZodType<O, I>} schema
  * @param {{ defaultValues: import('react-hook-form').DefaultValues<I>, onSubmit: (values: O) => Promise<void> | void,
- *   confirm?: (values: O) => string, keepsText?: boolean }} opts `confirm` gives the question to
- *   ask before an action that cannot be undone; `keepsText` false is for a search or calculator, where leaving loses nothing
+ *   confirm?: (values: O) => string, keepsText?: boolean, apiFields?: Record<string, string> }} opts `confirm` gives the question to
+ *   ask before an action that cannot be undone; `keepsText` false is for a search or calculator, where leaving loses nothing;
+ *   `apiFields` maps an API field path to the form's field where the names differ
  */
-export function useZodForm(schema, { defaultValues, onSubmit, confirm, keepsText = true }) {
+export function useZodForm(schema, { defaultValues, onSubmit, confirm, keepsText = true, apiFields = {} }) {
   const form = useForm({ resolver: zodResolver(schema), defaultValues });
   /** @type {[unknown, (error: unknown) => void]} */
   const [error, setError] = useState();
@@ -26,6 +27,30 @@ export function useZodForm(schema, { defaultValues, onSubmit, confirm, keepsText
   /** @param {string} path @returns {path is FieldName<I>} */
   const isField = (path) => Object.hasOwn(defaultValues, path);
 
+  /** The form field an API path is about: "conditions.3" is `conditions`. @param {string} path */
+  const fieldOf = (path) => {
+    const parts = path.split('.');
+    const paths = parts.map((_, i) => parts.slice(0, parts.length - i).join('.'));
+    return paths.map((p) => apiFields[p] ?? p).find(isField);
+  };
+
+  /** Shows an API failure: each detail at its field, the rest above the form. @param {unknown} err */
+  const showFailure = (err) => {
+    const placed = problemOf(err).details.flatMap((detail) => {
+      const name = fieldOf(detail.path);
+      return name ? [{ detail, name }] : [];
+    });
+    placed.forEach(({ detail, name }, i) =>
+      form.setError(name, { message: detail.message }, { shouldFocus: i === 0 }),
+    );
+    setError(
+      withoutDetails(
+        err,
+        placed.map((p) => p.detail),
+      ),
+    );
+  };
+
   const submit = form.handleSubmit(async (values) => {
     if (confirm && !window.confirm(confirm(values))) return;
     setError(null);
@@ -34,9 +59,7 @@ export function useZodForm(schema, { defaultValues, onSubmit, confirm, keepsText
       await onSubmit(values);
       form.reset(form.getValues());
     } catch (err) {
-      setError(err);
-      for (const { path, message } of problemOf(err).details)
-        if (isField(path)) form.setError(path, { message });
+      showFailure(err);
     }
   });
 

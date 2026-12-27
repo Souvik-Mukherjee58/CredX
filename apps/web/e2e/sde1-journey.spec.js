@@ -74,11 +74,11 @@ test('G1 register, log in, create a borrower and an application, retrieve, updat
 
   await page.getByLabel('Reason for withdrawal').fill('Borrower postponed the renovation');
   await page.getByRole('button', { name: 'Withdraw' }).click();
-  await expect(page.getByText('WITHDRAWN').first()).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'withdraw', exact: true })).toBeVisible();
+  await expect(page.getByText('Withdrawn').first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Withdrawn', exact: true }).first()).toBeVisible();
   await checkpoint(page, 'G1-07-application-withdrawn');
 
   await page.getByRole('link', { name: 'Dashboard' }).click();
-  await expect(page.getByText('Applications WITHDRAWN')).toBeVisible();
+  await expect(page.getByText('Applications: Withdrawn')).toBeVisible();
   await checkpoint(page, 'G1-08-dashboard');
 });

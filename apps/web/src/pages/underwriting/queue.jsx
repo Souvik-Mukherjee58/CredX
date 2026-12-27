@@ -5,15 +5,15 @@ import { Link } from 'react-router';
 import { useCases } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { waitingTime } from '../../lib/dates.js';
+import { labelOf } from '../../lib/labels.js';
 import { Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
+import { DateTime } from '../../components/dates.jsx';
 import { FilterSelect, PagedTable } from '../../components/lists.jsx';
 
 const OPEN = 'QUEUED,CLAIMED,PENDING_APPROVAL';
 const STATUSES = [
   { value: OPEN, label: 'Open' },
-  { value: 'QUEUED', label: 'Queued' },
-  { value: 'CLAIMED', label: 'Claimed' },
-  { value: 'PENDING_APPROVAL', label: 'Waiting for a checker' },
+  ...OPEN.split(',').map((value) => ({ value, label: labelOf('CaseStatus', value) })),
   { value: 'DECIDED,CLOSED', label: 'Finished' },
 ];
 const WHOSE = [
@@ -33,16 +33,20 @@ const COLUMNS = [
     ),
   },
   { key: 'amount', label: 'Amount', render: (c) => <MoneyText value={c.applicationAmount} /> },
-  { key: 'status', label: 'Status', render: (c) => <Badge value={c.status} /> },
+  { key: 'status', label: 'Status', render: (c) => <Badge of="CaseStatus" value={c.status} /> },
   { key: 'assignee', label: 'Assigned to', render: (c) => c.assigneeName ?? '-' },
   {
     key: 'waiting',
     label: 'Waiting',
     render: (c) => (OPEN.split(',').includes(c.status) ? waitingTime(c.createdAt) : '-'),
   },
-  { key: 'recommendation', label: 'Recommendation', render: (c) => c.recommendation ?? '-' },
-  { key: 'outcome', label: 'Outcome', render: (c) => c.outcome ?? '-' },
-  { key: 'createdAt', label: 'Opened', render: (c) => new Date(c.createdAt).toLocaleString('en-IN') },
+  {
+    key: 'recommendation',
+    label: 'Recommendation',
+    render: (c) => (c.recommendation ? labelOf('Recommendation', c.recommendation) : '-'),
+  },
+  { key: 'outcome', label: 'Outcome', render: (c) => (c.outcome ? labelOf('CaseOutcome', c.outcome) : '-') },
+  { key: 'createdAt', label: 'Opened', render: (c) => <DateTime value={c.createdAt} /> },
 ];
 
 export function UnderwritingQueuePage() {

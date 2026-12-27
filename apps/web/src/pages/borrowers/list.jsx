@@ -6,8 +6,10 @@ import { useBorrowers } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { SearchForm, searchRequest } from '../../forms/borrower.forms.js';
+import { labelOf } from '../../lib/labels.js';
 import { useCan } from '../../session.jsx';
-import { Button, Input, Table, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, Table, MoneyText, PageTitle } from '../../components/ui.jsx';
+import { Input, FormError } from '../../components/fields.jsx';
 import { PagedTable } from '../../components/lists.jsx';
 
 /** @typedef {import('../../api/endpoints.js').Borrower} Borrower */
@@ -24,7 +26,11 @@ export const BORROWER_COLUMNS = [
     ),
   },
   { key: 'panMasked', label: 'PAN' },
-  { key: 'employmentType', label: 'Employment' },
+  {
+    key: 'employmentType',
+    label: 'Employment',
+    render: (b) => labelOf('EmploymentType', b.employmentType),
+  },
   { key: 'income', label: 'Monthly income', render: (b) => <MoneyText value={b.declaredMonthlyIncome} /> },
 ];
 

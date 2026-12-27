@@ -89,7 +89,7 @@ export const DecisionKind = z.enum([
 
 /**
  * @typedef {{ accessToken: string, tokenType: string, expiresIn: number,
- *   user: { id: string, email: string, fullName: string }, organization: { id: string, name: string, slug: string },
+ *   user: { id: string, email: string, fullName: string }, organization: { id: string, name: string, slug: string, timeZone: string },
  *   role: RoleName, permissions: string[] }} Session
  */
 /**

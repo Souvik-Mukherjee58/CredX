@@ -96,7 +96,7 @@ describe('UnderwritingCasePage', () => {
     const { user } = renderAt(`/underwriting/${f.CASE_ID}`, { role: 'UNDERWRITER' });
     await heading(/^Case /);
     const evidence = screen.getByRole('region', { name: 'Score and reasons' });
-    expect(within(evidence).getByText('REFER')).toBeInTheDocument();
+    expect(within(evidence).getByText('Refer to a person')).toBeInTheDocument();
     expect(within(evidence).getByText('No approved model is serving; a human decides.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Claim case' }));
     await waitFor(() => expect(calls).toHaveLength(1));
@@ -347,7 +347,9 @@ describe('Assessment on the application page', () => {
     await user.type(screen.getByLabelText('Credit utilization (0 to 1.5)'), '0.3');
     await user.type(screen.getByLabelText('Enquiries in 6 months'), '1');
     await user.click(screen.getByRole('button', { name: 'Run assessment' }));
-    expect(await screen.findByText(/Assessment recorded/)).toHaveTextContent('Assessment recorded: REFER.');
+    expect(await screen.findByText(/Assessment recorded/)).toHaveTextContent(
+      'Assessment recorded. Recommendation: refer to a person.',
+    );
     // An analyst has no underwriting:read, so no link to the case.
     expect(screen.queryByRole('link', { name: 'Open the case' })).not.toBeInTheDocument();
     expect(calls[0].body).toEqual({

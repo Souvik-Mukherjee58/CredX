@@ -1,18 +1,19 @@
 // Users and invitations (FR-IAM-05, FR-IAM-07, FR-IAM-12): invite, change role, deactivate and reactivate.
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ROLES } from '@credx/contracts/permissions';
 import * as endpoints from '../../api/endpoints.js';
 import { keys, useUsers } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
 import { InviteForm, inviteRequest, RoleForm, roleRequest } from '../../forms/admin.forms.js';
+import { labelOf, optionsOf } from '../../lib/labels.js';
 import { useCan, useSession } from '../../session.jsx';
-import { Button, Input, Select, Badge, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, Badge, PageTitle } from '../../components/ui.jsx';
+import { Input, Select, FormError } from '../../components/fields.jsx';
 import { PagedTable } from '../../components/lists.jsx';
 
-const ROLE_OPTIONS = ROLES.map((r) => ({ value: r, label: r }));
+const ROLE_OPTIONS = optionsOf('RoleName');
 
 /** @param {{ member: import('../../api/endpoints.js').Member }} p */
 function ManageMember({ member }) {
@@ -47,7 +48,7 @@ function ManageMember({ member }) {
       </span>
     );
   return (
-    <form onSubmit={role.submit} noValidate className="flex items-end gap-2">
+    <form onSubmit={role.submit} noValidate className="flex flex-wrap items-end gap-2">
       <FormError error={role.error ?? status.error} onReload={refresh} />
       <Select label={`New role for ${member.fullName}`} options={ROLE_OPTIONS} {...role.field('role')} />
       <Button type="submit" variant="secondary" disabled={role.busy}>
@@ -94,8 +95,8 @@ export function UsersPage() {
   const columns = [
     { key: 'fullName', label: 'Name' },
     { key: 'email', label: 'Email' },
-    { key: 'role', label: 'Role' },
-    { key: 'status', label: 'Status', render: (u) => <Badge value={u.status} /> },
+    { key: 'role', label: 'Role', render: (u) => labelOf('RoleName', u.role) },
+    { key: 'status', label: 'Status', render: (u) => <Badge of="MemberStatus" value={u.status} /> },
     {
       key: 'manage',
       label: 'Manage',

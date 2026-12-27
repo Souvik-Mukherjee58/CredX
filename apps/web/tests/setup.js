@@ -3,6 +3,7 @@ import * as matchers from '@testing-library/jest-dom/matchers';
 import { cleanup, configure } from '@testing-library/react';
 import { server } from './msw.js';
 import { setSession } from '../src/api/client.js';
+import { rememberUser } from '../src/lib/return-path.js';
 
 expect.extend(matchers);
 // The whole suite runs in parallel; give async queries room on a loaded machine.
@@ -18,6 +19,6 @@ afterEach(() => {
   server.resetHandlers();
   setSession(null);
   window.location.hash = '';
-  sessionStorage.clear();
+  rememberUser(null);
 });
 afterAll(() => server.close());

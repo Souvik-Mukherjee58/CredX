@@ -6,7 +6,8 @@ import { keys, useDocuments } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useAction } from '../../hooks/useAction.js';
 import { useCan } from '../../session.jsx';
-import { Button, Input, Badge, FormError } from '../../components/ui.jsx';
+import { Button, Badge } from '../../components/ui.jsx';
+import { Input, FormError } from '../../components/fields.jsx';
 import { PagedTable } from '../../components/lists.jsx';
 
 /** @param {{ id: string, originalFilename: string }} doc */
@@ -38,7 +39,7 @@ export function DocumentsPanel({ borrowerId }) {
   /** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').StoredDocument>[]} */
   const cols = [
     { key: 'originalFilename', label: 'File' },
-    { key: 'status', label: 'Status', render: (d) => <Badge value={d.status} /> },
+    { key: 'status', label: 'Status', render: (d) => <Badge of="DocumentStatus" value={d.status} /> },
     { key: 'sizeBytes', label: 'Size (bytes)' },
     {
       key: 'dl',
@@ -56,7 +57,7 @@ export function DocumentsPanel({ borrowerId }) {
         Documents
       </h2>
       {can('documents:write') && (
-        <div className="mb-4 flex items-end gap-2">
+        <div className="mb-4 flex flex-wrap items-end gap-2">
           <Input
             ref={fileInput}
             id="document-file"

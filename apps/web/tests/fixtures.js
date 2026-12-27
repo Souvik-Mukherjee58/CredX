@@ -22,7 +22,7 @@ export const session = (role = 'ORG_OWNER') => ({
   tokenType: 'Bearer',
   expiresIn: 900,
   user: { id: USER_ID, email: 'owner@example.com', fullName: 'Owner Example' },
-  organization: { id: ORG_ID, name: 'Example Lender', slug: 'example-lender' },
+  organization: { id: ORG_ID, name: 'Example Lender', slug: 'example-lender', timeZone: 'Asia/Kolkata' },
   role,
   permissions: permissionsOf(role),
 });

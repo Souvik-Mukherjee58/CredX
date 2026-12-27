@@ -15,7 +15,8 @@ import {
   AcceptForm,
   acceptRequest,
 } from '../forms/auth.forms.js';
-import { Button, Input, FormError } from '../components/ui.jsx';
+import { Button, PageTitle } from '../components/ui.jsx';
+import { Input, FormError } from '../components/fields.jsx';
 
 /** Signs in with a returned session and goes to the page this user first asked for, or the dashboard. */
 function useSignedIn() {
@@ -31,11 +32,12 @@ export function RegisterPage() {
   const signedIn = useSignedIn();
   const { field, submit, error, busy } = useZodForm(RegisterForm, {
     defaultValues: { orgName: '', slug: '', fullName: '', email: '', password: '' },
+    apiFields: { 'organization.name': 'orgName', 'organization.slug': 'slug' },
     onSubmit: async (v) => signedIn(await endpoints.auth.register(registerRequest(v))),
   });
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Register your organization</h1>
+      <PageTitle>Register your organization</PageTitle>
       <FormError error={error} />
       <Input label="Organization name" {...field('orgName')} />
       <Input
@@ -87,7 +89,7 @@ export function LoginPage() {
   });
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Log in</h1>
+      <PageTitle>Log in</PageTitle>
       {endedBy === 'logout-unconfirmed' && (
         <p role="alert" className="rounded border border-amber-700 bg-amber-50 p-3 text-sm text-amber-950">
           You are logged out on this page, but the server did not confirm it. Your session may still be open
@@ -120,7 +122,7 @@ export function AcceptInvitationPage() {
   });
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Accept invitation</h1>
+      <PageTitle>Accept invitation</PageTitle>
       <FormError error={error} />
       <Input label="Full name (new accounts only)" autoComplete="name" {...field('fullName')} />
       <Input

@@ -1,6 +1,7 @@
 // The four states of anything read from the API: loading, failed (with Retry), empty and loaded. The status line stays
 // in the page so a screen reader announces each change.
-import { Button, FormError } from './ui.jsx';
+import { Button } from './ui.jsx';
+import { FormError } from './fields.jsx';
 
 /** @template B @typedef {{ data?: B, error: Error | null, isFetching: boolean, refetch: () => unknown }} QueryResult a React Query result */
 

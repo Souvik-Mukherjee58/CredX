@@ -6,10 +6,17 @@ import { useProductPages, useProducts } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
-import { ProductForm, productRequest, LimitForm, limitRequest } from '../../forms/admin.forms.js';
+import {
+  ProductForm,
+  PRODUCT_FIELDS,
+  productRequest,
+  LimitForm,
+  limitRequest,
+} from '../../forms/admin.forms.js';
 import { rateToPercent } from '../../lib/money.js';
 import { useCan } from '../../session.jsx';
-import { Button, Input, Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
+import { Input, FormError } from '../../components/fields.jsx';
 import { RecordPicker } from '../../components/picker.jsx';
 import { PagedTable } from '../../components/lists.jsx';
 
@@ -55,13 +62,14 @@ const COLUMNS = [
         <span className="font-medium text-amber-900">⚠ {NO_LIMIT}</span>
       ),
   },
-  { key: 'status', label: 'Status', render: (p) => <Badge value={p.status} /> },
+  { key: 'status', label: 'Status', render: (p) => <Badge of="ProductStatus" value={p.status} /> },
 ];
 
 function CreateProduct() {
   const qc = useQueryClient();
   const { field, submit, error, busy, form } = useZodForm(ProductForm, {
     defaultValues: EMPTY,
+    apiFields: PRODUCT_FIELDS,
     onSubmit: async (v) => {
       await endpoints.products.create(productRequest(v));
       form.reset(EMPTY);
@@ -69,7 +77,11 @@ function CreateProduct() {
     },
   });
   return (
-    <form onSubmit={submit} noValidate className="mb-6 grid max-w-3xl grid-cols-2 gap-3 rounded bg-white p-4">
+    <form
+      onSubmit={submit}
+      noValidate
+      className="mb-6 grid max-w-3xl gap-3 sm:grid-cols-2 rounded bg-white p-4"
+    >
       <Input label="Code" {...field('code')} />
       <Input label="Name" {...field('name')} />
       <Input label="Minimum amount (₹)" inputMode="decimal" {...field('minAmount')} />
@@ -84,7 +96,7 @@ function CreateProduct() {
         hint="Above it a maker must refer to a checker. Leave empty for no limit."
         {...field('makerApprovalLimit')}
       />
-      <div className="col-span-2">
+      <div className="sm:col-span-2">
         <FormError error={error} />
         <Button type="submit" disabled={busy}>
           Create product
@@ -99,6 +111,7 @@ function LimitEditor() {
   const { result, records } = useProductPages('');
   const { field, choice, submit, error, clearError, busy, form } = useZodForm(LimitForm, {
     defaultValues: { productId: '', limit: '' },
+    apiFields: { makerApprovalLimit: 'limit' },
     onSubmit: async (v) => {
       await save(v.limit);
       form.reset({ productId: v.productId, limit: '' });

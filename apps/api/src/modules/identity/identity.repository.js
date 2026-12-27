@@ -14,7 +14,7 @@
  * @typedef {{ organization_id: string, id: string, user_id: string, role_id: string, role_version: number,
  *   status: import('@credx/contracts/responses').MemberStatusValue, invited_by: string | null, created_at: Date, updated_at: Date, version: number }} MembershipRow
  */
-/** @typedef {MembershipRow & { role_name: import('@credx/contracts/responses').RoleName, org_status: string, org_name: string, org_slug: string }} MembershipView */
+/** @typedef {MembershipRow & { role_name: import('@credx/contracts/responses').RoleName, org_status: string, org_name: string, org_slug: string, org_time_zone: string }} MembershipView */
 /** @typedef {MembershipRow & { email: string, full_name: string, role_name: import('@credx/contracts/responses').RoleName }} MemberView */
 /**
  * @typedef {{ organization_id: string, id: string, user_id: string, family_id: string, expires_at: Date,
@@ -55,6 +55,7 @@ export function findMembership(q, orgId, userId) {
       'o.status as org_status',
       'o.name as org_name',
       'o.slug as org_slug',
+      'o.time_zone as org_time_zone',
     );
 }
 

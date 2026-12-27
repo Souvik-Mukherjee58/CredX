@@ -7,6 +7,7 @@ import * as endpoints from '../../api/endpoints.js';
 import { keys, useAssigneePages } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
+import { labelOf } from '../../lib/labels.js';
 import { RecordPicker } from '../../components/picker.jsx';
 import {
   DecisionForm,
@@ -18,21 +19,24 @@ import {
   ConditionsMetForm,
   conditionsMetRequest,
 } from '../../forms/underwriting.forms.js';
-import { Button, Input, Select, TextArea, FormError } from '../../components/ui.jsx';
+import { Button } from '../../components/ui.jsx';
+import { Input, Select, TextArea, FormError } from '../../components/fields.jsx';
 
 /** @typedef {import('@credx/contracts/responses').UnderwritingCase} UnderwritingCase */
 
-/** @type {Partial<Record<import('@credx/contracts/responses').CaseActionValue, { value: import('zod').output<typeof import('@credx/contracts/schemas').MakerDecision>, label: string }>>} */
-const DECISION_LABELS = {
-  approve: { value: 'APPROVE', label: 'Approve' },
-  approve_with_conditions: { value: 'APPROVE_WITH_CONDITIONS', label: 'Approve with conditions' },
-  reject: { value: 'REJECT', label: 'Reject' },
-  refer_to_checker: { value: 'REFER_TO_CHECKER', label: 'Refer to a checker' },
+/** @type {Partial<Record<import('@credx/contracts/responses').CaseActionValue, import('zod').output<typeof import('@credx/contracts/schemas').MakerDecision>>>} the decision each allowed action offers */
+const DECISION_OF = {
+  approve: 'APPROVE',
+  approve_with_conditions: 'APPROVE_WITH_CONDITIONS',
+  reject: 'REJECT',
+  refer_to_checker: 'REFER_TO_CHECKER',
 };
 
 /** @param {{ kase: UnderwritingCase, onDone: () => Promise<void> }} p */
 function DecisionPanel({ kase, onDone }) {
-  const options = kase.allowedActions.flatMap((a) => DECISION_LABELS[a] ?? []);
+  const options = kase.allowedActions
+    .flatMap((a) => DECISION_OF[a] ?? [])
+    .map((value) => ({ value, label: labelOf('MakerDecision', value) }));
   const form = useZodForm(DecisionForm, {
     defaultValues: { decision: options[0]?.value, reasonCodes: '', conditions: '', justification: '' },
     confirm: (v) =>
@@ -119,7 +123,7 @@ function CheckerPanel({ kase, onDone }) {
         </form>
       )}
       {can('checker_return') && (
-        <form onSubmit={ret.submit} noValidate className="flex items-end gap-2">
+        <form onSubmit={ret.submit} noValidate className="flex flex-wrap items-end gap-2">
           <Input label="Reason for return" {...ret.field('reason')} />
           <Button type="submit" variant="secondary" disabled={ret.busy}>
             Return to maker

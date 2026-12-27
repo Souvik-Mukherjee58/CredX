@@ -40,6 +40,14 @@ export const ProductForm = z.object({
   makerApprovalLimit: optionalRupees,
 });
 
+/** Where the API's name of a field differs from the form's. */
+export const PRODUCT_FIELDS = {
+  minTenureMonths: 'minTenure',
+  maxTenureMonths: 'maxTenure',
+  minAnnualRate: 'minRate',
+  maxAnnualRate: 'maxRate',
+};
+
 /** @param {z.output<typeof ProductForm>} v */
 export const productRequest = (v) =>
   schemas.LoanProductCreate.parse({

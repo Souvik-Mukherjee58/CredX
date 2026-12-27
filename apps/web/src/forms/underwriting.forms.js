@@ -104,6 +104,11 @@ export const AssessmentForm = z.object({
   inquiries6m: wholeNumber(0, 99),
 });
 
+/** The bureau figures, as the API names them. */
+export const BUREAU_FIELDS = Object.fromEntries(
+  ['historyMonths', 'delinquencies24m', 'utilization', 'inquiries6m'].map((f) => [`bureau.${f}`, f]),
+);
+
 /** A ratio such as "0.3" as the API's four-place decimal "0.3000", by string, never through a float. @param {string} v */
 export const ratio = (v) => {
   const [whole, fraction = ''] = v.trim().split('.');

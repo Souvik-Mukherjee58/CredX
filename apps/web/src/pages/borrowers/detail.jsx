@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useApplications, useBorrower } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
+import { labelOf } from '../../lib/labels.js';
 import { useCan } from '../../session.jsx';
 import { Button, Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
+import { CalendarDate } from '../../components/dates.jsx';
 import { PagedTable } from '../../components/lists.jsx';
 import { LoadStatus } from '../../components/states.jsx';
 import { DocumentsPanel } from './documents.jsx';
@@ -20,7 +22,7 @@ const APPLICATION_COLUMNS = [
       </Link>
     ),
   },
-  { key: 'status', label: 'Status', render: (a) => <Badge value={a.status} /> },
+  { key: 'status', label: 'Status', render: (a) => <Badge of="ApplicationStatus" value={a.status} /> },
   { key: 'amount', label: 'Amount', render: (a) => <MoneyText value={a.amount} /> },
 ];
 
@@ -33,9 +35,11 @@ function BorrowerFacts({ d }) {
       <dt className="font-medium">Phone</dt>
       <dd>{d.phone ?? d.phoneMasked ?? '-'}</dd>
       <dt className="font-medium">Date of birth</dt>
-      <dd>{d.dateOfBirth}</dd>
+      <dd>
+        <CalendarDate value={d.dateOfBirth} />
+      </dd>
       <dt className="font-medium">Employment</dt>
-      <dd>{d.employmentType}</dd>
+      <dd>{labelOf('EmploymentType', d.employmentType)}</dd>
       <dt className="font-medium">Monthly income</dt>
       <dd>
         <MoneyText value={d.declaredMonthlyIncome} />

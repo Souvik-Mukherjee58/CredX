@@ -2,7 +2,9 @@
 // decision so far, and the actions the caller may take.
 import { Link, useParams } from 'react-router';
 import { useCase } from '../../hooks/queries.js';
+import { labelOf, words } from '../../lib/labels.js';
 import { Table, Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
+import { DateTime } from '../../components/dates.jsx';
 import { LoadStatus } from '../../components/states.jsx';
 import { CaseActions } from './case-actions.jsx';
 
@@ -11,10 +13,10 @@ import { CaseActions } from './case-actions.jsx';
 
 /** @type {import('../../components/ui.jsx').Column<UnderwritingDecision>[]} */
 const DECISION_COLUMNS = [
-  { key: 'createdAt', label: 'When', render: (d) => new Date(d.createdAt).toLocaleString('en-IN') },
+  { key: 'createdAt', label: 'When', render: (d) => <DateTime value={d.createdAt} /> },
   { key: 'decidedByName', label: 'Decided by' },
-  { key: 'kind', label: 'Decision' },
-  { key: 'reasonCodes', label: 'Reasons', render: (d) => d.reasonCodes.join(', ') },
+  { key: 'kind', label: 'Decision', render: (d) => labelOf('DecisionKind', d.kind) },
+  { key: 'reasonCodes', label: 'Reasons', render: (d) => d.reasonCodes.map(words).join(', ') },
   {
     key: 'conditions',
     label: 'Conditions',
@@ -32,17 +34,19 @@ function ScorePanel({ score }) {
       {score && (
         <>
           <p>
-            Recommendation: <Badge value={score.recommendation} />{' '}
+            Recommendation: <Badge of="Recommendation" value={score.recommendation} />{' '}
             <span className="text-sm text-slate-700">
               {score.model ? `model ${score.model.version}` : 'no model served'}
             </span>
           </p>
-          {score.flags.length > 0 && <p className="mt-1 text-sm">Flags: {score.flags.join(', ')}</p>}
+          {score.flags.length > 0 && (
+            <p className="mt-1 text-sm">
+              Flags: {score.flags.map((x) => labelOf('ScoreFlag', x)).join(', ')}
+            </p>
+          )}
           <ul className="mt-2 list-disc pl-5 text-sm">
             {score.reasons.map((r) => (
-              <li key={r.code}>
-                <span className="font-mono">{r.code}</span>: <span>{r.text}</span>
-              </li>
+              <li key={r.code}>{r.text}</li>
             ))}
           </ul>
         </>
@@ -63,15 +67,19 @@ export function UnderwritingCasePage() {
       <dl className="grid max-w-xl grid-cols-2 gap-2 rounded bg-white p-4">
         <dt className="font-medium">Status</dt>
         <dd>
-          <Badge value={kase.status} />
+          <Badge of="CaseStatus" value={kase.status} />
         </dd>
         <dt className="font-medium">Assigned to</dt>
         <dd>{d.assigneeName ?? '-'}</dd>
         <dt className="font-medium">Outcome</dt>
         <dd>
-          {kase.outcome ?? '-'}
-          {kase.conditionsMetAt &&
-            ` (Conditions met ${new Date(kase.conditionsMetAt).toLocaleString('en-IN')})`}
+          {kase.outcome ? labelOf('CaseOutcome', kase.outcome) : '-'}
+          {kase.conditionsMetAt && (
+            <>
+              {' '}
+              (Conditions met <DateTime value={kase.conditionsMetAt} />)
+            </>
+          )}
         </dd>
         {kase.approvalLimit && (
           <>

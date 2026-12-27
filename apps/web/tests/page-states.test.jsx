@@ -11,7 +11,7 @@ const fail = () => HttpResponse.json(f.apiError('INTERNAL_ERROR', 'Broken for no
 
 /** Pages that show an API list or record, the request each waits for, and text that proves it has loaded. */
 const PAGES = [
-  ['/', '/dashboard/summary', 'Applications DRAFT'],
+  ['/', '/dashboard/summary', 'Applications: Draft'],
   ['/borrowers', '/borrowers', 'Asha Example'],
   [`/borrowers/${f.BORROWER_ID}`, '/borrowers/:id', 'XXXXXX234F'],
   [`/borrowers/${f.BORROWER_ID}`, '/borrowers/:id/documents', EMPTY],

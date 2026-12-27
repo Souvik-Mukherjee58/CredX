@@ -56,7 +56,7 @@ export function createSessions({ tokens, clock }) {
       tokenType: 'Bearer',
       expiresIn: tokens.ttlSeconds,
       user: { id: user.id, email: user.email, fullName: user.full_name },
-      organization: { id: s.orgId, name: m.org_name, slug: m.org_slug },
+      organization: { id: s.orgId, name: m.org_name, slug: m.org_slug, timeZone: m.org_time_zone },
       role: m.role_name,
       permissions: await repo.rolePermissions(tx, m.role_id),
     };

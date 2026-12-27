@@ -1,6 +1,7 @@
 // List components: a filter that resets paging, a table of one API page, and its cursor pager.
 import { LoadStatus } from './states.jsx';
-import { Button, Select, Table } from './ui.jsx';
+import { Button, Table } from './ui.jsx';
+import { Select } from './fields.jsx';
 
 /** @typedef {ReturnType<typeof import('../hooks/useCursorPages.js').useCursorPages>} CursorPages */
 

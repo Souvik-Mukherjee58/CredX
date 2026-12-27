@@ -8,14 +8,16 @@ import { useZodForm } from './useZodForm.js';
  * @template {import('react-hook-form').FieldValues} I @template O @template {{ version: number }} R
  * @param {import('zod').ZodType<O, I>} schema
  * @param {{ record: R, toValues: (record: R) => Record<string, string> & import('react-hook-form').DefaultValues<I>,
- *   load: () => Promise<R>, onSubmit: (values: O, record: R) => Promise<void> }} opts
+ *   load: () => Promise<R>, onSubmit: (values: O, record: R) => Promise<void>,
+ *   apiFields?: Record<string, string> }} opts
  */
-export function useRecordForm(schema, { record, toValues, load, onSubmit }) {
+export function useRecordForm(schema, { record, toValues, load, onSubmit, apiFields }) {
   const [base, setBase] = useState(record);
   /** @type {[Record<string, string>, (saved: Record<string, string>) => void]} */
   const [savedByOthers, setSavedByOthers] = useState({});
   const zod = useZodForm(schema, {
     defaultValues: toValues(record),
+    apiFields,
     onSubmit: (values) => onSubmit(values, base),
   });
   const { form, isField } = zod;

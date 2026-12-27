@@ -84,22 +84,22 @@ test('UW assess, claim, refer to a checker, and a different senior underwriter a
   await page.getByLabel('Enquiries in 6 months').fill('1');
   await shot(page, 'UW-01-assessment-form');
   await page.getByRole('button', { name: 'Run assessment' }).click();
-  await expect(page.getByText('Assessment recorded: REFER.')).toBeVisible();
+  await expect(page.getByText('Recommendation: refer to a person.')).toBeVisible();
   await page.getByRole('link', { name: 'Open the case' }).click();
 
   await expect(page.getByRole('heading', { name: /^Case / })).toBeVisible();
   const evidence = page.getByRole('region', { name: 'Score and reasons' });
-  await expect(evidence).toContainText('REFER');
-  await expect(evidence).toContainText('POLICY_ONLY');
+  await expect(evidence).toContainText('Refer to a person');
+  await expect(evidence).toContainText('Policy rules only');
   await shot(page, 'UW-02-case-queued');
   await page.getByRole('button', { name: 'Claim case' }).click();
-  await expect(page.getByText('CLAIMED')).toBeVisible();
+  await expect(page.getByText('Claimed', { exact: true })).toBeVisible();
 
-  await page.getByLabel('Decision').selectOption('REFER_TO_CHECKER');
+  await page.getByLabel('Decision', { exact: true }).selectOption('REFER_TO_CHECKER');
   await page.getByLabel('Reason codes').fill('above_limit');
   await shot(page, 'UW-03-decision-form');
   await page.getByRole('button', { name: 'Record decision' }).click();
-  await expect(page.getByText('PENDING_APPROVAL')).toBeVisible();
+  await expect(page.getByText('Waiting for a checker', { exact: true })).toBeVisible();
   // The maker gets no checker actions on their own referral (the API also refuses it with 422).
   await expect(page.getByRole('button', { name: 'Approve as checker' })).toHaveCount(0);
   await shot(page, 'UW-04-referred');
@@ -115,12 +115,12 @@ test('UW assess, claim, refer to a checker, and a different senior underwriter a
   await shot(page, 'UW-05-checker-queue');
   await page.goto(caseUrl);
   await page.getByRole('button', { name: 'Approve as checker' }).click();
-  await expect(page.getByText('DECIDED')).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'CHECKER_APPROVE', exact: true })).toBeVisible();
+  await expect(page.getByText('Decided', { exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Approved by a checker', exact: true })).toBeVisible();
   await shot(page, 'UW-06-checker-approved');
 
   await page.getByRole('link', { name: /^APP-/ }).click();
-  await expect(page.getByText('APPROVED').first()).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'checker_approve', exact: true })).toBeVisible();
+  await expect(page.getByText('Approved', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Approved by a checker', exact: true })).toBeVisible();
   await shot(page, 'UW-07-application-approved');
 });

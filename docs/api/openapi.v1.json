@@ -4868,7 +4868,8 @@
             "required": [
               "id",
               "name",
-              "slug"
+              "slug",
+              "timeZone"
             ],
             "properties": {
               "id": {
@@ -4880,6 +4881,10 @@
               },
               "slug": {
                 "type": "string"
+              },
+              "timeZone": {
+                "type": "string",
+                "description": "IANA time zone; dates are shown in it."
               }
             }
           },
