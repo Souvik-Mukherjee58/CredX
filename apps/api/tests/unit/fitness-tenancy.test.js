@@ -1,4 +1,4 @@
-// Architecture fitness (quality run 3.4, NFR-MNT-01, NFR-SEC-01): rules that a review could miss, checked on every
+// Architecture fitness (NFR-MNT-01, NFR-SEC-01): rules that a review could miss, checked on every
 // run. (1) Repository functions take the tenant id as their second parameter (orgId-first rule, multi-tenancy.md),
 // unless they insert a row that carries organization_id, or are platform-wide by design and listed below with the
 // reason. (2) Migrations are expand-only: no up() drops or renames a table or column, or changes a column type.
@@ -12,7 +12,7 @@ const MIGRATIONS = path.join(API, 'migrations');
 /** Platform-wide repository functions: no tenant exists yet, or the work spans tenants on purpose. */
 const PLATFORM_WIDE = {
   'audit.repository.js advanceHead': 'chain key is the tenant id, or the platform chain',
-  'audit.repository.js setHeadHash': 'chain key is the tenant id, or the platform chain',
+  'audit.repository.js appendEvent': 'chain key is the tenant id, or the platform chain',
   'audit.repository.js head': 'chain key is the tenant id, or the platform chain',
   'audit.repository.js chain': 'chain key is the tenant id, or the platform chain',
   'identity.repository.js findUserByEmail': 'login and registration, before a tenant is known',
@@ -26,6 +26,8 @@ const PLATFORM_WIDE = {
   'identity.repository.js revokeFamily': 'session family id from the verified refresh token',
   'identity.repository.js revokeUserSessions':
     'logout-all revokes every session of the user (platform function)',
+  'identity.repository.js revokeOtherSessions':
+    'a password change ends the other sessions of the user everywhere (platform function)',
   'identity.repository.js lockUserSessions': 'advisory lock on the verified user of a session operation',
   'identity.repository.js updateUser': 'users are global',
   'organizations.repository.js wrappedWithOtherKey': 'master-key rotation spans tenants (platform function)',

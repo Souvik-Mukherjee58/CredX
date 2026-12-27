@@ -1,5 +1,5 @@
 // Schema parity: every web form validates with the same Zod schemas as the API, and every body it builds
-// passes the API's request schema (quality run 1.6). A drift between the two sides fails here.
+// passes the API's request schema. A drift between the two sides fails here.
 import { schemas } from '@credx/contracts';
 import * as authForms from '../src/forms/auth.forms.js';
 import * as borrowerForms from '../src/forms/borrower.forms.js';

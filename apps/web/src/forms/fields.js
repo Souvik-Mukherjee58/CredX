@@ -24,8 +24,9 @@ export const percent = z
   .trim()
   .refine((v) => percentToRate(v) !== null, 'Enter a percentage such as 14.5');
 
-/** A whole number typed into a text or number input. @param {number} min @param {number} max */
-export const wholeNumber = (min, max) => z.coerce.number().int().min(min).max(max);
+/** A whole number typed into a text or number input; left empty it is missing, never 0. @param {number} min @param {number} max */
+export const wholeNumber = (min, max) =>
+  z.string().trim().min(1, 'Required').transform(Number).pipe(z.number().int().min(min).max(max));
 
 /** An optional text field: '' when empty. @param {number} max */
 export const optionalText = (max) => z.string().trim().max(max);

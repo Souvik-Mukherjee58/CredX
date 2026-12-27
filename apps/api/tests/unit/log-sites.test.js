@@ -1,4 +1,4 @@
-// Hard rule 8 / NFR-SEC-11 at every log call site (quality run 3.3): each `logger.<level>(...)` in apps/api/src logs
+// Hard rule 8 / NFR-SEC-11 at every log call site: each `logger.<level>(...)` in apps/api/src logs
 // only allow-listed fields and a fixed message. A new field must be added here on purpose, after checking it can never
 // carry a secret, token, PAN, phone number, name or date of birth. The runtime check (no PII in the logs of a full
 // journey) is tests/security/hardening.test.js; this one makes a new log line visible in review.
@@ -13,7 +13,7 @@ const ALLOWED = {
   status: 'HTTP status code',
   durationMs: 'number',
   code: 'error code from the closed ErrorCode list',
-  err: 'error name and code; for an unhandled error also its message and stack, which a driver could fill with a value the client sent (G3-F-08, open: inputs are validated before the database)',
+  err: 'error name and code; for an unhandled error also its message and stack, which a driver could fill with a value the client sent (open: inputs are validated before the database)',
   group: 'rate-limit group name',
   active: 'model version',
   shadow: 'model version',
@@ -27,10 +27,13 @@ const ALLOWED = {
   done: 'count',
   dead: 'count',
   retry: 'count',
+  requeued: 'count',
   outboxDeleted: 'count',
   idempotencyDeleted: 'count',
   streamEntriesTrimmed: 'count',
   orphansDeleted: 'count',
+  store: 'postgres or redis',
+  suppressed: 'count of like messages held back',
 };
 const CALL = /\blogger\??\.(trace|debug|info|warn|error|fatal)\(/g;
 

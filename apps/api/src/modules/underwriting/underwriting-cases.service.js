@@ -1,6 +1,6 @@
 // Case lifecycle outside the case actions (FR-UW-01): exactly one case per application, created by whichever comes
 // first, the submission event consumer or the assessment; a withdrawn application closes its open case in the
-// withdrawal's own transaction; and an open case refuses a new score (task 2), so the case is decided on its own.
+// withdrawal's own transaction; and an open case refuses a new score, so the case is decided on its own.
 import { businessRule } from '@credx/contracts/errors';
 import { uuidv7 } from '../../platform/ids.js';
 import * as audit from '../audit/index.js';

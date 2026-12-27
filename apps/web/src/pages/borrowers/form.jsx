@@ -1,24 +1,29 @@
 // Create, edit and delete a borrower (FR-BOR-01, FR-BOR-03).
 import { useNavigate, useParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
-import { useBorrower } from '../../hooks/queries.js';
+import { keys, latestOf, useBorrower } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
+import { showSaved } from '../../hooks/saved.js';
+import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useAction } from '../../hooks/useAction.js';
+import { usePanel } from '../../hooks/usePanel.js';
 import {
   BorrowerForm,
   BorrowerEditForm,
+  BORROWER_FIELDS,
   borrowerCreateRequest,
   borrowerUpdateRequest,
 } from '../../forms/borrower.forms.js';
+import { Loaded, PartlySaved } from '../../components/states.jsx';
+import { optionsOf } from '../../lib/labels.js';
 import { minorToRupees } from '../../lib/money.js';
-import { Button, Input, Select, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, PageTitle } from '../../components/ui.jsx';
+import { Input, Select, FormError } from '../../components/fields.jsx';
 
-const EMPLOYMENT = ['SALARIED', 'SELF_EMPLOYED', 'UNEMPLOYED', 'RETIRED', 'OTHER'].map((v) => ({
-  value: v,
-  label: v.replace('_', ' '),
-}));
+const EMPLOYMENT = optionsOf('EmploymentType');
 
-/** @param {{ field: (name: string) => Record<string, unknown> }} p */
+/** @param {{ field: (name: 'fullName' | 'dateOfBirth' | 'employmentType' | 'income') => import('../../components/fields.jsx').FieldProps }} p */
 function SharedFields({ field }) {
   return (
     <>
@@ -32,7 +37,7 @@ function SharedFields({ field }) {
 
 export function BorrowerNewPage() {
   const navigate = useNavigate();
-  const { field, submit, error, busy } = useZodForm(BorrowerForm, {
+  const { field, submit, error, busy, partlySaved } = useZodForm(BorrowerForm, {
     defaultValues: {
       fullName: '',
       dateOfBirth: '',
@@ -41,10 +46,9 @@ export function BorrowerNewPage() {
       employmentType: 'SALARIED',
       income: '',
     },
-    onSubmit: async (v) => {
-      const res = await endpoints.borrowers.create(borrowerCreateRequest(v));
-      navigate(`/borrowers/${res.data.id}`);
-    },
+    apiFields: BORROWER_FIELDS,
+    onSubmit: (v) => endpoints.borrowers.create(borrowerCreateRequest(v)),
+    onSaved: (res) => navigate(`/borrowers/${res.data.id}`),
   });
   return (
     <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4">
@@ -53,38 +57,63 @@ export function BorrowerNewPage() {
       <SharedFields field={field} />
       <Input label="PAN" hint="Ten characters, for example ABCDE1234F." {...field('pan')} />
       <Input label="Mobile phone" hint="E.164, for example +910000000000." {...field('phone')} />
-      <Button type="submit" disabled={busy}>
-        Create borrower
-      </Button>
+      <PartlySaved
+        shown={partlySaved !== undefined}
+        record="borrower"
+        to={`/borrowers/${partlySaved?.answer.data.id}`}
+      />
+      {!partlySaved && (
+        <Button type="submit" disabled={busy}>
+          Create borrower
+        </Button>
+      )}
     </form>
   );
 }
 
-/** @param {{ d: { id: string, version: number, fullName: string, dateOfBirth: string, employmentType: string, declaredMonthlyIncome: { amountMinor: string } | null } }} p */
-function EditForm({ d }) {
+/** @param {{ d: import('../../api/endpoints.js').Borrower, load: () => Promise<import('../../api/endpoints.js').Borrower> }} p */
+function EditForm({ d, load }) {
+  const qc = useQueryClient();
   const navigate = useNavigate();
-  const save = useZodForm(BorrowerEditForm, {
-    defaultValues: {
-      fullName: d.fullName,
-      dateOfBirth: d.dateOfBirth,
-      employmentType: d.employmentType,
-      income: d.declaredMonthlyIncome ? minorToRupees(d.declaredMonthlyIncome.amountMinor) : '',
-    },
-    onSubmit: async (v) => {
-      await endpoints.borrowers.update(d.id, d.version, borrowerUpdateRequest(v));
+  const panel = usePanel();
+  const save = useRecordForm(BorrowerEditForm, {
+    record: d,
+    toValues: (b) => ({
+      fullName: b.fullName,
+      dateOfBirth: b.dateOfBirth,
+      employmentType: b.employmentType,
+      income: b.declaredMonthlyIncome ? minorToRupees(b.declaredMonthlyIncome.amountMinor) : '',
+    }),
+    load,
+    apiFields: BORROWER_FIELDS,
+    onSubmit: (v, base) => endpoints.borrowers.update(d.id, base.version, borrowerUpdateRequest(v)),
+    panel,
+    onSaved: async (saved) => {
+      await showSaved(qc, keys.borrower(d.id, false), saved); // the page it goes to shows what was saved at once
+      save.rebase(saved.data);
       navigate(`/borrowers/${d.id}`);
     },
   });
-  const remove = useAction(async () => {
-    await endpoints.borrowers.remove(d.id, d.version);
-    navigate('/borrowers');
-  });
+  const remove = useAction(
+    async () => {
+      await endpoints.borrowers.remove(d.id, d.version);
+    },
+    {
+      confirm: () => `Delete ${d.fullName}? This cannot be undone.`,
+      panel,
+      onDone: () => {
+        save.markSaved();
+        navigate('/borrowers');
+      },
+    },
+  );
   return (
     <section className="max-w-lg">
       <PageTitle>Edit borrower</PageTitle>
       <form onSubmit={save.submit} noValidate className="flex flex-col gap-4">
-        <FormError error={save.error ?? remove.error} />
+        <FormError error={panel.error} onReload={save.loadLatest} />
         <SharedFields field={save.field} />
+        <PartlySaved shown={save.partlySaved !== undefined} />
         <Button type="submit" disabled={save.busy}>
           Save
         </Button>
@@ -99,7 +128,9 @@ function EditForm({ d }) {
 export function BorrowerEditPage() {
   const { id = '' } = useParams();
   const b = useBorrower(id, false);
-  const d = b.data?.data;
-  if (!d) return b.error ? <FormError error={b.error} /> : <p>Loading…</p>;
-  return <EditForm d={d} />;
+  return (
+    <Loaded result={b} name="borrower">
+      {(body) => <EditForm d={body.data} load={() => latestOf(b)} />}
+    </Loaded>
+  );
 }

@@ -1,5 +1,5 @@
 // React Query hooks for every read the pages make. Keys are listed here so mutations can invalidate them.
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import * as endpoints from '../api/endpoints.js';
 
 export const keys = {
@@ -10,22 +10,35 @@ export const keys = {
   application: (/** @type {string} */ id) => ['application', id],
   products: (/** @type {string} */ status) => ['products', status],
   users: () => ['users'],
+  assignees: () => ['assignees'],
   organization: () => ['organization'],
   dashboard: () => ['dashboard'],
   cases: (/** @type {Record<string, string | undefined>} */ filter) => ['cases', filter],
   case: (/** @type {string} */ id) => ['case', id],
 };
 
-/** One page of borrowers; `limit` 100 serves a picker. @param {string} q @param {{ cursor?: string, limit?: number }} [page] */
+/** Reads a record again and returns it; a failed read rejects. @template T @param {import('@tanstack/react-query').UseQueryResult<import('../api/endpoints.js').One<T>>} result */
+export async function latestOf(result) {
+  const { data } = await result.refetch({ throwOnError: true });
+  if (!data) throw new Error('The latest data could not be loaded.');
+  return data.data;
+}
+
+/** One page of borrowers. @param {string} q @param {{ cursor?: string }} [page] */
 export const useBorrowers = (q, page = {}) =>
   useQuery({
     queryKey: [...keys.borrowers(q), page],
-    queryFn: () => endpoints.borrowers.list({ q, limit: page.limit ?? 25, cursor: page.cursor }),
+    queryFn: () => endpoints.borrowers.list({ q, limit: 25, cursor: page.cursor }),
   });
 
-/** @param {string} id @param {boolean} unmask */
-export const useBorrower = (id, unmask) =>
-  useQuery({ queryKey: keys.borrower(id, unmask), queryFn: () => endpoints.borrowers.get(id, unmask) });
+/** An unmasked read is audited, so it is not kept: each time it is shown again it is read again. @param {string} id @param {boolean} unmask @param {boolean} [enabled] */
+export const useBorrower = (id, unmask, enabled = true) =>
+  useQuery({
+    queryKey: keys.borrower(id, unmask),
+    queryFn: () => endpoints.borrowers.get(id, unmask),
+    enabled,
+    ...(unmask ? { gcTime: 0 } : {}),
+  });
 
 /** @param {string} id @param {string} [cursor] */
 export const useDocuments = (id, cursor) =>
@@ -53,14 +66,14 @@ export const useHistory = (id, version, cursor) =>
     enabled: version !== undefined,
   });
 
-/** One page of products ('' for every status); `limit` 100 serves a picker. @param {string} status @param {{ cursor?: string, limit?: number }} [page] */
+/** One page of products ('' for every status). @param {string} status @param {{ cursor?: string }} [page] */
 export const useProducts = (status, page = {}) =>
   useQuery({
     queryKey: [...keys.products(status), page],
-    queryFn: () => endpoints.products.list({ status, limit: page.limit ?? 25, cursor: page.cursor }),
+    queryFn: () => endpoints.products.list({ status, limit: 25, cursor: page.cursor }),
   });
 
-/** The underwriting queue, one page at a time. @param {{ status?: string, cursor?: string }} filter */
+/** The underwriting queue, one page at a time. @param {{ status?: string, assignee?: string, cursor?: string }} filter */
 export const useCases = (filter) =>
   useQuery({
     queryKey: keys.cases(filter),
@@ -78,3 +91,52 @@ export const useOrganization = () =>
   useQuery({ queryKey: keys.organization(), queryFn: endpoints.organization.get });
 export const useDashboard = () =>
   useQuery({ queryKey: keys.dashboard(), queryFn: endpoints.dashboard.summary });
+
+/** @type {{ cursor?: string }} */
+const FIRST_PAGE = {};
+
+/**
+ * Every record of a list, one page after another, for a picker. A record that moves between pages while they are read
+ * appears once.
+ * @template T
+ * @param {readonly unknown[]} queryKey
+ * @param {(cursor: string | undefined) => Promise<import('../api/endpoints.js').Page<T>>} read
+ * @param {(record: T) => string} idOf
+ */
+function usePages(queryKey, read, idOf) {
+  const result = useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }) => read(pageParam),
+    initialPageParam: FIRST_PAGE.cursor,
+    getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
+  });
+  const pages = result.data?.pages ?? [];
+  const records = new Map(pages.flatMap((page) => page.data).map((r) => [idOf(r), r]));
+  return { result, records: [...records.values()] };
+}
+
+const byId = (/** @type {{ id: string }} */ r) => r.id;
+
+/** @param {string} q a name prefix, '' for every borrower */
+export const useBorrowerPages = (q) =>
+  usePages(
+    [...keys.borrowers(q), 'pages'],
+    (cursor) => endpoints.borrowers.list({ q, limit: 100, cursor }),
+    byId,
+  );
+
+/** @param {string} status '' for every status */
+export const useProductPages = (status) =>
+  usePages(
+    [...keys.products(status), 'pages'],
+    (cursor) => endpoints.products.list({ status, limit: 100, cursor }),
+    byId,
+  );
+
+/** Members a case may be assigned to. */
+export const useAssigneePages = () =>
+  usePages(
+    keys.assignees(),
+    (cursor) => endpoints.underwriting.assignees({ cursor }),
+    (m) => m.userId,
+  );

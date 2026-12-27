@@ -39,6 +39,7 @@ This document specifies how CredX keeps many lenders' data separate in one share
 - **Global user state a tenant-scoped action may change by design:** `users.failed_login_count`, `first_failed_login_at`, `locked_until` and `last_login_at`. These are changed through a wrong password at invitation acceptance, which counts toward lockout (FR-IAM-04).
 - **User-level actions, not tenant-scoped:**
   - logout-all (FR-IAM-06), where the user acts on all their own sessions;
+  - password change, where the user ends all their own sessions but the one in use;
   - password reset (FR-IAM-10, SDE-2).
 
   These are taken by the user on themselves, not authorized by one organization over another member, so the rule does not apply to them. Under RLS (SDE-2) they go through the reviewed `revoke_user_sessions` function in 07 "Row Level Security plan" item 7 (PA-F-34).

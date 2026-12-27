@@ -1,4 +1,4 @@
-// FR-APP-02 state machine, property-based (quality run 2.4): the pure module agrees with a reference model typed in
+// FR-APP-02 state machine, property-based: the pure module agrees with a reference model typed in
 // separately from the 06 Domain model diagram, on every generated (state, action) pair and on random walks.
 import fc from 'fast-check';
 import {

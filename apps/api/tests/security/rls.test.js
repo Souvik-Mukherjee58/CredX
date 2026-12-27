@@ -1,4 +1,4 @@
-// Multi-tenancy layer 3 (SDE-3 hardening, task 3): row-level security on every tenant table, keyed on app.org_id.
+// Multi-tenancy layer 3: row-level security on every tenant table, keyed on app.org_id.
 // - Every table with an organization_id column (and organizations itself) has RLS enabled AND forced, with a policy on
 //   app_current_org(); a new tenant table without one fails here.
 // - The application role owns nothing and cannot bypass RLS; platform-wide work goes through a reviewed list of
@@ -31,17 +31,19 @@ async function rolledBack(orgId, fn) {
 
 /**
  * The reviewed platform functions the application role may execute, and why (multi-tenancy.md, RLS section). The relay
- * and retention functions belong to the worker role since task 7 (tests/security/database-roles.test.js).
+ * and retention functions belong to the worker role (tests/security/database-roles.test.js).
  */
 const PLATFORM_FUNCTIONS = [
   'credx_invitation_tenant', // invitation acceptance presents only the token hash
   'credx_login_memberships', // login lists the active tenants of a user
   'credx_organization_ids', // the audit verification script walks every tenant's chain
   'credx_orgs_with_other_key', // master-key rotation spans tenants
-  'credx_oldest_unclaimed_case', // metrics: age of the oldest unclaimed case, a timestamp only (task 10)
+  'credx_oldest_unclaimed_case', // metrics: age of the oldest unclaimed case, a timestamp only
+  'credx_outbox_dead_letters_waiting', // metrics: how many dead letters wait, one number
   'credx_outbox_stats', // metrics: outbox depth and lag, no tenant in the labels
   'credx_recent_score_bins', // metrics: aggregate drift over every tenant
   'credx_refresh_token_tenant', // refresh presents only the token hash
+  'credx_revoke_other_sessions', // a password change ends the user's other sessions in every tenant
   'credx_revoke_user_sessions', // logout-all revokes the user's sessions in every tenant
   'credx_session_access', // every request: the membership of the token's own (organization, user), one round trip
 ].sort();
@@ -125,6 +127,21 @@ describe('RLS coverage', () => {
     }
   });
 
+  it('the idempotency lookup reads with the rights of its caller and leaves no tenant on the connection', async () => {
+    const { rows } = await t.admin.raw(
+      "SELECT prosecdef FROM pg_proc WHERE proname = 'credx_idempotency_record'",
+    );
+    expect(rows).toEqual([{ prosecdef: false }]);
+    const conn = await t.stores.db.client.acquireConnection();
+    try {
+      await conn.query('SELECT * FROM credx_idempotency_record($1, $2, now())', [a.orgId, 'no-such-key']);
+      const left = await conn.query("SELECT current_setting('app.org_id', true) AS org");
+      expect(left.rows[0].org ?? '').toBe('');
+    } finally {
+      await t.stores.db.client.releaseConnection(conn);
+    }
+  });
+
   it('after a platform function returns, the caller has no platform scope', async () => {
     const scope = await t.stores.db.transaction(async (tx) => {
       await tx.raw('SELECT * FROM credx_outbox_stats()');
@@ -134,7 +151,7 @@ describe('RLS coverage', () => {
   });
 });
 
-describe('review round 3: role_permissions belongs to its role', () => {
+describe('role_permissions belongs to its role', () => {
   it('is forced like the tenant tables; a tenant sees the system roles and its own, never another tenant role', async () => {
     const flags = await t.admin.raw(
       "SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = 'role_permissions'",

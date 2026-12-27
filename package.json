@@ -14,7 +14,7 @@
     "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
     "check:arch": "node scripts/quality/check-architecture.js",
     "docs:check": "node scripts/docs/check-docs.js",
     "test:unit": "vitest run --project unit",

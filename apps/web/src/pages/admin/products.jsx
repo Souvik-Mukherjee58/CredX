@@ -1,25 +1,26 @@
 // Loan products (FR-PRD-01): list and create with amount, tenure and rate bounds, and the maker approval limit (finish
-// run, task 3): above it a maker must refer a case to a checker. A product without one is flagged in the list.
+// run): above it a maker must refer a case to a checker. A product without one is flagged in the list.
 import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
-import { useProducts } from '../../hooks/queries.js';
+import { useProductPages, useProducts } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
-import { ProductForm, productRequest, LimitForm, limitRequest } from '../../forms/admin.forms.js';
+import { usePanel } from '../../hooks/usePanel.js';
+import {
+  ProductForm,
+  PRODUCT_FIELDS,
+  productRequest,
+  LimitForm,
+  limitRequest,
+} from '../../forms/admin.forms.js';
 import { rateToPercent } from '../../lib/money.js';
 import { useCan } from '../../session.jsx';
-import {
-  Button,
-  Input,
-  Select,
-  Table,
-  Badge,
-  MoneyText,
-  FormError,
-  PageTitle,
-} from '../../components/ui.jsx';
-import { Pager } from '../../components/lists.jsx';
+import { Button, Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
+import { Input, FormError } from '../../components/fields.jsx';
+import { showSavedInLists } from '../../hooks/saved.js';
+import { RecordPicker } from '../../components/picker.jsx';
+import { PagedTable } from '../../components/lists.jsx';
 
 const EMPTY = {
   code: '',
@@ -35,6 +36,7 @@ const EMPTY = {
 
 const NO_LIMIT = 'No limit: a maker approves any amount alone';
 
+/** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').LoanProduct>[]} */
 const COLUMNS = [
   { key: 'code', label: 'Code' },
   { key: 'name', label: 'Name' },
@@ -62,21 +64,26 @@ const COLUMNS = [
         <span className="font-medium text-amber-900">⚠ {NO_LIMIT}</span>
       ),
   },
-  { key: 'status', label: 'Status', render: (p) => <Badge value={p.status} /> },
+  { key: 'status', label: 'Status', render: (p) => <Badge of="ProductStatus" value={p.status} /> },
 ];
 
 function CreateProduct() {
   const qc = useQueryClient();
-  const { field, submit, error, busy, form } = useZodForm(ProductForm, {
+  const { field, submit, error, busy } = useZodForm(ProductForm, {
     defaultValues: EMPTY,
+    apiFields: PRODUCT_FIELDS,
     onSubmit: async (v) => {
       await endpoints.products.create(productRequest(v));
-      form.reset(EMPTY);
-      await qc.invalidateQueries({ queryKey: ['products'] });
     },
+    afterSave: () => EMPTY,
+    onSaved: () => qc.invalidateQueries({ queryKey: ['products'] }),
   });
   return (
-    <form onSubmit={submit} noValidate className="mb-6 grid max-w-3xl grid-cols-2 gap-3 rounded bg-white p-4">
+    <form
+      onSubmit={submit}
+      noValidate
+      className="mb-6 grid max-w-3xl gap-3 sm:grid-cols-2 rounded bg-white p-4"
+    >
       <Input label="Code" {...field('code')} />
       <Input label="Name" {...field('name')} />
       <Input label="Minimum amount (₹)" inputMode="decimal" {...field('minAmount')} />
@@ -91,7 +98,7 @@ function CreateProduct() {
         hint="Above it a maker must refer to a checker. Leave empty for no limit."
         {...field('makerApprovalLimit')}
       />
-      <div className="col-span-2">
+      <div className="sm:col-span-2">
         <FormError error={error} />
         <Button type="submit" disabled={busy}>
           Create product
@@ -101,40 +108,70 @@ function CreateProduct() {
   );
 }
 
-/** @param {{ products: { id: string, code: string, name: string, version: number }[] }} p */
-function LimitEditor({ products }) {
+function LimitEditor() {
   const qc = useQueryClient();
-
-  const first = products[0]?.id ?? '';
-  const { field, submit, error, busy, form } = useZodForm(LimitForm, {
-    defaultValues: { productId: first, limit: '' },
-    onSubmit: async (v) => save(v.productId, v.limit),
+  const { result, records } = useProductPages('');
+  const panel = usePanel();
+  const { field, choice, submit, busy } = useZodForm(LimitForm, {
+    defaultValues: { productId: '', limit: '' },
+    apiFields: { makerApprovalLimit: 'limit' },
+    onSubmit: (v) => save(v.limit),
+    panel,
+    afterSave: (sent) => ({ ...sent, limit: '' }),
   });
-  /** @param {string} id @param {string | null} limit */
-  async function save(id, limit) {
-    const p = products.find((x) => x.id === id);
-    if (!p) return;
-    await endpoints.products.update(p.id, p.version, limitRequest(limit));
-    await qc.invalidateQueries({ queryKey: ['products'] });
+  const product = choice('productId');
+  const chosen = records.find((p) => p.id === product.value);
+  const reload = () => qc.invalidateQueries({ queryKey: ['products'] });
+  /** Saves against the version whose limit is on the screen. @param {string | null} limit */
+  async function save(limit) {
+    if (!chosen) throw new Error('Choose the product again: it is no longer among those loaded.');
+    const { data } = await endpoints.products.update(chosen.id, chosen.version, limitRequest(limit));
+    showSavedInLists(qc, ['products'], data, (p) => p.id);
+    await reload();
   }
-  // A failed removal (409, 403) is shown like a failed save, never an unhandled rejection (review round 2, finding 8).
-  const remove = useAction(async () => save(form.getValues('productId') || first, null));
-  if (products.length === 0) return null;
-  const options = products.map((p) => ({ value: p.id, label: `${p.code} ${p.name}` }));
+  const remove = useAction(async () => save(null), {
+    confirm: () => 'Remove the limit? A maker could then approve any amount alone.',
+    panel,
+  });
   return (
     <section aria-label="Maker approval limit" className="mt-6 max-w-3xl rounded bg-white p-4">
       <h2 className="mb-2 text-lg font-semibold">Maker approval limit</h2>
-      <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
-        <Select label="Product" options={options} {...field('productId')} />
+      <form onSubmit={submit} noValidate className="flex flex-col items-start gap-3">
+        <RecordPicker
+          label="Product"
+          name="loan products"
+          result={result}
+          options={records.map((p) => ({ value: p.id, label: `${p.code} ${p.name}` }))}
+          {...product}
+        />
+        {chosen && (
+          <p>
+            Current limit:{' '}
+            {chosen.makerApprovalLimit ? <MoneyText value={chosen.makerApprovalLimit} /> : NO_LIMIT}
+          </p>
+        )}
         <Input label="Limit (₹)" inputMode="decimal" {...field('limit')} />
-        <Button type="submit" disabled={busy || remove.busy}>
-          Save limit
-        </Button>
-        <Button type="button" variant="secondary" disabled={busy || remove.busy} onClick={() => remove.run()}>
-          Remove limit
-        </Button>
+        <div className="flex gap-3">
+          <Button type="submit" disabled={busy}>
+            Save limit
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy || !chosen?.makerApprovalLimit}
+            onClick={() => remove.run()}
+          >
+            Remove limit
+          </Button>
+        </div>
       </form>
-      <FormError error={error ?? remove.error} />
+      <FormError
+        error={panel.error}
+        onReload={async () => {
+          await reload();
+          panel.clear();
+        }}
+      />
     </section>
   );
 }
@@ -147,17 +184,14 @@ export function ProductsPage() {
     <section>
       <PageTitle>Loan products</PageTitle>
       {can('products:manage') && <CreateProduct />}
-      <FormError error={products.error} />
-      <Table
+      <PagedTable
         caption="Loan products"
         columns={COLUMNS}
-        rows={products.data?.data ?? []}
+        result={products}
+        pages={pages}
         rowKey={(p) => p.id}
       />
-      <Pager pages={pages} nextCursor={products.data?.meta?.nextCursor} />
-      {can('products:manage') && products.data && (
-        <LimitEditor key={products.data.data[0]?.id ?? 'none'} products={products.data.data} />
-      )}
+      {can('products:manage') && <LimitEditor />}
     </section>
   );
 }

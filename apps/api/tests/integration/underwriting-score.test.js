@@ -1,4 +1,4 @@
-// Stale score (finish run, task 2): while an application has an open underwriting case, POST /scores is refused (422),
+// Stale score: while an application has an open underwriting case, POST /scores is refused (422),
 // so the score a case is decided on stays the application's last one; and the case screen shows the case's own score
 // (case.score_id), never just the newest row.
 import { randomUUID } from 'node:crypto';

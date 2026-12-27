@@ -8,18 +8,21 @@
 // - Poison: an entry that is not a valid envelope, or whose handler refuses it as permanent (PoisonMessageError), or whose
 //   handler has been attempted more than maxDeliveries times, is copied to the dead-letter stream `<stream>:dlq` and acknowledged, so it
 //   never blocks the group. A transient failure is left pending and retried on its next claim.
-// - Outages (review rounds 1 and 2): while PostgreSQL is unreachable the consumer neither claims nor reads; a connection
+// - Outages: while PostgreSQL is unreachable the consumer neither claims nor reads; a connection
 //   error mid-batch stops the batch and gives that attempt back, so an outage never spends attempts or dead-letters. A stream or group
 //   that disappeared (Redis restarted without persistence) is recreated. replayStreamDeadLetters puts dead letters back.
-// - Tracing (finish run, task 10): each entry is handled under the request id that enqueued its event (the envelope's
+// - Tracing: each entry is handled under the request id that enqueued its event (the envelope's
 //   correlationId), so the consumer's log lines and the audit events its handler writes carry the request's id.
 // - Metrics: failed attempts and dead-lettered entries are counted in the Redis hash `<stream>:metrics:<group>`, which
 //   /metrics reads (streamMetrics), since the worker has no HTTP port. Counts only: no ids, no payload.
+import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { consume } from './outbox.js';
 import { isUnavailable } from './db.js';
 import { runWithContext } from './context.js';
+import { errorFields } from './logger.js';
 import { uuidv7 } from './ids.js';
+import { envelopeOfEntry, entriesOf } from './stream-entries.js';
 
 /** A failure that no retry can fix (unknown aggregate, malformed payload): the entry goes to the dead letters. */
 export class PoisonMessageError extends Error {
@@ -39,57 +42,35 @@ const RequestId = z.uuid();
 const requestIdOf = (event) =>
   RequestId.safeParse(event.correlationId).success ? String(event.correlationId) : uuidv7();
 
-const Envelope = z.object({
-  eventId: z.uuid(),
-  eventType: z.string().min(1).max(200),
-  schemaVersion: z.int().min(1),
-  occurredAt: z.string(),
-  organizationId: z.uuid(),
-  aggregateType: z.string().min(1),
-  aggregateId: z.uuid(),
-  correlationId: z.string().nullable(),
-  causationId: z.string().nullable(),
-  producer: z.string(),
-  payload: z.unknown(),
-});
-
 /** @typedef {import('./outbox.js').Envelope} Envelope */
 /** @typedef {import('knex').Knex.Transaction} Tx */
-/** @typedef {[id: string, fields: string[]]} StreamEntry */
+/** @typedef {import('./stream-entries.js').StreamEntry} StreamEntry */
 /**
  * Test seams for crash testing: beforeCommit runs inside the transaction after the side effect, beforeAck between the
  * commit and the acknowledgement. @typedef {{ beforeCommit?: () => Promise<void> | void, beforeAck?: () => Promise<void> | void }} Hooks
  */
 
-/** The envelope of an entry, or null when it is not one. @param {string[]} fields @returns {Envelope | null} */
-export function envelopeOfEntry(fields) {
-  const at = fields.indexOf('envelope');
-  if (at === -1 || at % 2 !== 0) return null;
-  try {
-    const parsed = Envelope.safeParse(JSON.parse(fields[at + 1]));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
-/** @param {unknown} e @returns {e is StreamEntry} */
-const isEntry = (e) =>
-  Array.isArray(e) &&
-  typeof e[0] === 'string' &&
-  Array.isArray(e[1]) &&
-  e[1].every((f) => typeof f === 'string');
-
-/** The entries of an XREADGROUP or XAUTOCLAIM reply (deleted entries come back without fields and are skipped). @param {unknown} list */
-const entriesOf = (list) => (Array.isArray(list) ? list.filter(isEntry) : []);
-
 /**
  * @param {{ db: import('knex').Knex, redis: import('ioredis').Redis, stream: string, group: string, consumer: string,
  *   eventTypes: string[], handle: (tx: Tx, event: Envelope) => Promise<void>, logger?: import('pino').Logger,
- *   minIdleMs?: number, maxDeliveries?: number, batch?: number, blockMs?: number, hooks?: Hooks }} opts
+ *   minIdleMs?: number, maxDeliveries?: number, batch?: number, blockMs?: number, hooks?: Hooks,
+ *   recover?: () => Promise<void>, signal?: AbortSignal }} opts `signal` stops a batch after the entry in hand; the
+ *   rest stay pending. `recover` runs before each pass (stream-recovery.js)
  */
 export function createStreamConsumer(opts) {
-  const { db, redis, stream, group, consumer, eventTypes, handle, logger, hooks = {} } = opts;
+  const {
+    db,
+    redis,
+    stream,
+    group,
+    consumer,
+    eventTypes,
+    handle,
+    logger,
+    signal,
+    recover,
+    hooks = {},
+  } = opts;
   const { minIdleMs = 30_000, maxDeliveries = 5, batch = 50, blockMs = 1000 } = opts;
   const dlq = `${stream}:dlq`;
 
@@ -109,7 +90,7 @@ export function createStreamConsumer(opts) {
     logger?.warn({ stream, group, entryId: id, reason }, 'event moved to the dead-letter stream');
   }
 
-  // Attempts are counted here, not from XPENDING delivery counts (review round 2): an attempt is counted when the
+  // Attempts are counted here, not from XPENDING delivery counts: an attempt is counted when the
   // handler starts (so a crash counts) and given back when it fails because the database is unreachable (so an outage
   // never counts); entries fetched but never tried are never counted.
   const attemptsKey = `${stream}:attempts:${group}`;
@@ -135,10 +116,7 @@ export function createStreamConsumer(opts) {
       if (err instanceof PoisonMessageError) return deadLetter(id, fields, err.message).then(() => 'dead');
       if (isUnavailable(err)) return redis.hincrby(attemptsKey, id, -1).then(() => 'stop');
       await redis.hincrby(metricsKey(stream, group), 'failed', 1);
-      logger?.warn(
-        { stream, group, entryId: id, err: { name: err instanceof Error ? err.name : 'unknown' } },
-        'event will be retried',
-      );
+      logger?.warn({ stream, group, entryId: id, err: errorFields(err) }, 'event will be retried');
       return 'retry';
     }
     await hooks.beforeAck?.();
@@ -152,6 +130,7 @@ export function createStreamConsumer(opts) {
   async function processAll(entries) {
     const counts = { done: 0, dead: 0, retry: 0 };
     for (const entry of entries) {
+      if (signal?.aborted) break;
       const outcome = await process(entry);
       if (outcome === 'stop') {
         counts.retry += 1;
@@ -200,10 +179,11 @@ export function createStreamConsumer(opts) {
     async tick() {
       const idle = { done: 0, dead: 0, retry: 0 };
       if (!(await databaseUp())) {
-        await new Promise((resolve) => setTimeout(resolve, blockMs));
+        await sleep(blockMs, undefined, { signal }).catch(() => undefined);
         return idle;
       }
       try {
+        await recover?.();
         return await processAll(await fetch());
       } catch (err) {
         if (!String(err instanceof Error ? err.message : err).includes('NOGROUP')) throw err;

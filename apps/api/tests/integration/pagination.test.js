@@ -1,4 +1,4 @@
-// Cursor pagination (08 "Pagination", quality run 2.7): every list rejects a tampered cursor with 400, and paging
+// Cursor pagination (08 "Pagination"): every list rejects a tampered cursor with 400, and paging
 // with limit 1 visits every row exactly once in a stable order, even when rows share a creation time.
 import {
   createTestApp,
@@ -39,6 +39,7 @@ describe('08 cursor pagination', () => {
     `/loan-applications/${app.id}/history`,
     `/loan-applications/${app.id}/scores`,
     '/underwriting/cases',
+    '/underwriting/assignees',
   ];
 
   it('every cursor list route is in this test (no list is missed)', () => {
@@ -54,6 +55,7 @@ describe('08 cursor pagination', () => {
         '/loan-applications/{id}/history',
         '/loan-applications/{id}/scores',
         '/loan-products',
+        '/underwriting/assignees',
         '/underwriting/cases',
         '/users',
       ].sort(),
@@ -62,7 +64,8 @@ describe('08 cursor pagination', () => {
 
   const ID = '00000000-0000-7000-8000-000000000000';
   const DATE = '2026-01-01T00:00:00.000Z';
-  /** History and the underwriting queue sort ascending ('createdAt'); every other list newest first. @param {string} path */
+  /** History and the underwriting queue sort ascending ('createdAt'); every other list newest first,
+   * but for the assignees, by name, which refuse every date cursor. @param {string} path */
   const sortOf = (path) =>
     path.endsWith('/history') || path === '/underwriting/cases' ? 'createdAt' : '-createdAt';
   const otherSort = (/** @type {string} */ path) =>
@@ -78,7 +81,7 @@ describe('08 cursor pagination', () => {
     ],
     ['an id that is not a string', (/** @type {string} */ path) => b64([DATE, 42, sortOf(path)])],
     ['over 200 characters', () => 'a'.repeat(201)],
-    // G2-F-01: values JavaScript accepts but PostgreSQL rejects must be 400, not 500.
+    // Values JavaScript accepts but PostgreSQL rejects must be 400, not 500.
     ['a number as the date', (/** @type {string} */ path) => b64(['1', ID, sortOf(path)])],
     [
       'a date that rolls over (Feb 30)',
@@ -89,7 +92,7 @@ describe('08 cursor pagination', () => {
       (/** @type {string} */ path) => b64(['2026-01-01', ID, sortOf(path)]),
     ],
     ['an id that is not a UUID', (/** @type {string} */ path) => b64([DATE, 'x', sortOf(path)])],
-    // R2-F-01: every ISO form JavaScript writes but PostgreSQL rejects.
+    // Every ISO form JavaScript writes but PostgreSQL rejects.
     ...[
       '0000-01-01T00:00:00.000Z',
       '-000001-01-01T00:00:00.000Z',
@@ -121,9 +124,10 @@ describe('08 cursor pagination', () => {
 
   it('a well-formed cursor for the right sort is accepted on every list', async () => {
     for (const path of lists()) {
+      const last = path === '/underwriting/assignees' ? ['Asha', ID, 'fullName'] : [DATE, ID, sortOf(path)];
       const res = await t
         .api()
-        .get(`/api/v1${path}?cursor=${b64([DATE, ID, sortOf(path)])}`)
+        .get(`/api/v1${path}?cursor=${b64(last)}`)
         .set(bearer(o.token));
       expect({ path, status: res.status }).toEqual({ path, status: 200 });
     }

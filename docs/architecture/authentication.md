@@ -102,6 +102,17 @@ sequenceDiagram
 
 The diagram shows single-session and all-session logout. Access tokens already issued stay valid until they expire, at most 15 minutes.
 
+### Password change (FR-IAM-06, NFR-SEC-03)
+
+`POST /auth/password` (bearer, refresh cookie, X-CSRF) takes the current and the new password.
+
+- **Check:** the current password goes through the login lockout. A wrong password and a locked account give the same 422, with the path `currentPassword`; it is not a 401, because the session is valid. A failure is audited as `user.password_change_failed`.
+- **Policy:** the same as at registration, and the new password must differ from the current one.
+- **Effect, in one transaction:** the new hash is stored, the lockout is cleared, every other session of the user in every organization is revoked (`PASSWORD_CHANGED`), and `user.password_changed` is audited. The session of the presented refresh cookie stays; without that cookie every session ends.
+- **Races:** the change takes the user's session lock, so a refresh finishes before it, and is then revoked, or waits and gets 401. A login that checked the old password checks it again under the user's row lock before it starts a session. Of two changes at once, one succeeds.
+- **Access tokens** of the other sessions stay valid until they expire, at most 15 minutes, as after logout-all.
+- **Known limit:** there is no forgotten-password reset. It needs email delivery (see "Password reset" below), and an organization's admin must not be able to set the password of a user who also belongs to other organizations.
+
 ### Invitation acceptance (FR-IAM-05)
 
 ```mermaid
@@ -230,18 +241,19 @@ The diagram shows password reset with a single-use, 30-minute, hashed token. The
 
 ## CSRF
 
-- **Cookie routes:** only `/auth/refresh` and `/auth/logout` use the refresh cookie. They require both the `SameSite=Strict` cookie and an `X-CSRF` header. Browsers do not add custom headers to cross-site requests, and preflight is rejected by the CORS allow-list. A missing header returns `403 FORBIDDEN`.
+- **Cookie routes:** only `/auth/refresh`, `/auth/logout` and `/auth/password` use the refresh cookie. They require both the `SameSite=Strict` cookie and an `X-CSRF` header. Browsers do not add custom headers to cross-site requests, and preflight is rejected by the CORS allow-list. A missing header returns `403 FORBIDDEN`.
 - **Bearer routes:** all other routes use `Authorization: Bearer`, which browsers never attach automatically, so they are not exposed to CSRF.
 
 ## Lockout and auth rate limits (FR-IAM-04)
 
 - **Lockout:**
-  - **Trigger:** 5 failed logins within 15 minutes (window starts at `first_failed_login_at`) set `locked_until = now + 15 minutes`.
+  - **Trigger:** 5 failed logins or password changes within 15 minutes (window starts at `first_failed_login_at`) set `locked_until = now + 15 minutes`.
   - **While locked:** every login returns the same 401.
   - **Unlocking:** the lock clears when it expires, or on password reset.
   - **Audit:** every attempt, failure and lock is audited (`user.login_failed`, `user.locked`).
 - **Rate limits:**
   - Auth routes (register-organization, login, refresh, invitations/accept, password-reset): 10 requests per minute per IP.
+  - Password change: 10 requests per minute per user.
   - Password-reset requests: additionally 3 per hour per email (target).
   - Exceeding a limit returns 429 with Retry-After.
 - **Lockout as denial of service:** because lockout can be abused to lock out a victim, the limit is per account and short (15 minutes). MFA at SDE-2 reduces the value of guessing.

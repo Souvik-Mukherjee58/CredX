@@ -12,7 +12,7 @@ describe('FR-APP-02 loan application state machine', () => {
 
   it('FR-APP-02 every listed transition reaches its target', () => {
     for (const t of allTransitions()) expect(nextState(t.from, t.action)).toBe(t.to);
-    expect(allTransitions()).toHaveLength(20); // 19, plus checker_approve_with_conditions (finish run, task 4)
+    expect(allTransitions()).toHaveLength(20); // 19, plus checker_approve_with_conditions
   });
 
   it('FR-APP-02 every unlisted (state, action) pair is illegal', () => {

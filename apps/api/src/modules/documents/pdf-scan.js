@@ -1,8 +1,9 @@
-// PDF scan at upload (11 Security architecture "File uploads", rule 3; quality run 2.8; R3-F-01). Pure and linear.
+// PDF scan at upload (11 Security architecture "File uploads", rule 3). Pure and linear.
 // - Structure comes from one forward pass of the PDF lexer (pdf-lexer.js): it understands comments, strings, nested
 //   dictionaries and arrays, reads each stream dictionary once, caps dictionary size and nesting, and refuses
 //   ambiguous structure. The API runs this scan in a worker thread with a time and memory limit (pdf-scan.pool.js).
-// - Active content: /JS, /JavaScript, /EmbeddedFile, /Launch, /RichMedia and /XFA names are refused, after decoding
+// - Active content: /JS, /JavaScript, /Launch, /RichMedia and /XFA names, and what attaches a file (/EmbeddedFile,
+//   /EmbeddedFiles, /FileAttachment, and /EF before a dictionary or a reference), are refused, after decoding
 //   #xx escapes in names (for example /J#61vaScript). Names are matched over the raw bytes as well as inside object
 //   streams, so a name in a string or a comment is refused too (fail closed).
 // - Pages: page objects (/Type /Page, not /Pages) are counted against the 200-page limit.
@@ -10,7 +11,9 @@
 //   stream is accepted only when it is unfiltered or plain /FlateDecode (one direct, unabbreviated filter and no
 //   /DecodeParms) and inflates within the budget; anything else is refused. A stream dictionary with an indirect
 //   /Filter or /Type is refused, since its kind cannot be known without resolving references.
-// - Other streams (content, fonts, images, xref) cannot define objects; their bytes are covered by the raw name scan.
+// - Other streams (content, fonts, images, xref) are skipped; the raw name scan covers their bytes. A viewer goes where the
+//   cross-reference table points, which could be inside one, or inside a comment or a string: an object that starts
+//   there is refused.
 import { inflateSync } from 'node:zlib';
 import { readStructure, decodeName, MAX_DICT_BYTES, MAX_DEPTH } from './pdf-lexer.js';
 
@@ -19,7 +22,23 @@ export const MAX_PAGES = 200;
 export const MAX_INFLATED_BYTES = 64 * 1024 * 1024;
 export const MAX_STREAMS = 20_000;
 const MAX_RAW_NAME = 36;
-const ACTIVE = new Set(['JS', 'JavaScript', 'EmbeddedFile', 'Launch', 'RichMedia', 'XFA']);
+const ACTIVE = new Set([
+  'JS',
+  'JavaScript',
+  'EmbeddedFile',
+  'EmbeddedFiles',
+  'FileAttachment',
+  'Launch',
+  'RichMedia',
+  'XFA',
+]);
+/** The value of /EF: a dictionary or a reference. Two letters alone also occur by chance in compressed data. */
+const FILES_VALUE = /[\0\t\n\f\r ]*(?:<<|%|\d+[\0\t\n\f\r ]+\d+[\0\t\n\f\r ]+R)/y;
+/**
+ * An object that may be a stream: the keyword `obj`, then a dictionary (or a comment before one). Only a stream can keep
+ * names from the pass over the raw bytes.
+ */
+const OBJECT = /(?<![^\0\t\n\f\r \d<>[\]()%{}])obj(?=[\0\t\n\f\r ]*(?:<<|%))/g;
 // A name ends at PDF whitespace (which includes NUL, unlike JavaScript's \s) or a delimiter.
 const NAME = /\/([^\0\t\n\f\r /<>[\]()%{}]+)/g;
 
@@ -31,6 +50,18 @@ const NAME = /\/([^\0\t\n\f\r /<>[\]()%{}]+)/g;
 /** @typedef {{ activeContent: string[], pages: number, refused: Refusal }} ScanResult */
 /** @typedef {import('./pdf-dict.js').Dict} Dict */
 
+/** @param {string} text @param {number} at where the value of an /EF starts */
+function attachesFile(text, at) {
+  FILES_VALUE.lastIndex = at;
+  return FILES_VALUE.test(text);
+}
+
+/** Whether a possible stream object starts where the lexer saw none. @param {string} text @param {Set<number>} seen */
+function hidesObject(text, seen) {
+  for (const m of text.matchAll(OBJECT)) if (!seen.has(m.index)) return true;
+  return false;
+}
+
 /** Names and page objects in one piece of PDF text. @param {string} text @param {Set<string>} active */
 function scanNames(text, active) {
   let pages = 0;
@@ -39,7 +70,7 @@ function scanNames(text, active) {
     // No name the scan looks for is longer than 12 characters, and each takes at most 3 raw bytes (#xx), so a longer
     // raw name is never decoded: a 20 MB name of escapes costs a pass, not 7 million replacements.
     const name = m[1].length > MAX_RAW_NAME ? '' : decodeName(m[1]);
-    if (ACTIVE.has(name)) active.add(name);
+    if (ACTIVE.has(name) || (name === 'EF' && attachesFile(text, m.index + m[0].length))) active.add(name);
     if (name === 'Page' && previous === 'Type') pages += 1;
     previous = name;
   }
@@ -56,6 +87,9 @@ function valueOf(dict, key) {
   return typeof v === 'number' ? 'other' : v;
 }
 
+/** Data kept in another file, and the short names some viewers take for /Filter and /DecodeParms. */
+const OTHER_ENCODING = ['F', 'FFilter', 'FDecodeParms', 'DP'];
+
 /**
  * How to treat one stream: 'skip' (it cannot define objects), 'plain' or 'flate' (an object stream to scan), or a
  * refusal. @param {Dict | null} dict @returns {'skip' | 'plain' | 'flate' | Refusal}
@@ -67,12 +101,25 @@ function kindOf(dict) {
   if (type === 'indirect' || filter === 'indirect') return 'unsupported compression';
   const objStm = isObjectStream(dict, type);
   if (objStm !== true) return objStm ? objStm : 'skip';
+  if (OTHER_ENCODING.some((key) => valueOf(dict, key) !== null)) return 'unsupported compression';
   return objectStreamKind(filter, valueOf(dict, 'DecodeParms'));
 }
 
+/** What an object stream starts with, after white space: the first pair of its index, or a comment before it. */
+const INDEX_START = /^[\0\t\n\f\r ]*(?:%|[+-]?\d+(?:[\0\t\n\f\r ]+[+-]?\d|[\0\t\n\f\r ]*%))/;
+
+/**
+ * A colour profile (ICCBased) has /N, its number of colours, but neither /First nor /Type /ObjStm. It is told from an
+ * object stream with those keys left out by its data, which does not start with an index: no viewer can read objects
+ * from it. @param {Dict | null} dict @param {string} text its data
+ */
+const isColourProfile = (dict, text) =>
+  valueOf(dict, 'Type') === null && valueOf(dict, 'First') === null && !INDEX_START.test(text);
+
 /**
  * A viewer reads an object stream through the cross-reference stream and needs only /N and /First, so a stream with
- * either one is an object stream whatever its /Type says; an indirect /N or /First cannot be checked.
+ * either one is treated as an object stream whatever its /Type says (but see isColourProfile); an indirect /N or
+ * /First cannot be checked.
  * @param {Dict | null} dict @param {ReturnType<typeof valueOf>} type @returns {boolean | 'unsupported compression'}
  */
 function isObjectStream(dict, type) {
@@ -108,7 +155,6 @@ function inflate(data, budget) {
   }
 }
 
-/** @param {Buffer} pdf @returns {ScanResult} */
 /**
  * The contents of one object stream to scan: the plain data, or the data inflated within the budget; or a refusal.
  * @param {Buffer} pdf @param {import('./pdf-lexer.js').Stream} s @param {'plain' | 'flate'} kind @param {number} budget
@@ -129,11 +175,13 @@ function scanStream(pdf, s, { budget, active, count, lex }) {
   if (kind !== 'flate' && kind !== 'plain') return kind;
   const data = contentsOf(pdf, s, kind, budget.left);
   if (typeof data === 'string') return data;
+  const text = data.toString('latin1');
   if (kind === 'flate') {
     budget.left -= data.length;
     if (budget.left < 0) return 'too large';
-    count.raw += scanNames(data.toString('latin1'), active);
+    count.raw += scanNames(text, active);
   }
+  if (isColourProfile(s.dict, text)) return null;
   return lex(data, true).refused;
 }
 
@@ -143,21 +191,20 @@ export function scanPdf(pdf) {
   const active = new Set();
   // Pages two ways, keeping the larger: name pairs in the raw bytes, and dictionaries read by the lexer (which sees
   // through comments, leaf pages without /Type and the page tree's /Count).
-  const count = { raw: scanNames(pdf.toString('latin1'), active), lexed: 0, tree: 0 };
+  const text = pdf.toString('latin1');
+  const count = { raw: scanNames(text, active), lexed: 0, tree: 0 };
   const result = (/** @type {Refusal} */ refused) => ({
     activeContent: [...active].sort(),
     pages: Math.max(count.raw, count.lexed, count.tree),
     refused,
   });
-  /** Adds one lexed piece; a refusal, or a stream inside an object stream, stops the scan. @param {Buffer} data @param {boolean} nested */
+  /** Adds one lexed piece; a refusal, or a stream or object where none can be, stops the scan. @param {Buffer} data @param {boolean} nested */
   const lex = (data, nested) => {
     const s = readStructure(data, MAX_STREAMS);
     count.lexed += s.pages;
     count.tree = Math.max(count.tree, s.maxCount);
-    return {
-      streams: s.streams,
-      refused: s.refused ?? (nested && s.streams.length > 0 ? 'ambiguous' : null),
-    };
+    const hiding = nested ? s.streams.length > 0 : hidesObject(text, s.objects);
+    return { streams: s.streams, refused: s.refused ?? (hiding ? 'ambiguous' : null) };
   };
   const top = lex(pdf, false);
   if (top.refused) return result(top.refused);

@@ -4,12 +4,15 @@ import { z } from 'zod';
 import { schemas } from '@credx/contracts';
 import { rupees, wholeNumber, inr, ifPresent } from './fields.js';
 
-/** Reason codes typed as "income_verified, low dti": upper case, separated by commas or spaces. @param {string} v */
-export const codesOf = (v) =>
-  v
-    .split(/[\s,]+/)
-    .map((s) => s.trim().toUpperCase())
-    .filter(Boolean);
+/** Reason codes typed as "income_verified, low_dti": upper case, each once. @param {string} v */
+export const codesOf = (v) => [
+  ...new Set(
+    v
+      .split(/[\s,]+/)
+      .map((s) => s.toUpperCase())
+      .filter(Boolean),
+  ),
+];
 /** Conditions, one per line. @param {string} v */
 export const linesOf = (v) =>
   v
@@ -17,17 +20,39 @@ export const linesOf = (v) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+// The API's own limits (UnderwritingDecisionRequest), checked here to name the entry that breaks them.
+const MAX_CODES = 10;
+const MAX_CONDITIONS = 20;
+const MAX_CONDITION_LENGTH = 500;
+
+const reasonCodes = z.string().check((ctx) => {
+  const codes = codesOf(ctx.value);
+  const wrong = codes.filter((c) => !schemas.DecisionReasonCode.safeParse(c).success);
+  const refuse = (/** @type {string} */ message) =>
+    ctx.issues.push({ code: 'custom', input: ctx.value, message });
+  if (codes.length === 0) refuse('At least one reason code is required');
+  else if (wrong.length > 0)
+    refuse(
+      `Not a valid code: ${wrong.join(', ')}. A code starts with a letter and has 3 to 64 letters, digits or underscores, such as DTI_TOO_HIGH`,
+    );
+  else if (codes.length > MAX_CODES) refuse(`At most ${MAX_CODES} reason codes: you entered ${codes.length}`);
+});
+
+const conditions = z.string().check((ctx) => {
+  const lines = linesOf(ctx.value);
+  const long = lines.findIndex((l) => l.length > MAX_CONDITION_LENGTH);
+  const refuse = (/** @type {string} */ message) =>
+    ctx.issues.push({ code: 'custom', input: ctx.value, message });
+  if (lines.length > MAX_CONDITIONS)
+    refuse(`At most ${MAX_CONDITIONS} conditions: you entered ${lines.length}`);
+  else if (long >= 0) refuse(`Condition ${long + 1} is longer than ${MAX_CONDITION_LENGTH} characters`);
+});
+
 export const DecisionForm = z
   .object({
     decision: schemas.MakerDecision,
-    reasonCodes: z
-      .string()
-      .refine((v) => codesOf(v).length > 0, 'At least one reason code is required')
-      .refine(
-        (v) => codesOf(v).every((c) => schemas.DecisionReasonCode.safeParse(c).success),
-        'Use codes of letters, digits and underscores, such as DTI_TOO_HIGH',
-      ),
-    conditions: z.string(),
+    reasonCodes,
+    conditions,
     justification: z.string().trim().max(2000),
   })
   .refine((v) => v.decision !== 'APPROVE_WITH_CONDITIONS' || linesOf(v.conditions).length > 0, {
@@ -51,10 +76,12 @@ export const CheckerReturnForm = z.object({
 /** @param {z.output<typeof CheckerReturnForm>} v */
 export const checkerReturnRequest = (v) => schemas.CheckerReturnRequest.parse({ reason: v.reason });
 
-/** A checker approval; conditions typed one per line make it conditional (task 4). @param {string} conditionsText */
-export const checkerApproveRequest = (conditionsText) => {
-  const conditions = linesOf(conditionsText);
-  return schemas.CheckerApproveRequest.parse(conditions.length ? { conditions } : {});
+export const CheckerApproveForm = z.object({ conditions });
+
+/** A checker approval; conditions make it conditional. @param {z.output<typeof CheckerApproveForm>} v */
+export const checkerApproveRequest = (v) => {
+  const lines = linesOf(v.conditions);
+  return schemas.CheckerApproveRequest.parse(lines.length ? { conditions: lines } : {});
 };
 
 export const ConditionsMetForm = z.object({
@@ -76,6 +103,11 @@ export const AssessmentForm = z.object({
     .refine((v) => RATIO.test(v) && Number(v) <= 1.5, 'Enter a ratio from 0 to 1.5, such as 0.35'),
   inquiries6m: wholeNumber(0, 99),
 });
+
+/** The bureau figures, as the API names them. */
+export const BUREAU_FIELDS = Object.fromEntries(
+  ['historyMonths', 'delinquencies24m', 'utilization', 'inquiries6m'].map((f) => [`bureau.${f}`, f]),
+);
 
 /** A ratio such as "0.3" as the API's four-place decimal "0.3000", by string, never through a float. @param {string} v */
 export const ratio = (v) => {

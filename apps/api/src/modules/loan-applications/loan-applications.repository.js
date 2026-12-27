@@ -5,12 +5,12 @@ import { paginate } from '../../platform/db.js';
 /** @typedef {import('../../platform/db.js').PageRequest} PageRequest */
 /**
  * @typedef {{ organization_id: string, id: string, reference_no: string, borrower_id: string, product_id: string,
- *   amount_minor: string, currency: string, tenure_months: number, purpose: string, status: string, version: number,
+ *   amount_minor: string, currency: string, tenure_months: number, purpose: string, status: import('@credx/contracts/responses').ApplicationStatusValue, version: number,
  *   submitted_at: Date | null, decided_at: Date | null, created_by: string, created_at: Date, updated_at: Date }} ApplicationRow
  */
 /**
- * @typedef {{ organization_id: string, id: string, application_id: string, from_status: string | null, to_status: string,
- *   action: string, reason: string | null, actor_type: string, actor_id: string | null, request_id: string | null,
+ * @typedef {{ organization_id: string, id: string, application_id: string, from_status: import('@credx/contracts/responses').ApplicationStatusValue | null, to_status: import('@credx/contracts/responses').ApplicationStatusValue,
+ *   action: import('@credx/contracts/responses').ApplicationEventValue, reason: string | null, actor_type: 'USER' | 'SYSTEM' | 'INTEGRATION', actor_id: string | null, request_id: string | null,
  *   application_version: number, at: Date }} HistoryRow
  */
 /** @typedef {{ status?: string[], borrowerId?: string, productId?: string }} ApplicationFilter */
@@ -23,14 +23,25 @@ const historyAt = (r) => r.at;
 /** @param {Tx} tx @param {string} orgId */
 const apps = (tx, orgId) => tx('loan_applications').where({ organization_id: orgId });
 
-/** @param {Tx} tx @param {Record<string, unknown>} row @returns {Promise<ApplicationRow>} */
+/** Nothing is inserted when the reference number is taken. @param {Tx} tx @param {Record<string, unknown>} row @returns {Promise<ApplicationRow | undefined>} */
 export async function insert(tx, row) {
-  const [saved] = await tx('loan_applications').insert(row).returning('*');
+  const [saved] = await tx('loan_applications')
+    .insert(row)
+    .onConflict(['organization_id', 'reference_no'])
+    .ignore()
+    .returning('*');
   return saved;
 }
 
 /** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<ApplicationRow | undefined>} */
 export const find = (tx, orgId, id) => apps(tx, orgId).where({ id }).first();
+
+/** @param {Tx} tx @param {string} orgId @param {string[]} ids @returns {Promise<Map<string, ApplicationRow>>} by id */
+export async function findMany(tx, orgId, ids) {
+  /** @type {ApplicationRow[]} */
+  const rows = ids.length ? await apps(tx, orgId).whereIn('id', ids) : [];
+  return new Map(rows.map((r) => [r.id, r]));
+}
 
 /** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<ApplicationRow | undefined>} */
 export const lock = (tx, orgId, id) => apps(tx, orgId).where({ id }).forUpdate().first();

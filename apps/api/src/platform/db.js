@@ -7,6 +7,7 @@ import pg from 'pg';
 import { AppError } from '@credx/contracts/errors';
 import { requireOrgId } from './context.js';
 import { isUuid } from './ids.js';
+import { errorFields, quietly } from './logger.js';
 
 // BIGINT (money) and NUMERIC (rates, ratios) stay strings; they become BigInt only through contracts helpers.
 pg.types.setTypeParser(pg.types.builtins.INT8, (v) => v);
@@ -17,9 +18,46 @@ pg.types.setTypeParser(pg.types.builtins.DATE, (v) => v);
 /** @typedef {import('knex').Knex} Knex */
 /** @typedef {import('knex').Knex.Transaction} Tx */
 
-/** @param {string} url @param {number} [max] @returns {Knex} */
-export function createDb(url, max = 10) {
-  return knex({ client: 'pg', connection: url, pool: { min: 0, max } });
+/**
+ * How long PostgreSQL work may take: connecting, waiting for a pooled connection, one statement, one row or advisory
+ * lock, and a transaction in which nothing runs.
+ * @typedef {{ connectMs: number, acquireMs: number, statementMs: number, lockMs: number, idleTransactionMs: number }} DatabaseLimits
+ */
+
+/** Reports a connection that could not be opened. knex would print it, once per attempt. @param {Knex} db @param {import('pino').Logger} logger */
+function reportPoolErrors(db, logger) {
+  const report = quietly();
+  db.client.pool.on('createFail', (/** @type {number} */ _id, /** @type {unknown} */ err) =>
+    report((suppressed) =>
+      logger.warn({ store: 'postgres', err: errorFields(err), suppressed }, 'database connection failed'),
+    ),
+  );
+}
+const silent = () => undefined;
+
+/**
+ * @param {string} url @param {number} [max] @param {DatabaseLimits} [limits] none for migrations and long checks
+ * @param {import('pino').Logger} [logger] @returns {Knex}
+ */
+export function createDb(url, max = 10, limits, logger) {
+  if (!limits) return knex({ client: 'pg', connection: url, pool: { min: 0, max } });
+  /** @type {import('knex').Knex.PgConnectionConfig & { lock_timeout: number }} */
+  const connection = {
+    connectionString: url,
+    connectionTimeoutMillis: limits.connectMs,
+    statement_timeout: limits.statementMs,
+    lock_timeout: limits.lockMs,
+    idle_in_transaction_session_timeout: limits.idleTransactionMs,
+  };
+  const db = knex({
+    client: 'pg',
+    connection,
+    pool: { min: 0, max },
+    acquireConnectionTimeout: limits.acquireMs,
+    ...(logger ? { log: { warn: silent, error: silent, deprecate: silent, debug: silent } } : {}),
+  });
+  if (logger) reportPoolErrors(db, logger);
+  return db;
 }
 
 /**
@@ -85,7 +123,7 @@ export function decodeCursor(cursor, sort) {
   try {
     const [createdAt, id, s] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
     // Only what encodeCursor writes: an ISO timestamp that round-trips exactly (PostgreSQL rejects dates JavaScript
-    // rolls over, such as 2026-02-30) and a UUID id; anything else is 400, never a database error (G2-F-01).
+    // rolls over, such as 2026-02-30) and a UUID id; anything else is 400, never a database error.
     const validDate = typeof createdAt === 'string' && isIsoTimestamp(createdAt);
     if (s !== sort || !validDate || typeof id !== 'string' || !isUuid(id)) throw new Error('bad');
     return { createdAt, id };
@@ -140,6 +178,7 @@ const UNAVAILABLE_CODES = new Set([
   '57P01',
   '57P02',
   '57P03',
+  '25P03',
   '08000',
   '08001',
   '08003',
@@ -147,7 +186,7 @@ const UNAVAILABLE_CODES = new Set([
 ]);
 // pg reports a dropped socket in several wordings; all mean the connection, not the query, failed.
 const UNAVAILABLE_MESSAGES =
-  /Connection terminated|Connection ended unexpectedly|Client has encountered a connection error|not queryable|terminating connection|Timeout acquiring a connection|connect ECONNREFUSED/;
+  /Connection terminated|Connection ended unexpectedly|Client has encountered a connection error|not queryable|terminating connection|Timeout acquiring a connection|connect ECONNREFUSED|^timeout expired$/;
 
 /** @param {unknown} err @returns {boolean} true when the database could not be reached or dropped the connection */
 export function isUnavailable(err) {
@@ -156,6 +195,36 @@ export function isUnavailable(err) {
   if ('code' in err && typeof err.code === 'string' && UNAVAILABLE_CODES.has(err.code)) return true;
   if (err instanceof AggregateError && err.errors.some(isUnavailable)) return true;
   return UNAVAILABLE_MESSAGES.test(err.message);
+}
+
+/** @typedef {'statement' | 'lock' | 'deadlock' | 'idle_transaction' | 'pool' | 'connect'} TimeoutKind */
+
+/** @type {Record<string, TimeoutKind>} by SQLSTATE */
+const TIMEOUT_CODES = {
+  57014: 'statement',
+  '55P03': 'lock',
+  '40P01': 'deadlock',
+  '25P03': 'idle_transaction',
+};
+
+/** Which time limit ended the work, or null when none did. @param {unknown} err @returns {TimeoutKind | null} */
+export function timeoutKind(err) {
+  if (!(err instanceof Error)) return null;
+  if ('code' in err && typeof err.code === 'string' && err.code in TIMEOUT_CODES)
+    return TIMEOUT_CODES[err.code];
+  // knex names its error; the pool underneath, which reports the same wait first, only words it.
+  if (err.name === 'KnexTimeoutError' || err.message.startsWith('operation timed out')) return 'pool';
+  return err.message === 'timeout expired' ? 'connect' : null;
+}
+
+/**
+ * True when PostgreSQL answered but ended the statement because it waited or ran too long. The transaction is rolled
+ * back, so the request may be sent again. Not an outage: a consumer counts it as a failed attempt.
+ * @param {unknown} err
+ */
+export function isBusy(err) {
+  const kind = timeoutKind(err);
+  return kind === 'statement' || kind === 'lock' || kind === 'deadlock';
 }
 
 /** @param {unknown} err @returns {boolean} true for a PostgreSQL data exception (SQLSTATE class 22: bad date, overflow, cast) */

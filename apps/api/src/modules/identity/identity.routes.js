@@ -7,6 +7,7 @@ import { sendData, sendList } from '../../http/respond.js';
 
 /**
  * @typedef {{ auth: ReturnType<typeof import('./auth.service.js').createAuthService>,
+ *   credentials: ReturnType<typeof import('./credentials.service.js').createCredentials>,
  *   sessions: ReturnType<typeof import('./sessions.js').createSessions>,
  *   members: ReturnType<typeof import('./members.service.js').createMembersService>,
  *   db: import('knex').Knex, config: import('../../config/index.js').Config }} IdentityParts
@@ -15,7 +16,7 @@ import { sendData, sendList } from '../../http/respond.js';
 const MemberChange = { params: schemas.IdParams, headers: schemas.IfMatchHeaders };
 
 /** @param {IdentityParts} p */
-export function identityRoutes({ auth, sessions, members, db, config }) {
+export function identityRoutes({ auth, credentials, sessions, members, db, config }) {
   const cookieName = config.REFRESH_COOKIE_NAME;
   /** @type {import('express').CookieOptions} */
   const cookieOptions = {
@@ -44,6 +45,7 @@ export function identityRoutes({ auth, sessions, members, db, config }) {
       path: `/users/{id}/${verb}`,
       access: 'users:manage',
       tenantScoped: true,
+      idempotent: 200,
       schemas: MemberChange,
       handler: async (req, res) => {
         const change = { targetId: req.valid.params.id, version: req.valid.headers['if-match'] };
@@ -93,6 +95,17 @@ export function identityRoutes({ auth, sessions, members, db, config }) {
       handler: async (req, res) => {
         await sessions.logoutAll(db, req.auth);
         res.clearCookie(cookieName, cookieOptions).status(204).end();
+      },
+    }),
+    route({
+      method: 'post',
+      path: '/auth/password',
+      access: 'session',
+      limit: 'credentials',
+      schemas: { headers: schemas.CsrfHeaders, body: schemas.PasswordChangeRequest },
+      handler: async (req, res) => {
+        await credentials.changePassword(req.auth, presentedCookie(req), req.valid.body);
+        res.status(204).end();
       },
     }),
     route({

@@ -9,6 +9,7 @@ import * as repo from './loan-products.repository.js';
 import * as audit from '../audit/index.js';
 
 /** @typedef {import('./loan-products.repository.js').ProductRow} ProductRow */
+/** @typedef {import('@credx/contracts/responses').LoanProduct} ProductDto */
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').LoanProductCreate>} ProductCreate */
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').LoanProductUpdate>} ProductPatch */
 /** @typedef {{ min_amount_minor: string, max_amount_minor: string, min_tenure_months: number, max_tenure_months: number, min_annual_rate: string, max_annual_rate: string }} Bounds */
@@ -16,7 +17,7 @@ import * as audit from '../audit/index.js';
 /** @param {string} numeric NUMERIC(9,6) from PostgreSQL */
 const rate = (numeric) => formatRate(parseRate(numeric));
 
-/** @param {ProductRow} r */
+/** @param {ProductRow} r @returns {ProductDto} */
 export function toProductDto(r) {
   /** @param {string} minor */
   const m = (minor) => ({ amountMinor: minor, currency: r.currency });
@@ -41,7 +42,6 @@ export function toProductDto(r) {
     updatedAt: r.updated_at.toISOString(),
   };
 }
-/** @typedef {ReturnType<typeof toProductDto>} ProductDto */
 
 /** Maps API fields to columns; money must be in the organization currency. @param {ProductPatch} p @param {string} currency */
 function toColumns(p, currency) {
@@ -96,6 +96,8 @@ function createColumns(input, currency) {
 
 /** @param {{ db: import('knex').Knex, organizations: import('../organizations/index.js').OrganizationsService }} deps */
 export function createLoanProductsService({ db, organizations }) {
+  organizations.registerAmountHolder(repo.hasAny);
+
   /** @param {ProductCreate} input @param {string} actorId */
   function create(input, actorId) {
     return inTenantTx(db, async (tx, orgId) => {
@@ -169,7 +171,7 @@ export function createLoanProductsService({ db, organizations }) {
 
   /**
    * The product share-locked until the caller's transaction ends, so its maker approval limit cannot change while it
-   * is copied to an underwriting case (review round 1). @param {import('knex').Knex.Transaction} tx @param {string} orgId
+   * is copied to an underwriting case. @param {import('knex').Knex.Transaction} tx @param {string} orgId
    * @param {string} id
    */
   async function lockProductForCopy(tx, orgId, id) {

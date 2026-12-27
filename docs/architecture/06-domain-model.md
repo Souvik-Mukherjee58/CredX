@@ -50,7 +50,7 @@ This document defines CredX's modules, aggregates, value objects, state machines
 
 | Aggregate | Root and children | Invariants (each enforced in the owning service, and in the database where noted) | Requirements |
 |---|---|---|---|
-| Organization | organization, memberships, roles, invitations | At least one active ORG_OWNER at all times. Currency and time zone cannot change once `financial_settings_locked_at` is set (first application). Slug unique (database). | FR-ORG-02, FR-ORG-05, NFR-FIN-05 |
+| Organization | organization, memberships, roles, invitations | At least one active ORG_OWNER at all times. Currency and time zone cannot change once `financial_settings_locked_at` is set (first application), nor the currency once a loan product or a borrower exists. Slug unique (database). | FR-ORG-02, FR-ORG-05, NFR-FIN-05 |
 | User | user, refresh tokens | Email unique, case-insensitive (database). Tokens stored only as hashes. A rotated token's reuse revokes its family. | FR-IAM-02, FR-IAM-03, NFR-SEC-03 |
 | Borrower | borrower, identifiers, consents (by reference) | PAN unique per tenant among non-deleted borrowers (database partial unique on the blind index). Soft delete only. No delete while an application is non-terminal or a loan is active. | FR-BOR-01, FR-BOR-02 |
 | Document | document, extraction (Mongo) | Content hash unique per borrower (database). Status moves forward only, except FAILED to QUEUED on reprocess and PROCESSING being re-claimed by a later retry attempt. | FR-DOC-01, FR-DOC-02 |

@@ -1,12 +1,13 @@
 // Borrower response and audit shapes. PAN and phone are masked unless the caller unmasked them (NFR-SEC-04).
 
 /** @typedef {import('./borrowers.repository.js').BorrowerRow} BorrowerRow */
+/** @typedef {import('@credx/contracts/responses').Borrower} BorrowerDto */
 /** @typedef {{ pan: string, phone: string | null }} Unmasked */
 
 /** @param {string} name */
 export const normalizeName = (name) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 
-/** @param {BorrowerRow} row @param {Unmasked | null} unmasked */
+/** @param {BorrowerRow} row @param {Unmasked | null} unmasked @returns {BorrowerDto} */
 export function toDto(row, unmasked) {
   const income = row.declared_monthly_income_minor;
   return {
@@ -26,7 +27,6 @@ export function toDto(row, unmasked) {
     updatedAt: row.updated_at.toISOString(),
   };
 }
-/** @typedef {ReturnType<typeof toDto>} BorrowerDto */
 
 /** Audit snapshot without PII (ids, types and masked tails only). @param {BorrowerDto} dto */
 export const auditView = (dto) => ({

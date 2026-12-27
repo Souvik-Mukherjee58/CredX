@@ -1,4 +1,4 @@
-// Runs the PDF scan in worker threads (R3-F-01), so a hostile upload can never block the API event loop:
+// Runs the PDF scan in worker threads, so a hostile upload can never block the API event loop:
 // - one short-lived worker per scan, with a V8 heap limit (memoryMb); running out of memory refuses the file;
 // - a hard time limit (timeoutMs): the worker is terminated and the file refused as 'timed out';
 // - bounded concurrency (maxConcurrent) with a bounded wait queue (maxQueued); a full queue is 503 with Retry-After,

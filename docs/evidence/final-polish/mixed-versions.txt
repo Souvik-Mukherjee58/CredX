@@ -1,0 +1,25 @@
+old version alone: 20 applications decided
+migrating under load of the old version: migrations latest: 20261228000001_password_change.js, 20261228000002_idempotency_lookup.js, 20261228000003_requeue_unprocessed_events.js, 20261228000004_dead_letters_waiting.js, 20261228000005_case_queue_indexes.js
+old version on the new schema: 31 more decided
+both versions, any step on either: 80 more decided
+new version alone: 20 more decided
+{
+ "requests": {
+  "old": 1360,
+  "new": 1120
+ },
+ "refused": {},
+ "submitted": 177,
+ "decided": 177,
+ "replaysAcrossVersions": 239,
+ "replaysWrong": 0,
+ "applications": "177",
+ "casesPerSubmitted": "177 cases, 177 applications",
+ "casesCreatedTwice": "0",
+ "submittedWithoutCase": "0",
+ "unpublished": "0",
+ "outboxDead": "0",
+ "submittedEventsUnprocessed": "0"
+}
+01a2b66d-cdf6-7959-adbd-036f8a447e74 OK (2126 events checked)
+platform OK (0 events checked)

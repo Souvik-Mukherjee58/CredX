@@ -24,7 +24,7 @@ This document fixes how CredX represents, calculates, dates and protects financi
 
 ## Currency handling
 
-- **One currency per organization.** Each organization has one operating currency, INR by default (OD-05). It becomes immutable when the first application is created (`financial_settings_locked_at`, FR-ORG-02, NFR-FIN-05).
+- **One currency per organization.** Each organization has one operating currency, INR by default (OD-05). It becomes immutable when the first loan product or borrower is created, because their amounts are in it, and at the latest with the first application (`financial_settings_locked_at`, FR-ORG-02, NFR-FIN-05).
 - **Currency travels with the amount.** Every money column has a currency column in the same row, and every money JSON object carries its currency.
 - **Cross-currency arithmetic is an error.** `money.add(a, b)` throws when the currencies differ, and the API maps an unexpected currency to 422 BUSINESS_RULE_VIOLATION.
 - **Product and application currency** must equal the organization currency (service check).

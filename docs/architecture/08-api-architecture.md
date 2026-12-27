@@ -97,7 +97,7 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 | 422 | BUSINESS_RULE_VIOLATION | Valid request that breaks a business rule (amount outside product bounds, consent missing, last owner, currency locked) |
 | 429 | RATE_LIMITED | Rate limit exceeded; `Retry-After` header set |
 | 500 | INTERNAL_ERROR | Unexpected failure; logged with requestId; generic message |
-| 503 | SERVICE_UNAVAILABLE | `/readyz` when a dependency is down (added CX-A.03); since 2026-12-15 also any route while PostgreSQL is unreachable, and public auth routes or Idempotency-Key requests while Redis is unreachable, with `Retry-After: 5` ([ADR-0021](../adr/0021-store-outages-return-503.md), Proposed) |
+| 503 | SERVICE_UNAVAILABLE | `/readyz` when a dependency is down (added CX-A.03); since 2026-12-15 also any route while PostgreSQL is unreachable or a database time limit ends the request ([ADR-0022](../adr/0022-database-time-limits.md)), and public auth routes or Idempotency-Key requests while Redis is unreachable, with `Retry-After: 5` ([ADR-0021](../adr/0021-store-outages-return-503.md), Proposed) |
 
 ## Pagination, filtering and sorting
 
@@ -111,12 +111,13 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 ## Idempotency and concurrency
 
 **Idempotency-Key (SDE-2, NFR-FIN-03):**
-- **Where:** accepted on every financial or state-changing POST, and required on LMS integration events and on underwriting decisions.
+- **Where:** accepted on every financial or state-changing POST, and required on LMS integration events. Optional everywhere else, underwriting decisions included: there `If-Match` already stops a second effect, and the key only lets the client read the first answer again. The web app always sends it. The OpenAPI document names the header on exactly the routes that honour it, which a contract test checks.
+- **Not on:** invitations (`POST /auth/invitations`, `POST /users`), whose answer holds a one-time secret that must not be stored for 24 hours, and where a repeat replaces the pending invitation; document upload, where a repeat of the same file is 409 CONFLICT by its checksum; the auth routes.
 - **Scope:** (organization, key). Keys are client-generated UUIDs.
-- **Storage:** `idempotency_keys` holds the request hash (method, path and canonical body), the response status and the response body for 24 hours.
+- **Storage:** `idempotency_keys` holds the request hash (method, path and canonical body), the response status and the response body for 24 hours. The lookup is one statement outside the business transaction (`credx_idempotency_record`); the function runs with the caller's rights, so row-level security applies.
 - **Same key, same hash, completed:** the stored response is returned with header `Idempotent-Replayed: true`, and no side effects run.
 - **Same key, different hash:** 409 IDEMPOTENCY_KEY_REUSED.
-- **Same key still in flight** (Redis lock `lock:idem:{orgId}:{key}`, 30 seconds): 409 CONFLICT, and the client retries later.
+- **Same key still in flight** (Redis lock `lock:idem:{orgId}:{key}`, held until the handler is done, also when the client has gone, 30 seconds at most): the request waits up to 5 seconds for the first one's answer and replays it, runs itself if the first one failed, and otherwise gets 409 CONFLICT, and the client retries later.
 - **At SDE-1** the header was accepted and ignored. **Built on 2026-12-15** (quality run 2.1) for POST /borrowers, /loan-products, /loan-applications and the application actions: `apps/api/src/http/idempotency.js`, `apps/api/src/platform/idempotency.js`; tests in `apps/api/tests/integration/idempotency.test.js`, including a ten-request race.
 
 **Optimistic concurrency (FR-APP-04):**
@@ -143,6 +144,7 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 |---|---|---|---|---|
 | Auth (register-organization, login, refresh, accept invitation, password reset, MFA challenge) | 10 requests per minute | Client IP | 4 (`rateLimitIp`, before authentication) | Blueprint section 8 (password reset and MFA added CX-A.05) |
 | All other authenticated routes | 300 requests per minute | User id | 6 (`rateLimitUser`, after authentication) | Blueprint section 8 |
+| Password change | 10 requests per minute | User id | 6 | Same strictness as login |
 | Document upload | 20 requests per minute (proposed; tune at SDE-3) | User id | 6 | Added CX-A.03 |
 | LMS integration events (SDE-2) | 600 requests per minute (proposed; tune at SDE-3) | Integration key | 6 (after signature verification) | Added CX-A.03 |
 
@@ -165,6 +167,7 @@ The proposed values are targets, not measurements. They are confirmed with SDE-3
 | POST | /auth/refresh | refresh cookie and X-CSRF | SDE-1 | FR-IAM-02, FR-IAM-03 | Rotates the refresh token |
 | POST | /auth/logout | bearer, refresh cookie and X-CSRF | SDE-1 | FR-IAM-06 | |
 | POST | /auth/logout-all | session | SDE-1 | FR-IAM-06 | |
+| POST | /auth/password | session, refresh cookie and X-CSRF | SDE-2 | FR-IAM-04, FR-IAM-06, NFR-SEC-03 | Current password required; ends every other session of the user |
 | POST | /auth/invitations | users:invite | SDE-1 | FR-IAM-05, FR-IAM-12 | At SDE-1 the response carries the acceptance link once (OD-15); grant table applies, including re-invitation (403) |
 | POST | /auth/invitations/accept | public, rate-limited | SDE-1 | FR-IAM-05 | Token in the body, not the path, so it never reaches access logs (changed CX-A.05 from the blueprint path `/auth/invitations/:token/accept`) |
 | GET | /organizations/current | org:read | SDE-1 | FR-ORG-02 | |
@@ -215,9 +218,9 @@ The proposed values are targets, not measurements. They are confirmed with SDE-3
 | POST | /policies/{id}/versions/{v}/actions/publish | policies:publish | SDE-2 | FR-POL-02 | |
 | POST | /loan-applications/{id}/assessments | assessments:run | SDE-2 | FR-ASM-01 | |
 | GET | /assessments/{id} | assessments:read | SDE-2 | FR-ASM-01 | |
-| GET | /underwriting/cases | underwriting:read (proposed, OD-10) | SDE-2 | FR-UW-01, FR-UW-02 | `?queue=` |
+| GET | /underwriting/cases | underwriting:read (proposed, OD-10) | SDE-2 | FR-UW-01, FR-UW-02 | `?status=`, `?assignee=me` (the caller's own cases) |
 | POST | /underwriting/cases/{id}/{claim, assign, decisions, checker-approve, checker-return} | underwriting:claim, underwriting:assign, underwriting:decide, underwriting:approve-as-checker, underwriting:return | SDE-2 | FR-UW-02 to FR-UW-05 | If-Match and Idempotency-Key on every action |
-| GET | /underwriting/assignees | underwriting:assign | SDE-2 | FR-UW-02 | Active members holding underwriting:decide, for assign |
+| GET | /underwriting/assignees | underwriting:assign | SDE-2 | FR-UW-02 | Active members holding underwriting:decide, for assign; by name, `?limit=` (1 to 200, default 200) and `?cursor=` |
 | GET | /loan-applications/{id}/dossier | audit:read | SDE-2 | FR-AUD-03 | |
 | POST | /integrations/lms/events | integration key (HMAC) | SDE-2 | FR-PF-01 | Idempotent on external event id |
 | GET | /audit-events and /audit-events/verify | audit:read | SDE-2 | FR-AUD-02 | |

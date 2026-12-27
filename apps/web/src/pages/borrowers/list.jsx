@@ -6,10 +6,15 @@ import { useBorrowers } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { SearchForm, searchRequest } from '../../forms/borrower.forms.js';
+import { labelOf } from '../../lib/labels.js';
 import { useCan } from '../../session.jsx';
-import { Button, Input, Table, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
-import { Pager } from '../../components/lists.jsx';
+import { Button, Table, MoneyText, PageTitle } from '../../components/ui.jsx';
+import { Input, FormError } from '../../components/fields.jsx';
+import { PagedTable } from '../../components/lists.jsx';
 
+/** @typedef {import('../../api/endpoints.js').Borrower} Borrower */
+
+/** @type {import('../../components/ui.jsx').Column<Borrower>[]} */
 export const BORROWER_COLUMNS = [
   {
     key: 'fullName',
@@ -21,17 +26,22 @@ export const BORROWER_COLUMNS = [
     ),
   },
   { key: 'panMasked', label: 'PAN' },
-  { key: 'employmentType', label: 'Employment' },
+  {
+    key: 'employmentType',
+    label: 'Employment',
+    render: (b) => labelOf('EmploymentType', b.employmentType),
+  },
   { key: 'income', label: 'Monthly income', render: (b) => <MoneyText value={b.declaredMonthlyIncome} /> },
 ];
 
 export function BorrowersPage() {
   const can = useCan();
   const [q, setQ] = useState('');
-  const [found, setFound] = useState(null);
+  /** @type {[Borrower[] | null | undefined, (found: Borrower[] | null) => void]} */
+  const [found, setFound] = useState();
   const pages = useCursorPages();
   const list = useBorrowers(q, { cursor: pages.cursor });
-  // Task 9: only the newest search may show its result; a new filter or an edited search clears an old result.
+  // Only the newest search may show its result or its failure; a new filter or an edited search clears an old result.
   const latest = useRef(0);
   const clearFound = () => {
     latest.current += 1;
@@ -39,11 +49,16 @@ export function BorrowersPage() {
   };
   const search = useZodForm(SearchForm, {
     defaultValues: { exact: '' },
+    keepsText: false,
     onSubmit: async (v) => {
       latest.current += 1;
       const mine = latest.current;
-      const data = (await endpoints.borrowers.search(searchRequest(v))).data;
-      if (mine === latest.current) setFound(data);
+      try {
+        const { data } = await endpoints.borrowers.search(searchRequest(v));
+        if (mine === latest.current) setFound(data);
+      } catch (err) {
+        if (mine === latest.current) throw err;
+      }
     },
   });
   const exact = search.field('exact');
@@ -86,14 +101,24 @@ export function BorrowersPage() {
           </Button>
         </form>
       </div>
-      <FormError error={search.error ?? list.error} />
-      <Table
-        caption="Borrowers"
-        columns={BORROWER_COLUMNS}
-        rows={found ?? list.data?.data ?? []}
-        rowKey={(b) => b.id}
-      />
-      {!found && <Pager pages={pages} nextCursor={list.data?.meta?.nextCursor} />}
+      <FormError error={search.error} />
+      {found ? (
+        <Table
+          caption="Borrowers"
+          columns={BORROWER_COLUMNS}
+          rows={found}
+          rowKey={(b) => b.id}
+          empty="No borrower has this PAN or phone."
+        />
+      ) : (
+        <PagedTable
+          caption="Borrowers"
+          columns={BORROWER_COLUMNS}
+          result={list}
+          pages={pages}
+          rowKey={(b) => b.id}
+        />
+      )}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-// Idempotency-Key (NFR-FIN-03, 08 "Idempotency and concurrency", quality run 2.1). Data is SYNTHETIC.
+// Idempotency-Key (NFR-FIN-03, 08 "Idempotency and concurrency"). Data is SYNTHETIC.
 import { inOrgTx } from '../../src/platform/db.js';
 import {
   createTestApp,
@@ -90,7 +90,7 @@ describe('NFR-FIN-03 Idempotency-Key', () => {
     expect([theirs.status, theirs.headers['idempotent-replayed']]).toEqual([201, undefined]);
   });
 
-  it('review round 1, finding 11: keys are scoped to the user, so another member never gets my stored response', async () => {
+  it('keys are scoped to the user, so another member never gets my stored response', async () => {
     const analyst = await addMember(t.api(), o.token, 'CREDIT_ANALYST');
     const key = `key-${unique()}`;
     expect((await create(key, body())).status).toBe(201);
@@ -144,6 +144,33 @@ describe('NFR-FIN-03 Idempotency-Key', () => {
       .admin('application_state_history')
       .where({ application_id: app.id, action: 'submit' });
     expect(history).toHaveLength(1);
+  });
+
+  it('deactivating and reactivating a member are idempotent too', async () => {
+    const member = await addMember(t.api(), o.token, 'AUDITOR');
+    /** @param {string} verb @param {string} key @param {number} version */
+    const act = (verb, key, version) =>
+      t
+        .api()
+        .post(`/api/v1/users/${member.userId}/${verb}`)
+        .set({ ...bearer(o.token), 'Idempotency-Key': key, 'If-Match': `"${version}"` });
+    for (const [verb, version] of /** @type {[string, number][]} */ ([
+      ['deactivate', 1],
+      ['reactivate', 2],
+    ])) {
+      const key = `${verb}-${unique()}`;
+      const first = await act(verb, key, version);
+      const again = await act(verb, key, version);
+      expect([first.status, again.status]).toEqual([200, 200]);
+      expect(again.headers['idempotent-replayed']).toBe('true');
+      expect(again.body.data).toEqual(first.body.data);
+      expect(again.headers.etag).toBe(first.headers.etag);
+    }
+    const events = await t
+      .admin('audit_events')
+      .where({ organization_id: o.orgId })
+      .whereIn('action', ['user.deactivated', 'user.reactivated']);
+    expect(events).toHaveLength(2);
   });
 
   it('borrower and product creation are idempotent too', async () => {

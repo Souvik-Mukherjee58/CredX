@@ -5,7 +5,7 @@ import { ZodError } from 'zod';
 import { isUuid, uuidv7 } from '../platform/ids.js';
 import { runWithContext, currentContext } from '../platform/context.js';
 import { sanitizeUrl } from '../platform/logger.js';
-import { isUnavailable, isDataException } from '../platform/db.js';
+import { isBusy, isUnavailable, isDataException } from '../platform/db.js';
 import { stateOf } from './request-state.js';
 
 /** @typedef {import('express').Request} Req */
@@ -91,9 +91,16 @@ function zodDetails(err) {
   return err.issues.map((i) => ({ path: i.path.join('.') || '(root)', message: i.message }));
 }
 
-/** body-parser marks its errors with a `type` string. @param {unknown} err @returns {string | null} */
-function bodyParserType(err) {
-  return err instanceof Error && 'type' in err && typeof err.type === 'string' ? err.type : null;
+/** What body-parser or the router says about a request it could not read, by its 4xx `status`. @param {unknown} err */
+function unreadable(err) {
+  if (!(err instanceof Error && 'status' in err && typeof err.status === 'number')) return null;
+  if (err.status === 413) return new AppError('PAYLOAD_TOO_LARGE', 'Request body is too large.');
+  if (err.status < 400 || err.status > 499) return null;
+  const malformedJson = 'type' in err && err.type === 'entity.parse.failed';
+  return new AppError(
+    'VALIDATION_FAILED',
+    malformedJson ? 'Malformed JSON body.' : 'The request could not be read.',
+  );
 }
 
 /** @param {unknown} err @returns {AppError | null} */
@@ -101,12 +108,11 @@ function toAppError(err) {
   if (err instanceof AppError) return err;
   if (err instanceof ZodError)
     return new AppError('VALIDATION_FAILED', 'Request validation failed.', zodDetails(err));
-  const type = bodyParserType(err);
-  if (type === 'entity.too.large') return new AppError('PAYLOAD_TOO_LARGE', 'Request body is too large.');
-  if (type === 'entity.parse.failed') return new AppError('VALIDATION_FAILED', 'Malformed JSON body.');
-  if (isUnavailable(err))
+  const unread = unreadable(err);
+  if (unread) return unread;
+  if (isUnavailable(err) || isBusy(err))
     return new AppError('SERVICE_UNAVAILABLE', 'The service is temporarily unavailable; retry shortly.');
-  // Defence in depth (R2-F-01): a PostgreSQL data exception means a value the client sent got past validation.
+  // Defence in depth: a PostgreSQL data exception means a value the client sent got past validation.
   if (isDataException(err)) return new AppError('VALIDATION_FAILED', 'A value is out of range or malformed.');
   return null;
 }

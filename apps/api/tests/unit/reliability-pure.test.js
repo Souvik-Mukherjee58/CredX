@@ -1,4 +1,4 @@
-// Pure parts of idempotency, optimistic concurrency and the outbox (quality run 2.1-2.3, 2.10): exact values so that
+// Pure parts of idempotency, optimistic concurrency and the outbox: exact values so that
 // mutation testing can tell a correct rule from a broken one. The I/O paths are covered by the integration suites.
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '../../src/platform/canonical-json.js';

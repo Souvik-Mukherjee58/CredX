@@ -1,4 +1,4 @@
-// FR-ASM-01, FR-UW-01 to FR-UW-03, FR-UW-05, FR-UW-07 (SDE-3 hardening, task 4): assessment, case queue, claim and
+// FR-ASM-01, FR-UW-01 to FR-UW-03, FR-UW-05, FR-UW-07: assessment, case queue, claim and
 // decisions on the existing state machine and permissions. Every action is one transaction: row locks, If-Match,
 // Idempotency-Key, state history, audit and outbox events. With no active model the assessment is REFER and a human
 // still decides. Maker-checker is in underwriting-checker.test.js.

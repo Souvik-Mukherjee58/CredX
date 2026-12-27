@@ -24,6 +24,7 @@ import * as audit from '../audit/index.js';
 export function createBorrowersService({ db, keyRing, organizations }) {
   /** @type {DeletionGuard[]} */
   const deletionGuards = [];
+  organizations.registerAmountHolder(repo.hasAny);
 
   /** @param {Tx} tx @param {string} orgId @param {{ column: 'pan' | 'phone', value: string }} field */
   async function sealedColumns(tx, orgId, field) {
@@ -35,7 +36,7 @@ export function createBorrowersService({ db, keyRing, organizations }) {
     };
   }
 
-  /** @param {Money | undefined} income @param {string} currency */
+  /** @param {Money | null | undefined} income @param {string} currency */
   function assertCurrency(income, currency) {
     if (income && income.currency !== currency)
       throw businessRule('Income currency must be the organization currency.');
@@ -122,8 +123,8 @@ export function createBorrowersService({ db, keyRing, organizations }) {
         : {}),
       ...(patch.dateOfBirth ? { date_of_birth: patch.dateOfBirth } : {}),
       ...(patch.employmentType ? { employment_type: patch.employmentType } : {}),
-      ...(patch.declaredMonthlyIncome
-        ? { declared_monthly_income_minor: patch.declaredMonthlyIncome.amountMinor }
+      ...(patch.declaredMonthlyIncome !== undefined
+        ? { declared_monthly_income_minor: patch.declaredMonthlyIncome?.amountMinor ?? null }
         : {}),
       ...(patch.phone ? await sealedColumns(tx, orgId, { column: 'phone', value: patch.phone }) : {}),
     };
@@ -192,6 +193,13 @@ export function createBorrowersService({ db, keyRing, organizations }) {
     return { id: row.id, type: row.type, currency: row.currency };
   }
 
+  /** The active borrower a new record is about to belong to: a delete waits for that record. @param {Tx} tx @param {string} orgId @param {string} id */
+  async function holdActive(tx, orgId, id) {
+    const row = await repo.holdActive(tx, orgId, id);
+    if (!row) throw notFound('Borrower');
+    return { id: row.id, type: row.type };
+  }
+
   /** Scoring inputs of an active borrower (FR-ASM-02), inside the caller's transaction. @param {Tx} tx @param {string} orgId @param {string} id */
   async function scoringProfile(tx, orgId, id) {
     const row = await repo.findActive(tx, orgId, id);
@@ -207,6 +215,7 @@ export function createBorrowersService({ db, keyRing, organizations }) {
     list,
     search,
     requireActive,
+    holdActive,
     scoringProfile,
     count: repo.countActive,
     /** @param {DeletionGuard} guard */

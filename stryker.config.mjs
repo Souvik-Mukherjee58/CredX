@@ -1,4 +1,4 @@
-// Mutation testing (quality run 2.10) of the pure money, permission (policy) and state-machine code, and the pure
+// Mutation testing of the pure money, permission (policy) and state-machine code, and the pure
 // rules of idempotency, concurrency and the outbox (their I/O paths are covered by the integration suites). The break threshold
 // is set from the measured score in docs/evidence/phase-2/mutation/ and is only ever raised.
 // Run: npm run test:mutation
@@ -22,7 +22,7 @@ export default {
     'apps/api/src/platform/concurrency.js',
     'apps/api/src/platform/idempotency.js:11-25',
     'apps/api/src/platform/outbox.js:13-15',
-    'apps/api/src/platform/outbox.js:47-64',
+    'apps/api/src/platform/outbox.js:47-66',
   ],
   incremental: true,
   incrementalFile: 'reports/stryker-incremental.json',

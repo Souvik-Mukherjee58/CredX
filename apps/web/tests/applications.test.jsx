@@ -28,6 +28,8 @@ describe('ApplicationNewPage', () => {
     const calls = capture('post', '/loan-applications', { status: 201, body: f.envelope(f.application()) });
     const { user } = renderAt('/applications/new');
     await heading('New application');
+    await user.selectOptions(screen.getByLabelText('Borrower'), f.BORROWER_ID);
+    await user.selectOptions(screen.getByLabelText('Loan product'), f.PRODUCT_ID);
     await user.type(screen.getByLabelText('Amount (₹)'), '500000');
     await user.type(screen.getByLabelText('Tenure (months)'), '36');
     await user.type(screen.getByLabelText('Purpose'), 'Home renovation');
@@ -68,7 +70,7 @@ describe('ApplicationDetailPage', () => {
     });
     const { user } = renderAt(`/applications/${f.APP_ID}`);
     await heading(/^Application APP-/);
-    expect(await screen.findByRole('table', { name: 'State history' })).toHaveTextContent('create');
+    expect(await screen.findByRole('table', { name: 'State history' })).toHaveTextContent('Created');
     await user.click(screen.getByRole('button', { name: 'Submit application' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].headers.get('if-match')).toBe('"1"');
@@ -96,7 +98,7 @@ describe('ApplicationDetailPage', () => {
     const { user } = renderAt(`/applications/${f.APP_ID}`);
     await heading(/^Application APP-/);
     await user.click(screen.getByRole('button', { name: 'Submit application' }));
-    expect(await screen.findByText(/changed by someone else/)).toBeInTheDocument();
+    expect(await screen.findByText(/This has changed since you opened it/)).toBeInTheDocument();
   });
 
   it('offers no actions to a role without applications:submit', async () => {

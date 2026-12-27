@@ -21,9 +21,10 @@ import {
   checkChecker,
   CHECKER,
   assertJustified,
-  toCaseDto,
 } from './underwriting.model.js';
+import { toCaseDto } from './underwriting.dto.js';
 
+/** @typedef {Parameters<import('../loan-applications/index.js').LoanApplicationsService['applyInTx']>[2]} TransitionRequest */
 /** @typedef {import('knex').Knex.Transaction} Tx */
 /** @typedef {import('./underwriting.model.js').Actor} Actor */
 /** @typedef {import('./underwriting.repository.js').CaseRow} CaseRow */
@@ -81,7 +82,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
      */
     async onSubmitted(tx, event) {
       const orgId = event.organizationId;
-      // Locked, so a withdrawal cannot commit between this read and the case insert (review round 1, finding 8).
+      // Locked, so a withdrawal cannot commit between this read and the case insert.
       const app = await applications.lockInTx(tx, orgId, event.aggregateId).catch((err) => {
         if (err?.code === 'NOT_FOUND')
           throw new PoisonMessageError('the submitted application does not exist in its organization');
@@ -99,26 +100,18 @@ export function createUnderwritingService({ db, applications, scoring, members, 
     assess({ id, version, body }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
         // The product first, before any audit write takes the tenant's chain head: a product update locks the product
-        // and then the head, so the reverse order here could deadlock (review round 2, finding 4). The product id is
+        // and then the head, so the reverse order here could deadlock. The product id is
         // fixed once the application is submitted (database rule), so the unlocked read is safe.
         const submitted = await applications.findInTx(tx, orgId, id);
         const product = submitted ? await products.lockProductForCopy(tx, orgId, submitted.product_id) : null;
-        await applications.applyInTx(tx, orgId, { id, action: 'start_assessment', version }, asUser(actor));
+        /** @param {Omit<TransitionRequest, 'id'>} step */
+        const move = (step) => applications.applyInTx(tx, orgId, { id, ...step }, asUser(actor));
+        const started = await move({ action: 'start_assessment', version });
         const score = await scoring.scoreInTx(tx, orgId, { id, body }, actor);
-        await applications.applyInTx(
-          tx,
-          orgId,
-          { id, action: 'complete_assessment', version: null },
-          asUser(actor),
-        );
-        const app = await applications.applyInTx(
-          tx,
-          orgId,
-          { id, action: 'create_case', version: null },
-          asUser(actor),
-        );
+        const assessed = await move({ action: 'complete_assessment', version: null, locked: started });
+        const app = await move({ action: 'create_case', version: null, locked: assessed });
         const c = await ensureCase(tx, orgId, app, { actorType: 'USER', userId: actor.userId });
-        // The amount and the product's maker approval limit are copied now and fixed from here (task 3).
+        // The amount and the product's maker approval limit are copied now and fixed from here.
         const terms = {
           amount_minor: app.amount_minor,
           currency: app.currency,
@@ -158,8 +151,8 @@ export function createUnderwritingService({ db, applications, scoring, members, 
     claim({ id, version }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
         await lockActor(tx, orgId, actor, 'underwriting:claim');
-        // The application before the case, like every case action and like withdraw (review round 1, finding 1).
-        const c = await lockForAction(tx, orgId, id);
+        // The application before the case, like every case action and like withdraw.
+        const { c } = await lockForAction(tx, orgId, id);
         checkClaim(c, version);
         const changes = { status: 'CLAIMED', assignee_id: actor.userId };
         return saveCase(tx, orgId, { c, changes, action: 'underwriting_case.claimed', actor });
@@ -170,7 +163,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
     decide({ id, version, body }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
         await lockActor(tx, orgId, actor, 'underwriting:decide');
-        const c = await lockForAction(tx, orgId, id);
+        const { app, c } = await lockForAction(tx, orgId, id);
         checkMakerDecision(c, actor, version, body.decision);
         const override = isOverride(body.decision, c.recommendation);
         assertJustified(override, body.justification);
@@ -188,7 +181,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
         await applications.applyInTx(
           tx,
           orgId,
-          { id: c.application_id, action, version: null, reason },
+          { id: app.id, locked: app, action, version: null, reason },
           asUser(actor),
         );
         const changes = outcome
@@ -201,8 +194,8 @@ export function createUnderwritingService({ db, applications, scoring, members, 
 
     /**
      * FR-UW-04: a checker who is not the maker approves a referred case, or returns it to its maker with a reason.
-     * An approval against a DECLINE recommendation is an override the checker must justify (finding 4).
-     * With conditions the approval is conditional (task 4): the application becomes CONDITIONALLY_APPROVED.
+     * An approval against a DECLINE recommendation is an override the checker must justify.
+     * With conditions the approval is conditional: the application becomes CONDITIONALLY_APPROVED.
      * @param {CaseRef & { approve: boolean, reason?: string, reasonCodes?: string[], justification?: string,
      *   conditions?: string[] }} req
      * @param {Actor} actor
@@ -212,7 +205,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
       return inTenantTx(db, async (tx, orgId) => {
         await lockActor(tx, orgId, actor, step.permission);
         const decidingMaker = approve ? null : await lockDecidingMaker(tx, orgId, id);
-        const c = await lockForAction(tx, orgId, id);
+        const { app, c } = await lockForAction(tx, orgId, id);
         checkChecker(c, actor, version, await repo.makersOf(tx, orgId, c.id));
         const override = approve && isOverride('APPROVE', c.recommendation);
         assertJustified(override, justification);
@@ -229,7 +222,7 @@ export function createUnderwritingService({ db, applications, scoring, members, 
         const saved = await applications.applyInTx(
           tx,
           orgId,
-          { id: c.application_id, action: step.action, version: null, reason },
+          { id: app.id, locked: app, action: step.action, version: null, reason },
           asUser(actor),
         );
         const changes = approve

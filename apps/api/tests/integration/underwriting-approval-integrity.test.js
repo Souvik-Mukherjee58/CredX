@@ -1,6 +1,6 @@
-// Review round 2 of the finish run: the approval itself (the application row) now answers to the case's decision in the
+// The approval itself (the application row) answers to the case's decision in the
 // database, an application's terms are fixed after submission, a case moves only along its real transitions, two
-// more deadlocks are closed (assessment against a product update; a withdrawal against deactivating its author),
+// deadlocks stay closed (assessment against a product update; a withdrawal against deactivating its author),
 // assign refuses the current assignee, and the orphan sweep is not stalled by one malformed file.
 import { randomUUID } from 'node:crypto';
 import { addMember, bearer } from '../helpers/harness.js';
@@ -19,7 +19,7 @@ afterAll(() => w.t.close());
 /** @param {(tx: import('knex').Knex.Transaction) => Promise<unknown>} fn */
 const asApp = (fn) => inOrgTx(w.t.stores.db, w.o.orgId, fn);
 
-describe('finding 1: the application approval answers to the case', () => {
+describe('the application approval answers to the case', () => {
   it('an application cannot be approved by SQL while its case is undecided, above the limit or not', async () => {
     for (const opts of [{ amountMinor: '60000000', limitMinor: '50000000' }, {}]) {
       const { app } = await w.claimed(w.as.UNDERWRITER, opts);
@@ -61,7 +61,7 @@ describe('finding 1: the application approval answers to the case', () => {
   });
 });
 
-describe('finding 2: a case moves only along its transitions', () => {
+describe('a case moves only along its transitions', () => {
   it('a closed or decided case never reopens, and no status is skipped', async () => {
     const app = await w.submitted();
     const id = randomUUID();
@@ -88,7 +88,7 @@ describe('finding 2: a case moves only along its transitions', () => {
   });
 });
 
-describe('finding 4: assessment against a product limit change', () => {
+describe('assessment against a product limit change', () => {
   it('never deadlocks', async () => {
     for (let i = 0; i < 6; i += 1) {
       const app = await w.submitted({ limitMinor: '50000000' });
@@ -108,7 +108,7 @@ describe('finding 4: assessment against a product limit change', () => {
   });
 });
 
-describe('finding 5: a withdrawal by someone being deactivated', () => {
+describe('a withdrawal by someone being deactivated', () => {
   it('never deadlocks', async () => {
     for (let i = 0; i < 4; i += 1) {
       const owner2 = await addMember(w.t.api(), w.o.token, 'ORG_OWNER');
@@ -140,7 +140,7 @@ describe('finding 5: a withdrawal by someone being deactivated', () => {
   });
 });
 
-describe('finding 7: assign moves a case to another member', () => {
+describe('assign moves a case to another member', () => {
   it('refuses the current assignee (422)', async () => {
     const { kase } = await w.claimed();
     const res = await w.act(`${kase.id}/assign`, w.as.SENIOR_UNDERWRITER.token, kase.version, {
@@ -150,7 +150,7 @@ describe('finding 7: assign moves a case to another member', () => {
   });
 });
 
-describe('finding 9: a malformed file does not stall the orphan sweep', () => {
+describe('a malformed file does not stall the orphan sweep', () => {
   it('a file whose metadata names no valid tenant is an orphan, and the sweep carries on', async () => {
     const storage = createDocumentStorage(w.t.stores.mongo);
     const id = await storage.store(Buffer.from('stray'), 'stray.bin', {

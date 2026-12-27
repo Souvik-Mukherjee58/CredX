@@ -1,4 +1,4 @@
-// Exact values of constants, error messages and boundaries (quality run 2.10): each assertion pins a behaviour that a
+// Exact values of constants, error messages and boundaries: each assertion pins a behaviour that a
 // mutation-testing survivor showed was not checked. All values are synthetic.
 import { money, add, subtract, compare, roundHalfEven, format, CurrencyMismatchError } from '../src/money.js';
 import {

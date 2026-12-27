@@ -12,17 +12,17 @@
 /** @typedef {{ id: string, name: string, organization_id: string | null }} RoleRow */
 /**
  * @typedef {{ organization_id: string, id: string, user_id: string, role_id: string, role_version: number,
- *   status: string, invited_by: string | null, created_at: Date, updated_at: Date, version: number }} MembershipRow
+ *   status: import('@credx/contracts/responses').MemberStatusValue, invited_by: string | null, created_at: Date, updated_at: Date, version: number }} MembershipRow
  */
-/** @typedef {MembershipRow & { role_name: string, org_status: string, org_name: string, org_slug: string }} MembershipView */
-/** @typedef {MembershipRow & { email: string, full_name: string, role_name: string }} MemberView */
+/** @typedef {MembershipRow & { role_name: import('@credx/contracts/responses').RoleName, org_status: string, org_name: string, org_slug: string, org_time_zone: string }} MembershipView */
+/** @typedef {MembershipRow & { email: string, full_name: string, role_name: import('@credx/contracts/responses').RoleName }} MemberView */
 /**
  * @typedef {{ organization_id: string, id: string, user_id: string, family_id: string, expires_at: Date,
  *   family_expires_at: Date, replaced_by: string | null, replaced_at: Date | null, grace_reissues: number,
  *   revoked_at: Date | null, ip: string | null, user_agent: string | null }} RefreshTokenRow
  */
 /**
- * @typedef {{ organization_id: string, id: string, email: string, role_id: string, role_name: string, invited_by: string,
+ * @typedef {{ organization_id: string, id: string, email: string, role_id: string, role_name: import('@credx/contracts/responses').RoleName, invited_by: string,
  *   expires_at: Date, accepted_at: Date | null, revoked_at: Date | null, created_at: Date, version: number }} InvitationView
  */
 
@@ -55,14 +55,15 @@ export function findMembership(q, orgId, userId) {
       'o.status as org_status',
       'o.name as org_name',
       'o.slug as org_slug',
+      'o.time_zone as org_time_zone',
     );
 }
 
 /**
- * The access check of a request in one round trip (platform function credx_session_access, task 8): the membership of
+ * The access check of a request in one round trip (platform function credx_session_access): the membership of
  * the token's (organization, user), its role and permissions, and the organization's status.
  * @param {Q} q @param {string} orgId @param {string} userId
- * @returns {Promise<{ status: string, role_version: number, role_name: string, org_status: string, permissions: string[] } | undefined>}
+ * @returns {Promise<{ status: string, role_version: number, role_name: import('@credx/contracts/responses').RoleName, org_status: string, permissions: string[] } | undefined>}
  */
 export async function sessionAccess(q, orgId, userId) {
   const { rows } = await q.raw(
@@ -149,6 +150,19 @@ export const revokeOrgSessions = (q, orgId, userId, reason) =>
 /** The user's own sessions in every organization (logout-all; platform function). @param {Q} q @param {string} userId @param {string} reason */
 export async function revokeUserSessions(q, userId, reason) {
   await q.raw('SELECT credx_revoke_user_sessions(?, ?)', [userId, reason]);
+}
+
+/**
+ * The user's sessions in every organization except one family, after a password change (platform function).
+ * @param {Q} q @param {string} userId @param {string | null} keepFamily @returns {Promise<number>} how many sessions ended
+ */
+export async function revokeOtherSessions(q, userId, keepFamily) {
+  const { rows } = await q.raw('SELECT credx_revoke_other_sessions(?, ?, ?) AS ended', [
+    userId,
+    keepFamily,
+    'PASSWORD_CHANGED',
+  ]);
+  return rows[0].ended;
 }
 
 /** @param {Q} q @param {string} orgId @param {Buffer} hash @returns {Promise<InvitationView | undefined>} */

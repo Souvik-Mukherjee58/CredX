@@ -8,6 +8,7 @@ import { sendData } from '../../http/respond.js';
  *   applications: import('../loan-applications/index.js').LoanApplicationsService, clock: { now: () => Date } }} deps
  */
 export function createDashboardModule({ db, borrowers, applications, clock }) {
+  /** @returns {Promise<import('@credx/contracts/responses').DashboardSummary>} */
   function summary() {
     return inTenantTx(db, async (tx, orgId) => ({
       applicationsByStatus: await applications.countsByStatus(tx, orgId),

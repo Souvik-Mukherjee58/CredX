@@ -1,4 +1,4 @@
-// Conditions met (finish run, task 4): a holder of underwriting:decide confirms that the conditions of a conditionally
+// Conditions met: a holder of underwriting:decide confirms that the conditions of a conditionally
 // approved case are met, with a reason. The application moves from CONDITIONALLY_APPROVED to APPROVED with its history
 // row, audit event and outbox event; the case records who confirmed and when. Above the maker approval limit copied to
 // the case, no one who took part in the approval may confirm alone (service here, database trigger as well).
@@ -19,12 +19,13 @@ export function createConditionsMet({ db, applications, steps }) {
     confirm({ id, version, reason }, actor) {
       return inTenantTx(db, async (tx, orgId) => {
         await steps.lockActor(tx, orgId, actor, 'underwriting:decide');
-        const c = await steps.lockForAction(tx, orgId, id);
-        checkConditionsMet(c, actor, version, await repo.participantsOf(tx, orgId, c.id));
+        const { app, c } = await steps.lockForAction(tx, orgId, id);
+        const approvers = await repo.approversOf(tx, orgId, [c.id]);
+        checkConditionsMet(c, actor, version, approvers.get(c.id) ?? []);
         const saved = await applications.applyInTx(
           tx,
           orgId,
-          { id: c.application_id, action: 'conditions_met', version: null, reason },
+          { id: app.id, locked: app, action: 'conditions_met', version: null, reason },
           { actorType: 'USER', ...actor },
         );
         const changes = { conditions_met_by: actor.userId, conditions_met_at: saved.updated_at };

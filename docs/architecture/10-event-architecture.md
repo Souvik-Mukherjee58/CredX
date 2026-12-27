@@ -153,14 +153,14 @@ Kafka message headers repeat `eventId`, `eventType`, `schemaVersion`, `organizat
 2. **Select a batch:** `SELECT ... FROM outbox_events WHERE published_at IS NULL ORDER BY created_at, id LIMIT 100 FOR UPDATE SKIP LOCKED`. SKIP LOCKED is a second safeguard.
 3. **Publish:** with the kafkajs producer configured `idempotent: true`, `acks: all` (-1) and `maxInFlightRequests: 1`, keyed by aggregate id, with the envelope and headers.
 4. **Mark published:** after the broker acknowledges, set `published_at = now()` for the batch and commit.
-5. **On a publish error:** increment `publish_attempts`, store `last_error`, and stop the batch at the failing row, so later events of the same aggregate are not published ahead of it. Alert when the oldest unpublished row is older than 60 seconds (target).
+5. **On a publish error:** increment `publish_attempts`, store `last_error`, and stop the batch at the failing row, so later events of the same aggregate are not published ahead of it. Alert when the oldest unpublished row is older than 60 seconds (target). When the sink cannot be reached, or refuses every event, the pass ends and no attempt is counted: an outage of any length dead-letters nothing.
 6. **Cleanup:** published rows are purged 7 days after `published_at` by the maintenance queue.
 
 **Crash between publish and marking.** If the relay crashes after Kafka acknowledged but before `published_at` was committed, the batch is published again. This is the at-least-once case. Consumers deduplicate on eventId.
 
 ## Node consumers
 
-**Built until Kafka exists (ADR-0020):** the worker's submission consumer reads `events:credx.loan-applications.v1` in the Redis consumer group `underwriting-cases` and opens one underwriting case per `loan_application.submitted` (`apps/api/src/platform/stream-consumer.js`). It follows the steps below with Redis Streams in place of kafkajs: `XREADGROUP` delivers an entry to one consumer; the dedupe row and the case share one transaction in the event's tenant; `XACK` only after the commit; `XAUTOCLAIM` takes over entries idle for 30 seconds; an invalid envelope, an unknown application, or a fifth delivery goes to `<stream>:dlq` and is acknowledged. Kill tests at both crash points prove exactly one case.
+**Built until Kafka exists (ADR-0020):** the worker's submission consumer reads `events:credx.loan-applications.v1` in the Redis consumer group `underwriting-cases` and opens one underwriting case per `loan_application.submitted` (`apps/api/src/platform/stream-consumer.js`). It follows the steps below with Redis Streams in place of kafkajs: `XREADGROUP` delivers an entry to one consumer; the dedupe row and the case share one transaction in the event's tenant; `XACK` only after the commit; `XAUTOCLAIM` takes over entries idle for 30 seconds; an invalid envelope, an unknown application, or a fifth delivery goes to `<stream>:dlq` and is acknowledged. Kill tests at both crash points prove exactly one case. When Redis restarted or lost its data, the worker publishes again every event of the last seven days that the group never processed (`apps/api/src/platform/stream-recovery.js`); events in the dead-letter stream stay there.
 
 **Client and configuration (Kafka, SDE-3 target):**
 - **Library:** kafkajs (mandated at SDE-3).

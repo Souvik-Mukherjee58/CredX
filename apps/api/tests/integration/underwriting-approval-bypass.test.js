@@ -1,6 +1,6 @@
-// Review round 3 of the finish run: the approval check could be walked around through DRAFT, an INSERT or a re-pointed
-// case; the borrower could change after submission; deactivating an owner could deadlock; a deactivated member could
-// still submit; and a returned case could be approved below the limit without a recorded checker decision.
+// An approval cannot be walked around through DRAFT, an INSERT or a re-pointed
+// case; the borrower is fixed after submission; deactivating an owner does not deadlock; a deactivated member cannot
+// submit; and a returned case is approved below the limit only by a recorded checker decision.
 import { randomUUID } from 'node:crypto';
 import { addMember, bearer } from '../helpers/harness.js';
 import { inOrgTx } from '../../src/platform/db.js';
@@ -21,7 +21,7 @@ const versionOf = async (userId) =>
   (await w.t.admin('memberships').where({ organization_id: w.o.orgId, user_id: userId }).first('version'))
     .version;
 
-describe('finding 1: an approval needs the case that decided it', () => {
+describe('an approval needs the case that decided it', () => {
   it('an application never goes back to DRAFT, so its terms stay fixed', async () => {
     const { app, kase } = await w.claimed();
     await w.decide(kase, w.as.UNDERWRITER.token, { decision: 'APPROVE', reasonCodes: ['OK_CODE'] });
@@ -68,7 +68,7 @@ describe('finding 1: an approval needs the case that decided it', () => {
   });
 });
 
-describe('finding 3: deactivating owners', () => {
+describe('deactivating owners', () => {
   it('two owners deactivated at once, and an owner deactivated while another owner returns their referral: no deadlock', async () => {
     for (let i = 0; i < 4; i += 1) {
       const a = await addMember(w.t.api(), w.o.token, 'ORG_OWNER');
@@ -107,7 +107,7 @@ describe('finding 3: deactivating owners', () => {
   });
 });
 
-describe('finding 4: a deactivated member cannot act through a stale token', () => {
+describe('a deactivated member cannot act through a stale token', () => {
   it('the transition re-checks the membership inside its transaction', async () => {
     const analyst = await addMember(w.t.api(), w.o.token, 'CREDIT_ANALYST');
     const app = await w.t
@@ -134,7 +134,7 @@ describe('finding 4: a deactivated member cannot act through a stale token', () 
   });
 });
 
-describe('finding 6: a referred case is approved only by its checker’s recorded decision, at any amount', () => {
+describe('a referred case is approved only by its checker’s recorded decision, at any amount', () => {
   it('a returned case below the limit cannot be set APPROVED with some checker id', async () => {
     const { kase } = await w.claimed();
     const referred = await w.decide(kase, w.as.UNDERWRITER.token, {

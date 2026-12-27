@@ -168,7 +168,7 @@ def main(argv: list[str]) -> int:
     version = str(args.version)
     df, protected = load(args.csv, args.column_map, args.protected, (args.n, args.seed))
     if protected is None or protected.shape[1] == 0:
-        # The fairness gate is not optional (09 "Fairness evaluation", G3-F-02, R2-F-08): no protected attributes,
+        # The fairness gate is not optional (09 "Fairness evaluation"): no protected attributes,
         # or a file with no attribute columns, means no model.
         print("FAIL: the fairness gate needs protected attributes (--protected with --csv)", file=sys.stderr)
         return 2
@@ -181,7 +181,7 @@ def main(argv: list[str]) -> int:
     try:
         report, card, oot = run(df, protected, args.seed, source, tuple(args.exclude_feature))
     except fairness.FairnessInputError as err:
-        # An attribute the gate cannot judge fails the gate (task 7): no model is written.
+        # An attribute the gate cannot judge fails the gate: no model is written.
         print(f"FAIL: the fairness gate cannot judge a protected attribute: {err}", file=sys.stderr)
         return 2
     threshold = report["threshold"]

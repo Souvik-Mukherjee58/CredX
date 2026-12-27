@@ -1,4 +1,4 @@
-// Transactional outbox (10 Event architecture, ADR-0020, quality run 2.3). Data is SYNTHETIC.
+// Transactional outbox (10 Event architecture, ADR-0020). Data is SYNTHETIC.
 import {
   createTestApp,
   registerOrg,
@@ -7,6 +7,8 @@ import {
   createApplication,
   unique,
 } from '../helpers/harness.js';
+import { Redis } from 'ioredis';
+import { redisStreamSink } from '../../src/platform/outbox-sink.js';
 import {
   createRelay,
   consume,
@@ -240,7 +242,35 @@ describe('NFR-FIN-07 transactional outbox', () => {
   });
 });
 
-describe('G2-F-02 per-aggregate order across retries and dead letters', () => {
+describe('the event store cannot be reached', () => {
+  it('however long that lasts, events wait with their attempts intact and are published when it returns', async () => {
+    await drain();
+    const apps = [await submittedApplication('OUTAG1234F'), await submittedApplication('OUTAG1235F')];
+    const ids = apps.map((a) => a.id);
+    await t
+      .admin('outbox_events')
+      .whereIn('aggregate_id', ids)
+      .update({ publish_attempts: MAX_ATTEMPTS - 1 });
+    // Nothing listens on this port.
+    const redis = new Redis('redis://127.0.0.1:6399/1', { maxRetriesPerRequest: 1 });
+    redis.on('error', () => undefined);
+    try {
+      const relay = createRelay({ db: t.workerDb, sink: redisStreamSink(redis), owner: 'relay-u', now });
+      expect(await relay.tick()).toBe(0);
+    } finally {
+      redis.disconnect();
+    }
+    const rows = await t.admin('outbox_events').whereIn('aggregate_id', ids);
+    expect(rows.map((r) => [r.publish_attempts, r.lease_owner])).toEqual([
+      [MAX_ATTEMPTS - 1, null],
+      [MAX_ATTEMPTS - 1, null],
+    ]);
+    const sink = recordingSink();
+    expect(await createRelay({ db: t.workerDb, sink, owner: 'relay-v', now }).tick()).toBe(2);
+  });
+});
+
+describe('per-aggregate order across retries and dead letters', () => {
   /** Event types of one aggregate in the order the sink received them. @param {ReturnType<typeof recordingSink>} sink @param {string} id */
   const typesFor = (sink, id) => sink.published.filter((p) => p.key === id).map((p) => p.eventType);
 
@@ -300,7 +330,7 @@ describe('G2-F-02 per-aggregate order across retries and dead letters', () => {
   });
 });
 
-describe('R2-F-04 claims are serialized across relays', () => {
+describe('claims are serialized across relays', () => {
   it('a second relay waits while a claim is in flight, then sees its leases and keeps per-aggregate order', async () => {
     await drain();
     const app = await submittedApplication('ORDRC0000Z');

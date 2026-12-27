@@ -1,11 +1,12 @@
 // SDE-1 gate journey through the UI (03 "SDE-1 gate journey steps" G1-1 to G1-7), with axe on every screen.
 import { test, expect } from '@playwright/test';
-import { checkpoint, unique, PASSWORD, submitPolitely } from './helpers.js';
+import { acceptDialogs, checkpoint, unique, PASSWORD, submitPolitely } from './helpers.js';
 
 test('G1 register, log in, create a borrower and an application, retrieve, update and withdraw it', async ({
   page,
 }) => {
   test.setTimeout(240_000); // the public auth routes share 10 calls a minute per IP: may wait out a window or two
+  acceptDialogs(page);
   const tag = unique();
   const email = `owner-${tag}@example.com`;
 
@@ -17,14 +18,20 @@ test('G1 register, log in, create a borrower and an application, retrieve, updat
   await page.getByLabel('Password').fill(PASSWORD);
   await checkpoint(page, 'G1-01-register');
   const dashboard = page.getByRole('heading', { name: 'Dashboard' });
-  await submitPolitely(page, page.getByRole('button', { name: 'Create organization' }), dashboard);
+  await submitPolitely(
+    page,
+    page.getByRole('button', { name: 'Create organization' }),
+    'register-organization',
+  );
+  await expect(dashboard).toBeVisible();
 
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await checkpoint(page, 'G1-02-login');
-  await submitPolitely(page, page.getByRole('button', { name: 'Log in' }), dashboard);
+  await submitPolitely(page, page.getByRole('button', { name: 'Log in' }), 'login');
+  await expect(dashboard).toBeVisible();
 
   await page.getByRole('link', { name: 'Products' }).click();
   await page.getByLabel('Code').fill(`PL${tag.toUpperCase()}`);
@@ -54,6 +61,8 @@ test('G1 register, log in, create a borrower and an application, retrieve, updat
 
   await page.getByRole('link', { name: 'Applications' }).click();
   await page.getByRole('link', { name: 'New application' }).click();
+  await page.getByLabel('Borrower', { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel('Loan product').selectOption({ index: 1 });
   await page.getByLabel('Amount (₹)').fill('500000');
   await page.getByLabel('Tenure (months)').fill('36');
   await page.getByLabel('Purpose').fill('Home renovation');
@@ -71,11 +80,11 @@ test('G1 register, log in, create a borrower and an application, retrieve, updat
 
   await page.getByLabel('Reason for withdrawal').fill('Borrower postponed the renovation');
   await page.getByRole('button', { name: 'Withdraw' }).click();
-  await expect(page.getByText('WITHDRAWN').first()).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'withdraw', exact: true })).toBeVisible();
+  await expect(page.getByText('Withdrawn').first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Withdrawn', exact: true }).first()).toBeVisible();
   await checkpoint(page, 'G1-07-application-withdrawn');
 
   await page.getByRole('link', { name: 'Dashboard' }).click();
-  await expect(page.getByText('Applications WITHDRAWN')).toBeVisible();
+  await expect(page.getByText('Applications: Withdrawn')).toBeVisible();
   await checkpoint(page, 'G1-08-dashboard');
 });

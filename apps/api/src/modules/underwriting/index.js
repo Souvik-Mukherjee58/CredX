@@ -7,6 +7,7 @@ import { sendData, sendList } from '../../http/respond.js';
 import { createUnderwritingService } from './underwriting.service.js';
 import { createUnderwritingQueries } from './underwriting-queries.service.js';
 import { createStreamConsumer } from '../../platform/stream-consumer.js';
+import { createStreamRecovery } from '../../platform/stream-recovery.js';
 import { APPLICATION_TOPIC } from '../loan-applications/index.js';
 
 /** @typedef {import('./underwriting.service.js').UnderwritingService} UnderwritingService */
@@ -16,17 +17,23 @@ export const SUBMISSION_GROUP = 'underwriting-cases';
 
 /**
  * The submission consumer: reads the loan-applications stream in group SUBMISSION_GROUP and opens one case per
- * submitted application. `prefix` is the relay sink's stream prefix.
- * @param {Omit<Parameters<typeof createStreamConsumer>[0], 'stream' | 'group' | 'eventTypes' | 'handle'> &
- *   { service: UnderwritingService, prefix?: string, group?: string }} deps
+ * submitted application. `prefix` is the relay sink's stream prefix; `recoverLost` publishes unprocessed events again after Redis
+ * restarted or lost its data (the worker).
+ * @param {Omit<Parameters<typeof createStreamConsumer>[0], 'stream' | 'group' | 'eventTypes' | 'handle' | 'recover'> &
+ *   { service: UnderwritingService, prefix?: string, group?: string, recoverLost?: boolean }} deps
  */
-export function createSubmissionConsumer({ service, prefix = 'events:', group = SUBMISSION_GROUP, ...rest }) {
-  return createStreamConsumer({
-    ...rest,
+export function createSubmissionConsumer(deps) {
+  const { service, prefix = 'events:', group = SUBMISSION_GROUP, recoverLost = false, ...rest } = deps;
+  const source = {
     stream: `${prefix}${APPLICATION_TOPIC}`,
     group,
     eventTypes: ['loan_application.submitted'],
+  };
+  return createStreamConsumer({
+    ...rest,
+    ...source,
     handle: service.onSubmitted,
+    recover: recoverLost ? createStreamRecovery({ ...rest, ...source, topic: APPLICATION_TOPIC }) : undefined,
   });
 }
 
@@ -40,6 +47,12 @@ const CaseListQuery = z.strictObject({
   limit: schemas.ListQuery.shape.limit,
   cursor: z.string().max(200).optional(),
   status: StatusList.optional(),
+  assignee: z.literal('me').optional(),
+});
+/** By name. The default page of 200 is what the route returned before it had pages; a cursor holds a full name. */
+const AssigneeListQuery = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(200).default(200),
+  cursor: z.string().max(2000).optional(),
 });
 const Versioned = { params: schemas.IdParams, headers: schemas.IfMatchHeaders };
 
@@ -73,19 +86,20 @@ export function createUnderwritingModule(deps) {
       access: 'underwriting:read',
       tenantScoped: true,
       schemas: { query: CaseListQuery },
-      handler: async (req, res) =>
-        sendList(
-          res,
-          await queries.list({ ...req.valid.query, sort: 'createdAt' }, req.auth),
-          req.valid.query.limit,
-        ),
+      handler: async (req, res) => {
+        const { assignee, ...page } = req.valid.query;
+        const request = { ...page, sort: 'createdAt', mine: assignee === 'me' };
+        sendList(res, await queries.list(request, req.auth), page.limit);
+      },
     }),
     route({
       method: 'get',
       path: '/underwriting/assignees',
       access: 'underwriting:assign',
       tenantScoped: true,
-      handler: async (_req, res) => sendData(res, 200, await queries.assignees()),
+      schemas: { query: AssigneeListQuery },
+      handler: async (req, res) =>
+        sendList(res, await queries.assignees(req.valid.query), req.valid.query.limit),
     }),
     route({
       method: 'get',

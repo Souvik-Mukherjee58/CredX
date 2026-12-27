@@ -1,4 +1,4 @@
-// The migrate CLI (finish run, task 5): one command, rollback is one batch, and rollback-all is guarded.
+// The migrate CLI: one command, rollback is one batch, and rollback-all is guarded.
 import { parseArgs, assertRollbackAllAllowed, MigrateRefusedError, COMMANDS } from '../../scripts/migrate.js';
 
 describe('migrate arguments', () => {

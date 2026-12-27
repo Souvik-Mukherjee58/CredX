@@ -45,6 +45,10 @@ describe('NFR-FIN-01 money helpers', () => {
     expect(format({ amountMinor: '50000000', currency: 'INR' })).toBe('₹5,00,000.00');
     expect(format(money(-123456789n, 'INR'))).toBe('-₹12,34,567.89');
     expect(format(money(5n, 'USD'))).toBe('USD 0.05');
+    // Beyond 2^53: the text of an API amount is never turned into a floating-point number.
+    expect(format({ amountMinor: '-900719925474099301', currency: 'USD' })).toBe(
+      '-USD 9,00,71,99,25,47,40,993.01',
+    );
     expect(format(money(99900n, 'INR'))).toBe('₹999.00');
   });
 });

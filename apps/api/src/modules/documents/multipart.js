@@ -1,17 +1,25 @@
 // Minimal multipart/form-data reader for one upload (multer is outside this run's approved packages).
 // The body is read with a hard byte limit, then split on the boundary. Fields are small; the file is one part.
+import { isUtf8 } from 'node:buffer';
 import { validation } from '@credx/contracts/errors';
 
-/** @param {import('node:stream').Readable} stream @param {number} limit @returns {Promise<Buffer>} */
+/**
+ * Reads at most `limit` bytes. The rest of a request that is too large is read and dropped: ending it here would reset
+ * the connection before the client, still sending, sees the answer.
+ * @param {import('node:stream').Readable} stream @param {number} limit @returns {Promise<Buffer>}
+ */
 export async function readLimited(stream, limit) {
   /** @type {Buffer[]} */
   const chunks = [];
   let size = 0;
-  for await (const chunk of stream) {
+  for await (const chunk of stream.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > limit)
-      throw validation('Upload is larger than 20 MB.', [{ path: 'file', message: 'too large' }]);
+    if (size > limit) break;
     chunks.push(chunk);
+  }
+  if (size > limit) {
+    stream.resume();
+    throw validation('Upload is larger than 20 MB.', [{ path: 'file', message: 'too large' }]);
   }
   return Buffer.concat(chunks);
 }
@@ -41,7 +49,7 @@ function parsePart(part) {
   if (headerEnd === -1) return null;
   const headers = part.subarray(0, headerEnd).toString('utf8');
   const content = part.subarray(headerEnd + 4);
-  const name = /name="([^"]*)"/i.exec(headers)?.[1];
+  const name = /[;\s]name="([^"]*)"/i.exec(headers)?.[1];
   const filename = /filename="([^"]*)"/i.exec(headers)?.[1];
   if (name === 'file' && filename !== undefined) return { file: { filename, data: content } };
   if (name && content.length > MAX_FIELD_BYTES) throw tooMuch('field too large');
@@ -49,7 +57,7 @@ function parsePart(part) {
 }
 
 /**
- * Linear and bounded (review round 1): at most MAX_PARTS parts and MAX_FIELD_BYTES per text field.
+ * Linear and bounded: at most MAX_PARTS parts and MAX_FIELD_BYTES per text field.
  * @param {Buffer} body @param {string} boundary
  * @returns {{ fields: Record<string, string>, file: { filename: string, data: Buffer } | null }}
  */
@@ -82,6 +90,9 @@ export function parseMultipart(body, boundary) {
 export function sniffContentType(data, filename) {
   if (data.subarray(0, 5).toString('latin1') === '%PDF-') return 'application/pdf';
   const looksCsv =
-    /\.csv$/i.test(filename) && !data.includes(0) && data.subarray(0, 4096).toString('utf8').includes(',');
+    /\.csv$/i.test(filename) &&
+    !data.includes(0) &&
+    isUtf8(data) &&
+    data.subarray(0, 4096).toString('utf8').includes(',');
   return looksCsv ? 'text/csv' : null;
 }

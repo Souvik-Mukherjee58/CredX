@@ -1,5 +1,5 @@
 // Sessions: access token plus rotating refresh token families (FR-IAM-02, FR-IAM-03, FR-IAM-06, ADR-0011), with a
-// short grace window bound to the client for tabs that refresh together (SDE-3 hardening, task 2).
+// short grace window bound to the client for tabs that refresh together.
 import { unauthenticated } from '@credx/contracts/errors';
 import { uuidv7, randomToken, sha256 } from '../../platform/ids.js';
 import { extendContext } from '../../platform/context.js';
@@ -50,12 +50,13 @@ export function createSessions({ tokens, clock }) {
       user_agent: s.userAgent ?? null,
     });
     extendContext({ familyId });
+    /** @type {import('@credx/contracts/responses').Session} */
     const session = {
       accessToken: tokens.signAccess({ userId: s.userId, orgId: s.orgId, roleVersion: m.role_version }),
       tokenType: 'Bearer',
       expiresIn: tokens.ttlSeconds,
       user: { id: user.id, email: user.email, fullName: user.full_name },
-      organization: { id: s.orgId, name: m.org_name, slug: m.org_slug },
+      organization: { id: s.orgId, name: m.org_name, slug: m.org_slug, timeZone: m.org_time_zone },
       role: m.role_name,
       permissions: await repo.rolePermissions(tx, m.role_id),
     };

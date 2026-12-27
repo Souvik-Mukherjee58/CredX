@@ -1,4 +1,4 @@
-"""Writes the feature golden file the Node parity test reads (apps/api/tests/fixtures/feature-golden.json, G3-F-01).
+"""Writes the feature golden file the Node parity test reads (apps/api/tests/fixtures/feature-golden.json).
 
 200 rows of the seeded SYNTHETIC training data, plus 5 edge rows built here (zero and tiny incomes, negative counts,
 ratios over the clip, unknown and badly cased employment), all run through `features.build`.

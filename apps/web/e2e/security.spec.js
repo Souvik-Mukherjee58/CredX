@@ -1,4 +1,4 @@
-// NFR-SEC-06 browser security (QR1-F-03): the SPA sends the headers of 11 Security architecture, the API marks
+// NFR-SEC-06 browser security: the SPA sends the headers of 11 Security architecture, the API marks
 // responses no-store, and after login no token is in localStorage, sessionStorage, IndexedDB or a readable cookie.
 import { test, expect } from '@playwright/test';
 import { unique, PASSWORD, postPolitely, logInPolitely } from './helpers.js';

@@ -1,92 +1,56 @@
-// Application shell: layouts, navigation by permission, and the route table (03 "SDE-1 screens").
-import { Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router';
+// The route table (03 "SDE-1 screens"). The pages people start on come with the app; the rest load by group.
+import { Link, Route, Routes } from 'react-router';
 import { QueryClient } from '@tanstack/react-query';
-import { Button } from './components/ui.jsx';
-import { useSession, useCan } from './session.jsx';
-import { logout } from './api/client.js';
+import { PageTitle } from './components/ui.jsx';
+import { lazyPage } from './lib/lazy-page.js';
+import { AppLayout, AuthLayout } from './shell.jsx';
 import { RegisterPage, LoginPage, AcceptInvitationPage } from './pages/auth.jsx';
-import { DashboardPage, CalculatorsPage } from './pages/tools.jsx';
-import { BorrowersPage } from './pages/borrowers/list.jsx';
-import { BorrowerNewPage, BorrowerEditPage } from './pages/borrowers/form.jsx';
-import { BorrowerDetailPage } from './pages/borrowers/detail.jsx';
-import { ApplicationsPage } from './pages/applications/list.jsx';
-import { ApplicationNewPage, ApplicationEditPage } from './pages/applications/form.jsx';
-import { ApplicationDetailPage } from './pages/applications/detail.jsx';
-import { OrganizationPage } from './pages/admin/organization.jsx';
-import { UsersPage } from './pages/admin/users.jsx';
-import { ProductsPage } from './pages/admin/products.jsx';
-import { UnderwritingQueuePage } from './pages/underwriting/queue.jsx';
-import { UnderwritingCasePage } from './pages/underwriting/case.jsx';
+import { DashboardPage } from './pages/dashboard.jsx';
+
+const borrowers = () => import('./pages/borrowers/index.js');
+const BorrowersPage = lazyPage(borrowers, 'BorrowersPage');
+const BorrowerNewPage = lazyPage(borrowers, 'BorrowerNewPage');
+const BorrowerEditPage = lazyPage(borrowers, 'BorrowerEditPage');
+const BorrowerDetailPage = lazyPage(borrowers, 'BorrowerDetailPage');
+
+const applications = () => import('./pages/applications/index.js');
+const ApplicationsPage = lazyPage(applications, 'ApplicationsPage');
+const ApplicationNewPage = lazyPage(applications, 'ApplicationNewPage');
+const ApplicationEditPage = lazyPage(applications, 'ApplicationEditPage');
+const ApplicationDetailPage = lazyPage(applications, 'ApplicationDetailPage');
+
+const underwriting = () => import('./pages/underwriting/index.js');
+const UnderwritingQueuePage = lazyPage(underwriting, 'UnderwritingQueuePage');
+const UnderwritingCasePage = lazyPage(underwriting, 'UnderwritingCasePage');
+
+const admin = () => import('./pages/admin/index.js');
+const OrganizationPage = lazyPage(admin, 'OrganizationPage');
+const UsersPage = lazyPage(admin, 'UsersPage');
+const ProductsPage = lazyPage(admin, 'ProductsPage');
+
+const CalculatorsPage = lazyPage(() => import('./pages/calculators.jsx'), 'CalculatorsPage');
+const AccountPage = lazyPage(() => import('./pages/account.jsx'), 'AccountPage');
 
 /** One client per app instance (tests create their own). */
 export const newQueryClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } });
+  new QueryClient({
+    defaultOptions: {
+      // 'always': without a network a read fails, and says so, where the default would wait in "loading" for ever.
+      queries: { retry: false, refetchOnWindowFocus: false, networkMode: 'always', refetchOnReconnect: true },
+    },
+  });
 
-function AuthLayout() {
+function NotFoundPage() {
   return (
-    <main className="mx-auto mt-16 max-w-md rounded bg-white p-8 shadow">
-      <p className="mb-6 text-2xl font-bold text-blue-800">CredX</p>
-      <Outlet />
-    </main>
-  );
-}
-
-const NAV = [
-  ['/', 'Dashboard', 'dashboard:read'],
-  ['/borrowers', 'Borrowers', 'borrowers:read'],
-  ['/applications', 'Applications', 'applications:read'],
-  ['/underwriting', 'Underwriting', 'underwriting:read'],
-  ['/products', 'Products', 'products:read'],
-  ['/tools/calculators', 'Calculators', 'calculations:use'],
-  ['/settings/organization', 'Organization', 'org:read'],
-  ['/settings/users', 'Users', 'users:read'],
-];
-
-function AppLayout() {
-  const { session, ready } = useSession();
-  const can = useCan();
-  const navigate = useNavigate();
-  if (!ready) return <p className="p-8">Loading…</p>;
-  if (!session) return <Navigate to="/login" replace />;
-  return (
-    <div className="min-h-screen">
-      <a href="#main" className="sr-only focus:not-sr-only">
-        Skip to content
-      </a>
-      <header className="flex items-center justify-between bg-blue-900 px-6 py-3 text-white">
-        <span className="font-bold">CredX · {session.organization.name}</span>
-        <span className="flex items-center gap-4 text-sm">
-          <span>
-            {session.user.fullName} ({session.role})
-          </span>
-          <Button variant="secondary" onClick={() => logout().then(() => navigate('/login'))}>
-            Log out
-          </Button>
-        </span>
-      </header>
-      <div className="flex">
-        <nav aria-label="Main" className="w-52 shrink-0 bg-white p-4">
-          <ul className="flex flex-col gap-1">
-            {NAV.filter(([, , p]) => can(p)).map(([to, label]) => (
-              <li key={to}>
-                <NavLink
-                  end={to === '/'}
-                  to={to}
-                  className={({ isActive }) =>
-                    `block rounded px-3 py-2 ${isActive ? 'bg-blue-100 font-semibold text-blue-900' : 'text-slate-800'}`
-                  }
-                >
-                  {label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <main id="main" className="flex-1 p-6">
-          <Outlet />
-        </main>
-      </div>
-    </div>
+    <section>
+      <PageTitle>Page not found</PageTitle>
+      <p>
+        There is no page at this address.{' '}
+        <Link className="text-blue-800 underline" to="/">
+          Go to the start page
+        </Link>
+      </p>
+    </section>
   );
 }
 
@@ -114,8 +78,9 @@ export function App() {
         <Route path="/tools/calculators" element={<CalculatorsPage />} />
         <Route path="/settings/organization" element={<OrganizationPage />} />
         <Route path="/settings/users" element={<UsersPage />} />
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

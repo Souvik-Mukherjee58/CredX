@@ -11,11 +11,10 @@ import {
   CHECKER,
   aboveLimit,
   assertJustified,
-  toCaseDto,
-  toDecisionDto,
   DECISIONS,
   OPEN,
 } from '../../src/modules/underwriting/underwriting.model.js';
+import { toCaseDto, toDecisionDto } from '../../src/modules/underwriting/underwriting.dto.js';
 import { PERMISSION_MATRIX, permissionsForRole } from '@credx/contracts/permissions';
 
 const at = new Date('2026-12-26T10:00:00.000Z');
@@ -76,7 +75,7 @@ describe('allowed actions', () => {
     expect(allowedCaseActions(c, user('AUDITOR'))).toEqual([]);
   });
 
-  it('a claimed case offers assign to a holder of underwriting:assign, assignee or not (task 1)', () => {
+  it('a claimed case offers assign to a holder of underwriting:assign, assignee or not', () => {
     const c = kase({ status: 'CLAIMED', assignee_id: 'u1' });
     expect(allowedCaseActions(c, user('SENIOR_UNDERWRITER', 'u2'))).toEqual(['assign']);
     expect(allowedCaseActions(c, user('SENIOR_UNDERWRITER'))).toEqual([
@@ -169,7 +168,7 @@ describe('checks before each action', () => {
     ).toBe('INVALID_STATE_TRANSITION');
   });
 
-  it('checker: never anyone who referred the case before it changed hands (task 1)', () => {
+  it('checker: never anyone who referred the case before it changed hands', () => {
     const referred = kase({ status: 'PENDING_APPROVAL', assignee_id: 'u2', maker_id: 'u2' });
     expect(codeOf(() => checkChecker(referred, user('SENIOR_UNDERWRITER', 'u1'), 3, ['u1', 'u2']))).toBe(
       'BUSINESS_RULE_VIOLATION',
@@ -179,7 +178,7 @@ describe('checks before each action', () => {
     ).toBeNull();
   });
 
-  it('assign: a claimed case at the current version only (task 1)', () => {
+  it('assign: a claimed case at the current version only', () => {
     const claimed = kase({ status: 'CLAIMED', assignee_id: 'u1' });
     expect(codeOf(() => checkAssign(claimed, 3))).toBeNull();
     expect(codeOf(() => checkAssign(claimed, 2))).toBe('VERSION_MISMATCH');
@@ -188,7 +187,7 @@ describe('checks before each action', () => {
   });
 });
 
-describe('the maker approval limit (task 3)', () => {
+describe('the maker approval limit', () => {
   const limited = (/** @type {string} */ amount) =>
     kase({
       status: 'CLAIMED',
@@ -229,7 +228,7 @@ describe('the maker approval limit (task 3)', () => {
   });
 });
 
-describe('conditions met (task 4)', () => {
+describe('conditions met', () => {
   const conditional = (/** @type {Record<string, unknown>} */ over = {}) =>
     kase({ status: 'DECIDED', outcome: 'CONDITIONALLY_APPROVED', assignee_id: 'u1', ...over });
   const above = { amount_minor: '1001', currency: 'INR', approval_limit_minor: '1000' };
@@ -248,7 +247,7 @@ describe('conditions met (task 4)', () => {
     expect(allowedCaseActions(c, user('SENIOR_UNDERWRITER', 'u3'))).toEqual(['conditions_met']);
   });
 
-  it('the screen uses the participants the service checks, when it is given them (review round 1)', () => {
+  it('the screen uses the participants the service checks, when it is given them', () => {
     const c = conditional({ ...above, maker_id: 'u2', assignee_id: 'u2', checker_id: 'u3' });
     // u1 referred the case before it was reassigned: not on the row, but a participant.
     expect(allowedCaseActions(c, user('SENIOR_UNDERWRITER', 'u1'))).toEqual(['conditions_met']);
@@ -362,26 +361,30 @@ describe('shapes', () => {
       updatedAt: at.toISOString(),
     });
     expect(
-      toDecisionDto({
-        organization_id: 'o',
-        id: 'd',
-        case_id: 'c',
-        application_id: 'a',
-        kind: 'REJECT',
-        decided_by: 'u',
-        maker_id: null,
-        reason_codes: ['DTI_TOO_HIGH'],
-        conditions: [],
-        justification: null,
-        is_override: false,
-        recommendation: 'REFER',
-        case_version: 4,
-        created_at: at,
-      }),
+      toDecisionDto(
+        {
+          organization_id: 'o',
+          id: 'd',
+          case_id: 'c',
+          application_id: 'a',
+          kind: 'REJECT',
+          decided_by: 'u',
+          maker_id: null,
+          reason_codes: ['DTI_TOO_HIGH'],
+          conditions: [],
+          justification: null,
+          is_override: false,
+          recommendation: 'REFER',
+          case_version: 4,
+          created_at: at,
+        },
+        new Map([['u', 'Asha Rao']]),
+      ),
     ).toEqual({
       id: 'd',
       kind: 'REJECT',
       decidedBy: 'u',
+      decidedByName: 'Asha Rao',
       makerId: null,
       reasonCodes: ['DTI_TOO_HIGH'],
       conditions: [],

@@ -1,4 +1,4 @@
-// FR-DOC-01 upload limits (11 Security architecture "File uploads", quality run 2.8): one test per limit. All files
+// FR-DOC-01 upload limits (11 Security architecture "File uploads"): one test per limit. All files
 // are SYNTHETIC byte strings built here.
 import { createTestApp, registerOrg, bearer, seedLending, unique } from '../helpers/harness.js';
 import { deflateSync } from 'node:zlib';
@@ -108,7 +108,7 @@ describe('PDF scan (pure)', () => {
   });
 });
 
-describe('G2-F-04 compressed content is scanned', () => {
+describe('compressed content is scanned', () => {
   /** A PDF whose object 1 is a Flate-compressed stream holding `inner`. @param {string} inner @param {string} [filter] */
   const compressed = (inner, filter = '/FlateDecode') => {
     const body = deflateSync(Buffer.from(inner, 'latin1'));
@@ -166,7 +166,7 @@ describe('G2-F-04 compressed content is scanned', () => {
   });
 });
 
-describe('R2-F-02 and R2-F-03: fail-closed object streams, linear time', () => {
+describe('fail-closed object streams, linear time', () => {
   const HIDDEN = '2 0 << /Type /Page >> << /S /JavaScript /JS (app.alert(1)) >>';
   /** An object stream with the given dictionary extras and raw body. @param {string} extra @param {Buffer} body */
   const objStm = (extra, body) =>

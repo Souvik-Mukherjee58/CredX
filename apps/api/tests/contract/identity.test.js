@@ -217,6 +217,18 @@ describe('API contracts: identity and organization (OpenAPI 3.1, ajv)', () => {
         .set(bearer(token))
         .set('If-Match', `"${role.body.data.version + 2}"`),
     );
+    /** @param {object} body */
+    const changePassword = async (body) =>
+      c(
+        'post',
+        '/auth/password',
+        await t.api().post('/api/v1/auth/password').set(bearer(token)).set('X-CSRF', '1').send(body),
+      ).status;
+    expect(await changePassword({})).toBe(400);
+    expect(await changePassword({ currentPassword: 'wrong-password-1', newPassword: `${PASSWORD}-2` })).toBe(
+      422,
+    );
+    expect(await changePassword({ currentPassword: PASSWORD, newPassword: `${PASSWORD}-2` })).toBe(204);
     c('post', '/auth/logout-all', await t.api().post('/api/v1/auth/logout-all').set(bearer(token)));
   });
 });

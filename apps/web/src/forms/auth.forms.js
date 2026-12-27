@@ -32,6 +32,25 @@ export const loginRequest = (v) =>
     ...ifPresent('organizationSlug', v.organizationSlug),
   });
 
+export const PasswordForm = z
+  .object({
+    currentPassword: z.string().min(1, 'Password is required').max(128),
+    newPassword: schemas.Password,
+    repeated: z.string(),
+  })
+  .refine((v) => v.newPassword === v.repeated, {
+    path: ['repeated'],
+    message: 'The two new passwords differ',
+  })
+  .refine((v) => v.newPassword !== v.currentPassword, {
+    path: ['newPassword'],
+    message: 'Choose a password you are not using now',
+  });
+
+/** @param {z.output<typeof PasswordForm>} v */
+export const passwordRequest = (v) =>
+  schemas.PasswordChangeRequest.parse({ currentPassword: v.currentPassword, newPassword: v.newPassword });
+
 export const AcceptForm = z.object({
   fullName: optionalText(200),
   password: z.string().min(1, 'Password is required').max(128),

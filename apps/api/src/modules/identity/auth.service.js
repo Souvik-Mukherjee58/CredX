@@ -10,70 +10,79 @@ import {
 } from '@credx/contracts/errors';
 import { uuidv7, sha256 } from '../../platform/ids.js';
 import { inOrgTx, isUniqueViolation, setTenant } from '../../platform/db.js';
-import { hashPassword, verifyPassword, needsRehash, passwordProblem } from '../../platform/passwords.js';
+import { hashPassword } from '../../platform/passwords.js';
 import * as repo from './identity.repository.js';
-import { createLockout } from './lockout.service.js';
+import { assertPolicy } from './credentials.service.js';
 import * as audit from '../audit/index.js';
 
-/** @typedef {import('./identity.repository.js').UserRow} UserRow */
 /** @typedef {import('zod').output<typeof import('@credx/contracts/schemas').RegisterOrganizationRequest>} RegisterInput */
 /** @typedef {{ ip?: string | null, userAgent?: string | null }} Client */
+/** @typedef {{ token: string, password: string, fullName?: string }} InvitationInput */
 
 /**
  * @param {{ db: import('knex').Knex, organizations: import('../organizations/index.js').OrganizationsService,
- *   sessions: ReturnType<typeof import('./sessions.js').createSessions>, clock: { now: () => Date }, hashCost: number }} deps
+ *   sessions: ReturnType<typeof import('./sessions.js').createSessions>,
+ *   credentials: ReturnType<typeof import('./credentials.service.js').createCredentials>, clock: { now: () => Date }, hashCost: number }} deps
  */
-export function createAuthService({ db, organizations, sessions, clock, hashCost }) {
-  const dummyHash = hashPassword('credx-dummy-password-for-timing', hashCost);
-  const { reserveAttempt, releaseAttempt, auditFailure, recordFailure } = createLockout({ db, clock });
+export function createAuthService({ db, organizations, sessions, credentials, clock, hashCost }) {
+  const { verifyCredentials, stillValid, markLoginSuccess, recordFailure } = credentials;
 
-  /** @param {string} password @param {string} email @param {string} path */
-  function assertPolicy(password, email, path) {
-    const problem = passwordProblem(password, email);
-    if (problem) throw validation('Password does not meet the policy.', [{ path, message: problem }]);
-  }
-
-  /**
-   * Verifies a password with lockout; returns the user or throws 401 after recording the failure.
-   * @param {string} email @param {string} password
-   */
-  async function verifyCredentials(email, password) {
-    const user = await repo.findUserByEmail(db, email);
-    if (!user) {
-      await verifyPassword(password, await dummyHash);
-      await db.transaction((tx) =>
-        audit.record(tx, {
-          orgId: null,
-          actorType: 'ANONYMOUS',
-          action: 'user.login_failed',
-          entityType: 'user',
-        }),
-      );
-      throw unauthenticated();
+  /** @param {InvitationInput} input @param {Client} client */
+  async function accept(input, client) {
+    const hash = sha256(input.token);
+    // The token hash names the tenant (platform function); every read after it runs inside that tenant (RLS).
+    const orgId = await repo.invitationTenant(db, hash);
+    if (!orgId) throw notFound('Invitation');
+    const inv = await inOrgTx(db, orgId, (tx) => repo.findInvitationForUpdate(tx, orgId, hash));
+    if (!inv || inv.accepted_at || inv.revoked_at || inv.expires_at <= clock.now())
+      throw notFound('Invitation');
+    const existing = await repo.findUserByEmail(db, inv.email);
+    if (!existing) {
+      if (!input.fullName)
+        throw validation('fullName is required for a new account.', [
+          { path: 'fullName', message: 'Required' },
+        ]);
+      assertPolicy(input.password, inv.email, 'password');
+    } else {
+      await verifyCredentials(inv.email, input.password);
+      if (await inOrgTx(db, orgId, (tx) => repo.findMembership(tx, orgId, existing.id)))
+        throw conflict('You are already a member of this organization.');
     }
-    const reservation = await reserveAttempt(user.id);
-    const ok = reservation.blocked
-      ? await verifyPassword(password, await dummyHash).then(() => false)
-      : await verifyPassword(password, user.password_hash);
-    if (!ok || user.status !== 'ACTIVE') {
-      await auditFailure(user, reservation.lockedNow);
-      throw unauthenticated();
-    }
-    await releaseAttempt(user.id, reservation);
-    return user;
-  }
-
-  /** @param {import('knex').Knex.Transaction} tx @param {UserRow} user @param {string} password */
-  async function markLoginSuccess(tx, user, password) {
-    const patch = {
-      failed_login_count: 0,
-      first_failed_login_at: null,
-      locked_until: null,
-      last_login_at: clock.now(),
-    };
-    if (needsRehash(user.password_hash, hashCost))
-      Object.assign(patch, { password_hash: await hashPassword(password, hashCost) });
-    await repo.updateUser(tx, user.id, patch);
+    const passwordHash = existing ? null : await hashPassword(input.password, hashCost);
+    return inOrgTx(db, inv.organization_id, async (tx) => {
+      const fresh = await repo.findInvitationForUpdate(tx, orgId, hash);
+      if (!fresh || fresh.accepted_at || fresh.revoked_at) throw notFound('Invitation');
+      if (existing && !(await stillValid(tx, existing, input.password))) throw unauthenticated();
+      const user =
+        existing ??
+        (await repo.insertUser(tx, {
+          id: uuidv7(),
+          email: inv.email,
+          full_name: input.fullName,
+          password_hash: passwordHash,
+        }));
+      const m = await repo.insertMembership(tx, {
+        organization_id: inv.organization_id,
+        id: uuidv7(),
+        user_id: user.id,
+        role_id: inv.role_id,
+        invited_by: inv.invited_by,
+      });
+      await repo.updateInvitation(tx, inv.organization_id, inv.id, {
+        accepted_at: clock.now(),
+        accepted_user_id: user.id,
+        version: inv.version + 1,
+      });
+      await audit.record(tx, {
+        orgId: inv.organization_id,
+        actorId: user.id,
+        action: 'invitation.accepted',
+        entityType: 'invitation',
+        entityId: inv.id,
+        after: { userType: existing ? 'EXISTING' : 'NEW', userId: user.id, membershipId: m.id },
+      });
+      return sessions.issue(tx, { orgId: inv.organization_id, userId: user.id, ...client });
+    });
   }
 
   return {
@@ -135,6 +144,7 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
       }
       const orgId = chosen[0].organization_id;
       return inOrgTx(db, orgId, async (tx) => {
+        if (!(await stillValid(tx, user, input.password))) throw unauthenticated();
         await markLoginSuccess(tx, user, input.password);
         const issued = await sessions.issue(tx, { orgId, userId: user.id, ...client });
         await audit.record(tx, {
@@ -148,61 +158,12 @@ export function createAuthService({ db, organizations, sessions, clock, hashCost
       });
     },
 
-    /** @param {{ token: string, password: string, fullName?: string }} input @param {{ ip?: string | null, userAgent?: string | null }} client */
-    async acceptInvitation(input, client) {
-      const hash = sha256(input.token);
-      // The token hash names the tenant (platform function); every read after it runs inside that tenant (RLS).
-      const orgId = await repo.invitationTenant(db, hash);
-      if (!orgId) throw notFound('Invitation');
-      const inv = await inOrgTx(db, orgId, (tx) => repo.findInvitationForUpdate(tx, orgId, hash));
-      if (!inv || inv.accepted_at || inv.revoked_at || inv.expires_at <= clock.now())
-        throw notFound('Invitation');
-      const existing = await repo.findUserByEmail(db, inv.email);
-      if (!existing) {
-        if (!input.fullName)
-          throw validation('fullName is required for a new account.', [
-            { path: 'fullName', message: 'Required' },
-          ]);
-        assertPolicy(input.password, inv.email, 'password');
-      } else {
-        await verifyCredentials(inv.email, input.password);
-        if (await inOrgTx(db, orgId, (tx) => repo.findMembership(tx, orgId, existing.id)))
-          throw conflict('You are already a member of this organization.');
-      }
-      const passwordHash = existing ? null : await hashPassword(input.password, hashCost);
-      return inOrgTx(db, inv.organization_id, async (tx) => {
-        const fresh = await repo.findInvitationForUpdate(tx, orgId, hash);
-        if (!fresh || fresh.accepted_at || fresh.revoked_at) throw notFound('Invitation');
-        const user =
-          existing ??
-          (await repo.insertUser(tx, {
-            id: uuidv7(),
-            email: inv.email,
-            full_name: input.fullName,
-            password_hash: passwordHash,
-          }));
-        const m = await repo.insertMembership(tx, {
-          organization_id: inv.organization_id,
-          id: uuidv7(),
-          user_id: user.id,
-          role_id: inv.role_id,
-          invited_by: inv.invited_by,
-        });
-        await repo.updateInvitation(tx, inv.organization_id, inv.id, {
-          accepted_at: clock.now(),
-          accepted_user_id: user.id,
-          version: inv.version + 1,
-        });
-        await audit.record(tx, {
-          orgId: inv.organization_id,
-          actorId: user.id,
-          action: 'invitation.accepted',
-          entityType: 'invitation',
-          entityId: inv.id,
-          after: { userType: existing ? 'EXISTING' : 'NEW', userId: user.id, membershipId: m.id },
-        });
-        return sessions.issue(tx, { orgId: inv.organization_id, userId: user.id, ...client });
-      });
-    },
+    /** @param {InvitationInput} input @param {Client} client */
+    acceptInvitation: (input, client) =>
+      accept(input, client).catch((err) => {
+        // Another invitation of the same new person was accepted first: they have an account now.
+        if (isUniqueViolation(err, 'uq_users_email')) return accept(input, client);
+        throw err;
+      }),
   };
 }

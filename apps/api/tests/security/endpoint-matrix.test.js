@@ -1,4 +1,4 @@
-// Every endpoint, table-driven (quality run 1.4 and 1.5): unknown query parameters, unknown or wrongly typed body
+// Every endpoint, table-driven: unknown query parameters, unknown or wrongly typed body
 // fields and malformed ids are 400 VALIDATION_FAILED for every route, with a caller allowed to use it; and no
 // response of the sweep carries a stack trace or an internal field.
 import { PERMISSION_MATRIX, ROLES } from '@credx/contracts/permissions';

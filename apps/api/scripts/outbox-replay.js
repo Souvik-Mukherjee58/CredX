@@ -1,4 +1,4 @@
-// Replays dead-lettered outbox events of ONE organization back into the outbox (quality run 2.3, ADR-0020).
+// Replays dead-lettered outbox events of ONE organization back into the outbox (ADR-0020).
 // Dry run by default: lists what would be replayed. Usage:
 //   DATABASE_URL=... node scripts/outbox-replay.js --org <organization id> [--execute]
 import { fileURLToPath } from 'node:url';

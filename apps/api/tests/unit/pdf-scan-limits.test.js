@@ -1,4 +1,4 @@
-// PDF scan heap limit (finish run, task 9): --max-old-space-size, on the command line or in NODE_OPTIONS, lifts the
+// PDF scan heap limit: --max-old-space-size, on the command line or in NODE_OPTIONS, lifts the
 // scan worker's heap limit, so the API refuses to start with it. Child processes run with a hard outer heap cap
 // (--max-old-space-size=128 on the child itself) and a kill timeout, so no test can exhaust the machine.
 import { spawnSync } from 'node:child_process';

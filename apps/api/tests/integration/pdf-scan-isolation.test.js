@@ -1,4 +1,4 @@
-// R3-F-01: a hostile 20 MB upload never blocks the API. The scan runs on a worker thread with a time limit, so
+// A hostile 20 MB upload never blocks the API. The scan runs on a worker thread with a time limit, so
 // /healthz keeps answering while it runs, and a scan that runs out of time is refused, never stored.
 import { createTestApp, registerOrg, bearer, seedLending, unique } from '../helpers/harness.js';
 import { until } from '../helpers/waits.js';
@@ -30,7 +30,7 @@ const upload = (data) =>
 /**
  * Probes /healthz back to back until `work` settles. Returns the work's result, the probes, and how many probes were
  * answered while a scan was running in the worker pool: a scan on the main thread would let none be answered until
- * it ended. A count of events, not a latency limit, so a slow machine cannot fail it (task 6).
+ * it ended. A count of events, not a latency limit, so a slow machine cannot fail it.
  * @template T @param {Promise<T>} work
  */
 async function probeWhile(work) {
@@ -51,7 +51,7 @@ async function probeWhile(work) {
   return { result: await settled, probes, duringScan };
 }
 
-describe('R3-F-01 a hostile upload cannot block the API', () => {
+describe('a hostile upload cannot block the API', () => {
   it.each([
     ['a 20 MB run of digits (quadratic for the old scan)', () => Buffer.alloc(20 * MB - 128, '1'), 201],
     ['20 MB of streams inside one object', () => Buffer.from('stream\nx\nendstream\n'.repeat(1.1e6)), 400],
@@ -64,7 +64,7 @@ describe('R3-F-01 a hostile upload cannot block the API', () => {
   });
 });
 
-describe('R3-F-01 scan limits on the upload route', () => {
+describe('scan limits on the upload route', () => {
   /** @type {Awaited<ReturnType<typeof createTestApp>>} */
   let slow;
   beforeAll(async () => {
@@ -92,7 +92,7 @@ describe('R3-F-01 scan limits on the upload route', () => {
   });
 });
 
-describe('review round 2, finding 4: upload bodies in flight are bounded', () => {
+describe('upload bodies in flight are bounded', () => {
   it('beyond UPLOAD_CONCURRENCY bodies being read, an upload is 503 with Retry-After, before its body is read', async () => {
     const http = await import('node:http');
     const one = await createTestApp({ UPLOAD_CONCURRENCY: '1' });

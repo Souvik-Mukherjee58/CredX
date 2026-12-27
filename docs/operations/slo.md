@@ -19,9 +19,13 @@ identifier or personal data reaches a label.
 | Read latency p95 | Under 200 ms (NFR-PERF-01) | `histogram_quantile(0.95, sum by (le) (rate(credx_http_request_duration_seconds_bucket{method="GET"}[5m])))` | Above 0.2 s for 15 minutes |
 | Write latency p95 | Under 400 ms (NFR-PERF-01) | Same with `method=~"POST\|PATCH\|DELETE"` | Above 0.4 s for 15 minutes |
 | Event delivery: oldest unpublished outbox event | Under 60 s (NFR-REL-03) | `credx_outbox_oldest_unpublished_age_seconds` | Above 60 for 5 minutes ([runbook](runbooks.md#outbox-lag-or-dead-letters)) |
+| Case opening: oldest event the consumer has not finished | Under 60 s | `credx_stream_oldest_unprocessed_age_seconds` | Above 60 for 5 minutes ([runbook](runbooks.md#outbox-lag-or-dead-letters)) |
+| Dead letters | None waiting | `credx_outbox_dead_letters_waiting + on() sum(credx_stream_dead_letters_waiting)` | Above 0 ([runbook](runbooks.md#outbox-lag-or-dead-letters)) |
+| Waiting for a connection | p95 under 100 ms | `histogram_quantile(0.95, sum by (le) (rate(credx_db_pool_acquire_seconds_bucket[5m])))` | Above 0.1 s for 15 minutes ([runbook](runbooks.md#requests-wait-for-a-database-connection)) |
+| Work ended by a time limit | None in normal operation | `sum by (kind) (increase(credx_db_timeouts_total[5m]))` | Any `deadlock`; others above 5 in 5 minutes ([runbook](runbooks.md#database-work-ended-by-a-time-limit)) |
 | Event backlog | Drains within 5 minutes | `credx_outbox_pending_events` | Growing for 10 minutes |
 | Model drift | PSI below 0.1 normal, 0.1 to 0.25 warning (FR-ML-03) | `max by (model, feature) (credx_model_feature_psi)` | Above 0.25 creates a review task ([runbook](runbooks.md#model-drift-alert)) |
-| Audit integrity | Chain verification passes (FR-AUD-02) | `GET /api/v1/audit-events/verify` per tenant, or `node scripts/verify-audit.js` for all | Any failure pages immediately ([runbook](runbooks.md#audit-chain-verification-fails)) |
+| Audit integrity | Chain verification passes (FR-AUD-02) | `GET /api/v1/audit-events/verify` per tenant, or `node scripts/verify-audit.js` for all; `credx_audit_checks_failed_total` | Any failure pages immediately ([runbook](runbooks.md#audit-chain-verification-fails)) |
 
 The burn-rate factor 14.4 is the standard fast-burn value: at that rate a 30-day budget of 0.5 % lasts about 2 days,
 which is the alert rule in the observability strategy.

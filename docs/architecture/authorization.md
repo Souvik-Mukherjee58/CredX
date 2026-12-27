@@ -60,7 +60,7 @@ This is the single list of permission strings. In code it lives in `packages/con
 
 **Routes that use no catalogue permission:**
 - **Public:** register-organization, login, refresh (cookie), invitations/accept, password-reset, password-reset/confirm, mfa/challenge (with an mfaToken).
-- **Session-only** (any authenticated member, acting on themselves): logout, logout-all, mfa/enroll, mfa/verify.
+- **Session-only** (any authenticated member, acting on themselves): logout, logout-all, password change, mfa/enroll, mfa/verify.
 - **Integration key:** POST /integrations/lms/events.
 
 **Platform catalogue (Staff)** is separate. It is never assignable to a tenant role, and tenant roles can never hold it:
@@ -124,7 +124,7 @@ No other system role may grant any role (they do not hold `users:invite` or `use
 
 Added 2026-12-15, closes PA-F-26. Role change, deactivation and reactivation check, in this order, and stop at the first failure. Each refusal writes nothing.
 
-1. **Permission:** the route's permission (`users:manage`), in the pipeline: 403 FORBIDDEN.
+1. **Permission:** the route's permission (`users:manage`), in the pipeline: 403 FORBIDDEN. Then, once no other member change of the organization is running, the caller's own membership is read again: 403 when it is no longer active, and the grant table uses the role it has now. Invitations do the same.
 2. **Member exists in this organization:** otherwise 404 NOT_FOUND (another tenant's member included).
 3. **Self:** the actor is the target: 422 BUSINESS_RULE_VIOLATION (rules 4 and 8). This runs before the grant table, so an ORG_ADMIN acting on itself gets 422, not 403.
 4. **Grant table for the target's current role:** 403 FORBIDDEN (rule 7); for a role change, also for the new role.

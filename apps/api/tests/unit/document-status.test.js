@@ -1,4 +1,4 @@
-// FR-DOC-02 document status machine (QR1-F-06): exactly the 06 transitions, nothing else, terminals are final.
+// FR-DOC-02 document status machine: exactly the 06 transitions, nothing else, terminals are final.
 import {
   DOCUMENT_STATUSES,
   DOCUMENT_TERMINAL,

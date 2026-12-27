@@ -1,46 +1,62 @@
 // Users and invitations (FR-IAM-05, FR-IAM-07, FR-IAM-12): invite, change role, deactivate and reactivate.
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ROLES } from '@credx/contracts/permissions';
 import * as endpoints from '../../api/endpoints.js';
 import { keys, useUsers } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
+import { usePanel } from '../../hooks/usePanel.js';
 import { InviteForm, inviteRequest, RoleForm, roleRequest } from '../../forms/admin.forms.js';
+import { showSavedInLists } from '../../hooks/saved.js';
+import { labelOf, optionsOf } from '../../lib/labels.js';
 import { useCan, useSession } from '../../session.jsx';
-import { Button, Input, Select, Table, Badge, FormError, PageTitle } from '../../components/ui.jsx';
-import { Pager } from '../../components/lists.jsx';
+import { Button, Badge, PageTitle } from '../../components/ui.jsx';
+import { Input, Select, FormError } from '../../components/fields.jsx';
+import { PagedTable } from '../../components/lists.jsx';
 
-const ROLE_OPTIONS = ROLES.map((r) => ({ value: r, label: r }));
+const ROLE_OPTIONS = optionsOf('RoleName');
 
-/** @param {{ member: { userId: string, fullName: string, role: string, status: string, version: number } }} p */
+/** @param {{ member: import('../../api/endpoints.js').Member }} p */
 function ManageMember({ member }) {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: keys.users() });
+  /** @param {import('../../api/endpoints.js').One<import('../../api/endpoints.js').Member>} saved */
+  const showSaved = ({ data }) => {
+    showSavedInLists(qc, keys.users(), data, (m) => m.userId);
+    return refresh();
+  };
+  const panel = usePanel();
   const role = useZodForm(RoleForm, {
     defaultValues: { role: member.role },
-    onSubmit: async (v) => {
-      await endpoints.users.changeRole(member.userId, member.version, roleRequest(v));
-      await refresh();
+    panel,
+    onSubmit: (v) => endpoints.users.changeRole(member.userId, member.version, roleRequest(v)),
+    onSaved: showSaved,
+  });
+  const status = useAction(
+    async (/** @type {'deactivate' | 'reactivate'} */ verb) => {
+      await showSaved(await endpoints.users.setStatus(member.userId, verb, member.version));
     },
-  });
-  const status = useAction(async (/** @type {'deactivate' | 'reactivate'} */ verb) => {
-    await endpoints.users.setStatus(member.userId, verb, member.version);
-    await refresh();
-  });
+    {
+      confirm: (verb) =>
+        verb === 'deactivate'
+          ? `Deactivate ${member.fullName}? They are logged out everywhere and their open cases go back to the queue.`
+          : null,
+      panel,
+    },
+  );
   if (member.status !== 'ACTIVE')
     return (
       <span className="flex flex-col gap-1">
-        <FormError error={status.error} />
+        <FormError error={panel.error} onReload={() => refresh().then(panel.clear)} />
         <Button variant="secondary" disabled={status.busy} onClick={() => status.run('reactivate')}>
           Reactivate {member.fullName}
         </Button>
       </span>
     );
   return (
-    <form onSubmit={role.submit} noValidate className="flex items-end gap-2">
-      <FormError error={role.error ?? status.error} />
+    <form onSubmit={role.submit} noValidate className="flex flex-wrap items-end gap-2">
+      <FormError error={panel.error} onReload={() => refresh().then(panel.clear)} />
       <Select label={`New role for ${member.fullName}`} options={ROLE_OPTIONS} {...role.field('role')} />
       <Button type="submit" variant="secondary" disabled={role.busy}>
         Change role
@@ -53,10 +69,14 @@ function ManageMember({ member }) {
 }
 
 function InvitePanel() {
-  const [link, setLink] = useState(null);
+  const [invited, setInvited] = useState({ email: '', link: '' });
   const { field, submit, error, busy } = useZodForm(InviteForm, {
     defaultValues: { email: '', role: 'CREDIT_ANALYST' },
-    onSubmit: async (v) => setLink((await endpoints.users.invite(inviteRequest(v))).data.acceptUrl),
+    onSubmit: (v) => {
+      setInvited({ email: '', link: '' }); // the last person's link must not be sent to this one
+      return endpoints.users.invite(inviteRequest(v));
+    },
+    onSaved: ({ data }) => setInvited({ email: data.email, link: data.acceptUrl }),
   });
   return (
     <>
@@ -68,9 +88,9 @@ function InvitePanel() {
         </Button>
       </form>
       <FormError error={error} />
-      {link && (
+      {invited.link && (
         <p role="status" className="mb-4 break-all rounded bg-green-50 p-3 text-sm">
-          Share this one-time link with the invitee: <code>{link}</code>
+          Share this one-time link with {invited.email}: <code>{invited.link}</code>
         </p>
       )}
     </>
@@ -82,11 +102,12 @@ export function UsersPage() {
   const { session } = useSession();
   const pages = useCursorPages();
   const users = useUsers(pages.cursor);
+  /** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').Member>[]} */
   const columns = [
     { key: 'fullName', label: 'Name' },
     { key: 'email', label: 'Email' },
-    { key: 'role', label: 'Role' },
-    { key: 'status', label: 'Status', render: (u) => <Badge value={u.status} /> },
+    { key: 'role', label: 'Role', render: (u) => labelOf('RoleName', u.role) },
+    { key: 'status', label: 'Status', render: (u) => <Badge of="MemberStatus" value={u.status} /> },
     {
       key: 'manage',
       label: 'Manage',
@@ -100,9 +121,7 @@ export function UsersPage() {
     <section>
       <PageTitle>Users</PageTitle>
       {can('users:invite') && <InvitePanel />}
-      <FormError error={users.error} />
-      <Table caption="Members" columns={columns} rows={users.data?.data ?? []} rowKey={(u) => u.userId} />
-      <Pager pages={pages} nextCursor={users.data?.meta?.nextCursor} />
+      <PagedTable caption="Members" columns={columns} result={users} pages={pages} rowKey={(u) => u.userId} />
     </section>
   );
 }

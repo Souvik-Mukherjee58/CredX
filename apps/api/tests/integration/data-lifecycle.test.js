@@ -1,4 +1,4 @@
-// Data lifecycle (SDE-3 hardening, task 6): old published outbox rows and expired idempotency keys are deleted in small
+// Data lifecycle: old published outbox rows and expired idempotency keys are deleted in small
 // batches; streams are trimmed without ever removing an entry a consumer group has not acknowledged; GridFS files with no
 // document row are swept after a safe age; a document's SHA-256 is verified whenever its bytes are read. Every job is
 // safe to run twice at once and on several workers.
@@ -47,7 +47,7 @@ function outboxRows(orgId, tag, { n, publishedAt }) {
   }));
 }
 
-describe('task 6: outbox and idempotency purges', () => {
+describe('outbox and idempotency purges', () => {
   it('deletes published outbox rows older than the retention in batches, across tenants, never unpublished or recent ones', async () => {
     const tag = unique();
     const old = new Date(Date.now() - OUTBOX_RETENTION_MS - DAY);
@@ -103,7 +103,7 @@ describe('task 6: outbox and idempotency purges', () => {
   });
 });
 
-describe('task 6: stream trimming', () => {
+describe('stream trimming', () => {
   /** Appends `n` entries. @param {string} stream @param {number} n */
   const fill = async (stream, n) => {
     const ids = [];
@@ -149,7 +149,7 @@ describe('task 6: stream trimming', () => {
   });
 });
 
-describe('task 6: documents', () => {
+describe('documents', () => {
   /** @type {string} */
   let borrowerId;
   beforeAll(async () => {

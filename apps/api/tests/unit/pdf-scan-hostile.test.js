@@ -1,4 +1,4 @@
-// R3-F-01 (PDF denial of service): the scan is linear in the input for every hostile shape, at increasing sizes up to the
+// PDF denial of service: the scan is linear in the input for every hostile shape, at increasing sizes up to the
 // 20 MB upload limit (time grows like the size, not its square: a ratio, so the check holds under coverage
 // instrumentation; wall-clock limits are in document-limits.test.js and the worker pool tests), and refuses structure it
 // cannot read unambiguously. All inputs are SYNTHETIC byte strings.
@@ -54,13 +54,14 @@ const SHAPES = [
   ['a literal string of escapes', (n) => fill('\\\\', n, '(', ')'), null],
   ['a long hex string', (n) => fill('0a', n, '<', '>'), null],
   ['a hex string with a non-hex byte', (n) => fill('0a', n, '<', 'zz>'), 'ambiguous'],
+  ['obj keywords before long white space', (n) => fill(`obj${' '.repeat(4000)}`, n), null],
   ['comment lines', (n) => fill('% stream endstream ( << /JS\n', n), null],
   ['one very long name with escapes', (n) => fill('#41', n, '/'), null],
   ['many indirect references', (n) => fill('1 0 R ', n, '[', ']'), null],
   ['random bytes', (n) => noise(n), null],
 ];
 
-describe('R3-F-01 linear PDF scan on hostile input', () => {
+describe('linear PDF scan on hostile input', () => {
   it.each(SHAPES)(
     '%s: linear up to 20 MB with a fixed outcome',
     (_name, build, refused) => {
@@ -87,7 +88,7 @@ describe('R3-F-01 linear PDF scan on hostile input', () => {
   );
 });
 
-describe('R3-F-01 ambiguous structure is refused', () => {
+describe('ambiguous structure is refused', () => {
   /** A one-object PDF around `objects`. @param {string} objects */
   const pdf = (objects) => Buffer.from(`%PDF-1.5\n${objects}\n%%EOF\n`, 'latin1');
   /** An object stream whose data is `body`, with the given dictionary text. @param {string} dict @param {Buffer} body */
@@ -141,7 +142,7 @@ describe('R3-F-01 ambiguous structure is refused', () => {
   });
 });
 
-describe('review round 1: hiding active content and pages', () => {
+describe('hiding active content and pages', () => {
   /** @param {string} body */
   const pdf = (body) => Buffer.from(`%PDF-1.5\n${body}\n%%EOF\n`, 'latin1');
   /** An object stream body deflated into a stream with the given dictionary. @param {string} dict @param {string} inner */
@@ -175,6 +176,23 @@ describe('review round 1: hiding active content and pages', () => {
     );
   });
 
+  it('a colour profile, which has /N too, is accepted; /N alone on an index of objects is still scanned', () => {
+    const profile = noise(4096);
+    profile.writeUInt32BE(profile.length, 0); // an ICC profile starts with its size
+    profile.write('acsp', 36, 'latin1');
+    const icc = '<< /N 3 /Alternate /DeviceRGB /Filter /FlateDecode /Length LEN >>';
+    expect(scanPdf(flate(icc, profile.toString('latin1')))).toEqual({
+      activeContent: [],
+      pages: 0,
+      refused: null,
+    });
+    const hidden = '5 0 << /S /JavaScript /JS (x) >>';
+    for (const start of ['', '\0\n ', '%c\n', `${' '.repeat(2000)}`])
+      expect(
+        scanPdf(flate('<< /N 1 /Filter /FlateDecode /Length LEN >>', start + hidden)).activeContent,
+      ).toEqual(['JS', 'JavaScript']);
+  });
+
   it('pages are counted from dictionaries: comments between key and value, leaf pages without /Type, /Count', () => {
     expect(scanPdf(pdf(pageObjs(201, () => '<< /Type %/x\n/Page >>'))).pages).toBe(201);
     expect(scanPdf(pdf(pageObjs(201, () => '<< /Parent 2 0 R /MediaBox [0 0 1 1] >>'))).pages).toBe(201);
@@ -193,7 +211,7 @@ describe('review round 1: hiding active content and pages', () => {
   });
 });
 
-describe('review round 2: encrypted PDFs', () => {
+describe('encrypted PDFs', () => {
   it('a PDF with /Encrypt in its trailer or cross-reference stream is refused (the scan would read ciphertext)', () => {
     const trailer = Buffer.from(
       '%PDF-1.5\n1 0 obj << /Type /Page >> endobj\ntrailer << /Size 2 /Encrypt 5 0 R >>\n%%EOF\n',

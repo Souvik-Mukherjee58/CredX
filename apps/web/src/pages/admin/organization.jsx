@@ -1,28 +1,38 @@
 // Organization settings (FR-ORG-02): name and legal name; currency and time zone are shown, locked once used.
 import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
-import { keys, useOrganization } from '../../hooks/queries.js';
-import { useZodForm } from '../../hooks/useZodForm.js';
+import { refresh } from '../../api/client.js';
+import { keys, latestOf, useOrganization } from '../../hooks/queries.js';
+import { showSaved } from '../../hooks/saved.js';
+import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { OrganizationForm, organizationRequest } from '../../forms/admin.forms.js';
+import { Loaded } from '../../components/states.jsx';
 import { useCan } from '../../session.jsx';
-import { Button, Input, FormError, PageTitle } from '../../components/ui.jsx';
+import { Button, PageTitle } from '../../components/ui.jsx';
+import { Input, FormError } from '../../components/fields.jsx';
 
-/** @param {{ o: { version: number, name: string, legalName: string | null, currency: string, timeZone: string, financialSettingsLocked: boolean } }} p */
-function SettingsForm({ o }) {
+/** @typedef {import('@credx/contracts/responses').Organization} Organization */
+
+/** @param {{ o: Organization, load: () => Promise<Organization> }} p */
+function SettingsForm({ o, load }) {
   const can = useCan();
   const qc = useQueryClient();
   const editable = can('org:update');
-  const { field, submit, error, busy } = useZodForm(OrganizationForm, {
-    defaultValues: { name: o.name, legalName: o.legalName ?? '' },
-    onSubmit: async (v) => {
-      await endpoints.organization.update(o.version, organizationRequest(v));
-      await qc.invalidateQueries({ queryKey: keys.organization() });
+  const { field, submit, error, busy, loadLatest, rebase } = useRecordForm(OrganizationForm, {
+    record: o,
+    toValues: (saved) => ({ name: saved.name, legalName: saved.legalName ?? '' }),
+    load,
+    onSubmit: (v, base) => endpoints.organization.update(base.version, organizationRequest(v)),
+    onSaved: async (saved) => {
+      await showSaved(qc, keys.organization(), saved);
+      rebase(saved.data);
+      refresh().catch(() => undefined); // the session carries the name shown above every page; the next refresh does it too
     },
   });
   return (
     <form onSubmit={submit} noValidate className="flex max-w-lg flex-col gap-4">
       <PageTitle>Organization</PageTitle>
-      <FormError error={error} />
+      <FormError error={error} onReload={loadLatest} />
       <Input label="Display name" disabled={!editable} {...field('name')} />
       <Input label="Legal name" disabled={!editable} {...field('legalName')} />
       <p className="text-sm">
@@ -40,8 +50,9 @@ function SettingsForm({ o }) {
 
 export function OrganizationPage() {
   const org = useOrganization();
-  const o = org.data?.data;
-  if (!o) return org.error ? <FormError error={org.error} /> : <p>Loading…</p>;
-  // Keyed by version so the form restarts from the saved values after each save.
-  return <SettingsForm key={o.version} o={o} />;
+  return (
+    <Loaded result={org} name="organization">
+      {(body) => <SettingsForm o={body.data} load={() => latestOf(org)} />}
+    </Loaded>
+  );
 }

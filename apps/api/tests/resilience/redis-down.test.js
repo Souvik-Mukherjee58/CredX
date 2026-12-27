@@ -1,5 +1,5 @@
-// Chaos: Redis unreachable (failure-mode analysis "Rate limits when Redis is down", ADR-0021, quality run 2.6 and
-// 3.2). Expected behaviour, proved below:
+// Chaos: Redis unreachable (failure-mode analysis "Rate limits when Redis is down", ADR-0021).
+// Expected behaviour, proved below:
 // - public auth routes fail CLOSED: 503 SERVICE_UNAVAILABLE with Retry-After, never 500;
 // - every other route fails OPEN: it still answers (permissions come from Postgres) and a warning is logged;
 // - a request with an Idempotency-Key fails closed (503): its in-flight lock needs Redis;

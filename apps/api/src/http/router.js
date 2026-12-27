@@ -83,7 +83,13 @@ export function authorize(permission) {
 /** @param {RouteDef} r @returns {RequestHandler} */
 function terminal(r) {
   if (r.kind === 'public') return (req, res) => r.handler(Object.assign(req, { valid: validOf(req) }), res);
-  return (req, res) => r.handler(Object.assign(req, { valid: validOf(req), auth: authOf(req) }), res);
+  return async (req, res) => {
+    try {
+      await r.handler(Object.assign(req, { valid: validOf(req), auth: authOf(req) }), res);
+    } finally {
+      stateOf(req).onHandled?.();
+    }
+  };
 }
 
 /**
@@ -123,6 +129,15 @@ function limiters({ redis, config, clock, logger }) {
       limit: config.USER_RATE_LIMIT_PER_MINUTE,
       key: byUser,
     }),
+    // A password check by a signed-in user: as strict as login, whoever holds the token (credential guessing).
+    credentials: rateLimit({
+      redis,
+      group: 'credentials',
+      now: clock.now,
+      failClosed: true,
+      limit: config.AUTH_RATE_LIMIT_PER_MINUTE,
+      key: byUser,
+    }),
     upload: rateLimit({
       redis,
       group: 'upload',
@@ -147,16 +162,14 @@ function strictSchemas(r) {
 export function buildRouter(routes, deps) {
   const router = express.Router();
   const limit = limiters(deps);
+  /** @param {RouteDef} r */
+  const securedLimit = (r) =>
+    r.limit === 'upload' || r.limit === 'credentials' ? limit[r.limit] : limit.user;
   for (const r of routes) {
     /** @type {RequestHandler[]} */
     const chain = [labelRoute(`/api/v1${r.path.replace(/\{(\w+)\}/g, ':$1')}`)];
     if (r.kind === 'public') chain.push(r.limit === 'refresh' ? limit.refresh : limit.ip);
-    else
-      chain.push(
-        authenticate(deps.auth),
-        r.limit === 'upload' ? limit.upload : limit.user,
-        tenantContext(deps.auth),
-      );
+    else chain.push(authenticate(deps.auth), securedLimit(r), tenantContext(deps.auth));
     if (r.kind === 'secured' && r.access !== 'session') chain.push(authorize(r.access));
     chain.push(validate(strictSchemas(r)));
     if (r.kind === 'secured' && r.idempotent !== undefined)

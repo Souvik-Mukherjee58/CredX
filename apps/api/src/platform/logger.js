@@ -60,3 +60,29 @@ export function sanitizeUrl(url) {
   const [path] = url.split('?');
   return /\/(auth|borrowers)(\/|$)/.test(path) ? path : url;
 }
+
+/** What a log line may say about an error: its type and code, never its message. @param {unknown} err */
+export const errorFields = (err) => ({
+  name: err instanceof Error ? err.name : 'unknown',
+  ...(err instanceof Error && 'code' in err && typeof err.code === 'string' ? { code: err.code } : {}),
+});
+
+/**
+ * Lets one report through every `everyMs`, with the number held back since the last one: a store that is down fails
+ * many times a second.
+ * @param {number} [everyMs]
+ */
+export function quietly(everyMs = 30_000) {
+  let next = 0;
+  let suppressed = 0;
+  /** @param {(suppressed: number) => void} write */
+  return (write) => {
+    if (Date.now() < next) {
+      suppressed += 1;
+      return;
+    }
+    write(suppressed);
+    suppressed = 0;
+    next = Date.now() + everyMs;
+  };
+}

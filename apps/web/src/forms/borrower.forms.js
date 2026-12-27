@@ -19,12 +19,14 @@ const shared = {
 export const BorrowerForm = z.object({ ...shared, pan: PanInput, phone: PhoneInput });
 export const BorrowerEditForm = z.object(shared);
 
+/** Where the API's name of a field differs from the form's. */
+export const BORROWER_FIELDS = { declaredMonthlyIncome: 'income' };
+
 /** @param {z.output<typeof BorrowerEditForm>} v */
 const common = (v) => ({
   fullName: v.fullName,
   dateOfBirth: v.dateOfBirth,
   employmentType: v.employmentType,
-  ...(v.income ? { declaredMonthlyIncome: inr(v.income) } : {}),
 });
 
 /** @param {z.output<typeof BorrowerForm>} v */
@@ -32,18 +34,30 @@ export const borrowerCreateRequest = (v) =>
   schemas.BorrowerCreate.parse({
     type: 'INDIVIDUAL',
     ...common(v),
+    ...(v.income ? { declaredMonthlyIncome: inr(v.income) } : {}),
     pan: v.pan,
     ...ifPresent('phone', v.phone),
   });
 
-/** @param {z.output<typeof BorrowerEditForm>} v */
-export const borrowerUpdateRequest = (v) => schemas.BorrowerUpdate.parse(common(v));
+/** An emptied income removes the saved one. @param {z.output<typeof BorrowerEditForm>} v */
+export const borrowerUpdateRequest = (v) =>
+  schemas.BorrowerUpdate.parse({ ...common(v), declaredMonthlyIncome: v.income ? inr(v.income) : null });
 
-export const SearchForm = z.object({ exact: z.string().trim().min(1, 'Enter a PAN or a phone number') });
-
-/** Exact PAN when it looks like one, otherwise a phone number. @param {z.output<typeof SearchForm>} v */
-export function searchRequest(v) {
+/** Exact PAN when it looks like one, otherwise a phone number. @param {{ exact: string }} v */
+function searchBody(v) {
   const upper = v.exact.toUpperCase();
-  const body = schemas.Pan.safeParse(upper).success ? { pan: upper } : { phone: v.exact.replace(/\s/g, '') };
-  return schemas.BorrowerSearchRequest.parse(body);
+  return schemas.Pan.safeParse(upper).success ? { pan: upper } : { phone: v.exact.replace(/\s/g, '') };
 }
+
+export const SearchForm = z.object({
+  exact: z
+    .string()
+    .trim()
+    .refine(
+      (exact) => schemas.BorrowerSearchRequest.safeParse(searchBody({ exact })).success,
+      'Enter a whole PAN, such as ABCDE1234F, or a phone number with its country code, such as +910000000000',
+    ),
+});
+
+/** @param {z.output<typeof SearchForm>} v */
+export const searchRequest = (v) => schemas.BorrowerSearchRequest.parse(searchBody(v));

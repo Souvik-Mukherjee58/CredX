@@ -116,7 +116,7 @@ describe('scorer rules', () => {
   });
 });
 
-describe('mutation-testing gaps (quality run 2.10)', () => {
+describe('mutation-testing gaps', () => {
   it('numeric bins check both bounds: below every lower bound falls into the last bin', () => {
     expect([0.5, 1, 2.5].map((v) => binIndex(feature({ bins: [bin(1, 2), bin(2, 3)] }), v))).toEqual([
       1, 0, 1,
@@ -147,7 +147,7 @@ describe('mutation-testing gaps (quality run 2.10)', () => {
   });
 });
 
-describe('G3-F-01 feature parity with Python', () => {
+describe('feature parity with Python', () => {
   it('transformFeatures reproduces features.build on the Python golden file, edge rows included', async () => {
     const { transformFeatures, FEATURE_VERSION } = await import('../../../src/modules/scoring/records.js');
     const file = path.resolve(import.meta.dirname, '..', '..', 'fixtures', 'feature-golden.json');

@@ -46,7 +46,7 @@ export function run(args, defaultDir = MODEL_DIR) {
   if (!args.includes('--execute'))
     return [`dry run: would set active ${next.active}, previous ${next.previous}`];
   // The models the new registry would serve must load (hash, schema, feature version) BEFORE it is written, so a
-  // refused change leaves the old registry in place (G3-F-07).
+  // refused change leaves the old registry in place.
   for (const v of [next.active, next.shadow]) if (v) loadVerified(dir, entryFor(next, v));
   writeRegistry(dir, next);
   return [`set active ${next.active}, previous ${next.previous}; restart the API to serve it`];

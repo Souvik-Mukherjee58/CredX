@@ -1,4 +1,4 @@
-// Edge paths per endpoint (quality run 1.5): validation failures, conflicts and money edge cases that the main
+// Edge paths per endpoint: validation failures, conflicts and money edge cases that the main
 // journeys do not reach. Every borrower, PAN and phone here is SYNTHETIC.
 import {
   createTestApp,

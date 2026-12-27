@@ -1,4 +1,4 @@
-// Stuck cases (finish run, task 1): a holder of underwriting:assign moves a claimed case to another member who can decide,
+// Stuck cases: a holder of underwriting:assign moves a claimed case to another member who can decide,
 // or back to the queue; and a member who can no longer decide (deactivated, or a role without underwriting:decide)
 // gives every case they claimed back to the queue in the transaction that changed their access. A returned case keeps
 // its maker when it changes hands, so its new assignee still cannot approve it alone.
@@ -19,7 +19,7 @@ export function createCaseAssignment({ db, applications, members, steps }) {
    * Returns every claimed case of `userId` to the queue. Every application, then every case, is locked before any case
    * changes or any audit event is written: the tenant's audit chain head (locked by the first audit write until commit)
    * is then the last lock taken, as in every other action, so a withdrawal or an assign of one of these cases cannot
-   * deadlock with the release (review round 1, finding 2). Applications are locked in id order.
+   * deadlock with the release. Applications are locked in id order.
    * @param {Tx} tx @param {{ orgId: string, userId: string, actorId: string }} r
    */
   async function releaseAll(tx, { orgId, userId, actorId }) {
@@ -62,7 +62,7 @@ export function createCaseAssignment({ db, applications, members, steps }) {
       return inTenantTx(db, async (tx, orgId) => {
         await steps.lockActor(tx, orgId, actor, 'underwriting:assign');
         if (assigneeId) await steps.lockAssignee(tx, orgId, assigneeId);
-        const c = await steps.lockForAction(tx, orgId, id);
+        const { c } = await steps.lockForAction(tx, orgId, id);
         checkAssign(c, version, assigneeId);
         const changes = assigneeId ? { assignee_id: assigneeId } : { status: 'QUEUED', assignee_id: null };
         return steps.saveCase(tx, orgId, {

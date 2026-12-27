@@ -1,4 +1,4 @@
-// Upload body parsing (review round 1, finding 7): parsing is linear and bounded on the main thread: at most MAX_PARTS
+// Upload body parsing: parsing is linear and bounded on the main thread: at most MAX_PARTS
 // parts and small text fields, so a 20 MB body of tiny parts is refused at once instead of building a huge object.
 import { parseMultipart, MAX_PARTS, MAX_FIELD_BYTES } from '../../src/modules/documents/multipart.js';
 
@@ -58,6 +58,12 @@ describe('multipart limits', () => {
     expect(r.file?.data.toString()).toBe('%PDF-1.4 x');
   });
 
+  it('finds the name of a part also when the file name comes first', () => {
+    const text =
+      '--b\r\nContent-Disposition: form-data; filename="a.csv"; name="file"\r\n\r\na,b\r\n--b--\r\n';
+    expect(parseMultipart(Buffer.from(text), 'b').file?.filename).toBe('a.csv');
+  });
+
   it(`more than ${MAX_PARTS} parts is refused, after bounded work even for 20 MB of tiny parts`, () => {
     expect(
       refusal(() =>
@@ -77,7 +83,7 @@ describe('multipart limits', () => {
         ).join(''),
       ],
     ]) {
-      // Bounded work, counted rather than timed (task 6): at most MAX_PARTS + 2 delimiter searches, and none of them
+      // Bounded work, counted rather than timed: at most MAX_PARTS + 2 delimiter searches, and none of them
       // reaches past the first parts of the 20 MB body.
       const { buffer, searches, furthest } = counted(Buffer.from(text, 'latin1'));
       expect(refusal(() => parseMultipart(buffer, b))).toBe('too many parts');

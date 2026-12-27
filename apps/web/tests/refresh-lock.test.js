@@ -1,4 +1,4 @@
-// FR-IAM-03 tabs refreshing together (SDE-3 hardening, task 2): refresh runs under a cross-tab Web Lock, so a second tab
+// FR-IAM-03 tabs refreshing together: refresh runs under a cross-tab Web Lock, so a second tab
 // waits and then presents the cookie the first tab's refresh set. Without the Web Locks API, or when the lock is not
 // granted in time, refresh still runs (the server's grace window covers that race).
 import { http, HttpResponse } from 'msw';

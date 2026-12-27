@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ROLES } from './permissions.js';
 import { isCalendarDate, isValidTimeZone } from './dates.js';
 
-export const Uuid = z.uuid();
+export const Uuid = z.uuid().toLowerCase(); // as the API writes ids: two spellings of one id compare as equal
 export const Money = z.strictObject({
   amountMinor: z.string().regex(/^[0-9]{1,18}$/, 'must be a non-negative integer string'),
   currency: z.string().regex(/^[A-Z]{3}$/),
@@ -57,6 +57,11 @@ export const LoginRequest = z.strictObject({
   organizationSlug: Slug.optional(),
 });
 
+export const PasswordChangeRequest = z.strictObject({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: Password,
+});
+
 export const InvitationCreate = z.strictObject({ email: Email, role: RoleName });
 export const UserCreateRequest = InvitationCreate;
 export const AcceptInvitationRequest = z.strictObject({
@@ -69,7 +74,7 @@ export const RoleChangeRequest = z.strictObject({ role: RoleName });
 export const OrganizationUpdate = z
   .strictObject({
     name: Name.optional(),
-    legalName: z.string().max(300).optional(),
+    legalName: z.string().max(300).nullable().optional(),
     registrationIdentifiers: z.record(z.string().max(64), z.string().max(128)).optional(),
     currency: z
       .string()
@@ -94,7 +99,7 @@ export const BorrowerUpdate = z
     dateOfBirth: BusinessDate.optional(),
     phone: Phone.optional(),
     employmentType: EmploymentType.optional(),
-    declaredMonthlyIncome: Money.optional(),
+    declaredMonthlyIncome: Money.nullable().optional(),
   })
   .refine(nonEmpty, 'at least one field is required');
 export const BorrowerSearchRequest = z
@@ -112,7 +117,7 @@ const productFields = {
   processingFeeRate: Rate.optional(),
   processingFeeFlat: Money.optional(),
   eligibleBorrowerTypes: z.array(BorrowerType).min(1),
-  /** Above it a maker must refer to a checker; null or absent means no limit (finish run, task 3). */
+  /** Above it a maker must refer to a checker; null or absent means no limit. */
   makerApprovalLimit: Money.nullable().optional(),
 };
 export const LoanProductCreate = z.strictObject({
@@ -205,10 +210,10 @@ export const UnderwritingDecisionRequest = z
 export const CheckerApproveRequest = z.strictObject({
   reasonCodes: z.array(DecisionReasonCode).min(1).max(10).optional(),
   justification: z.string().trim().min(1).max(2000).optional(),
-  /** Conditions make it a conditional approval (finish run, task 4). */
+  /** Conditions make it a conditional approval. */
   conditions: z.array(Condition).min(1).max(20).optional(),
 });
-/** Confirms that the conditions of a conditional approval are met (finish run, task 4). */
+/** Confirms that the conditions of a conditional approval are met. */
 export const ConditionsMetRequest = z.strictObject({ reason: z.string().trim().min(1).max(1000) });
 export const CheckerReturnRequest = z.strictObject({
   reason: z.string().trim().min(1).max(1000),

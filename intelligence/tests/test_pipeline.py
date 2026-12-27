@@ -120,7 +120,7 @@ def test_training_run_end_to_end(tmp_path: Path) -> None:
 
 
 def test_training_on_a_csv_without_protected_attributes_is_refused(tmp_path: Path) -> None:
-    """G3-F-02: the fairness gate cannot be skipped by leaving out --protected."""
+    """The fairness gate cannot be skipped by leaving out --protected."""
     src = generate(300, 3)
     csv = tmp_path / "external.csv"
     src.to_csv(csv, index=False)
@@ -145,7 +145,7 @@ def test_training_on_a_csv_without_protected_attributes_is_refused(tmp_path: Pat
 
 
 def test_a_protected_file_without_attribute_columns_is_refused(tmp_path: Path) -> None:
-    """R2-F-08: an attributes file that holds only applicant_id cannot pass the fairness gate."""
+    """An attributes file that holds only applicant_id cannot pass the fairness gate."""
     src = generate(300, 4)
     csv = tmp_path / "external.csv"
     src.to_csv(csv, index=False)
@@ -160,7 +160,7 @@ def test_a_protected_file_without_attribute_columns_is_refused(tmp_path: Path) -
 
 
 def test_feature_golden_generator_reproduces_the_committed_fixture(tmp_path: Path) -> None:
-    """R2-F-09: the parity fixture comes from committed code. The same case set, identical strings, and numbers within
+    """The parity fixture comes from committed code. The same case set, identical strings, and numbers within
     1e-12 relative: libm differs between platforms in the last bit (CI on Linux, fixture written on Windows)."""
     from credx_ml import feature_golden
 

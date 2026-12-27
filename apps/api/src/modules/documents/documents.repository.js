@@ -3,9 +3,9 @@ import { paginate } from '../../platform/db.js';
 
 /** @typedef {import('knex').Knex.Transaction} Tx */
 /**
- * @typedef {{ organization_id: string, id: string, borrower_id: string, application_id: string | null, type: string,
- *   status: string, content_type: string, original_filename: string, sha256: string, size_bytes: string,
- *   page_count: number | null, storage_ref: string, failure_reason: string | null, uploaded_by: string,
+ * @typedef {{ organization_id: string, id: string, borrower_id: string, application_id: string | null, type: import('@credx/contracts/responses').DocumentTypeValue,
+ *   status: import('@credx/contracts/responses').DocumentStatusValue, content_type: string, original_filename: string, sha256: string, size_bytes: string,
+ *   page_count: number | null, storage_ref: string, failure_reason: import('@credx/contracts/responses').DocumentFailureValue | null, uploaded_by: string,
  *   created_at: Date, updated_at: Date, version: number }} DocumentRow
  */
 

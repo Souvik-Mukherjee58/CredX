@@ -1,7 +1,8 @@
 // members repository: memberships of one organization, organization_id first in every query, with the member locks
 // that order a change to a member's access before the work that depends on it (underwriting case actions).
+import { AppError } from '@credx/contracts/errors';
 import { paginate } from '../../platform/db.js';
-import { rolePermissions } from './identity.repository.js';
+import { isUuid } from '../../platform/ids.js';
 
 /** @typedef {import('knex').Knex | import('knex').Knex.Transaction} Q */
 
@@ -22,39 +23,81 @@ export function lockMember(tx, orgId, userId) {
  * @returns {Promise<{ status: string, permissions: string[] } | undefined>}
  */
 export async function lockMemberAccess(tx, orgId, userId) {
-  /** @type {{ status: string, role_id: string } | undefined} */
-  const m = await tx('memberships')
-    .where({ organization_id: orgId, user_id: userId })
-    .forShare()
-    .first('status', 'role_id');
-  return m && { status: m.status, permissions: await rolePermissions(tx, m.role_id) };
+  return tx('memberships as m')
+    .where({ 'm.organization_id': orgId, 'm.user_id': userId })
+    .forShare('m')
+    .first(
+      'm.status',
+      tx.raw(
+        'ARRAY(SELECT rp.permission::text FROM role_permissions rp WHERE rp.role_id = m.role_id ORDER BY 1) AS permissions',
+      ),
+    );
+}
+
+/** The position after a member in name order; the order is named, so another list's cursor is refused. @param {{ user_id: string, full_name: string }} m */
+const nameCursor = (m) =>
+  Buffer.from(JSON.stringify([m.full_name, m.user_id, 'fullName'])).toString('base64url');
+
+/** @param {string} cursor @returns {[fullName: string, userId: string]} */
+function decodeNameCursor(cursor) {
+  try {
+    const [fullName, userId, sort] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+    const validName = typeof fullName === 'string' && !fullName.includes('\0');
+    if (sort !== 'fullName' || !validName || !isUuid(userId)) throw new Error('bad');
+    return [fullName, userId];
+  } catch {
+    throw new AppError('VALIDATION_FAILED', 'Malformed cursor.', [
+      { path: 'cursor', message: 'Malformed cursor.' },
+    ]);
+  }
 }
 
 /**
- * Active members whose role holds `permission`, by name (at most 200: an organization's underwriting team).
- * @param {Q} q @param {string} orgId @param {string} permission
- * @returns {Promise<{ user_id: string, full_name: string }[]>}
+ * One page of the active members whose role holds `permission`, by name.
+ * @param {Q} q @param {string} orgId @param {string} permission @param {{ limit: number, cursor?: string }} page
+ * @returns {Promise<{ rows: { user_id: string, full_name: string }[], nextCursor: string | null }>}
  */
-export const activeWithPermission = (q, orgId, permission) =>
-  q('memberships as m')
+export async function activeWithPermission(q, orgId, permission, page) {
+  const query = q('memberships as m')
     .join('users as u', 'u.id', 'm.user_id')
     .join('role_permissions as rp', 'rp.role_id', 'm.role_id')
     .where({ 'm.organization_id': orgId, 'm.status': 'ACTIVE', 'rp.permission': permission })
     .orderBy([{ column: 'u.full_name' }, { column: 'm.user_id' }])
-    .limit(200)
+    .limit(page.limit + 1)
     .select('m.user_id', 'u.full_name');
+  if (page.cursor) query.whereRaw('(u.full_name, m.user_id) > (?, ?)', decodeNameCursor(page.cursor));
+  const found = await query;
+  const rows = found.slice(0, page.limit);
+  return { rows, nextCursor: found.length > page.limit ? nameCursor(rows[rows.length - 1]) : null };
+}
 
-/** Active members holding a role (last-owner rule; serialized by lockOwnerChanges, not by row locks). @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} roleId @returns {Promise<{ id: string }[]>} */
+/**
+ * The names of members, including those who have left: a membership is deactivated, never deleted.
+ * @param {Q} q @param {string} orgId @param {string[]} userIds @returns {Promise<Map<string, string>>} by user id
+ */
+export async function namesOf(q, orgId, userIds) {
+  /** @type {{ user_id: string, full_name: string }[]} */
+  const rows = userIds.length
+    ? await q('memberships as m')
+        .join('users as u', 'u.id', 'm.user_id')
+        .where({ 'm.organization_id': orgId })
+        .whereIn('m.user_id', userIds)
+        .select('m.user_id', 'u.full_name')
+    : [];
+  return new Map(rows.map((r) => [r.user_id, r.full_name]));
+}
+
+/** Active members holding a role (last-owner rule; serialized by lockMemberChanges, not by row locks). @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} roleId @returns {Promise<{ id: string }[]>} */
 export const lockActiveWithRole = (tx, orgId, roleId) =>
   tx('memberships').where({ organization_id: orgId, role_id: roleId, status: 'ACTIVE' }).select('id');
 
 /**
- * Serializes the changes that can remove an owner (deactivation, role change) within one organization, until the
- * transaction ends. Taken before any membership row lock: the last-owner count then needs no lock on the other owners'
- * rows, which a case action holding them in share mode would otherwise deadlock against (review round 3, finding 3).
+ * Serializes the invitations and the changes to members within one organization, until the transaction ends.
+ * Taken before any membership row lock: the last-owner count then needs no lock on the other owners'
+ * rows, which a case action holding them in share mode would otherwise deadlock against.
  * @param {import('knex').Knex.Transaction} tx @param {string} orgId
  */
-export async function lockOwnerChanges(tx, orgId) {
+export async function lockMemberChanges(tx, orgId) {
   await tx.raw('SELECT pg_advisory_xact_lock(hashtextextended(?, 7262019003))', [orgId]);
 }
 

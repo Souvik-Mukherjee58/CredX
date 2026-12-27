@@ -13,16 +13,13 @@ export async function advanceHead(tx, chainKey) {
   return head;
 }
 
-/** @param {Tx} tx @param {string} chainKey @param {Buffer} hash */
-export async function setHeadHash(tx, chainKey, hash) {
-  await tx('audit_chain_heads')
+/** Appends the event and makes its hash the head's hash, in one statement; nothing is returned because the worker role may not read events. @param {Tx} tx @param {string} chainKey @param {Record<string, unknown> & { hash: Buffer }} row */
+export async function appendEvent(tx, chainKey, row) {
+  await tx
+    .with('event', tx('audit_events').insert(row))
+    .from('audit_chain_heads')
     .where({ chain_key: chainKey })
-    .update({ last_hash: hash, updated_at: tx.fn.now() });
-}
-
-/** @param {Tx} tx @param {Record<string, unknown>} row */
-export async function insertEvent(tx, row) {
-  await tx('audit_events').insert(row);
+    .update({ last_hash: row.hash, updated_at: tx.fn.now() });
 }
 
 /** @param {Tx} tx @param {string} orgId */

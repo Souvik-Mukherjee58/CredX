@@ -1,8 +1,10 @@
 // Connections to the three stores plus the key ring and token service, built from configuration.
 import { MongoClient } from 'mongodb';
 import { Redis } from 'ioredis';
+import { apiDatabaseLimits } from '../config/index.js';
 import { createDb } from './db.js';
 import { createKeyRing } from './crypto.js';
+import { errorFields, quietly } from './logger.js';
 import { createTokenService } from './tokens.js';
 
 /**
@@ -43,12 +45,35 @@ function redisReady(redis) {
   });
 }
 
-/** @param {import('../config/index.js').Config} config */
-export async function connectStores(config) {
-  const db = createDb(config.DATABASE_URL);
+/**
+ * Reports connection errors, and the recovery. Without a listener ioredis prints each one to the console.
+ * @param {import('ioredis').Redis} redis @param {import('pino').Logger} [logger]
+ */
+export function reportRedisErrors(redis, logger) {
+  const report = quietly();
+  let failing = false;
+  redis.on('error', (err) => {
+    failing = true;
+    report((suppressed) =>
+      logger?.warn({ store: 'redis', err: errorFields(err), suppressed }, 'redis connection error'),
+    );
+  });
+  redis.on('ready', () => {
+    if (failing) logger?.info({ store: 'redis' }, 'redis connection restored');
+    failing = false;
+  });
+}
+
+/**
+ * @param {import('../config/index.js').Config} config
+ * @param {{ limits?: import('./db.js').DatabaseLimits, logger?: import('pino').Logger }} [opts] the API's limits unless given
+ */
+export async function connectStores(config, { limits = apiDatabaseLimits(config), logger } = {}) {
+  const db = createDb(config.DATABASE_URL, config.DB_POOL_MAX, limits, logger);
   const mongoClient = new MongoClient(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
   await mongoClient.connect();
   const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 3, lazyConnect: false });
+  reportRedisErrors(redis, logger);
   await redisReady(redis);
   const keyRing = createKeyRing({
     masterKey: Buffer.from(config.FIELD_ENCRYPTION_MASTER_KEY, 'base64').subarray(0, 32),

@@ -46,4 +46,32 @@ describe('API contracts: document coverage', () => {
     found.add('get /documents/{id}/content');
     expect([...found].sort()).toEqual(allOperations().sort());
   });
+
+  it('every operation documents each refusal its route can give, and the headers it takes', () => {
+    const { paths } = JSON.parse(readFileSync('docs/api/openapi.v1.json', 'utf8'));
+    /** @type {(p: { $ref?: string, name?: string }) => string} */
+    const nameOf = (p) => (p.$ref ? String(p.$ref.split('/').pop()) : String(p.name)).toLowerCase();
+    /** @param {boolean} applies @param {...string} found */
+    const when = (applies, ...found) => (applies ? found : []);
+    const wrong = t.routes.flatMap((r) => {
+      const operation = paths[r.path][r.method];
+      const versioned = 'if-match' in (r.schemas?.headers?.shape ?? {});
+      const keyed = r.idempotent !== undefined;
+      const statuses = [
+        ...['400', '429', '500', '503'],
+        ...when(r.access !== 'public', '401', '403'),
+        ...when(Boolean(r.tenantScoped) && r.path.includes('{id}'), '404'),
+        ...when(versioned, '409', '412'),
+        ...when(keyed, '409'),
+      ];
+      const headers = (operation.parameters ?? []).map(nameOf).map((n) => n.replaceAll('-', ''));
+      const problems = [
+        ...statuses.filter((s) => !(s in operation.responses)).map((s) => `no ${s}`),
+        ...when(headers.includes('ifmatch') !== versioned, 'If-Match'),
+        ...when(headers.includes('idempotencykey') !== keyed, 'Idempotency-Key'),
+      ];
+      return problems.length ? [`${r.method} ${r.path}: ${problems.join(', ')}`] : [];
+    });
+    expect(wrong).toEqual([]);
+  });
 });

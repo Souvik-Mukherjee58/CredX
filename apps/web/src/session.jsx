@@ -1,37 +1,139 @@
 // Session context: silent refresh on load, refresh about 60 seconds before expiry, permissions for display gating.
-import { createContext, useContext, useEffect, useState } from 'react';
-import { refresh, setSessionListener } from './api/client.js';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  SessionEndedError,
+  identityOf,
+  refresh,
+  setSession as setClientSession,
+  setSessionListener,
+} from './api/client.js';
+import { rememberUser } from './lib/return-path.js';
+import { listenToOtherTabs } from './lib/session-broadcast.js';
 import { afterRefreshFailure } from './lib/session-retry.js';
 
-const SessionContext = createContext({ session: null, ready: false });
+/** @typedef {'loading' | 'waiting' | 'failed' | 'ready'} StartPhase the first refresh: running, to be retried, given up, answered */
 
-export function SessionProvider({ children }) {
-  const [session, setSession] = useState(null);
-  const [ready, setReady] = useState(false);
+/** @typedef {import('./api/client.js').Session} Session */
+/** @typedef {{ session: Session | null, endedBy: import('./api/client.js').EndReason | null }} SessionState */
 
-  useEffect(() => {
-    setSessionListener(setSession);
-    refresh()
-      .catch(() => null)
-      .finally(() => setReady(true));
+/** @type {SessionState & { phase: StartPhase, retryStart: () => void }} */
+const NOT_STARTED = { session: null, phase: 'loading', endedBy: null, retryStart: () => {} };
+const SessionContext = createContext(NOT_STARTED);
+
+/** Finds out, once per page load, whether the browser holds a session. */
+function useSessionStart() {
+  const [phase, setPhase] = useState(NOT_STARTED.phase);
+  /** @type {import('react').RefObject<ReturnType<typeof setTimeout> | undefined>} */
+  const timer = useRef(undefined);
+
+  const attempt = useCallback((/** @type {number} */ failures) => {
+    refresh().then(
+      () => setPhase('ready'),
+      (err) => {
+        const next = afterRefreshFailure(err, failures);
+        if (next.signOut || err instanceof SessionEndedError) return setPhase('ready');
+        if (next.exhausted) return setPhase('failed');
+        setPhase('waiting');
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => attempt(failures + 1), next.retryInMs);
+        return undefined;
+      },
+    );
   }, []);
 
+  useEffect(() => {
+    attempt(0);
+    return () => clearTimeout(timer.current);
+  }, [attempt]);
+
+  const retryStart = useCallback(() => {
+    setPhase('loading');
+    attempt(0);
+  }, [attempt]);
+  return { phase, retryStart };
+}
+
+/** Refreshes before the access token expires; only 401 ends the session. @param {Session | null} session */
+function useProactiveRefresh(session) {
   useEffect(() => {
     if (!session) return undefined;
     /** @type {ReturnType<typeof setTimeout>} */
     let timer;
-    /** Refreshes; a passing failure is retried with backoff, only 401 or exhausted retries sign out. @param {number} attempt */
-    const attemptRefresh = (attempt) =>
+    /** @param {number} failures */
+    const attempt = (failures) =>
       refresh().catch((err) => {
-        const next = afterRefreshFailure(err, attempt);
-        if (next.signOut) setSession(null);
-        else timer = setTimeout(() => attemptRefresh(attempt + 1), next.retryInMs);
+        if (err instanceof SessionEndedError) return;
+        const next = afterRefreshFailure(err, failures);
+        if (!next.signOut) timer = setTimeout(() => attempt(failures + 1), next.retryInMs);
       });
-    timer = setTimeout(() => attemptRefresh(0), Math.max((session.expiresIn - 60) * 1000, 5000));
+    timer = setTimeout(() => attempt(0), Math.max((session.expiresIn - 60) * 1000, 5000));
     return () => clearTimeout(timer);
   }, [session]);
+}
 
-  return <SessionContext.Provider value={{ session, ready }}>{children}</SessionContext.Provider>;
+/**
+ * Another tab logged in and replaced the cookie all tabs share: a refresh finds out whose session it is now. Only a 401
+ * ends this tab's session. Returns what stops the retries.
+ */
+function followOtherLogin() {
+  /** @type {ReturnType<typeof setTimeout>} */
+  let timer;
+  /** @param {number} failures */
+  const attempt = (failures) =>
+    refresh().catch((err) => {
+      if (err instanceof SessionEndedError) return;
+      const next = afterRefreshFailure(err, failures);
+      if (next.signOut) setClientSession(null, 'logout');
+      else timer = setTimeout(() => attempt(failures + 1), next.retryInMs);
+    });
+  void attempt(0);
+  return () => clearTimeout(timer);
+}
+
+/** @type {SessionState} */
+const SIGNED_OUT = { session: null, endedBy: null };
+
+/** @param {{ children: import('react').ReactNode }} p */
+export function SessionProvider({ children }) {
+  const [{ session, endedBy }, setState] = useState(SIGNED_OUT);
+  const queryClient = useQueryClient();
+  /** @type {import('react').RefObject<string | null>} */
+  const identity = useRef(null);
+
+  useEffect(() => {
+    setSessionListener((next, reason) => {
+      const nextIdentity = identityOf(next);
+      if (nextIdentity !== identity.current) {
+        // Before the new session renders, so no page of it can read what the last user loaded.
+        void queryClient.cancelQueries();
+        queryClient.clear();
+      }
+      identity.current = nextIdentity;
+      if (next) rememberUser(next.user.id);
+      else if (reason !== 'expired') rememberUser(null);
+      setState({ session: next, endedBy: next ? null : reason });
+    });
+    let stopFollowing = () => {};
+    const stopListening = listenToOtherTabs((message) => {
+      stopFollowing();
+      if (message === 'logout') setClientSession(null, 'logout');
+      else if (identity.current) stopFollowing = followOtherLogin();
+    });
+    return () => {
+      stopFollowing();
+      stopListening();
+    };
+  }, [queryClient]);
+
+  const { phase, retryStart } = useSessionStart();
+  useProactiveRefresh(session);
+
+  return (
+    <SessionContext.Provider value={{ session, phase: session ? 'ready' : phase, endedBy, retryStart }}>
+      {children}
+    </SessionContext.Provider>
+  );
 }
 
 export function useSession() {
@@ -41,5 +143,5 @@ export function useSession() {
 /** Display gating only; the API enforces every permission. */
 export function useCan() {
   const { session } = useSession();
-  return (permission) => Boolean(session?.permissions?.includes(permission));
+  return (/** @type {string} */ permission) => Boolean(session?.permissions.includes(permission));
 }

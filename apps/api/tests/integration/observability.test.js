@@ -1,5 +1,6 @@
-// Observability (quality run 2.12, NFR-OBS-01): request ids, RED metrics per route pattern with no ids or PII in
+// Observability (NFR-OBS-01): request ids, RED metrics per route pattern with no ids or PII in
 // labels, outbox depth and lag gauges, /healthz and /readyz checking every store, and graceful shutdown.
+import { randomUUID } from 'node:crypto';
 import express from 'express';
 import { createTestApp, registerOrg, bearer } from '../helpers/harness.js';
 import { startServer } from '../../src/platform/lifecycle.js';
@@ -38,7 +39,34 @@ describe('NFR-OBS-01 metrics and health', () => {
     expect(res.text).toMatch(/^credx_outbox_oldest_unpublished_age_seconds [\d.e+-]+$/m);
   });
 
-  it('task 8: connection-pool waits and audit-chain head time are measured apart', async () => {
+  it('counts the outbox dead letters that wait, over every tenant, and not the replayed ones', async () => {
+    const waiting = async () =>
+      Number(
+        /^credx_outbox_dead_letters_waiting (\d+)$/m.exec((await t.api().get('/metrics')).text)?.[1] ?? NaN,
+      );
+    const o = await registerOrg(t.api());
+    const before = await waiting();
+    const id = randomUUID();
+    await t.admin('outbox_dead_letters').insert({
+      id,
+      organization_id: o.orgId,
+      aggregate_type: 'loan_application',
+      aggregate_id: randomUUID(),
+      event_type: 'test.dead',
+      schema_version: 1,
+      topic: 'test',
+      payload: '{}',
+      created_at: new Date(),
+      publish_attempts: 8,
+      last_error: 'test',
+      dead_at: new Date(),
+    });
+    expect(await waiting()).toBe(before + 1);
+    await t.admin('outbox_dead_letters').where({ id }).update({ replayed_at: new Date() });
+    expect(await waiting()).toBe(before);
+  });
+
+  it('connection-pool waits and audit-chain head time are measured apart', async () => {
     const o = await registerOrg(t.api());
     await t.api().get('/api/v1/borrowers').set(bearer(o.token));
     const res = await t.api().get('/metrics');

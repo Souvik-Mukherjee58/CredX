@@ -77,6 +77,53 @@ PostgreSQL slows under more concurrent connections. Adding processes adds connec
 fewer statements per request (the create path), a pool size matched to PostgreSQL (decision 57), and measuring on
 separate hosts (the generator, the API processes and PostgreSQL share one machine here).
 
+## Fewer statements per request (final-polish run)
+
+Statements per request, `BEGIN`, tenant setting and `COMMIT` included. State-changing requests carry an
+`Idempotency-Key`. `apps/api/tests/integration/round-trips.test.js` holds each at its new number.
+
+| Request | Before | After |
+|---|---|---|
+| List applications | 5 | 5 |
+| Read the case queue | 6 | 6 |
+| Create an application | 19 | 13 |
+| Submit | 19 | 14 |
+| Assess | 48 | 36 |
+| Claim a case | 18 | 13 |
+| Decide | 28 | 19 |
+
+What went: the idempotency lookup's own transaction (four statements, now one outside any transaction), one of three
+statements per audit event, the savepoint around the application insert, and second reads of rows the same transaction
+had already locked. Row-level security, the lock order, the audit chain and idempotency are unchanged.
+
+**The same capacity test before (74a931d) and after, same machine, 2026-12-27.** Method as above; 250 it/s offered;
+three pairs, the second and third interleaved.
+
+| API processes | Completed before (it/s) | Completed after (it/s) | Mean wait for a connection, before / after (s) |
+|---|---|---|---|
+| 1 | 153.0, 155.1, 119.5 | 160.8, 164.0, 134.4 | 0.77, 0.74, 0.98 / 0.71, 0.70, 0.90 |
+| 2 | 229.3, 216.7, 223.4 | 236.8, 210.9, 225.0 | 0.30, 0.42, 0.24 / 0.27, 0.45, 0.27 |
+
+One process completed 5 to 12 % more in every pair. **Two processes show no gain:** 223 it/s on average before, 224
+after. At 150 it/s with one process, one pair gave 146.7 before and 144.6 after, so no gain either. A create without a
+key, which this test sends, went from 14 to 11 statements and a list did not change, so an iteration went from 19 to 16.
+The wait for a connection stays the limit; the next lever is still decision 57.
+
+**Query plans** were read with 100 tenants, 990,000 applications, 890,000 cases, 3 million history rows and 2 million
+outbox rows, as the API role, for the largest tenant (100,000 applications). Two plans needed an index
+(migration `20261228000005`):
+
+| Query | Before (ms) | After (ms) |
+|---|---|---|
+| Case queue, all statuses | 40.8 | 0.15 |
+| My cases, all statuses | 52.9 | 0.18 |
+| Case queue, open statuses | 9.1 | 0.60 |
+| Oldest unclaimed case, read by every `/metrics` scrape | 170 | 1.2 |
+
+The others were left alone: the application lists and history take under 0.3 ms, the borrower search 4 ms, my open cases
+5 to 14 ms, the dashboard counts 8 and 25 ms, and the dead-letter count 9 ms. Putting events back after Redis lost its data takes 2.4 s
+and runs only then.
+
 ## Sizing guidance until then
 
 Start with 2 API replicas (12 Deployment architecture: 1 to 2 vCPU each) and size the PostgreSQL connection limit to

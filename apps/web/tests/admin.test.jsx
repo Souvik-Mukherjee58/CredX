@@ -6,7 +6,7 @@ import { capture, server } from './msw.js';
 import * as f from './fixtures.js';
 
 describe('OrganizationPage', () => {
-  it('saves the name with If-Match; legal name is sent only when given', async () => {
+  it('saves the name with If-Match; an empty legal name is sent as none', async () => {
     const calls = capture('patch', '/organizations/current', { body: f.envelope(f.organization) });
     const { user } = renderAt('/settings/organization');
     await heading('Organization');
@@ -16,7 +16,7 @@ describe('OrganizationPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].headers.get('if-match')).toBe('"2"');
-    expect(calls[0].body).toEqual({ name: 'Example Lender Two' });
+    expect(calls[0].body).toEqual({ name: 'Example Lender Two', legalName: null });
   });
 
   it('is read-only for a role without org:update', async () => {
@@ -38,7 +38,7 @@ describe('UsersPage', () => {
     await user.type(screen.getByLabelText('Email to invite'), 'new.analyst@example.com');
     await user.selectOptions(screen.getByLabelText('Role'), 'UNDERWRITER');
     await user.click(screen.getByRole('button', { name: 'Invite' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('#token=synthetic');
+    expect(await screen.findByText(/one-time link/)).toHaveTextContent('#token=synthetic');
     expect(calls[0].body).toEqual({ email: 'new.analyst@example.com', role: 'UNDERWRITER' });
   });
 
@@ -58,7 +58,7 @@ describe('UsersPage', () => {
     expect(deact[0].headers.get('if-match')).toBe('"3"');
   });
 
-  it('reactivates a deactivated member (PA-F-29) and shows the API refusal', async () => {
+  it('reactivates a deactivated member and shows the API refusal', async () => {
     server.use(http.get(`${f.BASE}/users`, () => HttpResponse.json(f.page([f.member('DEACTIVATED')]))));
     capture('post', `/users/${f.MEMBER_ID}/reactivate`, {
       status: 403,
@@ -101,7 +101,7 @@ describe('ProductsPage', () => {
     await waitFor(() => expect(screen.getByLabelText('Code')).toHaveValue(''));
   });
 
-  it('creates a product with a maker approval limit (task 3)', async () => {
+  it('creates a product with a maker approval limit', async () => {
     const calls = capture('post', '/loan-products', { status: 201, body: f.envelope(f.product) });
     const { user } = renderAt('/products');
     await heading('Loan products');
@@ -119,7 +119,7 @@ describe('ProductsPage', () => {
     expect(calls[0].body.makerApprovalLimit).toEqual({ amountMinor: '50000000', currency: 'INR' });
   });
 
-  it('warns about a product with no maker approval limit and shows a set one (task 3)', async () => {
+  it('warns about a product with no maker approval limit and shows a set one', async () => {
     server.use(
       http.get(`${f.BASE}/loan-products`, () =>
         HttpResponse.json(
@@ -146,12 +146,15 @@ describe('ProductsPage', () => {
     expect(within(/** @type {HTMLElement} */ (limited)).getByText(/5,00,000/)).toBeInTheDocument();
   });
 
-  it('sets and removes the limit of an existing product with If-Match (task 3)', async () => {
+  it('sets and removes the limit of an existing product with If-Match', async () => {
+    const limited = { ...f.product, makerApprovalLimit: { amountMinor: '100', currency: 'INR' } };
+    server.use(http.get(`${f.BASE}/loan-products`, () => HttpResponse.json(f.page([limited]))));
     const calls = capture('patch', '/loan-products/:id', { body: f.envelope(f.product) });
     const { user } = renderAt('/products');
     await heading('Loan products');
     const editor = await screen.findByRole('region', { name: 'Maker approval limit' });
     await within(editor).findByRole('option', { name: 'PL-1 Personal loan' });
+    await user.selectOptions(within(editor).getByLabelText('Product'), f.PRODUCT_ID);
     await user.type(within(editor).getByLabelText('Limit (₹)'), '250000');
     await user.click(within(editor).getByRole('button', { name: 'Save limit' }));
     await waitFor(() => expect(calls).toHaveLength(1));

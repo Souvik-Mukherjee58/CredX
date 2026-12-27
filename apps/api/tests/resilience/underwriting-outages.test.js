@@ -1,4 +1,4 @@
-// Failure recovery during the underwriting flow (finish run, task 11): PostgreSQL, Redis and MongoDB each stop and
+// Failure recovery during the underwriting flow: PostgreSQL, Redis and MongoDB each stop and
 // return while cases are being decided and opened. The API and the consumer reach the stores through TCP proxies the
 // test cuts and restores. Proved below: no partial decision (a decision row, the application's state, its history,
 // audit and outbox event commit together or not at all), no stuck consumer (no attempts spent, nothing dead-lettered,

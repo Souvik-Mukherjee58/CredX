@@ -132,7 +132,7 @@ describe('FR-ML-04 registry CLI (scripts/models.js)', () => {
   });
 });
 
-describe('G3-F-01 feature version at load', () => {
+describe('feature version at load', () => {
   it('a model trained on another feature version is refused, even with a matching hash', () => {
     const dir = tempDir(base);
     const file = path.join(dir, entry110.file);
@@ -147,7 +147,7 @@ describe('G3-F-01 feature version at load', () => {
   });
 });
 
-describe('G3-F-07 the CLI checks the models before it writes', () => {
+describe('the CLI checks the models before it writes', () => {
   it('activating a version whose file fails its hash is refused and the registry file is unchanged', async () => {
     const { run } = await import('../../../scripts/models.js');
     const bad = { ...approved, version: '1.2.0', sha256: '0'.repeat(64) };

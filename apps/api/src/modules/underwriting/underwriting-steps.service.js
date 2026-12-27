@@ -8,7 +8,8 @@ import { recordResponse } from '../../platform/idempotency.js';
 import { currentContext } from '../../platform/context.js';
 import * as audit from '../audit/index.js';
 import * as repo from './underwriting.repository.js';
-import { toCaseDto } from './underwriting.model.js';
+import { needsApprovers } from './underwriting.model.js';
+import { toCaseDto } from './underwriting.dto.js';
 
 /** @typedef {import('knex').Knex.Transaction} Tx */
 /** @typedef {import('./underwriting.model.js').Actor} Actor */
@@ -44,14 +45,14 @@ export function createCaseSteps({ applications, members }) {
       throw businessRule('The assignee must be an active member who can decide underwriting cases.');
   }
 
-  /** Locks the application, then the case. @param {Tx} tx @param {string} orgId @param {string} caseId @returns {Promise<CaseRow>} */
+  /** Locks the application, then the case. @param {Tx} tx @param {string} orgId @param {string} caseId */
   async function lockForAction(tx, orgId, caseId) {
     const found = await repo.findCase(tx, orgId, caseId);
     if (!found) throw notFound('Underwriting case');
-    await applications.lockInTx(tx, orgId, found.application_id);
+    const app = await applications.lockInTx(tx, orgId, found.application_id);
     const locked = await repo.lockCase(tx, orgId, caseId);
     if (!locked) throw notFound('Underwriting case');
-    return locked;
+    return { app, c: locked };
   }
 
   /**
@@ -81,7 +82,8 @@ export function createCaseSteps({ applications, members }) {
       before: { status: c.status, ...before },
       after: { status: saved.status, outcome: saved.outcome, ...after },
     });
-    const dto = toCaseDto(saved, actor);
+    const approvers = needsApprovers(saved) ? await repo.approversOf(tx, orgId, [saved.id]) : null;
+    const dto = toCaseDto(saved, actor, approvers?.get(saved.id));
     await recordResponse(tx, orgId, dto);
     return dto;
   }

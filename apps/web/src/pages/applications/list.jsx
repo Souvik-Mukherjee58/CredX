@@ -3,15 +3,14 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useApplications } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
+import { optionsOf } from '../../lib/labels.js';
 import { useCan } from '../../session.jsx';
-import { Badge, MoneyText, FormError, PageTitle } from '../../components/ui.jsx';
+import { Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
 import { FilterSelect, PagedTable } from '../../components/lists.jsx';
 
-const STATUSES = ['', 'DRAFT', 'SUBMITTED', 'WITHDRAWN'].map((s) => ({
-  value: s,
-  label: s || 'All statuses',
-}));
+const STATUSES = [{ value: '', label: 'All statuses' }, ...optionsOf('ApplicationStatus')];
 
+/** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').LoanApplication>[]} */
 const COLUMNS = [
   {
     key: 'referenceNo',
@@ -22,7 +21,7 @@ const COLUMNS = [
       </Link>
     ),
   },
-  { key: 'status', label: 'Status', render: (a) => <Badge value={a.status} /> },
+  { key: 'status', label: 'Status', render: (a) => <Badge of="ApplicationStatus" value={a.status} /> },
   { key: 'amount', label: 'Amount', render: (a) => <MoneyText value={a.amount} /> },
   { key: 'tenureMonths', label: 'Tenure (months)' },
 ];
@@ -46,7 +45,6 @@ export function ApplicationsPage() {
         Applications
       </PageTitle>
       <FilterSelect label="Status" value={status} options={STATUSES} onChange={setStatus} pages={pages} />
-      <FormError error={list.error} />
       <PagedTable caption="Applications" columns={COLUMNS} result={list} pages={pages} rowKey={(a) => a.id} />
     </section>
   );

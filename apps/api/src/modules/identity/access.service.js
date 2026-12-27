@@ -1,5 +1,5 @@
 // tenantContext access loader (08 pipeline step 7): active membership, active organization, current role version, and
-// the role's permissions, in one round trip through the reviewed platform function credx_session_access (task 8: the
+// the role's permissions, in one round trip through the reviewed platform function credx_session_access (the
 // check runs on every request, so it holds a pooled connection for one statement, not a transaction).
 import { AppError } from '@credx/contracts/errors';
 import * as repo from './identity.repository.js';

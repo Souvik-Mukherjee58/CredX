@@ -116,6 +116,18 @@ Added CX-A.R03, closing PA-F-07. Every variable is parsed with Zod at start-up (
 | `MONGO_URL` | Yes | Yes when it contains a password | `mongodb://mongo:27017/?replicaSet=rs0` | api, worker | SDE-1 |
 | `MONGO_DB_NAME` | Yes | No | `credx` | api, worker | SDE-1 |
 | `REDIS_URL` | Yes | Yes when it contains a password | `redis://redis:6379` | api (rate limits, permission cache), worker | SDE-1 |
+| `DB_POOL_MAX` | No (default 10; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `10` | api, worker | SDE-2 |
+| `DB_CONNECT_TIMEOUT_MS` | No (default 3000; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `3000` | api | SDE-2 |
+| `DB_POOL_ACQUIRE_TIMEOUT_MS` | No (default 8000, at most 25000; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `8000` | api | SDE-2 |
+| `DB_STATEMENT_TIMEOUT_MS` | No (default 10000; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `10000` | api | SDE-2 |
+| `DB_LOCK_TIMEOUT_MS` | No (default 5000, below the statement limit; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `5000` | api | SDE-2 |
+| `DB_IDLE_TX_TIMEOUT_MS` | No (default 20000; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `20000` | api | SDE-2 |
+| `WORKER_DB_CONNECT_TIMEOUT_MS` | No (default 5000; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `5000` | worker | SDE-2 |
+| `WORKER_DB_POOL_ACQUIRE_TIMEOUT_MS` | No (default 30000; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `30000` | worker | SDE-2 |
+| `WORKER_DB_STATEMENT_TIMEOUT_MS` | No (default 60000; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `60000` | worker | SDE-2 |
+| `WORKER_DB_LOCK_TIMEOUT_MS` | No (default 10000, below the statement limit; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `10000` | worker | SDE-2 |
+| `WORKER_DB_IDLE_TX_TIMEOUT_MS` | No (default 60000; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `60000` | worker | SDE-2 |
+| `SHUTDOWN_TIMEOUT_MS` | No (default 25000; keep the container's own stop limit above it) | No | `25000` | api, worker | SDE-2 |
 | `JWT_SIGNING_KEY` | Yes | Yes | `<at-least-32-random-bytes-base64>` | api (HS256 access tokens) | SDE-1 |
 | `JWT_ISSUER` | Yes | No | `credx-local` | api | SDE-1 |
 | `ACCESS_TOKEN_TTL_SECONDS` | No (default `900`) | No | `900` | api | SDE-1 |

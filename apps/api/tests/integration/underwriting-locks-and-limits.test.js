@@ -1,4 +1,4 @@
-// Review round 1 of the finish run: two deadlocks (claim against withdraw; a deactivation releasing several cases
+// Case actions that must not deadlock or be walked around: two lock orders (claim against withdraw; a deactivation releasing several cases
 // against a withdrawal or an assign), ways around the copied approval limit and the checker rule by direct SQL, the
 // worker role inserting a decided case, and an orphan sweep that deleted stored files when its lookup failed.
 import { randomUUID } from 'node:crypto';
@@ -29,7 +29,7 @@ async function withdraw(app) {
     .send({ reason: 'Borrower withdrew' });
 }
 
-describe('finding 1: claim racing withdraw takes the locks in one order', () => {
+describe('claim racing withdraw takes the locks in one order', () => {
   it('never deadlocks (no 500); a withdrawn application leaves its case closed', async () => {
     for (let i = 0; i < 8; i += 1) {
       const { app, kase } = await w.queued();
@@ -43,7 +43,7 @@ describe('finding 1: claim racing withdraw takes the locks in one order', () => 
   });
 });
 
-describe('finding 2: a deactivation releasing several cases', () => {
+describe('a deactivation releasing several cases', () => {
   it('racing a withdrawal and an assign of its cases never deadlocks', async () => {
     for (let i = 0; i < 5; i += 1) {
       const leaver = await addMember(w.t.api(), w.o.token, 'UNDERWRITER');
@@ -80,7 +80,7 @@ describe('finding 2: a deactivation releasing several cases', () => {
   });
 });
 
-describe('finding 3 and 4: the copied limit and the checker rule hold against direct SQL', () => {
+describe('the copied limit and the checker rule hold against direct SQL', () => {
   it('a case never goes back to NEW, so its copy cannot be emptied there', async () => {
     const { kase } = await w.claimed(w.as.UNDERWRITER, { amountMinor: '60000000', limitMinor: '50000000' });
     await expect(
@@ -152,7 +152,7 @@ describe('finding 3 and 4: the copied limit and the checker rule hold against di
   });
 });
 
-describe('finding 8: the worker role inserts only a NEW case', () => {
+describe('the worker role inserts only a NEW case', () => {
   it('cannot write a status, an outcome or a limit', async () => {
     const app = await w.submitted();
     await expect(
@@ -170,7 +170,7 @@ describe('finding 8: the worker role inserts only a NEW case', () => {
   });
 });
 
-describe('finding 5: the orphan sweep never deletes a file it could not check', () => {
+describe('the orphan sweep never deletes a file it could not check', () => {
   it('a failed lookup stops the sweep and the stored document stays readable', async () => {
     const borrowers = await w.t.api().get('/api/v1/borrowers?limit=1').set(bearer(w.o.token));
     const borrowerId = borrowers.body.data[0].id;

@@ -1,7 +1,8 @@
-// Prometheus metrics (observability strategy "Metrics"; ADR-0016 proposes prom-client; quality run 2.12).
+// Prometheus metrics (observability strategy "Metrics"; ADR-0016 proposes prom-client).
 // RED per route (rate, errors, duration) with the route pattern as label, never the raw URL (no ids, no PII);
 // outbox depth and lag read from PostgreSQL at scrape time; model drift read at scrape time from the scoring module.
 import client from 'prom-client';
+import { timeoutKind } from './db.js';
 import { onTiming } from './timings.js';
 import { registerStreamMetrics } from './stream-metrics.js';
 
@@ -36,6 +37,22 @@ function watchPool(db, observe) {
   };
   pool.on('acquireSuccess', done);
   pool.on('acquireFail', (/** @type {number} */ id) => started.delete(id));
+}
+
+/**
+ * Counts work a time limit ended. PostgreSQL's own limits arrive as query errors; a wait for the pool or for a new
+ * connection fails before any query exists.
+ * @param {import('knex').Knex} db @param {(kind: import('./db.js').TimeoutKind) => void} count
+ */
+function watchTimeouts(db, count) {
+  const observe = (/** @type {unknown} */ err) => {
+    const kind = timeoutKind(err);
+    if (kind) count(kind);
+  };
+  db.on('query-error', observe);
+  const pool = db.client?.pool;
+  if (pool && typeof pool.on === 'function')
+    pool.on('acquireFail', (/** @type {number} */ _id, /** @type {unknown} */ err) => observe(err));
 }
 
 /** @param {MetricsDeps} deps */
@@ -82,6 +99,15 @@ export function createMetrics({ db, redis, groups = [] }) {
     },
   });
   new client.Gauge({
+    name: 'credx_outbox_dead_letters_waiting',
+    help: 'Outbox events that failed every attempt and wait for a replay; alert above 0',
+    registers: [registry],
+    async collect() {
+      const { rows } = await db.raw('SELECT credx_outbox_dead_letters_waiting() AS n');
+      this.set(Number(rows[0].n));
+    },
+  });
+  new client.Gauge({
     name: 'credx_underwriting_oldest_unclaimed_case_age_seconds',
     help: 'Age of the oldest underwriting case nobody has claimed yet (NEW or QUEUED), over every tenant',
     registers: [registry],
@@ -105,8 +131,23 @@ export function createMetrics({ db, redis, groups = [] }) {
     buckets: [0.0005, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5],
     registers: [registry],
   });
+  const failedAuditChecks = new client.Counter({
+    name: 'credx_audit_checks_failed_total',
+    help: 'Audit chain checks through the API that found a broken chain; alert on any increase',
+    registers: [registry],
+  });
+  onTiming('audit_check_failed', () => failedAuditChecks.inc());
   onTiming('audit_chain_head', (s) => auditHead.observe(s));
   watchPool(db, (s) => poolWait.observe(s));
+  const timeouts = new client.Counter({
+    name: 'credx_db_timeouts_total',
+    help: 'PostgreSQL work ended by a time limit, by kind',
+    labelNames: ['kind'],
+    registers: [registry],
+  });
+  for (const kind of ['statement', 'lock', 'deadlock', 'idle_transaction', 'pool', 'connect'])
+    timeouts.inc({ kind }, 0);
+  watchTimeouts(db, (kind) => timeouts.inc({ kind }));
   /** @type {() => Promise<{ model: string, feature: string, psi: number }[]>} */
   let driftSource = async () => [];
   new client.Gauge({

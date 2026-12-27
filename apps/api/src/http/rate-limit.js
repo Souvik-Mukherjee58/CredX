@@ -14,7 +14,7 @@ export const REDIS_TIMEOUT_MS = 250;
  * @returns {import('express').RequestHandler}
  */
 export function rateLimit({ redis, group, limit, key, now = () => new Date(), failClosed = false, logger }) {
-  /** Increments and sets the expiry in one transaction, so a key can never be left without one (G2-F-08). @param {string} redisKey @param {number} ttl */
+  /** Increments and sets the expiry in one transaction, so a key can never be left without one. @param {string} redisKey @param {number} ttl */
   async function count(redisKey, ttl) {
     const result = await withTimeout(
       redis.multi().incr(redisKey).expire(redisKey, ttl, 'NX').exec(),

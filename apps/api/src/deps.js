@@ -9,6 +9,7 @@
  *   keyRing: import('./platform/crypto.js').KeyRing,
  *   tokens: import('./platform/tokens.js').TokenService,
  *   clock: { now: () => Date },
+ *   isStopping?: () => boolean,
  *   queue?: { enqueue: (name: string, data: Record<string, unknown>, opts?: Record<string, unknown>) => Promise<void> },
  * }} AppDeps
  */

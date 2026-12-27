@@ -1,5 +1,5 @@
 // Named timings measured deep in the code (audit-chain head lock, connection-pool waits) and read by the metrics
-// registry, so a leaf module can report a timing without depending on prom-client (task 8, performance).
+// registry, so a leaf module can report a timing without depending on prom-client (performance).
 
 /** @type {Map<string, Set<(seconds: number) => void>>} */
 const listeners = new Map();
@@ -8,6 +8,9 @@ const listeners = new Map();
 export function recordTiming(name, seconds) {
   for (const fn of listeners.get(name) ?? []) fn(seconds);
 }
+
+/** Records that something happened, with nothing to time. @param {string} name */
+export const recordOccurrence = (name) => recordTiming(name, 0);
 
 /** Subscribes to a timing; returns the unsubscribe function. @param {string} name @param {(seconds: number) => void} fn */
 export function onTiming(name, fn) {
