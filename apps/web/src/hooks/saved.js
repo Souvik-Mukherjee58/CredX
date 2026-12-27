@@ -1,4 +1,5 @@
 // The record a save returned, shown at once: the page does not depend on the read that follows, which may be slow or fail.
+import { keys } from './queries.js';
 
 /** @typedef {import('@tanstack/react-query').QueryClient} QueryClient */
 /** @template T @typedef {{ data: T[] }} Rows */
@@ -27,5 +28,20 @@ export function showSavedInLists(qc, queryKey, record, idOf) {
   qc.setQueriesData({ queryKey }, (/** @type {CachedList<T>} */ cached) => {
     if (!cached) return cached;
     return 'pages' in cached ? { ...cached, pages: cached.pages.map(swap) } : swap(cached);
+  });
+}
+
+/** @typedef {import('../api/endpoints.js').One<import('@credx/contracts/responses').UnderwritingCaseDetail>} CaseDetail */
+
+/**
+ * Shows the case an action saved on its page. The name of a new assignee comes with the next read.
+ * @param {QueryClient} qc @param {import('@credx/contracts/responses').UnderwritingCase} kase
+ */
+export function showSavedCase(qc, kase) {
+  qc.setQueryData(keys.case(kase.id), (/** @type {CaseDetail | undefined} */ shown) => {
+    if (!shown) return shown;
+    const sameAssignee = kase.assigneeId === shown.data.case.assigneeId;
+    const assigneeName = sameAssignee ? shown.data.assigneeName : null;
+    return { ...shown, data: { ...shown.data, case: kase, assigneeName } };
   });
 }

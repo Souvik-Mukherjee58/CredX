@@ -129,3 +129,27 @@ describe('Redis loses its data', () => {
     expect(await casesOf(id)).toHaveLength(0);
   });
 });
+
+describe('Redis restarts between the publish of an event and the record of it', () => {
+  it('the event is published again, though the relay then says it was published', async () => {
+    const c = consumer();
+    await c.tick();
+    await relay().tick();
+    const id = await submitted();
+    const sink = redisStreamSink(redis, prefix);
+    const interrupted = createRelay({
+      db: t.workerDb,
+      owner: 'relay-a',
+      sink: {
+        async publish(topic, key, envelope) {
+          await sink.publish(topic, key, envelope);
+          await forget(); // the entry is lost, and the consumer meets the new run before the relay goes on
+          await c.tick();
+        },
+      },
+    });
+    await interrupted.tick();
+    await settle(c);
+    expect(await casesOf(id)).toHaveLength(1);
+  });
+});

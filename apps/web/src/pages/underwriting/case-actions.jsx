@@ -8,6 +8,7 @@ import { keys, useAssigneePages } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
 import { usePanel } from '../../hooks/usePanel.js';
+import { showSavedCase } from '../../hooks/saved.js';
 import { labelOf } from '../../lib/labels.js';
 import { RecordPicker } from '../../components/picker.jsx';
 import {
@@ -205,19 +206,12 @@ function ConditionsPanel({ kase, onDone }) {
   );
 }
 
-/** @typedef {import('../../api/endpoints.js').One<import('@credx/contracts/responses').UnderwritingCaseDetail> | undefined} CachedCase */
-
 /** Each panel is on the page only while the API allows it. @param {{ kase: UnderwritingCase }} p */
 export function CaseActions({ kase }) {
   const qc = useQueryClient();
   /** @type {OnDone} */
   const onDone = async (saved) => {
-    if (saved)
-      qc.setQueryData(
-        keys.case(kase.id),
-        (/** @type {CachedCase} */ cached) =>
-          cached && { ...cached, data: { ...cached.data, case: saved.data } },
-      );
+    if (saved) showSavedCase(qc, saved.data);
     await qc.invalidateQueries({ queryKey: keys.case(kase.id) });
     await qc.invalidateQueries({ queryKey: ['cases'] });
   };

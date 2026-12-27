@@ -21,6 +21,7 @@ import { Input, FormError } from '../../components/fields.jsx';
 import { showSavedInLists } from '../../hooks/saved.js';
 import { RecordPicker } from '../../components/picker.jsx';
 import { PagedTable } from '../../components/lists.jsx';
+import { PartlySaved } from '../../components/states.jsx';
 
 const EMPTY = {
   code: '',
@@ -69,7 +70,7 @@ const COLUMNS = [
 
 function CreateProduct() {
   const qc = useQueryClient();
-  const { field, submit, error, busy } = useZodForm(ProductForm, {
+  const { field, submit, error, busy, partlySaved } = useZodForm(ProductForm, {
     defaultValues: EMPTY,
     apiFields: PRODUCT_FIELDS,
     onSubmit: async (v) => {
@@ -100,6 +101,7 @@ function CreateProduct() {
       />
       <div className="sm:col-span-2">
         <FormError error={error} />
+        <PartlySaved shown={partlySaved !== undefined} record="product" />
         <Button type="submit" disabled={busy}>
           Create product
         </Button>

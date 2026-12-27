@@ -49,5 +49,18 @@ file is in git history (commit f77f7a3).
         5. Low: undoing the drift function's migration to a boundary no release had leaves it broken.
            Not fixed (LG-12).
         6. Low: any three letters were accepted as a currency (LG-13).
+      - Round 3 (0f62149): 1 high, 6 low, and one suspicion that a test then confirmed; six fixed,
+        each with a test that failed first.
+        1. High: anybody, also signed out, could break a tenant's audit chain with a request id in
+           upper case (LG-14).
+        2. Low: submit, withdraw and assess went through when the permission was lost meanwhile.
+        3. Low: after an assignment the page could go on naming the person who had the case before.
+        4. Low: what was typed while a product was being created was dropped without a word.
+        5. Low: the cursor of the assignee list put a person's name into the request log.
+        6. Low: the web app enters rupees only, whatever the organization's currency. Not changed
+           (LG-13).
+        7. Low: the password-change migration blocks logins while it checks rows. Not changed (LG-15).
+        8. Suspicion, confirmed: an event was lost when Redis restarted between its publish and the
+           record of it (migration 20261229000003).
 - [ ] Task 7 Final checks
 - [ ] Report

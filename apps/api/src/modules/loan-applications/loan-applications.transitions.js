@@ -1,6 +1,6 @@
 // State transitions of a loan application (FR-APP-02, FR-APP-03): one locked row, one state-history row and one
 // audit event per transition, in the same transaction. Legality comes from the pure state machine (model.js).
-import { AppError, notFound } from '@credx/contracts/errors';
+import { AppError, forbidden, notFound } from '@credx/contracts/errors';
 import { inTenantTx } from '../../platform/db.js';
 import { uuidv7 } from '../../platform/ids.js';
 import { recordResponse } from '../../platform/idempotency.js';
@@ -36,7 +36,8 @@ const EVENTS = {
 /** @typedef {(tx: Tx, row: ApplicationRow, orgId: string) => Promise<void>} TransitionGuard */
 /** @typedef {(app: ApplicationRow, orgId: string) => Promise<void>} SubmitHook */
 /** @typedef {{ id: string, action: string, version: number | null, reason?: string, guard?: TransitionGuard,
- *   locked?: ApplicationRow }} TransitionRequest `locked`: the current row, when the caller's transaction already locked it */
+ *   locked?: ApplicationRow, permission?: string }} TransitionRequest `locked`: the current row, when the caller's
+ *   transaction already locked it; `permission`: what the acting member must still hold */
 /**
  * Work that must commit with a transition (closing an underwriting case on withdraw), run inside its transaction.
  * @typedef {(tx: Tx, t: { orgId: string, row: ApplicationRow, saved: ApplicationRow, request: TransitionRequest, actor: Actor }) => Promise<void>} TransitionEffect
@@ -101,13 +102,16 @@ async function recordTransition(tx, { orgId, row, saved, request, actor }) {
  */
 export function createTransitions({ db, borrowers, products, clock, members }) {
   /**
-   * The acting member's row, share-locked, and still active: a deactivation committed after the request's access check
-   * is seen here. @param {Tx} tx @param {string} orgId @param {string} userId
+   * The acting member's row, share-locked, still active and still holding the permission of the action: a change
+   * committed after the request's access check is seen here.
+   * @param {Tx} tx @param {string} orgId @param {string} userId @param {string} [permission]
    */
-  async function lockActingMember(tx, orgId, userId) {
+  async function lockActingMember(tx, orgId, userId, permission) {
     if (!members) return;
     const access = await members.lockAccess(tx, orgId, userId);
     if (access?.status !== 'ACTIVE') throw new AppError('UNAUTHENTICATED', 'Authentication required.');
+    if (permission && !access.permissions.includes(permission))
+      throw forbidden('You no longer hold this permission.');
   }
 
   /** Guards registered by later modules (consent at SDE-2). @type {TransitionGuard[]} */
@@ -126,7 +130,8 @@ export function createTransitions({ db, borrowers, products, clock, members }) {
   async function applyInTx(tx, orgId, request, actor) {
     // The acting member's row first (a share lock), before the application: the history row's foreign key would take a
     // key-share lock on it after the application lock, the reverse of a deactivation.
-    if (actor.actorType === 'USER' && actor.userId) await lockActingMember(tx, orgId, actor.userId);
+    if (actor.actorType === 'USER' && actor.userId)
+      await lockActingMember(tx, orgId, actor.userId, request.permission);
     const row = request.locked ?? (await lockApplication(tx, orgId, request.id));
     const to = checkTransition(row, request.action, request.version, { reason: request.reason });
     if (request.guard) await request.guard(tx, row, orgId);
@@ -174,7 +179,7 @@ export function createTransitions({ db, borrowers, products, clock, members }) {
   /** User actions from the API: the guard for the action, then the after-submit hooks. @param {TransitionRequest} request @param {{ userId: string, permissions: string[] }} actor */
   async function act(request, actor) {
     const { dto, row } = await transition(
-      request,
+      { ...request, permission: 'applications:submit' },
       { actorType: 'USER', ...actor },
       userGuards[request.action],
     );

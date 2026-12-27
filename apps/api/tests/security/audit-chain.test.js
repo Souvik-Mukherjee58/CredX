@@ -9,6 +9,7 @@ import {
   addMember,
   createAdminDb,
 } from '../helpers/harness.js';
+import { eventHash } from '../../src/modules/audit/audit.chain.js';
 import { verifyAll } from '../../scripts/verify-audit.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
@@ -123,5 +124,38 @@ describe('threat T-18: who did it, and in which session', () => {
       .select('action', 'session_family_id');
     expect(events.length).toBeGreaterThan(1);
     for (const e of events) expect(e).toEqual({ action: e.action, session_family_id: sid });
+  });
+});
+
+describe('a request id in upper case', () => {
+  const upper = '0190ABCD-ABCD-7ABC-8ABC-ABCDEFABCDEF';
+
+  it('does not break a chain, whoever sends it: PostgreSQL gives UUIDs back in lower case', async () => {
+    const o = await registerOrg(t.api());
+    const renamed = await t
+      .api()
+      .patch('/api/v1/organizations/current')
+      .set({ ...bearer(o.token), 'If-Match': '"1"', 'X-Request-Id': upper })
+      .send({ name: 'Renamed' });
+    expect([renamed.status, renamed.headers['x-request-id']]).toEqual([200, upper.toLowerCase()]);
+    // Signed out: a refused login is an event of the tenant, or of the platform when nobody has that address.
+    for (const email of [o.session.user.email, `nobody-${o.orgId}@example.com`]) {
+      const refused = await t
+        .api()
+        .post('/api/v1/auth/login')
+        .set('X-Request-Id', upper)
+        .send({ email, password: 'not-the-password-at-all' });
+      expect(refused.status).toBe(401);
+    }
+    const res = await t.api().get('/api/v1/audit-events/verify').set(bearer(o.token));
+    expect(res.body.data).toMatchObject({ valid: true, brokenAtSeq: null });
+    const events = await t.admin('audit_events').whereNull('organization_id').orderBy('seq', 'desc').limit(1);
+    expect(events[0].request_id).toBe(upper.toLowerCase());
+    const before = await t
+      .admin('audit_events')
+      .where({ seq: String(BigInt(events[0].seq) - 1n) })
+      .whereNull('organization_id')
+      .first('hash');
+    expect(eventHash(events[0], before?.hash ?? null).equals(events[0].hash)).toBe(true);
   });
 });

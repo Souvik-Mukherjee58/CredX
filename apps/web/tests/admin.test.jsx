@@ -171,3 +171,41 @@ describe('ProductsPage', () => {
     expect(screen.queryByRole('button', { name: 'Create product' })).not.toBeInTheDocument();
   });
 });
+
+describe('typing while a product is on its way to the server', () => {
+  it('says that the product was created without it', async () => {
+    /** @type {() => void} */
+    let answer = () => undefined;
+    /** @type {Record<string, unknown>[]} */
+    const sent = [];
+    server.use(
+      http.post(`${f.BASE}/loan-products`, async ({ request }) => {
+        sent.push(/** @type {Record<string, unknown>} */ (await request.json()));
+        await new Promise((r) => {
+          answer = () => r(undefined);
+        });
+        return HttpResponse.json(f.envelope(f.product), { status: 201 });
+      }),
+    );
+    const { user } = renderAt('/products');
+    await heading('Loan products');
+    for (const [label, text] of [
+      ['Code', 'PL-9'],
+      ['Name', 'Personal'],
+      ['Minimum amount (₹)', '100'],
+      ['Maximum amount (₹)', '200'],
+      ['Minimum tenure (months)', '6'],
+      ['Maximum tenure (months)', '12'],
+      ['Minimum annual rate (%)', '10'],
+      ['Maximum annual rate (%)', '12'],
+    ])
+      await user.type(screen.getByLabelText(label), text);
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await user.type(screen.getByLabelText('Maker approval limit (₹)'), '150');
+    answer();
+    expect(await screen.findByText(/without what you typed after you sent it/)).toBeInTheDocument();
+    expect(sent[0]).not.toHaveProperty('makerApprovalLimit');
+    expect(screen.getByLabelText('Maker approval limit (₹)')).toHaveValue('150');
+  });
+});
