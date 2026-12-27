@@ -1,25 +1,14 @@
 // React Hook Form with a Zod schema (zodResolver). Field errors come from the schema first; API validation
 // details whose path names a field are shown on that field, and the API message is shown above the form.
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { problemOf, withoutDetails } from '../lib/problem.js';
+import { useOnPage } from './useOnPage.js';
 import { usePanel } from './usePanel.js';
 import { useUnsaved } from '../lib/unsaved.js';
 
 /** @template {import('react-hook-form').FieldValues} I @typedef {import('react-hook-form').Path<I>} FieldName the fields of a form whose inputs are `I` */
-
-/** Whether the component is still on the page. */
-function useOnPage() {
-  const onPage = useRef(true);
-  useEffect(() => {
-    onPage.current = true;
-    return () => {
-      onPage.current = false;
-    };
-  }, []);
-  return onPage;
-}
 
 /**
  * `partlySaved` holds the answer of a save during which more was typed, until the next one.
