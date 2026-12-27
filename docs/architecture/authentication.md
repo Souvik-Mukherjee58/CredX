@@ -93,14 +93,14 @@ sequenceDiagram
     participant A as API
     participant DB as PostgreSQL
     W->>A: POST /auth/logout (bearer, refresh cookie, X-CSRF)
-    A->>DB: Revoke this refresh token (LOGOUT), audit user.logged_out
+    A->>DB: Revoke this session's refresh tokens (LOGOUT), audit user.logged_out
     A-->>W: 204, cookie cleared
     W->>A: POST /auth/logout-all (bearer)
     A->>DB: Revoke every active refresh token of the user (LOGOUT_ALL), audit user.logged_out_all
     A-->>W: 204
 ```
 
-The diagram shows single-session and all-session logout. Access tokens already issued stay valid until they expire, at most 15 minutes.
+The diagram shows single-session and all-session logout. Access tokens already issued stop on their next request (see "Ended sessions"). Logout ends the session its access token names, and also the session of the refresh cookie when that is another one of the same user, because the cookie is cleared.
 
 ### Password change (FR-IAM-06, NFR-SEC-03)
 
@@ -108,10 +108,10 @@ The diagram shows single-session and all-session logout. Access tokens already i
 
 - **Check:** the current password goes through the login lockout. A wrong password and a locked account give the same 422, with the path `currentPassword`; it is not a 401, because the session is valid. A failure is audited as `user.password_change_failed`.
 - **Policy:** the same as at registration, and the new password must differ from the current one.
-- **Effect, in one transaction:** the new hash is stored, the lockout is cleared, every other session of the user in every organization is revoked (`PASSWORD_CHANGED`), and `user.password_changed` is audited. The session of the presented refresh cookie stays; without that cookie every session ends.
+- **Effect, in one transaction:** the new hash is stored, the lockout is cleared, every other session of the user in every organization is revoked (`PASSWORD_CHANGED`), and `user.password_changed` is audited. The session named by the access token of the request goes on.
 - **Races:** the change takes the user's session lock, so a refresh finishes before it, and is then revoked, or waits and gets 401. A login that checked the old password checks it again under the user's row lock before it starts a session. Of two changes at once, one succeeds.
-- **Access tokens** of the other sessions stay valid until they expire, at most 15 minutes, as after logout-all.
-- **Known limit:** there is no forgotten-password reset. It needs email delivery (see "Password reset" below), and an organization's admin must not be able to set the password of a user who also belongs to other organizations.
+- **Access tokens** of the other sessions get 401 on their next request (see "Ended sessions").
+- **Forgotten password:** see "Password reset" below. A password change also ends an open reset link of the user.
 
 ### Invitation acceptance (FR-IAM-05)
 
@@ -150,16 +150,21 @@ The diagram shows a single-use invitation being redeemed by a new user or by an 
 
 | Case | Condition | Behaviour | Response |
 |---|---|---|---|
-| Invalid token | Unknown, already accepted, revoked, or older than 72 hours | Nothing changes | 404 NOT_FOUND |
+| Invalid token | Unknown, already accepted, revoked, older than 72 hours, or its inviter is no longer an active member who may grant the role | Nothing changes | 404 NOT_FOUND |
 | New user | No user exists with the invitation email | `fullName` and `password` are required; the password policy applies (400 VALIDATION_FAILED otherwise); a user and a membership with the invited role are created in one transaction | 201 with a session |
 | Existing user, correct password | A user exists with the invitation email, is not locked, and the submitted password verifies against the stored argon2id hash | The membership is created in one transaction. **The password hash is never written or changed on this path**, and `fullName` is ignored. | 201 with a session |
 | Existing user, wrong password | Verification fails | The failure counts toward the FR-IAM-04 lockout and writes `user.login_failed`; the invitation stays unused and can be retried | 401 UNAUTHENTICATED, identical to a failed login |
 | Existing user, locked | `locked_until` is in the future | No verification result is revealed; the invitation stays unused | 401 UNAUTHENTICATED, identical to a failed login |
 | Membership already exists | The user already has a membership (active or deactivated) in this organization | Nothing changes; the invitation stays unused. A deactivated member is restored with `POST /users/{id}/reactivate` (authorization.md rule 9), not by an invitation. | 409 CONFLICT |
 
+**An invitation ends with its inviter's right to give it.** Deactivating a member, or changing their role, revokes their
+unused invitations for the roles they may no longer grant, in the same transaction (audit `invitation.revoked`); a later
+reactivation does not bring them back. Acceptance checks the inviter too. Both lock the inviter's membership first, so
+an acceptance at the same moment either finishes first and stands, or is refused.
+
 **Why the existing-user path never writes a password:**
 - **Threat:** organization registration is public, and at SDE-1 the inviting admin receives the acceptance link (OD-15). If acceptance could set a password, any self-registered tenant admin could invite another tenant's user and take over that account.
-- **Rule:** the existing user must prove they own the account with its current password. A user who forgot it uses password reset (FR-IAM-10, SDE-2) first.
+- **Rule:** the existing user must prove they own the account with its current password. A user who forgot it uses password reset (FR-IAM-10) first.
 
 **What the outcome reveals (corrected CX-A.R06, PA-F-23):**
 - **To someone without a token:** nothing. An unknown token is always 404.
@@ -184,32 +189,39 @@ The diagram shows a single-use invitation being redeemed by a new user or by an 
 - **No email provider yet:** there is no approved email provider before SDE-2 (see OD-15).
 - **SDE-1 behaviour:** the invitation link is returned once in the `POST /auth/invitations` response, so the inviting admin can share it through the lender's own channel. It is never logged or stored in plain text.
 
-### Password reset (FR-IAM-10, SDE-2)
+### Password reset (FR-IAM-10)
+
+There is no email service, so CredX cannot send a link by itself, and the web app says so. An operator checks who is asking and creates the link with a script ([runbook](../operations/runbooks.md#a-user-forgot-the-password)).
 
 ```mermaid
 sequenceDiagram
     actor U as User
+    actor O as Operator
     participant W as Web app
     participant A as API
     participant DB as PostgreSQL
-    participant E as Email (notification.send)
-    U->>W: Forgot password, enter email
-    W->>A: POST /auth/password-reset
-    A->>DB: If an active user exists, store SHA-256 of a new 256-bit token, expiry 30 minutes, revoke older unused tokens
-    A->>E: Enqueue email with link (token in fragment) only if the user exists
-    A-->>W: 202 Accepted (identical whether or not the email exists)
-    U->>W: Open link, choose new password
+    U->>O: Asks for help through the lender
+    O->>U: Calls back on a known number, checks who it is
+    O->>DB: scripts/password-reset-link.js (owner role), with name and reason
+    DB-->>O: Hash stored, earlier link revoked, audited; the link is printed once
+    O->>U: The link, through the checked channel
+    U->>W: Opens the link (token in the fragment, removed from the address bar)
     W->>A: POST /auth/password-reset/confirm with token and new password
-    A->>DB: Find unused, unexpired token by hash
-    alt Invalid or expired
-        A-->>W: 400 VALIDATION_FAILED (generic)
-    else Valid
-        A->>DB: New argon2id hash, mark token used, revoke all refresh tokens, clear lockout, audit user.password_reset
-        A-->>W: 204
+    alt Unknown, used, replaced or expired link, or a user who can no longer log in
+        A-->>W: 404 NOT_FOUND, always the same answer
+    else Working link
+        A->>DB: One transaction - new hash, link used, every session ended (PASSWORD_RESET), lockout cleared, audit
+        A-->>W: 204, no session
     end
 ```
 
-The diagram shows password reset with a single-use, 30-minute, hashed token. The request response never reveals whether the email exists.
+The diagram shows a reset from the call for help to the new password.
+
+- **Who may create a link:** whoever holds the owner role's credentials (`MIGRATION_DATABASE_URL`). There is no route, and the API's database role has no INSERT on `password_reset_tokens`. An organization's admin cannot do it, because the user may belong to other organizations.
+- **Token:** 256-bit, single use, 30 minutes, stored as a SHA-256 hash. Creating a link or changing the password ends the user's open one.
+- **Policy:** the same as at registration. A refused password does not spend the link, and that answer does not depend on the link.
+- **Races:** the reset takes the locks of a password change in the same order. Of two uses one succeeds. A login or a change that checked the old password first is ended or refused.
+- **Audit:** `user.password_reset_link_created` and `user.password_reset`. The platform chain holds the operator's name and the reason. The chains of the user's organizations hold the event without them, because a reason may name another organization.
 
 ## Password hashing and policy (NFR-SEC-03)
 
@@ -228,11 +240,11 @@ The diagram shows password reset with a single-use, 30-minute, hashed token. The
 
 | Token | Format | Lifetime | Storage | Rules |
 |---|---|---|---|---|
-| Access token | JWT, HS256 at SDE-1; RS256 with `kid` and key rotation at Staff | 15 minutes | Client memory only, never localStorage or sessionStorage | Claims: `sub` (user id), `org` (organization id), `rv` (membership role_version), `jti`, `iat`, `exp`. Signing key from a Kubernetes Secret (environment variable in development). |
+| Access token | JWT, HS256 at SDE-1; RS256 with `kid` and key rotation at Staff | 15 minutes | Client memory only, never localStorage or sessionStorage | Claims: `sub` (user id), `org` (organization id), `sid` (session: the refresh-token family), `rv` (membership role_version), `jti`, `iat`, `exp`. Signing key from a Kubernetes Secret (environment variable in development). |
 | Refresh token | 256-bit random value, base64url | 7 days sliding, 30 days absolute (family_expires_at) | Cookie `credx_refresh` (draft name): `httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`. Server side: SHA-256 hash only (refresh_tokens.token_hash). | Rotated on every use; presenting a rotated token revokes the whole family (FR-IAM-03). |
 | MFA challenge token (SDE-2) | 256-bit random | 5 minutes, single use | SHA-256 hash, server side | Issued after a correct password when MFA is required; exchanged with a TOTP code for a session. |
 | Invitation token | 256-bit random | 72 hours, single use | SHA-256 hash (invitations.token_hash) | Bound to the invited email and role. |
-| Password reset token (SDE-2) | 256-bit random | 30 minutes, single use | SHA-256 hash (password_reset_tokens) | Older unused tokens are revoked when a new one is issued. |
+| Password reset token | 256-bit random | 30 minutes, single use | SHA-256 hash (password_reset_tokens) | Created by an operator's script only. An older unused token is revoked when a new one is issued or the password changes. |
 
 **SPA token handling:**
 - **On load:** the web app keeps the access token in a JavaScript module variable. On page load it calls `POST /auth/refresh`, a silent refresh using the cookie, to get a new access token.
@@ -252,9 +264,8 @@ The diagram shows password reset with a single-use, 30-minute, hashed token. The
   - **Unlocking:** the lock clears when it expires, or on password reset.
   - **Audit:** every attempt, failure and lock is audited (`user.login_failed`, `user.locked`).
 - **Rate limits:**
-  - Auth routes (register-organization, login, refresh, invitations/accept, password-reset): 10 requests per minute per IP.
+  - Auth routes (register-organization, login, refresh, invitations/accept, password-reset/confirm): 10 requests per minute per IP.
   - Password change: 10 requests per minute per user.
-  - Password-reset requests: additionally 3 per hour per email (target).
   - Exceeding a limit returns 429 with Retry-After.
 - **Lockout as denial of service:** because lockout can be abused to lock out a victim, the limit is per account and short (15 minutes). MFA at SDE-2 reduces the value of guessing.
 
@@ -273,6 +284,14 @@ The diagram shows password reset with a single-use, 30-minute, hashed token. The
   2. `POST /auth/mfa/challenge` with mfaToken and a TOTP or recovery code returns the session.
   3. Five wrong codes for one mfaToken invalidate it (target).
 
+## Ended sessions
+
+- **What a session is:** one family of refresh tokens. Every access token names it in `sid`.
+- **How it ends:** password change (all but the one in use), logout, logout-all, reuse of a refresh token, deactivation of the membership, suspension of the organization, or 30 days.
+- **Effect:** `credx_live_session` checks it inside the one access read of every request, and the answer is never cached. The next request of an ended session gets `401 TOKEN_EXPIRED`. A request that passed the check before the session ended is finished; there is no other outcome.
+- **Client:** on `TOKEN_EXPIRED` the web app refreshes once. An ended session is refused there too (401), and the web app shows the login page and keeps the return path for the same person.
+- **Rollout:** a token issued before `sid` existed counts as expired, so the client refreshes silently. API processes of the earlier release ignore the claim and accept the new tokens for their usual 15 minutes, so **sessions end at once only when the last old process is gone**. While both run, a refresh answered by an old process gives a token that a new one refuses: that page shows an error with "Retry", and nobody is logged out.
+
 ## Role version (rv) (FR-IAM-11)
 
 - **Bumping:** any change to a membership's role, or to the permissions of that role, increments `memberships.role_version` in the same transaction.
@@ -280,13 +299,13 @@ The diagram shows password reset with a single-use, 30-minute, hashed token. The
 - **Checking:** `tenantContext` compares the token's `rv` with the membership's current `role_version`.
   - **Lower:** `401 TOKEN_EXPIRED`. The client silently refreshes, and the refreshed token carries the new rv and new permissions.
   - **Effect:** a downgrade takes effect on the next request, and no request is served with stale permissions.
-- **No cache:** membership, role version and permissions are read on every request in one round trip (`credx_session_access`), so a role change or deactivation applies to the next request.
+- **No cache:** membership, role version and permissions are read on every request in one round trip (`credx_live_session`), so a role change or deactivation applies to the next request.
 
 ## Performance notes (to be measured at SDE-3)
 
 - **argon2id:** target under 100 ms per hash per login. Rate limits cap the CPU an attacker can consume.
 - **Rate limits:** cost one Redis round trip per request.
-- **Membership and permission lookups:** cached under the role version, with one Redis read per request on the hot path.
+- **Session, membership and permission lookup:** one database round trip per request, not cached.
 
 None of these costs is measured yet; NFR-PERF-01 measurement at SDE-3 includes them.
 

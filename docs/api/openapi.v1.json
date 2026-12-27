@@ -289,7 +289,7 @@
           "Auth"
         ],
         "summary": "Log out this session",
-        "description": "Permission: session. Level: SDE-1.",
+        "description": "Ends the session named by the access token, for every tab that shares it. Its access tokens get 401 on their next request. Permission: session. Level: SDE-1.",
         "x-credx-permission": "session",
         "x-credx-requirements": [
           "FR-IAM-06"
@@ -303,7 +303,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Refresh token revoked."
+            "description": "Session ended; refresh cookie cleared."
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -351,7 +351,7 @@
         ],
         "responses": {
           "204": {
-            "description": "All refresh tokens of the user revoked."
+            "description": "Every session of the user ended, in every organization; their access tokens get 401 on their next request."
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -381,7 +381,7 @@
           "Auth"
         ],
         "summary": "Change the password of the current user",
-        "description": "The new password follows the registration policy and must differ from the current one. A wrong current password and a locked account give the same 422 with path currentPassword; failures count toward the login lockout. In one transaction every other session of the user, in every organization, is revoked; the session of the presented refresh cookie stays. Rate limited like login, per user. Permission: session. Level: SDE-2.",
+        "description": "The new password follows the registration policy and must differ from the current one. A wrong current password and a locked account give the same 422 with path currentPassword; failures count toward the login lockout. In one transaction every other session of the user, in every organization, ends, and its access tokens get 401 on their next request; the session named by the caller's access token goes on. Rate limited like login, per user. Permission: session. Level: SDE-2.",
         "x-credx-permission": "session",
         "x-credx-requirements": [
           "FR-IAM-04",
@@ -434,6 +434,54 @@
                 "$ref": "#/components/schemas/PasswordChangeRequest"
               }
             }
+          }
+        }
+      }
+    },
+    "/auth/password-reset/confirm": {
+      "post": {
+        "operationId": "confirmPasswordReset",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Set a new password with a reset link",
+        "description": "An operator created the link with a script after checking who asked; no route creates one. It works once, for 30 minutes, and a newer link or a password change ends it. An unknown, used, replaced or expired link and a user who can no longer log in all give the same 404. Success ends every session of the user in every organization, clears the lockout and starts no session. Rate limited like login, per address. Permission: public. Level: SDE-2.",
+        "x-credx-permission": "public",
+        "x-credx-requirements": [
+          "FR-IAM-10",
+          "NFR-SEC-03",
+          "NFR-SEC-09"
+        ],
+        "x-credx-level": "SDE-2",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password set; every session of the user ended. No session is started."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
           }
         }
       }
@@ -4482,7 +4530,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Access token, 15-minute lifetime, claims sub, org, rv, jti."
+        "description": "Access token, 15-minute lifetime, claims sub, org, sid, rv, jti. It names its session (sid) and stops working on the next request after that session ends: 401 TOKEN_EXPIRED, and a refresh is refused with 401."
       },
       "refreshCookie": {
         "type": "apiKey",
@@ -5350,7 +5398,8 @@
             "maxLength": 200
           },
           "dateOfBirth": {
-            "type": "string"
+            "type": "string",
+            "description": "Not in the future or over 130 years ago"
           },
           "pan": {
             "type": "string",
@@ -5407,7 +5456,8 @@
             "maxLength": 200
           },
           "dateOfBirth": {
-            "type": "string"
+            "type": "string",
+            "description": "Not in the future or over 130 years ago"
           },
           "phone": {
             "type": "string",
@@ -7285,6 +7335,25 @@
           "newPassword"
         ],
         "additionalProperties": false
+      },
+      "PasswordResetRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token",
+          "newPassword"
+        ],
+        "additionalProperties": false
       }
     },
     "responses": {
@@ -7309,7 +7378,7 @@
         }
       },
       "Forbidden": {
-        "description": "FORBIDDEN: the caller is in the tenant but lacks the permission, the organization is suspended, or X-CSRF is missing.",
+        "description": "FORBIDDEN: the caller is in the tenant but lacks the permission, or X-CSRF is missing.",
         "content": {
           "application/json": {
             "schema": {

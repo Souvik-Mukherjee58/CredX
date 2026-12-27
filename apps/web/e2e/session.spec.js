@@ -94,11 +94,10 @@ test('a changed password logs out the other devices, and only the new one works'
   await expect(page.getByLabel('Current password')).toHaveAccessibleDescription(/Not accepted/);
   await page.getByLabel('Current password').fill(PASSWORD);
   await submitPolitely(page, button, 'password');
-  await expect(
-    page.getByText('Password changed. Your other devices are logged out within 15 minutes.'),
-  ).toBeVisible();
+  await expect(page.getByText('Password changed. Your other devices are logged out.')).toBeVisible();
 
-  await other.reload();
+  // The laptop's page is still open: its next request ends the session there, without a reload.
+  await other.getByRole('link', { name: 'Borrowers' }).click();
   await expect(other.getByRole('heading', { name: 'Log in' })).toBeVisible();
   await fillLogIn(other, world.owner);
   await expect(other.getByRole('alert')).toBeVisible();

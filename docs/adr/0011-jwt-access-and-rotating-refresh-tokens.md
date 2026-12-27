@@ -16,7 +16,7 @@ The SPA needs authenticated API calls without exposing long-lived credentials to
 
 - **Access token:**
   - A 15-minute JWT (HS256 at SDE-1; RS256 with `kid` rotation at Staff).
-  - Claims: `sub`, `org`, `rv` and `jti`.
+  - Claims: `sub`, `org`, `sid`, `rv` and `jti`. `sid` names the session: the family of refresh tokens the token was issued with.
   - Held in memory only.
 - **Refresh token:**
   - A 256-bit random value in an `httpOnly; Secure; SameSite=Strict` cookie on `/api/v1/auth`.
@@ -24,11 +24,17 @@ The SPA needs authenticated API calls without exposing long-lived credentials to
   - Reusing a rotated token revokes the whole family.
   - Lifetime: 7 days sliding, 30 days absolute.
 - **CSRF:** the refresh and logout routes also require an `X-CSRF` header.
+- **Ended sessions (amended 2026-12-27):** the access check of every request, one round trip that already read the
+  membership and permissions, also asks whether the session named by `sid` is alive. It is not when its refresh tokens
+  are revoked, its 30 days are over, or the membership or organization is not active. The answer is 401 TOKEN_EXPIRED on
+  the next request, and it is never cached.
 - **Stale role version:** an older `rv` than the membership's role_version returns 401 TOKEN_EXPIRED, so role changes apply on the next request.
 
 ## Alternatives considered
 
-- **Server-side sessions only:** a database or Redis lookup on every request.
+- **Server-side sessions only:** a database or Redis lookup on every request. The access check became one database round trip per request anyway (role version, membership), so asking about the session in it costs no further one.
+- **A list of revoked tokens in Redis:** a second store to keep in step with PostgreSQL, and a session would live again after Redis lost its data.
+- **A shorter access-token life:** more refreshes, and still a time in which an ended session works.
 - **Long-lived JWTs in localStorage:** exposed to script injection and hard to revoke.
 - **An external identity provider:** outside the stack.
 
@@ -40,7 +46,7 @@ The SPA needs authenticated API calls without exposing long-lived credentials to
 
 ## Disadvantages
 
-- **Revocation lag:** a revoked session's access token stays valid until it expires, at most 15 minutes.
+- **A database read per request:** no request is answered from the token alone. A request that passed the check just before its session ended is finished.
 
 ## Risks
 

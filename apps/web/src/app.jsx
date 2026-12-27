@@ -5,6 +5,7 @@ import { PageTitle } from './components/ui.jsx';
 import { lazyPage } from './lib/lazy-page.js';
 import { AppLayout, AuthLayout } from './shell.jsx';
 import { RegisterPage, LoginPage, AcceptInvitationPage } from './pages/auth.jsx';
+import { PasswordResetPage } from './pages/password-reset.jsx';
 import { DashboardPage } from './pages/dashboard.jsx';
 
 const borrowers = () => import('./pages/borrowers/index.js');
@@ -61,6 +62,7 @@ export function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/invitations/accept" element={<AcceptInvitationPage />} />
+        <Route path="/password-reset" element={<PasswordResetPage />} />
       </Route>
       <Route element={<AppLayout />}>
         <Route path="/" element={<DashboardPage />} />

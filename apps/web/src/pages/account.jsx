@@ -30,9 +30,7 @@ function PasswordPanel() {
     <form onSubmit={attempt} noValidate className="flex max-w-lg flex-col gap-4 rounded bg-white p-4">
       <h2 className="text-lg font-semibold">Change password</h2>
       <FormError error={error} />
-      <p role="status">
-        {changed && !error && 'Password changed. Your other devices are logged out within 15 minutes.'}
-      </p>
+      <p role="status">{changed && !error && 'Password changed. Your other devices are logged out.'}</p>
       <Input
         label="Current password"
         type="password"
@@ -66,9 +64,7 @@ function DevicesPanel() {
       <h2 id="devices-title" className="text-lg font-semibold">
         All devices
       </h2>
-      <p>
-        Ends every session you have, in every organization. It can take up to 15 minutes on other devices.
-      </p>
+      <p>Ends every session you have, on every device and in every organization, at once.</p>
       <FormError error={leave.error} />
       <Button variant="danger" disabled={leave.busy} onClick={() => leave.run()}>
         Log out of all devices

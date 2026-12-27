@@ -57,7 +57,7 @@ function authenticate(auth) {
   };
 }
 
-/** Step 7: membership active, organization not suspended, rv current; opens the tenant context. @param {AuthPort} auth @returns {RequestHandler} */
+/** Step 7: session alive (its membership and organization active too), rv current; opens the tenant context. @param {AuthPort} auth @returns {RequestHandler} */
 function tenantContext(auth) {
   return async (req, _res, next) => {
     const claims = claimsOf(req);

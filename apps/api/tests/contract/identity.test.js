@@ -63,6 +63,12 @@ describe('API contracts: identity and organization (OpenAPI 3.1, ajv)', () => {
         .post('/api/v1/auth/login')
         .send({ email: `c-${tag}@example.com`, password: 'wrong-password-1' }),
     );
+    for (const body of [{ token: 'x'.repeat(43), newPassword: 'another-long-secret-phrase' }, {}])
+      c(
+        'post',
+        '/auth/password-reset/confirm',
+        await t.api().post('/api/v1/auth/password-reset/confirm').send(body),
+      );
     const ref = c(
       'post',
       '/auth/refresh',

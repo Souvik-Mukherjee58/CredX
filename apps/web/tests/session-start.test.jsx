@@ -148,3 +148,68 @@ describe('logout that the server did not confirm', () => {
     expect(screen.queryByText(/may still be open/i)).not.toBeInTheDocument();
   });
 });
+
+describe('a session the server has ended (password change, logout elsewhere, deactivation)', () => {
+  /** Counts the refreshes; `alive` says whether they succeed. @param {boolean} alive */
+  function countRefreshes(alive) {
+    const count = { refreshes: 0 };
+    server.use(
+      http.post(`${f.BASE}/auth/refresh`, () => {
+        count.refreshes += 1;
+        return alive
+          ? HttpResponse.json(f.envelope(f.session()))
+          : HttpResponse.json(f.apiError('UNAUTHENTICATED', 'Authentication required.'), { status: 401 });
+      }),
+    );
+    return count;
+  }
+  async function openDashboard() {
+    const view = renderAt('/');
+    await screen.findByText('Applications: Draft'); // its data is there, so its read is over
+    return view;
+  }
+  const everyReadSaysEnded = () =>
+    server.use(
+      http.get(`${f.BASE}/*`, () =>
+        HttpResponse.json(f.apiError('TOKEN_EXPIRED', 'Your session has ended.'), { status: 401 }),
+      ),
+    );
+
+  it('goes to the login page after one refresh, and the same person comes back to the page they opened', async () => {
+    const { user } = await openDashboard();
+    const count = countRefreshes(false);
+    everyReadSaysEnded();
+    await user.click(screen.getByRole('link', { name: 'Borrowers' }));
+    await heading('Log in');
+    expect(count.refreshes).toBe(1);
+
+    server.resetHandlers();
+    await logIn(user);
+    await heading('Borrowers');
+  });
+
+  it('and someone else who logs in there does not get that page', async () => {
+    const { user } = await openDashboard();
+    countRefreshes(false);
+    everyReadSaysEnded();
+    await user.click(screen.getByRole('link', { name: 'Borrowers' }));
+    await heading('Log in');
+    server.resetHandlers();
+    await logIn(user, OTHER_USER);
+    await heading('Dashboard');
+  });
+
+  it('a token refused again right after its refresh is an error on the page, not a loop and not a logout', async () => {
+    // During a rollout an API process of the earlier release may issue a token that the new one does not accept.
+    const { user } = await openDashboard();
+    const count = countRefreshes(true);
+    everyReadSaysEnded();
+    await user.click(screen.getByRole('link', { name: 'Borrowers' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(count.refreshes).toBe(1);
+    expect(screen.queryByRole('heading', { name: 'Log in' })).not.toBeInTheDocument();
+    server.resetHandlers();
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Asha Example')).toBeInTheDocument();
+  });
+});

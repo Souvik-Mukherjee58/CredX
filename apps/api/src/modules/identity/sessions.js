@@ -52,7 +52,12 @@ export function createSessions({ tokens, clock }) {
     extendContext({ familyId });
     /** @type {import('@credx/contracts/responses').Session} */
     const session = {
-      accessToken: tokens.signAccess({ userId: s.userId, orgId: s.orgId, roleVersion: m.role_version }),
+      accessToken: tokens.signAccess({
+        userId: s.userId,
+        orgId: s.orgId,
+        sessionId: familyId,
+        roleVersion: m.role_version,
+      }),
       tokenType: 'Bearer',
       expiresIn: tokens.ttlSeconds,
       user: { id: user.id, email: user.email, fullName: user.full_name },
@@ -161,17 +166,20 @@ export function createSessions({ tokens, clock }) {
   }
 
   /**
-   * Logout (FR-IAM-06): revokes the whole session family of the presented token when it is the caller's, so a refresh
-   * that raced the logout cannot leave a live successor behind.
-   * @param {import('knex').Knex} db @param {string | undefined} presented @param {{ userId: string, orgId: string }} auth
+   * Logout (FR-IAM-06): revokes the whole session family of the access token, so a refresh that raced the logout cannot
+   * leave a live successor behind. The presented cookie goes too: when it is the caller's but of another session (a login
+   * in another tab), that session loses its only cookie here.
+   * @param {import('knex').Knex} db @param {string | undefined} presented
+   * @param {{ userId: string, orgId: string, sessionId: string }} auth
    */
   async function logout(db, presented, auth) {
     await inOrgTx(db, auth.orgId, async (tx) => {
       await repo.lockUserSessions(tx, auth.userId);
-      const familyId = presented
+      const cookieFamily = presented
         ? await repo.findPresentedFamily(tx, auth.orgId, auth.userId, sha256(presented))
         : undefined;
-      if (familyId) await repo.revokeFamily(tx, familyId, 'LOGOUT');
+      for (const familyId of new Set([auth.sessionId, cookieFamily ?? auth.sessionId]))
+        await repo.revokeFamily(tx, familyId, 'LOGOUT');
       await audit.record(tx, {
         orgId: auth.orgId,
         actorId: auth.userId,

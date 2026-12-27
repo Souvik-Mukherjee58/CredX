@@ -109,6 +109,21 @@ after. At 150 it/s with one process, one pair gave 146.7 before and 144.6 after,
 key, which this test sends, went from 14 to 11 statements and a list did not change, so an iteration went from 19 to 16.
 The wait for a connection stays the limit; the next lever is still decision 57.
 
+**The same tests before (f77f7a3) and after access tokens were bound to their session, same machine, 2026-12-27.** One
+API process, three interleaved pairs; every service on its own CPUs (PostgreSQL 4, k6 2, the API 2). The access check
+reads one more row in the same statement, so an iteration has as many statements as before.
+
+| Test | Before | After |
+|---|---|---|
+| Capacity, 250 it/s offered: completed (it/s) | 134.7, 129.5, 134.1 | 140.2, 137.3, 128.0 |
+| The same: p95 of a list (ms) | 2654, 2918, 3484 | 2997, 3038, 3251 |
+| 80 it/s offered: p95 of a list (ms) | 15.5, 174.4, 50.5 | 295.5, 22.1, 24.4 |
+| 80 it/s offered: p95 of a create (ms) | 29.0, 197.1, 67.4 | 278.7, 41.3, 45.7 |
+| `load:strict`: p95 of list / create / login (ms) | 19.7 / 31.2 / 362, 13.1 / 30.9 / 376 | 17.9 / 33.6 / 342, 19.8 / 34.9 / 389 |
+
+No request failed. The mean completed is 132.8 before and 135.2 after: no difference that these runs can show. The two
+slow runs at 80 it/s, one on each side, had other work on the machine.
+
 **Query plans** were read with 100 tenants, 990,000 applications, 890,000 cases, 3 million history rows and 2 million
 outbox rows, as the API role, for the largest tenant (100,000 applications). Two plans needed an index
 (migration `20261228000005`):

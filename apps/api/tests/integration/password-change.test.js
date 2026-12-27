@@ -71,17 +71,21 @@ describe('POST /auth/password', () => {
     expect((await refresh(a.cookie)).status).toBe(200);
   });
 
-  it('without its refresh cookie no session can be recognized as the one in use, so all of them end', async () => {
+  it('without its refresh cookie the session in use still goes on: the access token names it', async () => {
     const o = await registerOrg(t.api());
+    const other = refreshCookie(await login(o.email, PASSWORD));
     expect((await change({ token: o.token }, PASSWORD)).status).toBe(204);
-    expect((await refresh(o.cookie)).status).toBe(401);
+    expect((await refresh(o.cookie)).status).toBe(200);
+    expect((await refresh(other)).status).toBe(401);
   });
 
-  it("another user's refresh cookie keeps nothing alive", async () => {
+  it("another user's refresh cookie changes nothing about which session goes on", async () => {
     const o = await registerOrg(t.api());
+    const other = refreshCookie(await login(o.email, PASSWORD));
     const m = await addMember(t.api(), o.token, 'AUDITOR');
     expect((await change({ token: o.token, cookie: m.cookie }, PASSWORD)).status).toBe(204);
-    expect((await refresh(o.cookie)).status).toBe(401);
+    expect((await refresh(o.cookie)).status).toBe(200);
+    expect((await refresh(other)).status).toBe(401);
     expect((await refresh(m.cookie)).status).toBe(200);
   });
 
@@ -133,7 +137,7 @@ describe('POST /auth/password', () => {
     for (const secret of [PASSWORD, NEW_PASSWORD, 'not-the-password-1']) expect(text).not.toContain(secret);
   });
 
-  it('needs the X-CSRF header, because it reads the refresh cookie', async () => {
+  it('needs the X-CSRF header, like every route under the path of the refresh cookie that changes a session', async () => {
     const o = await registerOrg(t.api());
     const res = await t
       .api()

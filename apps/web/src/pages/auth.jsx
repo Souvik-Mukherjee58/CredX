@@ -104,6 +104,10 @@ export function LoginPage() {
         Log in
       </Button>
       <p className="text-sm">
+        Forgot your password? CredX sends no emails about it. Ask the people who run CredX for your
+        organization: they check who you are and give you a link that sets a new one.
+      </p>
+      <p className="text-sm">
         New lender?{' '}
         <Link className="text-blue-800 underline" to="/register">
           Register an organization

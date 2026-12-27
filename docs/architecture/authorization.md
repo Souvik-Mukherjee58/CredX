@@ -160,7 +160,7 @@ These rules depend on the case, so they are checked **in the underwriting servic
 | Layer | What it enforces | Failure |
 |---|---|---|
 | Route middleware `authorize('<permission>')` | The route's catalogue permission, from the permission set cached under the current role_version | 403 FORBIDDEN |
-| `tenantContext` | Active membership, organization not suspended, token rv current | 401 UNAUTHENTICATED, 403 FORBIDDEN, 401 TOKEN_EXPIRED |
+| `tenantContext` | Session not ended, active membership, organization not suspended, token rv current | 401 TOKEN_EXPIRED |
 | Service layer | Case-dependent rules: authority limits, maker-checker, claim ownership, state-machine guards, no role escalation | 403 FORBIDDEN, 409, 422 (per the state tables in [06 Domain model](06-domain-model.md)) |
 | Repository and database | Tenant scoping and RLS: another tenant's id is simply not found | 404 NOT_FOUND |
 | Web app | Hides buttons and menus the user cannot use (`allowedActions`, the permission list in the session) | **Display only, never enforcement.** Every action is re-checked by the API. |

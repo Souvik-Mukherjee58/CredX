@@ -533,7 +533,7 @@ Full specifications are written in the prompts of the level that introduces each
 | borrower_identifiers | organization_id, id, borrower_id, kind (AADHAAR_REF, VOTER_ID, PASSPORT, ...), reference_enc, last4 | Never a full Aadhaar number; composite FK to borrowers | SDE-2 |
 | user_mfa_factors (added CX-A.03) | user_id, type TOTP, secret_enc, confirmed_at | One active factor per user (FR-IAM-09). This is the "users.mfa_secret_enc" of the security design, kept in its own table. | SDE-2 |
 | user_mfa_recovery_codes (added CX-A.05) | user_id, id, code_hash (argon2id), used_at | 10 per user; regeneration deletes unused codes (FR-IAM-09) | SDE-2 |
-| password_reset_tokens (added CX-A.05) | id, user_id, token_hash (SHA-256), expires_at (30 minutes), used_at, revoked_at | Unique token_hash; one unused token per user (older ones revoked) (FR-IAM-10) | SDE-2 |
+| password_reset_tokens (added CX-A.05, built in the last-gaps run) | id, user_id, token_hash (SHA-256), created_by, reason, created_at, expires_at (30 minutes), used_at, revoked_at | Unique token_hash; one open token per user (older ones revoked). Global like users, so no RLS; the API role may read and mark, only the owner role may insert (FR-IAM-10) | SDE-2 |
 | mfa_challenges (added CX-A.05) | id, user_id, organization_id, token_hash, expires_at (5 minutes), failed_attempts, used_at | Unique token_hash (FR-IAM-09) | SDE-2 |
 | role_authority_limits (added CX-A.03) | organization_id, role_id, max_amount_minor, currency | Unique (organization_id, role_id); per-tenant limits for shared system roles | SDE-2 |
 | idempotency_keys | organization_id, key, request_hash, response_status, response_body, expires_at | PK (organization_id, key); expires 24 hours after creation (NFR-FIN-03) | SDE-2 |
@@ -752,7 +752,7 @@ Money inside Mongo payloads is stored as decimal strings of minor units, never a
 | Pattern | Purpose | TTL | Level |
 |---|---|---|---|
 | `rl:{route-group}:{ip or userId}` | Rate-limit counters | Window length | SDE-1 |
-| `perm:{orgId}:{userId}:{roleVersion}` | Removed (task 8): the access check reads membership and permissions in one round trip (`credx_session_access`) | - | SDE-1 |
+| `perm:{orgId}:{userId}:{roleVersion}` | Removed (task 8): the access check reads membership and permissions in one round trip (`credx_live_session`) | - | SDE-1 |
 | `cache:policy:{policyVersionId}` | Parsed published policy (immutable, so safe to cache) | 1 hour | SDE-2 |
 | `lock:idem:{orgId}:{key}` | In-flight idempotency lock; the stored result lives in Postgres | 30 seconds | SDE-2 |
 | `bull:{queue}:*` | BullMQ queues | Managed by BullMQ | SDE-2 |

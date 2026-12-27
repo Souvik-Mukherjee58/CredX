@@ -2,9 +2,9 @@
 // makes. Unknown email, wrong password and lockout look the same to the caller (NFR-SEC-09).
 import { businessRule, unauthenticated, validation } from '@credx/contracts/errors';
 import { inOrgTx } from '../../platform/db.js';
-import { sha256 } from '../../platform/ids.js';
 import { hashPassword, verifyPassword, needsRehash, passwordProblem } from '../../platform/passwords.js';
 import * as repo from './identity.repository.js';
+import { revokeOpenResetToken } from './password-reset.repository.js';
 import { createLockout } from './lockout.service.js';
 import * as audit from '../audit/index.js';
 
@@ -93,11 +93,11 @@ export function createCredentials({ db, clock, hashCost }) {
 
   /**
    * Changes the caller's own password and, in the same transaction, ends all their other sessions in every
-   * organization. The session in use is the family of the presented refresh token; without one, every session ends.
-   * @param {{ userId: string, orgId: string }} auth @param {string | undefined} presented
+   * organization. The session in use is the one its access token names.
+   * @param {{ userId: string, orgId: string, sessionId: string }} auth
    * @param {{ currentPassword: string, newPassword: string }} input
    */
-  async function changePassword(auth, presented, { currentPassword, newPassword }) {
+  async function changePassword(auth, { currentPassword, newPassword }) {
     const user = await repo.findUserById(db, auth.userId);
     if (!user) throw unauthenticated();
     assertPolicy(newPassword, user.email, 'newPassword');
@@ -110,9 +110,6 @@ export function createCredentials({ db, clock, hashCost }) {
     await inOrgTx(db, auth.orgId, async (tx) => {
       await repo.lockUserSessions(tx, user.id);
       if (!(await stillValid(tx, user, currentPassword))) throw currentPasswordRefused();
-      const keep = presented
-        ? await repo.findPresentedFamily(tx, auth.orgId, user.id, sha256(presented))
-        : undefined;
       await repo.updateUser(tx, user.id, {
         password_hash: passwordHash,
         password_changed_at: clock.now(),
@@ -120,7 +117,8 @@ export function createCredentials({ db, clock, hashCost }) {
         first_failed_login_at: null,
         locked_until: null,
       });
-      const ended = await repo.revokeOtherSessions(tx, user.id, keep ?? null);
+      await revokeOpenResetToken(tx, user.id, clock.now());
+      const ended = await repo.revokeOtherSessions(tx, user.id, auth.sessionId);
       await audit.record(tx, {
         orgId: auth.orgId,
         actorId: user.id,

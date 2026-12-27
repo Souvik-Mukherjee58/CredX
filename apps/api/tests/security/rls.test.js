@@ -45,7 +45,8 @@ const PLATFORM_FUNCTIONS = [
   'credx_refresh_token_tenant', // refresh presents only the token hash
   'credx_revoke_other_sessions', // a password change ends the user's other sessions in every tenant
   'credx_revoke_user_sessions', // logout-all revokes the user's sessions in every tenant
-  'credx_session_access', // every request: the membership of the token's own (organization, user), one round trip
+  'credx_live_session', // every request: the token's own session, membership and permissions, one round trip
+  'credx_session_access', // the same for API processes of the earlier release, during a rollout
 ].sort();
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */

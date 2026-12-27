@@ -32,10 +32,10 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 | 2 | `helmet`, CORS, body limits | Security headers; CORS allow-list from config; JSON body at most 1 MB (uploads: own route, at most 20 MB) | Oversized JSON: 413 PAYLOAD_TOO_LARGE. Oversized upload: 400 VALIDATION_FAILED (FR-DOC-01). Disallowed origin: no CORS headers. |
 | 3 | `httpLogger` | pino-http structured log with requestId, method, sanitized URL, status and duration. **Request and response bodies are never logged.** Redaction paths in [Privacy and consent](../security/privacy-and-consent.md) cover headers and any object logged by code | None |
 | 4 | `rateLimitIp` | Redis-backed, IP-keyed limit, applied only to the public auth routes (register-organization, login, refresh, invitations/accept, password reset, MFA challenge), before any authentication work (see Rate limits) | 429 RATE_LIMITED with `Retry-After` |
-| 5 | `authenticate` | Verify the access JWT (HS256 at SDE-1); attach `req.auth = { userId, orgId, roleVersion, jti }` | 401 UNAUTHENTICATED (missing or invalid), 401 TOKEN_EXPIRED |
+| 5 | `authenticate` | Verify the access JWT (HS256 at SDE-1); attach `req.auth = { userId, orgId, sessionId, roleVersion, jti }` | 401 UNAUTHENTICATED (missing or invalid), 401 TOKEN_EXPIRED (also for a token without a session) |
 | 6 | `rateLimitUser` | Redis-backed, user-keyed limits for authenticated routes, keyed by `req.auth.userId`, so it must run after `authenticate`. Upload routes use their own lower limit. The LMS route is keyed by integration key after signature verification (SDE-2) | 429 RATE_LIMITED with `Retry-After` |
-| 7 | `tenantContext` | Load the membership and organization (cached); reject deactivated memberships and suspended tenants; compare the token `rv` with the membership role_version; open the AsyncLocalStorage context `{ orgId, userId, requestId }` read by repositories and the logger | Deactivated membership: 401 UNAUTHENTICATED. Suspended organization: 403 FORBIDDEN (FR-ORG-03). Token rv older than role_version: 401 TOKEN_EXPIRED, and the client refreshes (FR-IAM-11). |
-| 8 | `authorize('<permission>')` | Check the route's permission against the permission set loaded at step 7 in one round trip (`credx_session_access`) | 403 FORBIDDEN (FR-IAM-07) |
+| 7 | `tenantContext` | Check in one database round trip, never cached, that the session, membership and organization are alive (`credx_live_session`); compare the token `rv` with the membership role_version; open the AsyncLocalStorage context `{ orgId, userId, requestId }` read by repositories and the logger | Ended session, deactivated membership or suspended organization: 401 TOKEN_EXPIRED; the client refreshes once, is refused, and shows the login page. Token rv older than role_version: 401 TOKEN_EXPIRED, and the client refreshes (FR-IAM-11). |
+| 8 | `authorize('<permission>')` | Check the route's permission against the permission set loaded at step 7 in one round trip (`credx_live_session`) | 403 FORBIDDEN (FR-IAM-07) |
 | 9 | `validate({ params, query, body })` | Zod parse with `.strict()`; unknown keys rejected; schemas from `packages/contracts` | 400 VALIDATION_FAILED with details per field |
 | 10 | `idempotency` (SDE-2) | On financial and state-changing POSTs: lock `lock:idem:{orgId}:{key}`; replay a stored response | 409 IDEMPOTENCY_KEY_REUSED (different request hash); 409 CONFLICT (same key still in flight) |
 | 11 | Controller, service, repository, model | Business work in one transaction with its audit event | Domain errors mapped by step 12 |
@@ -84,8 +84,8 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 |---|---|---|
 | 400 | VALIDATION_FAILED | Zod validation failure, unknown field, malformed cursor, upload type or size invalid |
 | 401 | UNAUTHENTICATED | Missing or invalid credentials or token, locked account, deactivated membership, bad LMS signature |
-| 401 | TOKEN_EXPIRED | Expired access token; the client should refresh |
-| 403 | FORBIDDEN | Authenticated in the tenant but lacking the permission; suspended organization; missing X-CSRF |
+| 401 | TOKEN_EXPIRED | Expired access token, or its session has ended; the client should refresh once |
+| 403 | FORBIDDEN | Authenticated in the tenant but lacking the permission; missing X-CSRF |
 | 404 | NOT_FOUND | Resource does not exist **or belongs to another tenant** (never 403, so existence is not revealed; NFR-SEC-01) |
 | 409 | CONFLICT | Concurrent claim, idempotency key in flight, other conflicts |
 | 409 | INVALID_STATE_TRANSITION | Action not allowed from the current state (FR-APP-02) |
@@ -200,8 +200,7 @@ The proposed values are targets, not measurements. They are confirmed with SDE-3
 | POST | /calculations/emi | calculations:use | SDE-1 | FR-FIN-01, NFR-FIN-02 | Stateless |
 | POST | /calculations/dti | calculations:use | SDE-1 | FR-FIN-02 | Stateless |
 | GET | /dashboard/summary | dashboard:read | SDE-1 | FR-RPT-01 | |
-| POST | /auth/password-reset | public, rate-limited | SDE-2 | FR-IAM-10 | Always 202; added CX-A.05 |
-| POST | /auth/password-reset/confirm | public, rate-limited | SDE-2 | FR-IAM-10 | Token in the body; added CX-A.05 |
+| POST | /auth/password-reset/confirm | public, rate-limited | SDE-2 | FR-IAM-10 | Token in the body; one 404 for every link that does not work; ends every session and starts none. A link is created by an operator's script, never by a route |
 | POST | /auth/mfa/enroll | session | SDE-2 | FR-IAM-09 | Returns secret and otpauth URI once; added CX-A.05 |
 | POST | /auth/mfa/verify | session | SDE-2 | FR-IAM-09 | Confirms enrolment; returns recovery codes once; added CX-A.05 |
 | POST | /auth/mfa/challenge | public (mfaToken), rate-limited | SDE-2 | FR-IAM-09 | Second login step with a TOTP or recovery code; added CX-A.05 |

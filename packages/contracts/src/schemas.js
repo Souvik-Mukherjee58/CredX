@@ -61,6 +61,7 @@ export const PasswordChangeRequest = z.strictObject({
   currentPassword: z.string().min(1).max(128),
   newPassword: Password,
 });
+export const PasswordResetRequest = z.strictObject({ token: z.string().max(200), newPassword: Password });
 
 export const InvitationCreate = z.strictObject({ email: Email, role: RoleName });
 export const UserCreateRequest = InvitationCreate;
@@ -87,7 +88,7 @@ export const OrganizationUpdate = z
 export const BorrowerCreate = z.strictObject({
   type: BorrowerType,
   fullName: Name,
-  dateOfBirth: BusinessDate,
+  dateOfBirth: BusinessDate.describe('Not in the future or over 130 years ago'),
   pan: Pan,
   phone: Phone.optional(),
   employmentType: EmploymentType,
@@ -96,7 +97,7 @@ export const BorrowerCreate = z.strictObject({
 export const BorrowerUpdate = z
   .strictObject({
     fullName: Name.optional(),
-    dateOfBirth: BusinessDate.optional(),
+    dateOfBirth: BorrowerCreate.shape.dateOfBirth.optional(),
     phone: Phone.optional(),
     employmentType: EmploymentType.optional(),
     declaredMonthlyIncome: Money.nullable().optional(),
@@ -227,7 +228,6 @@ export const ListQuery = z.strictObject({
   cursor: z.string().max(200).optional(),
   sort: z.enum(['createdAt', '-createdAt']).default('-createdAt'),
 });
-
 export const IdParams = z.strictObject({ id: Uuid });
 
 // Headers. Objects are not strict: requests carry many other headers. Each named header maps to an error code
