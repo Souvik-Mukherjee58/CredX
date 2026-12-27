@@ -1,15 +1,46 @@
-// PDF structure reader for the upload scan. One forward pass over the bytes, each byte read once (stream data
-// is skipped with a native search), so the work is linear in the input. It knows the token syntax that can hide
-// structure: comments, literal strings with nested parentheses and escapes, hex strings, names with #xx escapes,
-// nested dictionaries and arrays. It refuses ('ambiguous') what a viewer could read differently: an unterminated
-// string, dictionary, array or stream, a stray or mismatched closing delimiter, a non-hex byte in a hex string, nesting
-// past MAX_DEPTH, a dictionary over MAX_DICT_BYTES, and a direct /Length that disagrees with the first `endstream`.
-import { DictReader, pageFacts, isEncrypted, decodeName } from './pdf-dict.js';
-export { decodeName };
-export const MAX_DICT_BYTES = 128 * 1024;
+// The tokens of a PDF, for the upload check (pdf-scan.js). One forward pass, each byte read once. Every byte must
+// belong to a token of the format; what a viewer could read in two ways is refused.
 export const MAX_DEPTH = 32;
-/** Atoms longer than this are never keys, filters or lengths we act on (PDF names stop at 127 bytes). */
-const MAX_ATOM = 127;
+/** PDF names stop at 127 bytes; each may be written as three (#xx). */
+const MAX_NAME = 127;
+const MAX_DIGITS = 15;
+
+const REASONS = /** @type {const} */ ({
+  malformed: 'malformed',
+  ambiguous: 'ambiguous',
+  incomplete: 'incomplete',
+  notAllowed: 'not allowed',
+  encrypted: 'encrypted',
+  tooLarge: 'too large',
+  unreadable: 'unreadable',
+  unsupported: 'unsupported compression',
+  tooManyStreams: 'too many streams',
+});
+/**
+ * Why a PDF was refused. 'timed out' and 'too complex' come from the worker limits (pdf-scan.pool.js).
+ * @typedef {typeof REASONS[keyof typeof REASONS] | 'timed out' | 'too complex'} Reason
+ */
+
+/** Why a file was not understood. `detail` names the thing in the file, never its content. */
+export class PdfRefusal extends Error {
+  /** @param {Reason} reason @param {string} [detail] */
+  constructor(reason, detail = '') {
+    super(reason);
+    this.name = 'PdfRefusal';
+    this.reason = reason;
+    this.detail = detail;
+  }
+}
+
+/** One maker of refusals per reason: `throw refusal.ambiguous('a key that is given twice')`. */
+export const refusal = /** @type {Record<keyof typeof REASONS, (detail?: string) => PdfRefusal>} */ (
+  Object.fromEntries(
+    Object.entries(REASONS).map(([key, reason]) => [
+      key,
+      (/** @type {string | undefined} */ detail) => new PdfRefusal(reason, detail),
+    ]),
+  )
+);
 
 /** @param {string} chars */
 const table = (chars) => {
@@ -17,233 +48,153 @@ const table = (chars) => {
   for (const c of chars) t[c.charCodeAt(0)] = 1;
   return t;
 };
-const WS = table('\u0000\t\n\f\r ');
+export const WS = table('\u0000\t\n\f\r ');
 const DELIM = table('()<>[]{}/%');
 const HEX = table('0123456789abcdefABCDEF');
-const ENDSTREAM = Buffer.from('endstream', 'latin1');
 const INT = /^[+-]?\d+$/;
+const REAL = /^[+-]?(?:\d+\.\d*|\.\d+)$/;
+const ESCAPE = /#([0-9A-Fa-f]{2})/g;
 
-/** @typedef {import('./pdf-dict.js').Dict} Dict */
-/** @typedef {{ dict: Dict | null, start: number, end: number }} Stream */
+/** Decodes the #xx escapes of a name. @param {string} raw */
+export const decodeName = (raw) =>
+  raw.replace(ESCAPE, (_m, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
+
 /**
- * `objects`: where the `obj` keyword stands outside every string, comment and stream. `maxCount`: the largest /Count.
- * @typedef {{ streams: Stream[], objects: Set<number>, pages: number, maxCount: number,
- *   refused: 'ambiguous' | 'too many streams' | 'encrypted' | null }} Structure
+ * One token's value. A string keeps only where it stands.
+ * @typedef {{ k: 'int' | 'real', v: number } | { k: 'name', v: string } | { k: 'string', start: number, end: number }
+ *   | { k: 'word', v: string }} Atom
  */
-class Lexer {
-  /** @param {Buffer} buf @param {number} maxStreams */
-  constructor(buf, maxStreams) {
+/** @typedef {{ k: 'ref', v: number }} Ref */
+/**
+ * `names`, `ints`, `refs`: the items, when all are of that kind and the caller needs them.
+ * @typedef {{ k: 'array', names: string[] | null, ints: number[] | null, refs: number[] | null }} ArrayValue
+ */
+/**
+ * `problem`: the first name that is not allowed, which only a dictionary of free names may hold; `targets`: what the values
+ * refer to, when every one is a reference.
+ * @typedef {{ k: 'dict', entries: Map<string, Value>, problem: string | null, targets: number[] | null }} Dict
+ */
+/** @typedef {Atom | Ref | ArrayValue | Dict} Value */
+
+export class Lexer {
+  /** @param {Buffer} buf @param {number} [start] */
+  constructor(buf, start = 0) {
     this.buf = buf;
-    this.i = 0;
-    this.maxStreams = maxStreams;
-    /** @type {('[' | '<<')[]} */
-    this.stack = [];
-    /** @type {DictReader | null} the entries of the open top-level dictionary */
-    this.reader = null;
-    this.dictStart = -1;
-    /** @type {Dict | null} the top-level dictionary that closed just before the current token */
-    this.lastDict = null;
-    /** @type {Stream[]} */
-    this.streams = [];
-    /** @type {Set<number>} */
-    this.objects = new Set();
-    /** @type {Structure['refused']} */
-    this.refused = null;
-    this.pages = 0;
-    this.maxCount = 0;
-    /** An indirect or repeated page-tree key; refused at the end, after streams are classified. */
-    this.pageAmbiguous = false;
-    /** An /Encrypt key: the scan would read ciphertext, so the file is refused. */
-    this.encrypted = false;
+    this.i = start;
   }
 
-  /** A top-level dictionary closed: its page facts (pageFacts in pdf-dict.js). @param {Dict} dict */
-  notePage(dict) {
-    if (isEncrypted(dict)) this.encrypted = true;
-    const facts = pageFacts(dict);
-    if (facts.ambiguous) this.pageAmbiguous = true;
-    if (facts.page) this.pages += 1;
-    this.maxCount = Math.max(this.maxCount, facts.count);
+  atEnd() {
+    return this.i >= this.buf.length;
   }
 
-  /** @returns {Structure} */
-  run() {
+  /** Skips white space. */
+  space() {
     const { buf } = this;
-    while (this.i < buf.length && this.refused === null) {
-      if (WS[buf[this.i]]) {
-        this.i += 1;
-        continue;
-      }
-      const before = this.lastDict;
-      this.lastDict = null;
-      HANDLERS[buf[this.i]](this, before);
-      if (this.stack[0] === '<<' && this.i - this.dictStart > MAX_DICT_BYTES) this.refuse();
+    while (WS[buf[this.i]] && this.i < buf.length) this.i += 1;
+  }
+
+  /** Skips white space and comments: between objects and inside them, never between the parts of one token group. */
+  spaceAndComments() {
+    const { buf } = this;
+    for (;;) {
+      this.space();
+      if (buf[this.i] !== 0x25) return;
+      while (this.i < buf.length && buf[this.i] !== 10 && buf[this.i] !== 13) this.i += 1;
     }
-    if (this.refused === null) this.refused = this.endRefusal();
-    const { streams, objects, pages, maxCount, refused } = this;
-    return { streams, objects, pages, maxCount, refused };
   }
 
-  /** What the whole file is refused for once read: encryption, an open container, or ambiguous page structure. */
-  endRefusal() {
-    if (this.encrypted) return 'encrypted';
-    return this.stack.length > 0 || this.pageAmbiguous ? 'ambiguous' : null;
-  }
-
-  refuse() {
-    this.refused = 'ambiguous';
-  }
-
-  /** A string or other non-name value at the current depth. */
-  value() {
-    if (this.stack.length === 1) this.reader?.atTop('other', '');
-    else this.reader?.spoil();
-  }
-
-  /** @param {Dict | null} before */
-  comment(before) {
+  /** The characters up to the next white space or delimiter. */
+  regular() {
     const { buf } = this;
-    while (this.i < buf.length && buf[this.i] !== 10 && buf[this.i] !== 13) this.i += 1;
-    this.lastDict = before; // a comment between `>>` and `stream` changes nothing
+    const start = this.i;
+    while (this.i < buf.length && !WS[buf[this.i]] && !DELIM[buf[this.i]]) this.i += 1;
+    return start;
   }
 
+  /** @returns {{ k: 'name', v: string }} */
+  name() {
+    this.i += 1;
+    const start = this.regular();
+    if (this.i - start > MAX_NAME * 3) throw refusal.malformed('a name that is too long');
+    const raw = this.buf.toString('latin1', start, this.i);
+    if (!raw.includes('#')) return { k: 'name', v: raw };
+    if (raw.replace(ESCAPE, '').includes('#')) throw refusal.malformed('a name escape');
+    return { k: 'name', v: decodeName(raw) };
+  }
+
+  /** A number or keyword. @returns {Atom} */
+  word() {
+    const start = this.regular();
+    if (this.i === start || this.i - start > MAX_NAME) throw refusal.malformed('unexpected bytes');
+    const text = this.buf.toString('latin1', start, this.i);
+    if (INT.test(text)) {
+      if (text.length > MAX_DIGITS) throw refusal.malformed('a number that is too long');
+      return { k: 'int', v: Number(text) };
+    }
+    return REAL.test(text) ? { k: 'real', v: Number(text) } : { k: 'word', v: text };
+  }
+
+  /** Reads exactly this keyword. @param {string} expected */
+  keyword(expected) {
+    this.space();
+    const start = this.i;
+    const { buf } = this;
+    this.regular();
+    if (buf.toString('latin1', start, Math.min(this.i, start + 16)) !== expected)
+      throw refusal.malformed(`${expected} is missing`);
+    return start;
+  }
+
+  /** @returns {number} */
+  int() {
+    this.space();
+    const word = this.word();
+    if (word.k !== 'int' || word.v < 0) throw refusal.malformed('a number is missing');
+    return word.v;
+  }
+
+  /** `( … )` with balanced parentheses and escapes. @returns {Atom} */
   literal() {
     const { buf } = this;
+    const start = this.i;
     let depth = 1;
     this.i += 1;
     while (this.i < buf.length && depth > 0) {
       const b = buf[this.i];
-      if (b === 0x5c /* \ escapes the next byte */) this.i += 1;
+      if (b === 0x5c) this.i += 1;
       else if (b === 0x28) depth += 1;
       else if (b === 0x29) depth -= 1;
       this.i += 1;
     }
-    if (depth > 0) this.refuse();
-    else this.value();
+    if (depth > 0 || this.i > buf.length) throw refusal.malformed('a string that does not end');
+    return { k: 'string', start, end: this.i };
   }
 
-  angle() {
-    if (this.buf[this.i + 1] === 0x3c) this.open('<<', 2);
-    else this.hex();
-  }
-
+  /** `< … >`. @returns {Atom} */
   hex() {
     const { buf } = this;
-    this.i += 1;
-    while (this.i < buf.length && (HEX[buf[this.i]] || WS[buf[this.i]])) this.i += 1;
-    if (buf[this.i] !== 0x3e) return this.refuse();
-    this.i += 1;
-    this.value();
-  }
-
-  /** @param {'[' | '<<'} kind @param {number} width */
-  open(kind, width) {
-    if (this.stack.length >= MAX_DEPTH) return this.refuse();
-    if (this.stack.length === 0 && kind === '<<') {
-      this.reader = new DictReader();
-      this.dictStart = this.i;
-    } else if (this.stack.length === 1) this.reader?.open(kind);
-    else this.reader?.spoil();
-    this.stack.push(kind);
-    this.i += width;
-  }
-
-  closeAngle() {
-    if (this.buf[this.i + 1] !== 0x3e || this.stack.pop() !== '<<') return this.refuse();
-    this.i += 2;
-    if (this.stack.length > 0) return;
-    if (this.i - this.dictStart > MAX_DICT_BYTES) return this.refuse();
-    this.lastDict = this.reader ? this.reader.done() : null;
-    this.reader = null;
-    if (this.lastDict) this.notePage(this.lastDict);
-  }
-
-  closeArray() {
-    if (this.stack.pop() !== '[') return this.refuse();
-    if (this.stack.length === 1) this.reader?.closeArray();
-    this.i += 1;
-  }
-
-  /** A name, number or keyword. @param {Dict | null} before */
-  atom(before) {
-    const { buf } = this;
     const start = this.i;
-    const isName = buf[start] === 0x2f;
-    if (isName) this.i += 1;
-    while (this.i < buf.length && !WS[buf[this.i]] && !DELIM[buf[this.i]]) this.i += 1;
-    if (isName) this.name(start, this.i - start);
-    else this.word(start, before);
-  }
-
-  /** A number or keyword. @param {number} start @param {Dict | null} before */
-  word(start, before) {
-    const { stack, reader } = this;
-    const text = this.i - start <= MAX_ATOM ? this.buf.toString('latin1', start, this.i) : '';
-    if (stack.length === 0 && text === 'stream') this.stream(before);
-    else if (stack.length === 0 && text === 'obj') this.objects.add(start);
-    else if (stack.length > 1) reader?.spoil();
-    else reader?.atTop(INT.test(text) ? 'int' : 'word', text);
-  }
-
-  /** @param {number} start @param {number} len */
-  name(start, len) {
-    const { reader, stack } = this;
-    if (!reader) return;
-    const depth = stack.length;
-    if (depth > 2 || (depth === 2 && stack[1] !== '[')) return reader.spoil();
-    const text = len <= MAX_ATOM ? decodeName(this.buf.toString('latin1', start + 1, this.i)) : '\u0000long';
-    if (depth === 1) reader.atTop('name', text);
-    else reader.arrayName(text);
-  }
-
-  /** The `stream` keyword: its data runs to the first `endstream`, checked against a direct /Length. @param {Dict | null} dict */
-  stream(dict) {
-    const { buf } = this;
-    let start = this.i;
-    if (buf[start] === 13 && buf[start + 1] === 10) start += 2;
-    else if (buf[start] === 10 || buf[start] === 13) start += 1;
-    const end = buf.indexOf(ENDSTREAM, start);
-    if (end === -1 || disagrees(buf, start, end, dict)) return this.refuse();
-    this.streams.push({ dict, start, end });
-    if (this.streams.length > this.maxStreams) this.refused = 'too many streams';
-    this.i = end + ENDSTREAM.length;
+    this.i += 1;
+    while (HEX[buf[this.i]] || WS[buf[this.i]]) this.i += 1;
+    if (buf[this.i] !== 0x3e) throw refusal.malformed('a hexadecimal string');
+    this.i += 1;
+    return { k: 'string', start, end: this.i };
   }
 }
 
-/**
- * True when a direct /Length ends the data at an `endstream` after the first one: a viewer reading by length and this
- * scan reading to the first `endstream` would disagree about where the data ends.
- * @param {Buffer} buf @param {number} start @param {number} first @param {Dict | null} dict
- */
-function disagrees(buf, start, first, dict) {
-  const length = dict?.entries.get('Length');
-  if (typeof length !== 'number' || start + length <= first) return false;
-  let at = start + length;
-  while (at < buf.length && WS[buf[at]]) at += 1;
-  return buf.subarray(at, at + ENDSTREAM.length).equals(ENDSTREAM);
-}
+/** @type {Record<string, string>} */
+const ESCAPED = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f' };
 
-/** @type {((lexer: Lexer, before: Dict | null) => void)[]} the handler for each first byte of a token */
-const HANDLERS = Array.from(
-  { length: 256 },
-  () => (/** @type {Lexer} */ l, /** @type {Dict | null} */ b) => l.atom(b),
-);
-HANDLERS[0x25] = (l, b) => l.comment(b); // %
-HANDLERS[0x28] = (l) => l.literal(); // (
-HANDLERS[0x3c] = (l) => l.angle(); // <
-HANDLERS[0x3e] = (l) => l.closeAngle(); // >
-HANDLERS[0x5b] = (l) => l.open('[', 1); // [
-HANDLERS[0x5d] = (l) => l.closeArray(); // ]
-HANDLERS[0x29] = (l) => l.refuse(); // a stray )
-HANDLERS[0x7b] = (l) => {
-  l.i += 1; // PostScript calculator braces carry no structure
-};
-HANDLERS[0x7d] = HANDLERS[0x7b];
-
-/**
- * The streams of a PDF with their dictionaries, or a refusal. `maxStreams` caps the count.
- * @param {Buffer} buf @param {number} maxStreams @returns {Structure}
- */
-export function readStructure(buf, maxStreams) {
-  return new Lexer(buf, maxStreams).run();
+/** The bytes of a string token, one character each. @param {Buffer} buf @param {{ start: number, end: number }} s */
+export function stringValue(buf, { start, end }) {
+  const raw = buf.toString('latin1', start + 1, end - 1);
+  if (buf[start] === 0x3c) {
+    const digits = raw.replace(/[^0-9A-Fa-f]/g, '');
+    return Buffer.from(digits.length % 2 ? `${digits}0` : digits, 'hex').toString('latin1');
+  }
+  return raw.replace(/\\(?:([0-7]{1,3})|(\r\n|[\s\S]))/g, (_m, octal, ch) => {
+    if (octal) return String.fromCharCode(Number.parseInt(octal, 8) & 0xff);
+    if (ch === '\n' || ch === '\r' || ch === '\r\n') return '';
+    return ESCAPED[ch] ?? ch;
+  });
 }

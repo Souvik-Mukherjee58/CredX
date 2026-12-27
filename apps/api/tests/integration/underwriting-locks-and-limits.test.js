@@ -7,6 +7,7 @@ import { inOrgTx, createDb } from '../../src/platform/db.js';
 import { createDocumentLifecycle } from '../../src/modules/documents/documents-lifecycle.service.js';
 import { createDocumentStorage } from '../../src/modules/documents/documents.storage.js';
 import { createUnderwritingWorld } from '../helpers/underwriting.js';
+import { smallPdf } from '../helpers/pdf.js';
 
 /** @type {Awaited<ReturnType<typeof createUnderwritingWorld>>} */
 let w;
@@ -174,10 +175,7 @@ describe('the orphan sweep never deletes a file it could not check', () => {
   it('a failed lookup stops the sweep and the stored document stays readable', async () => {
     const borrowers = await w.t.api().get('/api/v1/borrowers?limit=1').set(bearer(w.o.token));
     const borrowerId = borrowers.body.data[0].id;
-    const pdf = Buffer.from(
-      `%PDF-1.4\n% ${randomUUID()}\n1 0 obj << /Type /Page >> endobj\n%%EOF\n`,
-      'latin1',
-    );
+    const pdf = smallPdf(randomUUID());
     const up = await w.t
       .api()
       .post(`/api/v1/borrowers/${borrowerId}/documents`)

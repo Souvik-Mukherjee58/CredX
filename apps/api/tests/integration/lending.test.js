@@ -7,6 +7,7 @@ import {
   inr,
   PAN,
 } from '../helpers/harness.js';
+import { smallPdf } from '../helpers/pdf.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -246,7 +247,7 @@ describe('documents, calculations and dashboard', () => {
   it('FR-DOC-01 uploads a PDF to GridFS, rejects duplicates and other types, and downloads it', async () => {
     const o = await registerOrg(t.api());
     const { borrower } = await seedLending(t.api(), o.token);
-    const pdf = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n');
+    const pdf = smallPdf('statement');
     const up = await t
       .api()
       .post(`/api/v1/borrowers/${borrower.id}/documents`)

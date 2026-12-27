@@ -15,8 +15,8 @@ import { YOUNG_MB } from './pdf-scan.limits.js';
 
 export const DEFAULT_WORKER = new URL('./pdf-scan.worker.js', import.meta.url);
 
-/** @param {import('./pdf-scan.js').Refusal} refused @returns {ScanResult} */
-const refusal = (refused) => ({ activeContent: [], pages: 0, refused });
+/** @param {import('./pdf-scan.js').Reason} refused @returns {ScanResult} */
+const refusal = (refused) => ({ activeContent: [], pages: 0, refused, detail: '' });
 
 /** @param {PoolOptions} opts */
 export function createScanPool({

@@ -8,6 +8,7 @@
 import net from 'node:net';
 import { createTestApp, registerOrg, bearer, seedLending } from '../helpers/harness.js';
 import { pause } from '../helpers/waits.js';
+import { smallPdf } from '../helpers/pdf.js';
 
 const MONGO_URL = process.env.MONGO_URL ?? '';
 
@@ -52,8 +53,7 @@ let o;
 /** @type {string} */
 let borrowerId;
 
-const pdf = () =>
-  Buffer.from(`%PDF-1.4\n% synthetic ${Date.now()}\n2 0 obj << /Type /Pages >> endobj\n%%EOF\n`, 'latin1');
+const pdf = () => smallPdf(`synthetic ${Date.now()}`);
 const upload = () =>
   t
     .api()

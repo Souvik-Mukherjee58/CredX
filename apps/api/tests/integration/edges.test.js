@@ -9,6 +9,7 @@ import {
   inr,
   unique,
 } from '../helpers/harness.js';
+import { smallPdf } from '../helpers/pdf.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -24,7 +25,7 @@ beforeAll(async () => {
 });
 afterAll(() => t.close());
 
-const pdf = () => Buffer.from(`%PDF-1.4 synthetic ${unique()}\n%%EOF`);
+const pdf = () => smallPdf(unique());
 /** @param {string} path */
 const post = (path) => t.api().post(`/api/v1${path}`).set(bearer(o.token));
 /** @param {string} path */

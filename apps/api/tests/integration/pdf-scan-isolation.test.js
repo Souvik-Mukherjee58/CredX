@@ -2,6 +2,7 @@
 // /healthz keeps answering while it runs, and a scan that runs out of time is refused, never stored.
 import { createTestApp, registerOrg, bearer, seedLending, unique } from '../helpers/harness.js';
 import { until } from '../helpers/waits.js';
+import { pdfOf } from '../helpers/pdf.js';
 
 const MB = 1024 * 1024;
 
@@ -53,11 +54,14 @@ async function probeWhile(work) {
 
 describe('a hostile upload cannot block the API', () => {
   it.each([
-    ['a 20 MB run of digits (quadratic for the old scan)', () => Buffer.alloc(20 * MB - 128, '1'), 201],
-    ['20 MB of streams inside one object', () => Buffer.from('stream\nx\nendstream\n'.repeat(1.1e6)), 400],
+    ['19 MB of numbers', () => pdfOf({ 9: `[(${unique()}) ${'1 '.repeat(9.5 * MB)}]` }), 201],
+    [
+      '20 MB of streams',
+      () => pdfOf({ 9: '1 endobj\n' + '8 0 obj <</Length 1>>\nstream\nx\nendstream endobj\n'.repeat(4e5) }),
+      400,
+    ],
   ])('%s: /healthz stays responsive and the outcome is fixed', async (_name, body, status) => {
-    const hostile = Buffer.concat([Buffer.from(`%PDF-1.4\n% ${unique()}\n`, 'latin1'), body()]);
-    const { result, probes, duringScan } = await probeWhile(Promise.resolve(upload(hostile)));
+    const { result, probes, duringScan } = await probeWhile(Promise.resolve(upload(body())));
     expect(result.status).toBe(status);
     expect(probes).toBeGreaterThan(1);
     expect(duringScan).toBeGreaterThan(0);
@@ -86,9 +90,12 @@ describe('scan limits on the upload route', () => {
     expect(after?.n).toBe(before?.n);
   });
 
-  it('ambiguous structure is refused with its own message', async () => {
+  it('damaged structure is refused with its own message', async () => {
     const res = await upload(Buffer.from(`%PDF-1.4\n% ${unique()}\n1 0 obj << /A (unclosed >> endobj\n`));
-    expect([res.status, res.body.error?.details?.[0]?.message]).toEqual([400, 'ambiguous structure']);
+    expect([res.status, res.body.error?.details?.[0]?.message]).toEqual([
+      400,
+      'damaged or not a standard PDF: a string that does not end',
+    ]);
   });
 });
 
@@ -118,7 +125,7 @@ describe('upload bodies in flight are bounded', () => {
         .api()
         .post(`/api/v1/borrowers/${borrowerId}/documents`)
         .set(bearer(o.token))
-        .attach('file', Buffer.from(`%PDF-1.4\n% ${unique()}\n`), 'b.pdf');
+        .attach('file', pdfOf({ 9: `(${unique()})` }), 'b.pdf');
       expect([res.status, res.body.error?.code, res.headers['retry-after']]).toEqual([
         503,
         'SERVICE_UNAVAILABLE',
