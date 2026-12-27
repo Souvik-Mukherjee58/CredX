@@ -63,16 +63,21 @@ export async function makersOf(tx, orgId, caseId) {
 }
 
 /**
- * Everyone who took part in an approval of the case: its makers, anyone who referred it and its checkers.
- * @param {Tx} tx @param {string} orgId @param {string} caseId @returns {Promise<string[]>}
+ * Everyone who took part in an approval of each case: its makers, anyone who referred it and its checkers.
+ * @param {Tx} tx @param {string} orgId @param {string[]} caseIds @returns {Promise<Map<string, string[]>>} by case id
  */
-export async function participantsOf(tx, orgId, caseId) {
-  /** @type {{ decided_by: string }[]} */
+export async function approversOf(tx, orgId, caseIds) {
+  /** @type {Map<string, string[]>} */
+  const found = new Map(caseIds.map((id) => [id, []]));
+  if (caseIds.length === 0) return found;
+  /** @type {{ case_id: string, decided_by: string }[]} */
   const rows = await tx('underwriting_decisions')
-    .where({ organization_id: orgId, case_id: caseId })
+    .where({ organization_id: orgId })
+    .whereIn('case_id', caseIds)
     .whereIn('kind', ['APPROVE_WITH_CONDITIONS', 'REFER_TO_CHECKER', 'CHECKER_APPROVE'])
-    .distinct('decided_by');
-  return rows.map((r) => r.decided_by);
+    .distinct('case_id', 'decided_by');
+  for (const r of rows) found.get(r.case_id)?.push(r.decided_by);
+  return found;
 }
 
 /** @param {Tx} tx @param {string} orgId @param {string} id @param {Record<string, unknown>} changes @returns {Promise<CaseRow>} */
@@ -82,12 +87,13 @@ export async function updateCase(tx, orgId, id, changes) {
 }
 
 /**
- * The queue, oldest first (FIFO), optionally by status. @param {Tx} tx @param {string} orgId
- * @param {import('../../platform/db.js').PageRequest & { status?: string[] }} page
+ * The queue, oldest first (FIFO), optionally by status and assignee. @param {Tx} tx @param {string} orgId
+ * @param {import('../../platform/db.js').PageRequest & { status?: string[], assigneeId?: string }} page
  */
 export function listCases(tx, orgId, page) {
   const q = cases(tx, orgId);
   if (page.status) q.whereIn('status', page.status);
+  if (page.assigneeId) q.where({ assignee_id: page.assigneeId });
   return paginate(q, page, {
     table: 'underwriting_cases',
     timeOf: (/** @type {CaseRow} */ r) => r.created_at,

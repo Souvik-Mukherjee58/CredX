@@ -151,6 +151,9 @@ export function createMembersService({ db, clock, webBaseUrl }) {
       return { data: rows.map((r) => ({ userId: r.user_id, fullName: r.full_name })), nextCursor };
     },
 
+    /** Names by user id, former members included. @param {Tx} tx @param {string} orgId @param {string[]} userIds */
+    namesOf: (tx, orgId, userIds) => memberRepo.namesOf(tx, orgId, userIds),
+
     /** @param {import('../../platform/db.js').PageRequest} page */
     list(page) {
       return inTenantTx(db, async (tx, orgId) => {

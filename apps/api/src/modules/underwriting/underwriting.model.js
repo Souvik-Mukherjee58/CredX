@@ -1,5 +1,5 @@
 // Pure underwriting rules (FR-UW-02 to FR-UW-05): which actions a case allows for a user, the checks before each action,
-// overrides, and the case shape returned by the API. No I/O.
+// and overrides. No I/O.
 import { AppError, businessRule, validation } from '@credx/contracts/errors';
 import { assertVersion } from '../../platform/concurrency.js';
 
@@ -63,14 +63,32 @@ function mayConfirmConditions(c, actor, participants) {
   return !aboveLimit(c) || !participants.includes(actor.userId);
 }
 
-/** A decided case: conditions met, for whoever may confirm them. @param {CaseRow} c @param {Actor} actor @param {(string | null)[] | undefined} participants @returns {CaseAction[]} */
-const decidedActions = (c, actor, participants) =>
-  mayConfirmConditions(c, actor, participants ?? [c.assignee_id, c.maker_id, c.checker_id])
-    ? ['conditions_met']
-    : [];
-
 /** @param {boolean} allowed @param {CaseAction} action @returns {CaseAction[]} */
 const when = (allowed, action) => (allowed ? [action] : []);
+
+/** A decided case: conditions met, for whoever may confirm them. @param {CaseRow} c @param {Actor} actor @param {string[]} approvers @returns {CaseAction[]} */
+const decidedActions = (c, actor, approvers) =>
+  when(
+    mayConfirmConditions(c, actor, [c.assignee_id, c.maker_id, c.checker_id, ...approvers]),
+    'conditions_met',
+  );
+
+/** A referred case: the checker decisions, for anyone but its makers, now or before. @param {CaseRow} c @param {Actor} actor @param {string[]} approvers @returns {CaseAction[]} */
+function pendingActions(c, actor, approvers) {
+  if (c.maker_id === actor.userId || approvers.includes(actor.userId)) return [];
+  return [
+    ...when(actor.permissions.includes('underwriting:approve-as-checker'), 'checker_approve'),
+    ...when(actor.permissions.includes('underwriting:return'), 'checker_return'),
+  ];
+}
+
+/**
+ * Whether the case's row alone cannot say what a person may do: it names only the latest maker and checker, and the
+ * rules also exclude earlier ones. @param {CaseRow} c
+ */
+export const needsApprovers = (c) =>
+  c.status === 'PENDING_APPROVAL' ||
+  (c.outcome === 'CONDITIONALLY_APPROVED' && !c.conditions_met_by && aboveLimit(c));
 
 /** A claimed case: the maker decisions for its assignee, assign for a holder of underwriting:assign. @param {CaseRow} c @param {Actor} actor @returns {CaseAction[]} */
 function claimedActions(c, actor) {
@@ -84,20 +102,14 @@ function claimedActions(c, actor) {
 
 /**
  * @param {CaseRow} c @param {Actor} actor
- * @param {(string | null)[]} [participants] everyone who took part in an approval of the case, when known (the case
- *   screen passes them from the decisions); otherwise the people on the case row
+ * @param {string[]} [approvers] everyone recorded as taking part in an approval of the case, needed when `needsApprovers`
  * @returns {CaseAction[]} the actions the caller may take on the case now
  */
-export function allowedCaseActions(c, actor, participants) {
-  const can = (/** @type {string} */ p) => actor.permissions.includes(p);
-  if (c.status === 'QUEUED') return can('underwriting:claim') ? ['claim'] : [];
+export function allowedCaseActions(c, actor, approvers = []) {
+  if (c.status === 'QUEUED') return when(actor.permissions.includes('underwriting:claim'), 'claim');
   if (c.status === 'CLAIMED') return claimedActions(c, actor);
-  if (c.status === 'DECIDED') return decidedActions(c, actor, participants);
-  if (c.status !== 'PENDING_APPROVAL' || c.maker_id === actor.userId) return [];
-  return [
-    ...when(can('underwriting:approve-as-checker'), 'checker_approve'),
-    ...when(can('underwriting:return'), 'checker_return'),
-  ];
+  if (c.status === 'PENDING_APPROVAL') return pendingActions(c, actor, approvers);
+  return c.status === 'DECIDED' ? decidedActions(c, actor, approvers) : [];
 }
 
 /**
@@ -204,43 +216,3 @@ export function assertJustified(override, justification) {
       { path: 'justification', message: 'Required for an override' },
     ]);
 }
-
-/** @param {string | null} amountMinor @param {string | null} currency */
-const money = (amountMinor, currency) =>
-  typeof amountMinor === 'string' && typeof currency === 'string' ? { amountMinor, currency } : null;
-
-/** @param {CaseRow} c @param {Actor} actor @param {(string | null)[]} [participants] @returns {import('@credx/contracts/responses').UnderwritingCase} */
-export const toCaseDto = (c, actor, participants) => ({
-  id: c.id,
-  applicationId: c.application_id,
-  productId: c.product_id,
-  status: c.status,
-  recommendation: c.recommendation,
-  scoreId: c.score_id,
-  amount: money(c.amount_minor, c.currency),
-  approvalLimit: money(c.approval_limit_minor, c.currency),
-  assigneeId: c.assignee_id,
-  makerId: c.maker_id,
-  checkerId: c.checker_id,
-  outcome: c.outcome,
-  conditionsMetBy: c.conditions_met_by,
-  conditionsMetAt: c.conditions_met_at?.toISOString() ?? null,
-  allowedActions: allowedCaseActions(c, actor, participants),
-  version: c.version,
-  createdAt: c.created_at.toISOString(),
-  updatedAt: c.updated_at.toISOString(),
-});
-
-/** @param {import('./underwriting.repository.js').DecisionRow} d @returns {import('@credx/contracts/responses').UnderwritingDecision} */
-export const toDecisionDto = (d) => ({
-  id: d.id,
-  kind: d.kind,
-  decidedBy: d.decided_by,
-  makerId: d.maker_id,
-  reasonCodes: d.reason_codes,
-  conditions: d.conditions,
-  justification: d.justification,
-  isOverride: d.is_override,
-  recommendation: d.recommendation,
-  createdAt: d.created_at.toISOString(),
-});

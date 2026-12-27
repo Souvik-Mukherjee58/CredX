@@ -147,13 +147,18 @@ export const DecisionKind = z.enum([
  *   allowedActions: CaseActionValue[], version: number, createdAt: string, updatedAt: string }} UnderwritingCase
  */
 /**
- * @typedef {{ id: string, kind: DecisionKindValue, decidedBy: string, makerId: string | null, reasonCodes: string[],
+ * @typedef {{ id: string, kind: DecisionKindValue, decidedBy: string, decidedByName: string | null, makerId: string | null, reasonCodes: string[],
  *   conditions: string[], justification: string | null, isOverride: boolean, recommendation: RecommendationValue | null,
  *   createdAt: string }} UnderwritingDecision
  */
 /**
- * @typedef {{ case: UnderwritingCase, application: LoanApplication, score: CreditScore | null,
+ * @typedef {{ case: UnderwritingCase, assigneeName: string | null, application: LoanApplication, score: CreditScore | null,
  *   decisions: UnderwritingDecision[] }} UnderwritingCaseDetail
+ */
+/**
+ * A case in the list, with what a person needs to pick one.
+ * @typedef {UnderwritingCase & { referenceNo: string | null, applicationAmount: Money | null,
+ *   assigneeName: string | null }} ListedCase
  */
 /** @typedef {{ score: CreditScore, case: UnderwritingCase, application: LoanApplication }} Assessment */
 /** @typedef {{ userId: string, fullName: string }} Assignee */

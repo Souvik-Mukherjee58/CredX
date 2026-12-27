@@ -32,14 +32,16 @@ export async function lockMemberAccess(tx, orgId, userId) {
   return m && { status: m.status, permissions: await rolePermissions(tx, m.role_id) };
 }
 
-/** The position after a member in name order. @param {{ user_id: string, full_name: string }} m */
-const nameCursor = (m) => Buffer.from(JSON.stringify([m.full_name, m.user_id])).toString('base64url');
+/** The position after a member in name order; the order is named, so another list's cursor is refused. @param {{ user_id: string, full_name: string }} m */
+const nameCursor = (m) =>
+  Buffer.from(JSON.stringify([m.full_name, m.user_id, 'fullName'])).toString('base64url');
 
 /** @param {string} cursor @returns {[fullName: string, userId: string]} */
 function decodeNameCursor(cursor) {
   try {
-    const [fullName, userId] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
-    if (typeof fullName !== 'string' || fullName.includes('\0') || !isUuid(userId)) throw new Error('bad');
+    const [fullName, userId, sort] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+    const validName = typeof fullName === 'string' && !fullName.includes('\0');
+    if (sort !== 'fullName' || !validName || !isUuid(userId)) throw new Error('bad');
     return [fullName, userId];
   } catch {
     throw new AppError('VALIDATION_FAILED', 'Malformed cursor.', [
@@ -65,6 +67,22 @@ export async function activeWithPermission(q, orgId, permission, page) {
   const found = await query;
   const rows = found.slice(0, page.limit);
   return { rows, nextCursor: found.length > page.limit ? nameCursor(rows[rows.length - 1]) : null };
+}
+
+/**
+ * The names of members, including those who have left: a membership is deactivated, never deleted.
+ * @param {Q} q @param {string} orgId @param {string[]} userIds @returns {Promise<Map<string, string>>} by user id
+ */
+export async function namesOf(q, orgId, userIds) {
+  /** @type {{ user_id: string, full_name: string }[]} */
+  const rows = userIds.length
+    ? await q('memberships as m')
+        .join('users as u', 'u.id', 'm.user_id')
+        .where({ 'm.organization_id': orgId })
+        .whereIn('m.user_id', userIds)
+        .select('m.user_id', 'u.full_name')
+    : [];
+  return new Map(rows.map((r) => [r.user_id, r.full_name]));
 }
 
 /** Active members holding a role (last-owner rule; serialized by lockOwnerChanges, not by row locks). @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} roleId @returns {Promise<{ id: string }[]>} */

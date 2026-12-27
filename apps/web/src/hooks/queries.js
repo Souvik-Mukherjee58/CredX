@@ -68,7 +68,7 @@ export const useProducts = (status, page = {}) =>
     queryFn: () => endpoints.products.list({ status, limit: 25, cursor: page.cursor }),
   });
 
-/** The underwriting queue, one page at a time. @param {{ status?: string, cursor?: string }} filter */
+/** The underwriting queue, one page at a time. @param {{ status?: string, assignee?: string, cursor?: string }} filter */
 export const useCases = (filter) =>
   useQuery({
     queryKey: keys.cases(filter),

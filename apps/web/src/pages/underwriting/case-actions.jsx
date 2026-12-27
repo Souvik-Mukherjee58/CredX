@@ -7,13 +7,13 @@ import * as endpoints from '../../api/endpoints.js';
 import { keys, useAssigneePages } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
-import { useUnsaved } from '../../lib/unsaved.js';
 import { RecordPicker } from '../../components/picker.jsx';
 import {
   DecisionForm,
   decisionRequest,
   CheckerReturnForm,
   checkerReturnRequest,
+  CheckerApproveForm,
   checkerApproveRequest,
   ConditionsMetForm,
   conditionsMetRequest,
@@ -76,16 +76,15 @@ function DecisionPanel({ kase, onDone }) {
 
 /** @param {{ kase: UnderwritingCase, onDone: () => Promise<void> }} p */
 function CheckerPanel({ kase, onDone }) {
-  const [conditions, setConditions] = useState('');
-  useUnsaved(conditions !== '');
-  const approve = useAction(
-    async () => {
-      await endpoints.underwriting.checkerApprove(kase.id, kase.version, checkerApproveRequest(conditions));
-      setConditions('');
+  const approve = useZodForm(CheckerApproveForm, {
+    defaultValues: { conditions: '' },
+    confirm: () => 'Approve this case as checker? It cannot be changed afterwards.',
+    onSubmit: async (v) => {
+      await endpoints.underwriting.checkerApprove(kase.id, kase.version, checkerApproveRequest(v));
+      approve.form.reset();
       await onDone();
     },
-    { confirm: () => 'Approve this case as checker? It cannot be changed afterwards.' },
-  );
+  });
   const ret = useZodForm(CheckerReturnForm, {
     defaultValues: { reason: '' },
     onSubmit: async (v) => {
@@ -109,16 +108,15 @@ function CheckerPanel({ kase, onDone }) {
         }}
       />
       {can('checker_approve') && (
-        <>
+        <form onSubmit={approve.submit} noValidate className="flex flex-col gap-3">
           <TextArea
             label="Conditions for approval (one per line, optional)"
-            value={conditions}
-            onChange={(e) => setConditions(e.target.value)}
+            {...approve.field('conditions')}
           />
-          <Button disabled={approve.busy} onClick={() => approve.run()}>
+          <Button type="submit" disabled={approve.busy}>
             Approve as checker
           </Button>
-        </>
+        </form>
       )}
       {can('checker_return') && (
         <form onSubmit={ret.submit} noValidate className="flex items-end gap-2">

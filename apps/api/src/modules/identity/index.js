@@ -7,8 +7,8 @@ import { createAccessLoader } from './access.service.js';
 import { identityRoutes } from './identity.routes.js';
 
 /**
- * Member access for other modules: the locked read, the members holding a permission, and the access-change hook.
- * @typedef {Pick<ReturnType<typeof createMembersService>, 'lockAccess' | 'withPermission' | 'onAccessChange'>} MembersAccess
+ * Member access for other modules: the locked read, the members holding a permission, their names, and the access-change hook.
+ * @typedef {Pick<ReturnType<typeof createMembersService>, 'lockAccess' | 'withPermission' | 'namesOf' | 'onAccessChange'>} MembersAccess
  */
 
 /**
@@ -27,6 +27,7 @@ export function createIdentityModule({ db, config, tokens, organizations, clock 
   const service = {
     lockAccess: members.lockAccess,
     withPermission: members.withPermission,
+    namesOf: members.namesOf,
     onAccessChange: members.onAccessChange,
   };
   return { routes, service, verifyAccess: tokens.verifyAccess, loadAccess: createAccessLoader({ db }) };

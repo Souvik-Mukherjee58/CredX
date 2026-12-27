@@ -11,11 +11,10 @@ import {
   CHECKER,
   aboveLimit,
   assertJustified,
-  toCaseDto,
-  toDecisionDto,
   DECISIONS,
   OPEN,
 } from '../../src/modules/underwriting/underwriting.model.js';
+import { toCaseDto, toDecisionDto } from '../../src/modules/underwriting/underwriting.dto.js';
 import { PERMISSION_MATRIX, permissionsForRole } from '@credx/contracts/permissions';
 
 const at = new Date('2026-12-26T10:00:00.000Z');
@@ -362,26 +361,30 @@ describe('shapes', () => {
       updatedAt: at.toISOString(),
     });
     expect(
-      toDecisionDto({
-        organization_id: 'o',
-        id: 'd',
-        case_id: 'c',
-        application_id: 'a',
-        kind: 'REJECT',
-        decided_by: 'u',
-        maker_id: null,
-        reason_codes: ['DTI_TOO_HIGH'],
-        conditions: [],
-        justification: null,
-        is_override: false,
-        recommendation: 'REFER',
-        case_version: 4,
-        created_at: at,
-      }),
+      toDecisionDto(
+        {
+          organization_id: 'o',
+          id: 'd',
+          case_id: 'c',
+          application_id: 'a',
+          kind: 'REJECT',
+          decided_by: 'u',
+          maker_id: null,
+          reason_codes: ['DTI_TOO_HIGH'],
+          conditions: [],
+          justification: null,
+          is_override: false,
+          recommendation: 'REFER',
+          case_version: 4,
+          created_at: at,
+        },
+        new Map([['u', 'Asha Rao']]),
+      ),
     ).toEqual({
       id: 'd',
       kind: 'REJECT',
       decidedBy: 'u',
+      decidedByName: 'Asha Rao',
       makerId: null,
       reasonCodes: ['DTI_TOO_HIGH'],
       conditions: [],

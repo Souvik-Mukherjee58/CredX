@@ -32,6 +32,13 @@ export async function insert(tx, row) {
 /** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<ApplicationRow | undefined>} */
 export const find = (tx, orgId, id) => apps(tx, orgId).where({ id }).first();
 
+/** @param {Tx} tx @param {string} orgId @param {string[]} ids @returns {Promise<Map<string, ApplicationRow>>} by id */
+export async function findMany(tx, orgId, ids) {
+  /** @type {ApplicationRow[]} */
+  const rows = ids.length ? await apps(tx, orgId).whereIn('id', ids) : [];
+  return new Map(rows.map((r) => [r.id, r]));
+}
+
 /** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<ApplicationRow | undefined>} */
 export const lock = (tx, orgId, id) => apps(tx, orgId).where({ id }).forUpdate().first();
 

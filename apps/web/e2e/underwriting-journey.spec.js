@@ -111,7 +111,7 @@ test('UW assess, claim, refer to a checker, and a different senior underwriter a
   await page.getByRole('link', { name: 'Underwriting' }).click();
   await expect(page.getByRole('heading', { name: 'Underwriting queue' })).toBeVisible();
   await page.getByLabel('Status').selectOption('PENDING_APPROVAL');
-  await expect(page.getByRole('link', { name: /^Case / }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /^APP-/ }).first()).toBeVisible();
   await shot(page, 'UW-05-checker-queue');
   await page.goto(caseUrl);
   await page.getByRole('button', { name: 'Approve as checker' }).click();

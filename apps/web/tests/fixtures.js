@@ -161,6 +161,15 @@ export const underwritingCase = (over = {}) => ({
   ...over,
 });
 
+/** A case as the list returns it. @param {Record<string, unknown>} [over] */
+export const listedCase = (over = {}) => ({
+  ...underwritingCase(),
+  referenceNo: 'APP-202612-TESTREF1',
+  applicationAmount: inr('50000000'),
+  assigneeName: null,
+  ...over,
+});
+
 export const score = {
   id: SCORE_ID,
   applicationId: APP_ID,
@@ -177,6 +186,7 @@ export const score = {
 /** The case detail the API returns. @param {Record<string, unknown>} [over] */
 export const caseDetail = (over = {}) => ({
   case: underwritingCase(over),
+  assigneeName: null,
   application: application('IN_UNDERWRITING'),
   score,
   decisions: [],

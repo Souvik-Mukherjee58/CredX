@@ -21,8 +21,8 @@ import {
   checkChecker,
   CHECKER,
   assertJustified,
-  toCaseDto,
 } from './underwriting.model.js';
+import { toCaseDto } from './underwriting.dto.js';
 
 /** @typedef {import('knex').Knex.Transaction} Tx */
 /** @typedef {import('./underwriting.model.js').Actor} Actor */

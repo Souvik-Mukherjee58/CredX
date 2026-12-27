@@ -169,6 +169,7 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
     belongsToBorrower: repo.belongsToBorrower,
     /** The application row inside the caller's transaction (scoring module). */
     findInTx: repo.find,
+    findManyInTx: repo.findMany,
     /** Locks the application row inside the caller's transaction (underwriting: application before case). */
     lockInTx: lockApplication,
     toDto: toApplicationDto,

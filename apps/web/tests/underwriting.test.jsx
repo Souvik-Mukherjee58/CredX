@@ -21,7 +21,7 @@ describe('UnderwritingQueuePage', () => {
       http.get(`${f.BASE}/underwriting/cases`, ({ request }) => {
         urls.push(request.url);
         const second = new URL(request.url).searchParams.get('cursor') === 'next-1';
-        const row = f.underwritingCase(second ? { id: '01900000-0000-7000-8000-000000000051' } : {});
+        const row = f.listedCase(second ? { id: '01900000-0000-7000-8000-000000000051' } : {});
         return HttpResponse.json({
           ...f.page([row]),
           meta: { ...f.page([]).meta, nextCursor: second ? null : 'next-1' },
@@ -30,12 +30,54 @@ describe('UnderwritingQueuePage', () => {
     );
     const { user } = renderAt('/underwriting', { role: 'UNDERWRITER' });
     await heading('Underwriting queue');
-    expect(await screen.findByRole('link', { name: /Case 01900000/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'APP-202612-TESTREF1' })).toBeInTheDocument();
     expect(urls[0]).toContain('status=QUEUED');
     await user.click(screen.getByRole('button', { name: 'Next page' }));
     await waitFor(() => expect(urls.at(-1)).toContain('cursor=next-1'));
     expect(await screen.findByRole('button', { name: 'First page' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
+  });
+
+  it('shows what a person needs to pick a case', async () => {
+    const opened = new Date(Date.now() - 3 * 24 * 3600 * 1000 - 5000).toISOString();
+    server.use(
+      http.get(`${f.BASE}/underwriting/cases`, () =>
+        HttpResponse.json(
+          f.page([
+            f.listedCase({ status: 'CLAIMED', assigneeName: 'Asha Rao', createdAt: opened }),
+            f.listedCase({ id: f.APP_ID, status: 'DECIDED', outcome: 'APPROVED', createdAt: opened }),
+          ]),
+        ),
+      ),
+    );
+    renderAt('/underwriting', { role: 'UNDERWRITER' });
+    const table = await screen.findByRole('table', { name: 'Underwriting cases' });
+    const [, open, finished] = within(table).getAllByRole('row');
+    for (const text of ['APP-202612-TESTREF1', '₹5,00,000.00', 'Asha Rao', '3 days'])
+      expect(within(open).getByText(text)).toBeInTheDocument();
+    expect(within(finished).queryByText('3 days')).not.toBeInTheDocument();
+  });
+
+  it('asks the server for my cases, from the first page, and shows every open one', async () => {
+    /** @type {URL[]} */
+    const urls = [];
+    server.use(
+      http.get(`${f.BASE}/underwriting/cases`, ({ request }) => {
+        urls.push(new URL(request.url));
+        return HttpResponse.json({
+          ...f.page([f.listedCase()]),
+          meta: { ...f.page([]).meta, nextCursor: 'next-1' },
+        });
+      }),
+    );
+    const { user } = renderAt('/underwriting', { role: 'UNDERWRITER' });
+    await user.click(await screen.findByRole('button', { name: 'Next page' }));
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get('cursor')).toBe('next-1'));
+    await user.selectOptions(screen.getByLabelText('Cases'), 'My cases');
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get('assignee')).toBe('me'));
+    expect(urls.at(-1)?.searchParams.get('cursor')).toBeNull();
+    expect(urls.at(-1)?.searchParams.get('status')).toBe('QUEUED,CLAIMED,PENDING_APPROVAL');
+    expect(screen.getByLabelText('Status')).toHaveDisplayValue('Open');
   });
 
   it('is hidden from roles without underwriting:read', async () => {
@@ -88,6 +130,79 @@ describe('UnderwritingCasePage', () => {
       conditions: ['Salary slips', 'Bank statement'],
     });
     expect(calls[0].headers.get('if-match')).toBe('"2"');
+  });
+
+  it('names who decided and who has the case', async () => {
+    const decision = {
+      id: 'd1',
+      kind: 'REFER_TO_CHECKER',
+      decidedBy: f.MEMBER_ID,
+      decidedByName: 'Asha Rao',
+      makerId: null,
+      reasonCodes: ['ABOVE_LIMIT'],
+      conditions: [],
+      justification: null,
+      isOverride: false,
+      recommendation: 'REFER',
+      createdAt: '2026-12-01T10:00:00.000Z',
+    };
+    server.use(
+      http.get(`${f.BASE}/underwriting/cases/:id`, () =>
+        HttpResponse.json(
+          f.envelope({
+            ...f.caseDetail({ status: 'PENDING_APPROVAL', assigneeId: f.USER_ID, allowedActions: [] }),
+            assigneeName: 'Vikram Shah',
+            decisions: [decision],
+          }),
+        ),
+      ),
+    );
+    renderAt(`/underwriting/${f.CASE_ID}`, { role: 'AUDITOR' });
+    const table = await screen.findByRole('table', { name: 'Decisions' });
+    expect(within(table).getByRole('cell', { name: 'Asha Rao' })).toBeInTheDocument();
+    expect(screen.getByText('Vikram Shah')).toBeInTheDocument();
+  });
+
+  it('says which reason codes are wrong, and how many are allowed', async () => {
+    serveCase({ status: 'CLAIMED', assigneeId: f.USER_ID, allowedActions: ['approve', 'reject'] });
+    const calls = capture('post', '/underwriting/cases/:id/decisions');
+    const { user } = renderAt(`/underwriting/${f.CASE_ID}`, { role: 'UNDERWRITER' });
+    const codes = await screen.findByLabelText('Reason codes');
+    const record = screen.getByRole('button', { name: 'Record decision' });
+    await user.type(codes, 'income_verified, 9lives, ok');
+    await user.click(record);
+    expect(await screen.findByText(/^Not a valid code: 9LIVES, OK\./)).toBeInTheDocument();
+    await user.clear(codes);
+    await user.type(codes, Array.from({ length: 11 }, (_, i) => `CODE_${i}`).join(','));
+    await user.click(record);
+    expect(await screen.findByText('At most 10 reason codes: you entered 11')).toBeInTheDocument();
+    await user.clear(codes);
+    await user.type(codes, 'low_dti, LOW_DTI');
+    await user.click(record);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({ reasonCodes: ['LOW_DTI'] });
+  });
+
+  it.each([
+    [
+      'more than 20 conditions',
+      Array.from({ length: 21 }, (_, i) => `c${i}`).join('\n'),
+      'At most 20 conditions: you entered 21',
+    ],
+    [
+      'a condition over 500 characters',
+      `ok\n${'x'.repeat(501)}`,
+      'Condition 2 is longer than 500 characters',
+    ],
+  ])('a checker is told in plain words about %s', async (_name, text, message) => {
+    serveCase({ status: 'PENDING_APPROVAL', makerId: f.MEMBER_ID, allowedActions: ['checker_approve'] });
+    const calls = capture('post', '/underwriting/cases/:id/checker-approve');
+    const { user } = renderAt(`/underwriting/${f.CASE_ID}`, { role: 'SENIOR_UNDERWRITER' });
+    await user.click(await screen.findByLabelText('Conditions for approval (one per line, optional)'));
+    await user.paste(text);
+    await user.click(screen.getByRole('button', { name: 'Approve as checker' }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
   });
 
   it('a checker approves or returns a referred case', async () => {

@@ -12,6 +12,7 @@ import { CaseActions } from './case-actions.jsx';
 /** @type {import('../../components/ui.jsx').Column<UnderwritingDecision>[]} */
 const DECISION_COLUMNS = [
   { key: 'createdAt', label: 'When', render: (d) => new Date(d.createdAt).toLocaleString('en-IN') },
+  { key: 'decidedByName', label: 'Decided by' },
   { key: 'kind', label: 'Decision' },
   { key: 'reasonCodes', label: 'Reasons', render: (d) => d.reasonCodes.join(', ') },
   {
@@ -64,6 +65,8 @@ export function UnderwritingCasePage() {
         <dd>
           <Badge value={kase.status} />
         </dd>
+        <dt className="font-medium">Assigned to</dt>
+        <dd>{d.assigneeName ?? '-'}</dd>
         <dt className="font-medium">Outcome</dt>
         <dd>
           {kase.outcome ?? '-'}

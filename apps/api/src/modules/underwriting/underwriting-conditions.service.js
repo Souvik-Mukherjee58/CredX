@@ -20,7 +20,8 @@ export function createConditionsMet({ db, applications, steps }) {
       return inTenantTx(db, async (tx, orgId) => {
         await steps.lockActor(tx, orgId, actor, 'underwriting:decide');
         const c = await steps.lockForAction(tx, orgId, id);
-        checkConditionsMet(c, actor, version, await repo.participantsOf(tx, orgId, c.id));
+        const approvers = await repo.approversOf(tx, orgId, [c.id]);
+        checkConditionsMet(c, actor, version, approvers.get(c.id) ?? []);
         const saved = await applications.applyInTx(
           tx,
           orgId,

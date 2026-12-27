@@ -96,7 +96,7 @@ const actOnCase = (id, action, version, body) =>
   api(`/underwriting/cases/${id}/${action}`, { method: 'POST', ifMatch: version, body, idempotent: true });
 
 export const underwriting = {
-  /** @param {{ status?: string, cursor?: string, limit?: number }} p @returns {Promise<Page<UnderwritingCase>>} */
+  /** @param {{ status?: string, assignee?: string, cursor?: string, limit?: number }} p @returns {Promise<Page<import('@credx/contracts/responses').ListedCase>>} */
   list: (p) => api(`/underwriting/cases${query(p)}`),
   /** @param {string} id @returns {Promise<One<import('@credx/contracts/responses').UnderwritingCaseDetail>>} */
   get: (id) => api(`/underwriting/cases/${id}`),

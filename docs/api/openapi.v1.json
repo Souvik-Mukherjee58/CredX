@@ -3454,7 +3454,7 @@
           "Underwriting"
         ],
         "summary": "The underwriting queue, oldest first",
-        "description": "Filter with ?status=QUEUED,CLAIMED. Permission: underwriting:read. Level: SDE-3.",
+        "description": "Filter with ?status=QUEUED,CLAIMED and ?assignee=me. Permission: underwriting:read. Level: SDE-3.",
         "x-credx-permission": "underwriting:read",
         "x-credx-requirements": [
           "FR-UW-01"
@@ -3481,6 +3481,18 @@
               "pattern": "^[A-Z_]+(,[A-Z_]+)*$"
             },
             "description": "Comma-separated case statuses."
+          },
+          {
+            "name": "assignee",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "me"
+              ]
+            },
+            "description": "Only the cases assigned to the caller."
           }
         ],
         "responses": {
@@ -3499,7 +3511,7 @@
                         "data": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/UnderwritingCase"
+                            "$ref": "#/components/schemas/UnderwritingListedCase"
                           }
                         }
                       }
@@ -6577,6 +6589,191 @@
         },
         "additionalProperties": false
       },
+      "UnderwritingListedCase": {
+        "type": "object",
+        "required": [
+          "id",
+          "applicationId",
+          "productId",
+          "status",
+          "recommendation",
+          "scoreId",
+          "amount",
+          "approvalLimit",
+          "assigneeId",
+          "makerId",
+          "checkerId",
+          "outcome",
+          "conditionsMetBy",
+          "conditionsMetAt",
+          "allowedActions",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "referenceNo",
+          "applicationAmount",
+          "assigneeName"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "applicationId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "productId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CaseStatus"
+          },
+          "recommendation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "APPROVE",
+              "DECLINE",
+              "REFER",
+              null
+            ]
+          },
+          "scoreId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "amount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The application amount, copied when the case was queued; null for a case queued before task 3."
+          },
+          "approvalLimit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The product's maker approval limit, copied when the case was queued and fixed from then; null means none."
+          },
+          "assigneeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "makerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "checkerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "APPROVED",
+              "CONDITIONALLY_APPROVED",
+              "REJECTED",
+              "WITHDRAWN",
+              null
+            ]
+          },
+          "conditionsMetBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Who confirmed the conditions of a conditional approval."
+          },
+          "conditionsMetAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "allowedActions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "claim",
+                "assign",
+                "approve",
+                "approve_with_conditions",
+                "reject",
+                "refer_to_checker",
+                "checker_approve",
+                "checker_return",
+                "conditions_met"
+              ]
+            }
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "referenceNo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The application's reference number."
+          },
+          "applicationAmount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The amount applied for, also for a case that is not queued yet."
+          },
+          "assigneeName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The full name of the assignee, null when nobody has the case."
+          }
+        },
+        "additionalProperties": false
+      },
       "UnderwritingDecision": {
         "type": "object",
         "required": [
@@ -6589,7 +6786,8 @@
           "justification",
           "isOverride",
           "recommendation",
-          "createdAt"
+          "createdAt",
+          "decidedByName"
         ],
         "properties": {
           "id": {
@@ -6647,6 +6845,13 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "decidedByName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The full name of who decided, also after they left the organization."
           }
         },
         "additionalProperties": false
@@ -6657,7 +6862,8 @@
           "case",
           "application",
           "score",
-          "decisions"
+          "decisions",
+          "assigneeName"
         ],
         "properties": {
           "case": {
@@ -6681,6 +6887,13 @@
             "items": {
               "$ref": "#/components/schemas/UnderwritingDecision"
             }
+          },
+          "assigneeName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The full name of the assignee, null when nobody has the case."
           }
         },
         "additionalProperties": false

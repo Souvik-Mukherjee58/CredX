@@ -40,6 +40,7 @@ const CaseListQuery = z.strictObject({
   limit: schemas.ListQuery.shape.limit,
   cursor: z.string().max(200).optional(),
   status: StatusList.optional(),
+  assignee: z.literal('me').optional(),
 });
 /** By name. The default page of 200 is what the route returned before it had pages; a cursor holds a full name. */
 const AssigneeListQuery = z.strictObject({
@@ -78,12 +79,11 @@ export function createUnderwritingModule(deps) {
       access: 'underwriting:read',
       tenantScoped: true,
       schemas: { query: CaseListQuery },
-      handler: async (req, res) =>
-        sendList(
-          res,
-          await queries.list({ ...req.valid.query, sort: 'createdAt' }, req.auth),
-          req.valid.query.limit,
-        ),
+      handler: async (req, res) => {
+        const { assignee, ...page } = req.valid.query;
+        const request = { ...page, sort: 'createdAt', mine: assignee === 'me' };
+        sendList(res, await queries.list(request, req.auth), page.limit);
+      },
     }),
     route({
       method: 'get',
