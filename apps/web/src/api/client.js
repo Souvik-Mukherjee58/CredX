@@ -1,7 +1,8 @@
 // API client. The access token lives in this module only: never localStorage, sessionStorage or IndexedDB
 // (NFR-SEC-06). Refresh uses the httpOnly cookie plus the X-CSRF header.
 import { tellOtherTabs } from '../lib/session-broadcast.js';
-import { answered, forgetKeys, keyOf } from './idempotency-keys.js';
+import { answered, failureOf, forgetWrites, keyOf } from './open-writes.js';
+import { withTabLock } from './tab-lock.js';
 import {
   ApiError,
   SessionEndedError,
@@ -10,6 +11,7 @@ import {
   TRANSFER_TIMEOUT_MS,
 } from './failures.js';
 
+export { REFRESH_LOCK } from './tab-lock.js';
 export {
   ApiError,
   SessionEndedError,
@@ -57,7 +59,7 @@ export function setSession(session, reason = 'expired') {
     current.abort();
     current = new AbortController();
     refreshing = null;
-    forgetKeys();
+    forgetWrites();
   }
   identity = next;
   accessToken = session?.accessToken ?? null;
@@ -69,11 +71,6 @@ export function startSession(session) {
   setSession(session);
   tellOtherTabs('login');
 }
-
-/** Web Lock that serializes refresh across the tabs of one browser (they share the refresh cookie). */
-export const REFRESH_LOCK = 'credx-session-refresh';
-/** How long a tab waits for another tab's refresh before refreshing anyway. */
-const LOCK_WAIT_MS = 10_000;
 
 /** @param {AbortSignal} owner @returns {Promise<Session>} */
 async function refreshRequest(owner) {
@@ -98,28 +95,6 @@ async function refreshRequest(owner) {
     });
   setSession(body.data);
   return body.data;
-}
-
-/**
- * Runs `fn` while holding the cross-tab refresh lock, so a second tab refreshes only after the first one's response has
- * set the new cookie, and presents that cookie. Safe fallback: without the Web Locks API, or when the lock is not granted
- * within LOCK_WAIT_MS (a stuck tab), `fn` runs directly; the server's grace window covers that race.
- * @template T @param {() => Promise<T>} fn @returns {Promise<T>}
- */
-async function withTabLock(fn) {
-  const locks = globalThis.navigator?.locks;
-  if (typeof locks?.request !== 'function') return fn();
-  const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(LOCK_WAIT_MS) : undefined;
-  let granted = false;
-  try {
-    return await locks.request(REFRESH_LOCK, { signal }, () => {
-      granted = true;
-      return fn();
-    });
-  } catch (err) {
-    if (granted) throw err; // the refresh itself failed
-    return fn();
-  }
 }
 
 /** @type {Promise<Session> | null} */
@@ -160,15 +135,25 @@ export const api = async (path, opts = {}) => (await request(path, opts)).body;
 /** One API call that answers with a file. @param {string} path @returns {Promise<Response>} */
 export const apiFile = async (path) => (await request(path, { file: true })).res;
 
+/** @param {string} path @param {RequestOptions} options */
+async function request(path, options) {
+  const idempotencyKey = options.idempotent ? keyOf(path, options) : undefined;
+  try {
+    const answer = await attempt(path, { ...options, idempotencyKey });
+    if (idempotencyKey) answered(path, options, idempotencyKey);
+    return answer;
+  } catch (err) {
+    throw failureOf(path, options, err);
+  }
+}
+
 /**
  * Sends the request, refreshing an expired token once. A request the API accepts an Idempotency-Key for (`idempotent`)
- * is sent once more after a network failure. It keeps its key until it succeeds (idempotency-keys.js), so the server
+ * is sent once more after a network failure. It keeps its key until it succeeds (open-writes.js), so the server
  * applies it at most once.
- * @param {string} path @param {RequestOptions} options @param {{ resent?: boolean, refreshed?: boolean }} [done]
+ * @param {string} path @param {RequestOptions} opts @param {{ resent?: boolean, refreshed?: boolean }} [done]
  */
-async function request(path, options, done = {}) {
-  const idempotencyKey = options.idempotent ? keyOf(path, options) : undefined;
-  const opts = { ...options, idempotencyKey };
+async function attempt(path, opts, done = {}) {
   const owner = current.signal;
   const limit = deadline(owner, limitFor(opts));
   const res = await send(path, opts, limit).catch((err) => {
@@ -176,7 +161,7 @@ async function request(path, options, done = {}) {
     throw err;
   });
   assertStillCurrent(owner);
-  if (!res) return request(path, options, { ...done, resent: true });
+  if (!res) return attempt(path, opts, { ...done, resent: true });
   if (opts.file && res.ok) return { res, body: null };
   const body = await readBody(res, () => limit.error(sentBy(opts)));
   limit.done();
@@ -184,10 +169,9 @@ async function request(path, options, done = {}) {
   if (!done.refreshed && isExpired(res, body)) {
     await refresh();
     assertStillCurrent(owner);
-    return request(path, options, { ...done, refreshed: true });
+    return attempt(path, opts, { ...done, refreshed: true });
   }
   if (!res.ok) throw new ApiError(res.status, body);
-  if (opts.idempotent) answered(path, options);
   return { res, body };
 }
 

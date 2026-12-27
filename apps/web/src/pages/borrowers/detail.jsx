@@ -27,7 +27,7 @@ const APPLICATION_COLUMNS = [
 ];
 
 /** @param {{ d: import('../../api/endpoints.js').Borrower }} p */
-function BorrowerFacts({ d }) {
+function Facts({ d }) {
   return (
     <dl className="grid max-w-xl grid-cols-2 gap-2 rounded bg-white p-4">
       <dt className="font-medium">PAN</dt>
@@ -48,12 +48,29 @@ function BorrowerFacts({ d }) {
   );
 }
 
+/** The facts, with the identifiers masked until someone allowed to see them asks. @param {{ d: import('../../api/endpoints.js').Borrower }} p */
+function BorrowerFacts({ d }) {
+  const can = useCan();
+  const [unmask, setUnmask] = useState(false);
+  const unmasked = useBorrower(d.id, true, unmask);
+  const shown = unmask ? unmasked.data?.data : undefined;
+  return (
+    <>
+      <Facts d={{ ...d, pan: shown?.pan, phone: shown?.phone }} />
+      {can('pii:read') && !unmask && (
+        <Button variant="secondary" className="mt-2" onClick={() => setUnmask(true)}>
+          Show PAN and phone
+        </Button>
+      )}
+      {unmask && <LoadStatus result={unmasked} name="PAN and phone" />}
+    </>
+  );
+}
+
 export function BorrowerDetailPage() {
   const { id = '' } = useParams();
   const can = useCan();
-  const [unmask, setUnmask] = useState(false);
   const b = useBorrower(id, false);
-  const unmasked = useBorrower(id, true, unmask);
   const pages = useCursorPages();
   const apps = useApplications({ borrowerId: id }, pages.cursor);
   const d = b.data?.data;
@@ -72,13 +89,7 @@ export function BorrowerDetailPage() {
       >
         {d.fullName}
       </PageTitle>
-      <BorrowerFacts d={{ ...d, pan: unmasked.data?.data.pan, phone: unmasked.data?.data.phone }} />
-      {can('pii:read') && !unmask && (
-        <Button variant="secondary" className="mt-2" onClick={() => setUnmask(true)}>
-          Show PAN and phone
-        </Button>
-      )}
-      {unmask && <LoadStatus result={unmasked} name="PAN and phone" />}
+      <BorrowerFacts d={d} />
       <h2 className="mb-2 mt-8 text-lg font-semibold">Applications</h2>
       <PagedTable
         caption="Applications"

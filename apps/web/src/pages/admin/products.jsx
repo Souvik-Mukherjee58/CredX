@@ -6,6 +6,7 @@ import { useProductPages, useProducts } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
+import { useFailure } from '../../hooks/useFailure.js';
 import {
   ProductForm,
   PRODUCT_FIELDS,
@@ -109,10 +110,12 @@ function CreateProduct() {
 function LimitEditor() {
   const qc = useQueryClient();
   const { result, records } = useProductPages('');
-  const { field, choice, submit, error, clearError, busy } = useZodForm(LimitForm, {
+  const failure = useFailure();
+  const { field, choice, submit, busy } = useZodForm(LimitForm, {
     defaultValues: { productId: '', limit: '' },
     apiFields: { makerApprovalLimit: 'limit' },
     onSubmit: (v) => save(v.limit),
+    failure,
     afterSave: (sent) => ({ ...sent, limit: '' }),
   });
   const product = choice('productId');
@@ -126,6 +129,7 @@ function LimitEditor() {
   }
   const remove = useAction(async () => save(null), {
     confirm: () => 'Remove the limit? A maker could then approve any amount alone.',
+    failure,
   });
   return (
     <section aria-label="Maker approval limit" className="mt-6 max-w-3xl rounded bg-white p-4">
@@ -160,11 +164,10 @@ function LimitEditor() {
         </div>
       </form>
       <FormError
-        error={error ?? remove.error}
+        error={failure.error}
         onReload={async () => {
           await reload();
-          clearError();
-          remove.clearError();
+          failure.clear();
         }}
       />
     </section>

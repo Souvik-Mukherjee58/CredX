@@ -1,9 +1,10 @@
 // React Hook Form with a Zod schema (zodResolver). Field errors come from the schema first; API validation
 // details whose path names a field are shown on that field, and the API message is shown above the form.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { problemOf, withoutDetails } from '../lib/problem.js';
+import { useFailure } from './useFailure.js';
 import { useUnsaved } from '../lib/unsaved.js';
 
 /** @template {import('react-hook-form').FieldValues} I @typedef {import('react-hook-form').Path<I>} FieldName the fields of a form whose inputs are `I` */
@@ -27,19 +28,28 @@ function useOnPage() {
  * @param {import('zod').ZodType<O, I>} schema
  * @param {{ defaultValues: import('react-hook-form').DefaultValues<I>,
  *   onSubmit: (values: O) => Promise<S> | S, onSaved?: (saved: S) => Promise<void> | void,
- *   afterSave?: (sent: I) => I, confirm?: (values: O) => string, keepsText?: boolean,
+ *   afterSave?: (sent: I) => I, confirm?: (values: O) => string, keepsText?: boolean, failure?: import('./useFailure.js').Failure,
  *   apiFields?: Record<string, string> }} opts `onSubmit` sends the values; `onSaved` follows a success while the form is
  *   still on the page; `afterSave` gives what the form holds next (what was sent, unless given); `confirm` gives the
  *   question to ask before an action that cannot be undone; `keepsText` false is for a search or calculator, where leaving
- *   loses nothing; `apiFields` maps an API field path to the form's field where the names differ
+ *   loses nothing; `failure` is shared with the other actions of the panel; `apiFields` maps an API field path to the form's field where the names differ
  */
 export function useZodForm(
   schema,
-  { defaultValues, onSubmit, onSaved, afterSave = (sent) => sent, confirm, keepsText = true, apiFields = {} },
+  {
+    defaultValues,
+    onSubmit,
+    onSaved,
+    afterSave = (sent) => sent,
+    confirm,
+    keepsText = true,
+    failure,
+    apiFields = {},
+  },
 ) {
   const form = useForm({ resolver: zodResolver(schema), defaultValues });
-  /** @type {[unknown, (error: unknown) => void]} */
-  const [error, setError] = useState();
+  const own = useFailure();
+  const { error, show, clear } = failure ?? own;
   const { isDirty, isSubmitting } = form.formState;
   const markSaved = useUnsaved(keepsText && isDirty);
   const onPage = useOnPage();
@@ -63,7 +73,7 @@ export function useZodForm(
     placed.forEach(({ detail, name }, i) =>
       form.setError(name, { message: detail.message }, { shouldFocus: i === 0 }),
     );
-    setError(
+    show(
       withoutDetails(
         err,
         placed.map((p) => p.detail),
@@ -84,7 +94,7 @@ export function useZodForm(
 
   const submit = form.handleSubmit(async (values) => {
     if (confirm && !window.confirm(confirm(values))) return;
-    setError(null);
+    clear();
     const sent = form.getValues();
     try {
       const saved = await onSubmit(values);
@@ -122,7 +132,7 @@ export function useZodForm(
     isField,
     submit,
     error,
-    clearError: () => setError(null),
+    clearError: clear,
     markSaved,
     busy: isSubmitting,
   };

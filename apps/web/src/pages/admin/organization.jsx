@@ -1,6 +1,7 @@
 // Organization settings (FR-ORG-02): name and legal name; currency and time zone are shown, locked once used.
 import { useQueryClient } from '@tanstack/react-query';
 import * as endpoints from '../../api/endpoints.js';
+import { refresh } from '../../api/client.js';
 import { keys, latestOf, useOrganization } from '../../hooks/queries.js';
 import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { OrganizationForm, organizationRequest } from '../../forms/admin.forms.js';
@@ -24,6 +25,7 @@ function SettingsForm({ o, load }) {
     onSaved: (saved) => {
       qc.setQueryData(keys.organization(), saved);
       rebase(saved.data);
+      refresh().catch(() => undefined); // the session carries the name shown above every page; the next refresh does it too
     },
   });
   return (

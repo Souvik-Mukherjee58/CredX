@@ -7,6 +7,7 @@ import * as endpoints from '../../api/endpoints.js';
 import { keys, useAssigneePages } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
+import { useFailure } from '../../hooks/useFailure.js';
 import { labelOf } from '../../lib/labels.js';
 import { RecordPicker } from '../../components/picker.jsx';
 import {
@@ -81,9 +82,11 @@ function DecisionPanel({ kase, onDone }) {
 
 /** @param {{ kase: UnderwritingCase, onDone: () => Promise<void> }} p */
 function CheckerPanel({ kase, onDone }) {
+  const failure = useFailure();
   const approve = useZodForm(CheckerApproveForm, {
     defaultValues: { conditions: '' },
     confirm: () => 'Approve this case as checker? It cannot be changed afterwards.',
+    failure,
     onSubmit: async (v) => {
       await endpoints.underwriting.checkerApprove(kase.id, kase.version, checkerApproveRequest(v));
     },
@@ -95,6 +98,7 @@ function CheckerPanel({ kase, onDone }) {
   });
   const ret = useZodForm(CheckerReturnForm, {
     defaultValues: { reason: '' },
+    failure,
     onSubmit: async (v) => {
       await endpoints.underwriting.checkerReturn(kase.id, kase.version, checkerReturnRequest(v));
     },
@@ -111,11 +115,10 @@ function CheckerPanel({ kase, onDone }) {
     <div className="flex max-w-xl flex-col gap-3 rounded bg-white p-4">
       <h2 className="text-lg font-semibold">Checker</h2>
       <FormError
-        error={approve.error ?? ret.error}
+        error={failure.error}
         onReload={async () => {
           await onDone();
-          approve.clearError();
-          ret.clearError();
+          failure.clear();
         }}
       />
       {can('checker_approve') && (

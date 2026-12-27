@@ -6,6 +6,7 @@ import { keys, useApplication, useHistory } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
+import { useFailure } from '../../hooks/useFailure.js';
 import { WithdrawForm, withdrawRequest } from '../../forms/application.forms.js';
 import { labelOf } from '../../lib/labels.js';
 import { useCan } from '../../session.jsx';
@@ -33,16 +34,21 @@ function ActionsPanel({ app }) {
   const qc = useQueryClient();
   const can = useCan();
   const refresh = () => qc.invalidateQueries({ queryKey: keys.application(app.id) });
+  const failure = useFailure();
   const submitApp = useAction(
     async () => {
       await endpoints.applications.act(app.id, { verb: 'submit', version: app.version, body: {} });
       await refresh();
     },
-    { confirm: () => 'Submit this application? It cannot be edited afterwards.' },
+    {
+      confirm: () => 'Submit this application? It cannot be edited afterwards.',
+      failure,
+    },
   );
   const withdraw = useZodForm(WithdrawForm, {
     defaultValues: { reason: '' },
     confirm: () => 'Withdraw this application? This cannot be undone.',
+    failure,
     onSubmit: async (v) => {
       await endpoints.applications.act(app.id, {
         verb: 'withdraw',
@@ -56,11 +62,10 @@ function ActionsPanel({ app }) {
   return (
     <div className="mt-4 flex flex-col gap-3">
       <FormError
-        error={submitApp.error ?? withdraw.error}
+        error={failure.error}
         onReload={async () => {
           await refresh();
-          submitApp.clearError();
-          withdraw.clearError();
+          failure.clear();
         }}
       />
       {app.allowedActions.includes('submit') && (

@@ -81,12 +81,24 @@ export function Select({ label, options, error, hint, id, ...props }) {
 const OUTDATED = {
   VERSION_MISMATCH:
     'Someone else changed this after you opened it, so nothing was saved. What you typed is still here.',
+  CHANGED_MEANWHILE:
+    'This has changed since you opened it, perhaps by your own last save, whose answer did not arrive. Load the latest data to see what is saved. What you typed is still here.',
   INVALID_STATE_TRANSITION: 'This is no longer possible: the status has changed since you opened the page.',
 };
+
+/** @param {string} code a conflict says itself what is in the way */
+const isOutdated = (code) => code in OUTDATED || code === 'CONFLICT';
 
 /** @param {{ error: unknown, onReload?: () => unknown }} p `onReload` is offered when the person was working on old data */
 export function FormError({ error, onReload }) {
   if (!error) return null;
+  const reload = async () => {
+    try {
+      await onReload?.();
+    } catch {
+      // The page shows a failed read itself; this message stays.
+    }
+  };
   const { code, message, details } = problemOf(error);
   return (
     <div role="alert" className="rounded border border-red-700 bg-red-50 p-3 text-sm text-red-900">
@@ -100,8 +112,8 @@ export function FormError({ error, onReload }) {
           ))}
         </ul>
       )}
-      {onReload && code in OUTDATED && (
-        <Button type="button" variant="secondary" className="mt-2" onClick={onReload}>
+      {onReload && isOutdated(code) && (
+        <Button type="button" variant="secondary" className="mt-2" onClick={reload}>
           Load the latest data
         </Button>
       )}

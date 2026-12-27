@@ -8,6 +8,7 @@ import { hasUnsaved, LEAVE_QUESTION } from './lib/unsaved.js';
 import { labelOf } from './lib/labels.js';
 import { returnState } from './lib/return-path.js';
 import { identityOf, logout } from './api/client.js';
+import { forgetKeys } from './api/open-writes.js';
 import { useSession, useCan } from './session.jsx';
 
 /** The page at this address: its code may still be loading, may fail to load, or may break. */
@@ -17,6 +18,7 @@ function Page() {
   // Until the page has its heading; before any effect of the page itself.
   useLayoutEffect(() => {
     document.title = 'CredX';
+    forgetKeys();
   }, [location.pathname]);
   return (
     <ErrorBoundary resetKey={location.key}>
@@ -83,12 +85,9 @@ function useLeaveGuard() {
   }, []);
 }
 
-const logOut = () => {
-  if (!hasUnsaved() || window.confirm(LEAVE_QUESTION)) void logout();
-};
-
-/** @param {{ session: import('./api/client.js').Session, menuOpen: boolean, onMenu: () => void }} p */
-function Header({ session, menuOpen, onMenu }) {
+/** @param {{ session: import('./api/client.js').Session, menuOpen: boolean, onMenu: () => void,
+ *   onLogOut: () => void }} p */
+function Header({ session, menuOpen, onMenu, onLogOut }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-blue-900 px-4 py-3 text-white md:px-6">
       <span className="min-w-0 font-bold break-words">CredX · {session.organization.name}</span>
@@ -105,7 +104,7 @@ function Header({ session, menuOpen, onMenu }) {
         <Link className="underline" to="/account">
           {session.user.fullName} ({labelOf('RoleName', session.role)})
         </Link>
-        <Button variant="secondary" onClick={logOut}>
+        <Button variant="secondary" onClick={onLogOut}>
           Log out
         </Button>
       </span>
@@ -146,18 +145,31 @@ export function AppLayout() {
   const { session, phase, endedBy } = useSession();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   useLeaveGuard();
   if (phase !== 'ready') return <SessionStarting />;
   if (!session) {
     const loggedOut = endedBy !== null && endedBy !== 'expired';
     return <Navigate to="/login" replace state={loggedOut ? null : returnState(location)} />;
   }
+  // The pages go at once, however long the server takes: someone else may be waiting for this computer.
+  if (leaving)
+    return (
+      <p role="status" className="p-8">
+        Logging out…
+      </p>
+    );
+  const logOut = () => {
+    if (hasUnsaved() && !window.confirm(LEAVE_QUESTION)) return;
+    setLeaving(true);
+    void logout();
+  };
   return (
     <div className="min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only">
         Skip to content
       </a>
-      <Header session={session} menuOpen={menuOpen} onMenu={() => setMenuOpen(!menuOpen)} />
+      <Header session={session} menuOpen={menuOpen} onMenu={() => setMenuOpen(!menuOpen)} onLogOut={logOut} />
       <div className="md:flex">
         <MainNavigation open={menuOpen} onChosen={() => setMenuOpen(false)} />
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 md:p-6">

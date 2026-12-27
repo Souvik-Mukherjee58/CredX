@@ -87,17 +87,17 @@ export async function namesOf(q, orgId, userIds) {
   return new Map(rows.map((r) => [r.user_id, r.full_name]));
 }
 
-/** Active members holding a role (last-owner rule; serialized by lockOwnerChanges, not by row locks). @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} roleId @returns {Promise<{ id: string }[]>} */
+/** Active members holding a role (last-owner rule; serialized by lockMemberChanges, not by row locks). @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {string} roleId @returns {Promise<{ id: string }[]>} */
 export const lockActiveWithRole = (tx, orgId, roleId) =>
   tx('memberships').where({ organization_id: orgId, role_id: roleId, status: 'ACTIVE' }).select('id');
 
 /**
- * Serializes the changes that can remove an owner (deactivation, role change) within one organization, until the
- * transaction ends. Taken before any membership row lock: the last-owner count then needs no lock on the other owners'
+ * Serializes the invitations and the changes to members within one organization, until the transaction ends.
+ * Taken before any membership row lock: the last-owner count then needs no lock on the other owners'
  * rows, which a case action holding them in share mode would otherwise deadlock against.
  * @param {import('knex').Knex.Transaction} tx @param {string} orgId
  */
-export async function lockOwnerChanges(tx, orgId) {
+export async function lockMemberChanges(tx, orgId) {
   await tx.raw('SELECT pg_advisory_xact_lock(hashtextextended(?, 7262019003))', [orgId]);
 }
 

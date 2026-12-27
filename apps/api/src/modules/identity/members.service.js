@@ -4,7 +4,7 @@
 import { AppError, forbidden, notFound, businessRule } from '@credx/contracts/errors';
 import { canGrant } from '@credx/contracts/permissions';
 import { uuidv7, randomToken, sha256 } from '../../platform/ids.js';
-import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
+import { inTenantTx } from '../../platform/db.js';
 import { recordResponse } from '../../platform/idempotency.js';
 import * as repo from './identity.repository.js';
 import { toInvitationDto, toMemberDto } from './members.dto.js';
@@ -41,8 +41,20 @@ export function createMembersService({ db, clock, webBaseUrl }) {
     for (const effect of accessEffects) await effect(tx, { ...c, permissions });
   }
 
-  /** Target checks shared by role change, deactivation and reactivation, in the documented order. @param {Tx} tx @param {string} orgId @param {Actor} actor @param {MemberChange} change */
-  async function loadTarget(tx, orgId, actor, change) {
+  /**
+   * The caller as their membership is now: it may have been changed while this request waited. Member changes of one
+   * organization run one at a time from here on. @param {Tx} tx @param {string} orgId @param {Actor} actor
+   */
+  async function actingNow(tx, orgId, actor) {
+    await memberRepo.lockMemberChanges(tx, orgId);
+    const membership = await repo.findMembership(tx, orgId, actor.userId);
+    if (membership?.status !== 'ACTIVE') throw forbidden('You are no longer an active member.');
+    return { ...actor, role: membership.role_name };
+  }
+
+  /** Target checks shared by role change, deactivation and reactivation, in the documented order. @param {Tx} tx @param {string} orgId @param {Actor} caller @param {MemberChange} change */
+  async function loadTarget(tx, orgId, caller, change) {
+    const actor = await actingNow(tx, orgId, caller);
     const target = await memberRepo.lockMember(tx, orgId, change.targetId);
     if (!target) throw notFound('Member');
     if (change.targetId === actor.userId) throw businessRule('You cannot change your own membership.');
@@ -96,7 +108,8 @@ export function createMembersService({ db, clock, webBaseUrl }) {
   /** @param {Tx} tx @param {string} orgId @param {{ actor: Actor, email: string, role: string }} input */
   async function replacePending(tx, orgId, input) {
     const pending = await repo.pendingInvitation(tx, orgId, input.email);
-    if (pending && !canGrant(input.actor.role, pending.role_name))
+    const inForce = pending && pending.expires_at > clock.now();
+    if (inForce && !canGrant(input.actor.role, pending.role_name))
       throw forbidden('Your role cannot replace this invitation.');
     const user = await repo.findUserByEmail(tx, input.email);
     if (user && (await repo.findMembership(tx, orgId, user.id)))
@@ -151,43 +164,38 @@ export function createMembersService({ db, clock, webBaseUrl }) {
 
     /** POST /auth/invitations and POST /users. @param {Actor} actor @param {{ email: string, role: import('@credx/contracts/responses').RoleName }} input */
     invite(actor, input) {
-      const create = () =>
-        inTenantTx(db, async (tx, orgId) => {
-          if (!canGrant(actor.role, input.role)) throw forbidden('Your role cannot grant this role.');
-          const replaced = await replacePending(tx, orgId, { actor, ...input });
-          const role = await systemRole(tx, input.role);
-          const token = randomToken();
-          const now = clock.now();
-          const inv = await repo.insertInvitation(tx, orgId, {
-            id: uuidv7(),
-            email: input.email,
-            role_id: role.id,
-            token_hash: sha256(token),
-            invited_by: actor.userId,
-            created_at: now,
-            expires_at: new Date(now.getTime() + INVITE_TTL_MS),
-          });
-          await audit.record(tx, {
-            orgId,
-            actorId: actor.userId,
-            action: 'user.invited',
-            entityType: 'invitation',
-            entityId: inv.id,
-            after: { role: input.role, replaced },
-          });
-          return toInvitationDto(inv, input.role, `${webBaseUrl}/invitations/accept#token=${token}`);
+      return inTenantTx(db, async (tx, orgId) => {
+        // Two invitations of one person at once follow each other, and the newest replaces the other.
+        const inviter = await actingNow(tx, orgId, actor);
+        if (!canGrant(inviter.role, input.role)) throw forbidden('Your role cannot grant this role.');
+        const replaced = await replacePending(tx, orgId, { actor: inviter, ...input });
+        const role = await systemRole(tx, input.role);
+        const token = randomToken();
+        const now = clock.now();
+        const inv = await repo.insertInvitation(tx, orgId, {
+          id: uuidv7(),
+          email: input.email,
+          role_id: role.id,
+          token_hash: sha256(token),
+          invited_by: actor.userId,
+          created_at: now,
+          expires_at: new Date(now.getTime() + INVITE_TTL_MS),
         });
-      return create().catch((err) => {
-        // Another invitation of the same person was made first; the newest replaces it, as when they follow each other.
-        if (isUniqueViolation(err, 'uq_invitations_organization_id_email_pending')) return create();
-        throw err;
+        await audit.record(tx, {
+          orgId,
+          actorId: actor.userId,
+          action: 'user.invited',
+          entityType: 'invitation',
+          entityId: inv.id,
+          after: { role: input.role, replaced },
+        });
+        return toInvitationDto(inv, input.role, `${webBaseUrl}/invitations/accept#token=${token}`);
       });
     },
 
     /** @param {Actor} actor @param {MemberChange & { role: string }} change */
     changeRole(actor, change) {
       return inTenantTx(db, async (tx, orgId) => {
-        await memberRepo.lockOwnerChanges(tx, orgId);
         const target = await loadTarget(tx, orgId, actor, change);
         if (change.role !== 'ORG_OWNER') await assertNotLastOwner(tx, orgId, target);
         const role = await systemRole(tx, change.role);
@@ -217,7 +225,6 @@ export function createMembersService({ db, clock, webBaseUrl }) {
         // Before the member row lock (a rotation's insert takes a key-share lock on it): a refresh racing this
         // deactivation then either finishes first and is revoked below, or sees the membership deactivated.
         await repo.lockUserSessions(tx, change.targetId);
-        await memberRepo.lockOwnerChanges(tx, orgId);
         const target = await loadTarget(tx, orgId, actor, change);
         if (target.status !== 'ACTIVE')
           throw new AppError('INVALID_STATE_TRANSITION', 'Member is already deactivated.');

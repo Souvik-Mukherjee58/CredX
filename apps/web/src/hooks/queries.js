@@ -31,12 +31,13 @@ export const useBorrowers = (q, page = {}) =>
     queryFn: () => endpoints.borrowers.list({ q, limit: 25, cursor: page.cursor }),
   });
 
-/** @param {string} id @param {boolean} unmask @param {boolean} [enabled] */
+/** An unmasked read is audited, so it is not kept: each time it is shown again it is read again. @param {string} id @param {boolean} unmask @param {boolean} [enabled] */
 export const useBorrower = (id, unmask, enabled = true) =>
   useQuery({
     queryKey: keys.borrower(id, unmask),
     queryFn: () => endpoints.borrowers.get(id, unmask),
     enabled,
+    ...(unmask ? { gcTime: 0 } : {}),
   });
 
 /** @param {string} id @param {string} [cursor] */

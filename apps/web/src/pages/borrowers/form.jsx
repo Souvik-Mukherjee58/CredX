@@ -6,6 +6,7 @@ import { keys, latestOf, useBorrower } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useAction } from '../../hooks/useAction.js';
+import { useFailure } from '../../hooks/useFailure.js';
 import {
   BorrowerForm,
   BorrowerEditForm,
@@ -66,6 +67,7 @@ export function BorrowerNewPage() {
 function EditForm({ d, load }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const failure = useFailure();
   const save = useRecordForm(BorrowerEditForm, {
     record: d,
     toValues: (b) => ({
@@ -77,6 +79,7 @@ function EditForm({ d, load }) {
     load,
     apiFields: BORROWER_FIELDS,
     onSubmit: (v, base) => endpoints.borrowers.update(d.id, base.version, borrowerUpdateRequest(v)),
+    failure,
     onSaved: (saved) => {
       qc.setQueryData(keys.borrower(d.id, false), saved); // the page it goes to shows what was saved at once
       navigate(`/borrowers/${d.id}`);
@@ -88,6 +91,7 @@ function EditForm({ d, load }) {
     },
     {
       confirm: () => `Delete ${d.fullName}? This cannot be undone.`,
+      failure,
       onDone: () => {
         save.markSaved();
         navigate('/borrowers');
@@ -98,13 +102,7 @@ function EditForm({ d, load }) {
     <section className="max-w-lg">
       <PageTitle>Edit borrower</PageTitle>
       <form onSubmit={save.submit} noValidate className="flex flex-col gap-4">
-        <FormError
-          error={save.error ?? remove.error}
-          onReload={async () => {
-            await save.loadLatest();
-            remove.clearError();
-          }}
-        />
+        <FormError error={failure.error} onReload={save.loadLatest} />
         <SharedFields field={save.field} />
         <Button type="submit" disabled={save.busy}>
           Save

@@ -1,6 +1,7 @@
 // One function per API operation used by the web app. Bodies are built and validated by src/forms; the answers are the
 // response types of the contracts package.
 import { api, apiFile } from './client.js';
+import { withTabLock } from './tab-lock.js';
 
 /** @typedef {import('@credx/contracts/responses').Session} Session */
 /** @typedef {import('@credx/contracts/responses').Borrower} Borrower */
@@ -19,13 +20,16 @@ export function query(params) {
   return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)]))}` : '';
 }
 
+/** A call that starts a session, and so replaces the cookie of every tab. @param {string} path @param {unknown} body @returns {Promise<One<Session>>} */
+const signIn = (path, body) => withTabLock(() => api(path, { method: 'POST', body }));
+
 export const auth = {
   /** @param {unknown} body @returns {Promise<One<Session>>} */
-  register: (body) => api('/auth/register-organization', { method: 'POST', body }),
+  register: (body) => signIn('/auth/register-organization', body),
   /** @param {unknown} body @returns {Promise<One<Session>>} */
-  login: (body) => api('/auth/login', { method: 'POST', body }),
+  login: (body) => signIn('/auth/login', body),
   /** @param {unknown} body @returns {Promise<One<Session>>} */
-  accept: (body) => api('/auth/invitations/accept', { method: 'POST', body }),
+  accept: (body) => signIn('/auth/invitations/accept', body),
   /** @param {unknown} body @returns {Promise<null>} */
   changePassword: (body) => api('/auth/password', { method: 'POST', body, usesCookie: true }),
 };

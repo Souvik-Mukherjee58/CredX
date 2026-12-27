@@ -1,5 +1,5 @@
 // EMI and DTI calculators (FR-FIN-01, FR-FIN-02).
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import * as endpoints from '../api/endpoints.js';
 import { useZodForm } from '../hooks/useZodForm.js';
 import { EmiForm, emiRequest, DtiForm, dtiRequest } from '../forms/calculator.forms.js';
@@ -7,7 +7,6 @@ import { Button, Table, MoneyText, PageTitle } from '../components/ui.jsx';
 import { Input, FormError } from '../components/fields.jsx';
 
 /** @typedef {import('@credx/contracts/responses').EmiResult} EmiResult */
-/** @typedef {import('@credx/contracts/responses').DtiResult} DtiResult */
 
 /** @type {import('../components/ui.jsx').Column<EmiResult['schedule'][number]>[]} */
 const SCHEDULE_COLUMNS = [
@@ -18,19 +17,45 @@ const SCHEDULE_COLUMNS = [
   { key: 'closingBalance', label: 'Balance', render: (r) => <MoneyText value={r.closingBalance} /> },
 ];
 
+/**
+ * The result of the numbers on screen: changing one takes it away. @template V @template R
+ * @param {(values: V) => Promise<{ data: R }>} run
+ */
+function useResult(run) {
+  /** @type {[R | undefined, (result: R | undefined) => void]} */
+  const [result, setResult] = useState();
+  const asked = useRef(0);
+  const clear = () => {
+    asked.current += 1;
+    setResult(undefined);
+  };
+  const calculate = async (/** @type {V} */ values) => {
+    clear();
+    const mine = asked.current;
+    const { data } = await run(values);
+    if (asked.current === mine) setResult(data);
+  };
+  return { result, clear, calculate };
+}
+
 function EmiCalculator() {
-  /** @type {[EmiResult | undefined, (emi: EmiResult) => void]} */
-  const [emi, setEmi] = useState();
+  const {
+    result: emi,
+    clear,
+    calculate,
+  } = useResult((/** @type {import('zod').output<typeof EmiForm>} */ v) =>
+    endpoints.calculations.emi(emiRequest(v)),
+  );
   const { field, submit, error, busy } = useZodForm(EmiForm, {
     defaultValues: { principal: '', rate: '', tenure: '' },
     apiFields: { annualRate: 'rate', tenureMonths: 'tenure' },
     keepsText: false,
-    onSubmit: async (v) => setEmi((await endpoints.calculations.emi(emiRequest(v))).data),
+    onSubmit: calculate,
   });
   return (
     <div>
       <h2 className="mb-4 text-xl font-semibold">EMI calculator</h2>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      <form onSubmit={submit} onChange={clear} noValidate className="flex flex-col gap-3">
         <FormError error={error} />
         <Input label="Principal (₹)" inputMode="decimal" {...field('principal')} />
         <Input label="Annual rate (%)" inputMode="decimal" {...field('rate')} />
@@ -62,18 +87,23 @@ function EmiCalculator() {
 }
 
 function DtiCalculator() {
-  /** @type {[DtiResult | undefined, (dti: DtiResult) => void]} */
-  const [dti, setDti] = useState();
+  const {
+    result: dti,
+    clear,
+    calculate,
+  } = useResult((/** @type {import('zod').output<typeof DtiForm>} */ v) =>
+    endpoints.calculations.dti(dtiRequest(v)),
+  );
   const { field, submit, error, busy } = useZodForm(DtiForm, {
     defaultValues: { income: '', obligations: '', emi: '' },
     apiFields: { monthlyIncome: 'income', monthlyObligations: 'obligations', proposedEmi: 'emi' },
     keepsText: false,
-    onSubmit: async (v) => setDti((await endpoints.calculations.dti(dtiRequest(v))).data),
+    onSubmit: calculate,
   });
   return (
     <div>
       <h2 className="mb-4 text-xl font-semibold">DTI calculator</h2>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      <form onSubmit={submit} onChange={clear} noValidate className="flex flex-col gap-3">
         <FormError error={error} />
         <Input label="Monthly income (₹)" inputMode="decimal" {...field('income')} />
         <Input label="Existing monthly obligations (₹)" inputMode="decimal" {...field('obligations')} />
