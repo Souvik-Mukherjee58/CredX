@@ -15,7 +15,7 @@ import { LABELS, STATES, disallowed } from './pdf-allowed.js';
 
 const CONSTANTS = new Set(['true', 'false', 'null']);
 /** Arrays whose items the checks need. */
-const LISTED = new Set(['Filter', 'W', 'Index', 'Kids']);
+const LISTED = new Set(['Filter', 'W', 'Index', 'Kids', 'H', 'Procsets']);
 /** @type {Place} */
 const NOWHERE = { key: null, direct: true };
 
@@ -145,10 +145,13 @@ export class ObjectReader extends Lexer {
     const value = this.value({ key: free ? null : key, direct: true });
     dict.entries.set(key, value);
     if (value.k === 'ref') dict.targets?.push(value.v);
-    else dict.targets = null;
+    else if (!isEmpty(value)) dict.targets = null;
     if (!free) dict.problem ??= disallowed(key, value, this.buf);
   }
 }
+
+/** A form may give a state without a drawing as `<< >>`. @param {Value} value */
+const isEmpty = (value) => value.k === 'dict' && value.entries.size === 0;
 
 /** Whether every key of this dictionary may be any name because of where it stands. @param {Place} place */
 export const isStates = (place) => place.direct && place.key !== null && STATES.has(place.key);

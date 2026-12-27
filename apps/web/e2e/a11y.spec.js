@@ -22,6 +22,9 @@ test('every page has no serious or critical axe violation', async ({ page, reque
   await scan(page, '/register', 'Register your organization');
   await scan(page, '/login', 'Log in');
   await scan(page, '/invitations/accept', 'Accept invitation');
+  await scan(page, '/password-reset', 'Set a new password');
+  await scan(page, `/password-reset#token=${'A'.repeat(43)}`, 'Set a new password');
+  await expect(page.getByLabel('New password again')).toBeVisible();
   const world = await createWorld(request, 'a11y');
   const queued = await world.queuedCase();
   const draft = await world.application({

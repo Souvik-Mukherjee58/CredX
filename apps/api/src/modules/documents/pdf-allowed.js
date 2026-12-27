@@ -48,6 +48,7 @@ const KEYS = words(`
   TextDecorationColor TextDecorationThickness TextDecorationType RubyAlign RubyPosition WarichuAlign WarichuPosition
   GlyphOrientationVertical ColumnCount ColumnGap ColumnWidths ListNumbering RowSpan ColSpan Headers Scope Summary
   Role checked Desc PTEX.FileName PTEX.PageNumber PTEX.InfoDict PTEX.Fullbanner
+  RLAFencoding PDFDocEncoding Procsets
 `);
 
 const TYPES = words(`
@@ -97,6 +98,9 @@ const nameIn = (allowed) => (v) => {
   return allowed.has(v.v) ? null : v.v;
 };
 
+/** @type {(v: Value) => string | null} */
+const reference = (v) => (v.k === 'ref' ? null : '');
+
 /**
  * Keys whose value is checked as well. Each gives null when it is allowed, or the name to blame ('' for the key).
  * @type {Record<string, (v: Value, buf: Buffer) => string | null>}
@@ -108,6 +112,11 @@ const VALUES = {
   // Flags of an annotation or a bookmark. The name of another file is never a number.
   F: (v) => (v.k === 'int' ? null : ''),
   URI: (v, buf) => (v.k === 'string' && ADDRESS.test(stringValue(buf, v)) ? null : ''),
+  // Names outside the standard that known producers write, accepted one by one with the value they are given:
+  // encodings in the resources of a form (ReportLab, Acrobat), and Matplotlib's spelling of /ProcSet.
+  RLAFencoding: reference,
+  PDFDocEncoding: reference,
+  Procsets: (v) => (v.k === 'array' && v.names ? null : ''),
   Filter: (v) => {
     const names = v.k === 'name' ? [v.v] : v.k === 'array' ? v.names : null;
     if (!names) return '';

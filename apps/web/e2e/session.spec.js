@@ -101,8 +101,9 @@ test('a changed password logs out the other devices, and only the new one works'
   await expect(other.getByRole('heading', { name: 'Log in' })).toBeVisible();
   await fillLogIn(other, world.owner);
   await expect(other.getByRole('alert')).toBeVisible();
+  // Back to the page the person had opened when the session ended.
   await fillLogIn(other, { ...world.owner, password: changed });
-  await expect(other.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(other.getByRole('heading', { name: 'Borrowers' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
   await laptop.close();

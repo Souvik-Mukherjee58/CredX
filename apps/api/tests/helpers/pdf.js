@@ -110,3 +110,44 @@ export function packedPdf(
 
 /** Whether the upload route would take the file. @param {import('../../src/modules/documents/pdf-scan.js').ScanResult} r */
 export const accepted = (r) => r.refused === null && r.activeContent.length === 0 && r.pages <= 200;
+
+/** The tables of a hint stream: a page table of 36 bytes, then a table of shared objects of 24. */
+export const hintTables = () => {
+  const data = Buffer.alloc(60);
+  data.writeUInt32BE(1, 0);
+  return data;
+};
+
+/** Object 21, a hint stream. @param {{ dict?: string, data?: Buffer | string }} [opts] */
+export const hintStream = ({ dict = '/S 36 /Filter /FlateDecode', data = deflateSync(hintTables()) } = {}) =>
+  streamOf(dict, data);
+
+/**
+ * A PDF written for fast web view: object 20 stands first and leads to the hint stream, object 21.
+ * @param {{ hint?: Buffer | string, more?: Objects, h?: (start: number, length: number) => string,
+ *   first?: (h: string) => string }} [opts]
+ */
+export function linearizedPdf({
+  hint = hintStream(),
+  more = {},
+  h = (start, length) => `[${start} ${length}]`,
+  first = (range) => `<< /Linearized 1 /L 5000 /H ${range} /O 3 /E 900 /N 1 /T 1200 >>`,
+} = {}) {
+  const head = L('%PDF-1.7\n20 0 obj\n');
+  const hintObject = Buffer.concat([L('21 0 obj\n'), bytes(hint), L('\nendobj\n')]);
+  const WIDTH = 160;
+  const start = head.length + WIDTH + '\nendobj\n'.length;
+  const before = Buffer.concat([
+    head,
+    L(first(h(start, hintObject.length)).padEnd(WIDTH)),
+    L('\nendobj\n'),
+    hintObject,
+  ]);
+  const rows = `20 1\n0000000009 00000 n \n21 1\n${String(start).padStart(10, '0')} 00000 n \n`;
+  const at = before.length;
+  const table = L(`xref\n${rows}trailer\n<< /Size 30 /Root 1 0 R >>\nstartxref\n0\n%%EOF\n`);
+  return section(
+    { ...pageObjects(), ...more },
+    { before: Buffer.concat([before, table]), trailer: `/Root 1 0 R /Prev ${at}` },
+  );
+}

@@ -71,7 +71,7 @@ export const decodeName = (raw) =>
  */
 /**
  * `problem`: the first name that is not allowed, which only a dictionary of free names may hold; `targets`: what the values
- * refer to, when every one is a reference.
+ * refer to, when every one is a reference or an empty dictionary.
  * @typedef {{ k: 'dict', entries: Map<string, Value>, problem: string | null, targets: number[] | null }} Dict
  */
 /** @typedef {Atom | Ref | ArrayValue | Dict} Value */

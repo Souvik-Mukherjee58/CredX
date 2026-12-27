@@ -16,6 +16,7 @@ import { assertProfile, readIndex, INDEX } from './pdf-contents.js';
 import { XrefEntries } from './pdf-xref.js';
 import { Uses } from './pdf-uses.js';
 import { PageTree } from './pdf-pages.js';
+import { HintStream } from './pdf-hints.js';
 
 export { decodeName, MAX_DEPTH } from './pdf-lexer.js';
 export { MAX_INFLATED_BYTES };
@@ -41,6 +42,8 @@ class Document {
     this.pages = new PageTree();
     this.streamCount = 0;
     this.objectStart = 0;
+    this.hint = new HintStream();
+    this.hintEnd = 0;
     /** @type {Map<number, number>} where each object starts */
     this.starts = new Map();
     /** @type {Map<number, number[]>} the objects in each object stream */
@@ -74,10 +77,12 @@ class Document {
     this.keywords.add(reader.keyword('obj'));
     this.starts.set(this.objectStart, num);
     const value = reader.value();
+    if (this.starts.size === 1) this.hint.announce(value);
     reader.space();
     if (value.k === 'dict' && buf[reader.i] === 0x73) this.stream(num, value);
     else this.plain(num, value);
     reader.keyword('endobj');
+    if (this.hint.isAt(this.objectStart)) this.hintEnd = reader.i;
   }
 
   /** An object that is not a stream. @param {number} num @param {import('./pdf-objects.js').Value} value */
@@ -92,10 +97,11 @@ class Document {
   stream(num, dict) {
     const { buf, reader } = this;
     reader.keyword('stream');
-    this.uses.onFixed(dict);
+    const isHint = this.hint.isAt(this.objectStart);
+    if (!isHint) this.uses.onFixed(dict);
     this.streamCount += 1;
     if (this.streamCount > MAX_STREAMS) throw refusal.tooManyStreams();
-    const kind = kindOf(dict);
+    const kind = isHint ? 'hint' : kindOf(dict);
     const { start, end, next, owedLength } = streamBounds(buf, reader.i, dict);
     // Contents that are read must have one length only, whatever version of the object that gives it is used.
     if (owedLength !== null) this.owed.push({ start, next, num: owedLength, once: kind !== 'data' });
@@ -104,16 +110,24 @@ class Document {
     reader.keyword('endstream');
   }
 
-  /** @param {number} num @param {'objects' | 'xref' | 'profile'} kind @param {import('./pdf-streams.js').Stream} s */
+  /** @param {number} num @param {'objects' | 'xref' | 'profile' | 'hint'} kind @param {import('./pdf-streams.js').Stream} s */
   structure(num, kind, s) {
     const data = decode(this.buf, s, this.budget);
     if (kind === 'profile') assertProfile(data);
+    else if (kind === 'hint') this.hints(s.dict, data);
     else if (kind === 'objects') this.packed(num, s.dict, data);
     else {
       this.xref.sections.add(this.objectStart);
       this.xref.readStream(data, s.dict);
       this.trailer(s.dict);
     }
+  }
+
+  /** The tables of a file written for fast web view; no object may follow them. @param {Dict} dict @param {Buffer} data */
+  hints(dict, data) {
+    this.hint.read(dict, data);
+    if (data.toString('latin1').search(STRUCTURE) !== -1)
+      throw refusal.ambiguous('an object in an unexpected place');
   }
 
   /** The objects of an object stream: its index, then each object exactly where the index says. @param {number} num @param {Dict} dict @param {Buffer} data */
@@ -173,6 +187,7 @@ class Document {
     const { buf } = this;
     this.xref.verify(buf, this);
     this.pages.verify();
+    this.hint.verify(buf, this.hintEnd);
     for (const m of buf.toString('latin1').matchAll(STRUCTURE))
       if (!this.keywords.has(m.index)) throw refusal.ambiguous('an object in an unexpected place');
     for (const owed of this.owed) this.assertLength(owed);
