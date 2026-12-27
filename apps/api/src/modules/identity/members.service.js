@@ -8,7 +8,7 @@ import { inTenantTx } from '../../platform/db.js';
 import { recordResponse } from '../../platform/idempotency.js';
 import * as repo from './identity.repository.js';
 import { toInvitationDto, toMemberDto } from './members.dto.js';
-import { endInvitations } from './invitations.js';
+import { endInvitations } from './invitations.service.js';
 import * as memberRepo from './members.repository.js';
 import * as audit from '../audit/index.js';
 

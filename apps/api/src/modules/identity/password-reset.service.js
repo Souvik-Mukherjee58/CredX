@@ -33,11 +33,13 @@ async function organizationsOf(tx, user) {
  * @param {Tx} tx @param {{ user: UserRow, action: string, organizations: { organization_id: string }[], details: object }} e
  */
 async function auditEverywhere(tx, { user, action, organizations, details }) {
-  const event = { actorType: /** @type {const} */ ('SYSTEM'), action, entityType: 'user', entityId: user.id };
-  await audit.record(tx, { ...event, orgId: null, after: details });
+  /** @param {string | null} orgId @param {object} [after] */
+  const record = (orgId, after) =>
+    audit.record(tx, { actorType: 'SYSTEM', action, entityType: 'user', entityId: user.id, orgId, after });
+  await record(null, details);
   for (const { organization_id: orgId } of organizations) {
     await setTenant(tx, orgId);
-    await audit.record(tx, { ...event, orgId });
+    await record(orgId);
   }
 }
 

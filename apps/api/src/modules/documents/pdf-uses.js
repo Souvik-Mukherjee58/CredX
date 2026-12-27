@@ -79,10 +79,9 @@ export class Uses {
   }
 
   /** Free names may be the states of an appearance, which lead to streams. @param {Dict} dict @param {boolean} states */
-  assertStates(dict, states) {
-    if (!states || !dict.targets) return this.blame(/** @type {string} */ (dict.problem));
-    for (const num of dict.targets) this.mustBeStreams.add(num);
-    return undefined;
+  assertStates({ problem, targets }, states) {
+    if (states && targets) for (const num of targets) this.mustBeStreams.add(num);
+    else if (problem !== null) this.blame(problem);
   }
 
   /** The checks that need every object. */

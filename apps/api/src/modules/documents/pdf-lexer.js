@@ -5,20 +5,10 @@ export const MAX_DEPTH = 32;
 const MAX_NAME = 127;
 const MAX_DIGITS = 15;
 
-const REASONS = /** @type {const} */ ({
-  malformed: 'malformed',
-  ambiguous: 'ambiguous',
-  incomplete: 'incomplete',
-  notAllowed: 'not allowed',
-  encrypted: 'encrypted',
-  tooLarge: 'too large',
-  unreadable: 'unreadable',
-  unsupported: 'unsupported compression',
-  tooManyStreams: 'too many streams',
-});
 /**
  * Why a PDF was refused. 'timed out' and 'too complex' come from the worker limits (pdf-scan.pool.js).
- * @typedef {typeof REASONS[keyof typeof REASONS] | 'timed out' | 'too complex'} Reason
+ * @typedef {'malformed' | 'ambiguous' | 'incomplete' | 'not allowed' | 'encrypted' | 'too large' | 'unreadable'
+ *   | 'unsupported compression' | 'too many streams' | 'timed out' | 'too complex'} Reason
  */
 
 /** Why a file was not understood. `detail` names the thing in the file, never its content. */
@@ -32,15 +22,24 @@ export class PdfRefusal extends Error {
   }
 }
 
+/** @param {{ reason: Reason }} why @returns {(detail?: string) => PdfRefusal} */
+const refusing =
+  ({ reason }) =>
+  (detail) =>
+    new PdfRefusal(reason, detail);
+
 /** One maker of refusals per reason: `throw refusal.ambiguous('a key that is given twice')`. */
-export const refusal = /** @type {Record<keyof typeof REASONS, (detail?: string) => PdfRefusal>} */ (
-  Object.fromEntries(
-    Object.entries(REASONS).map(([key, reason]) => [
-      key,
-      (/** @type {string | undefined} */ detail) => new PdfRefusal(reason, detail),
-    ]),
-  )
-);
+export const refusal = {
+  malformed: refusing({ reason: 'malformed' }),
+  ambiguous: refusing({ reason: 'ambiguous' }),
+  incomplete: refusing({ reason: 'incomplete' }),
+  notAllowed: refusing({ reason: 'not allowed' }),
+  encrypted: refusing({ reason: 'encrypted' }),
+  tooLarge: refusing({ reason: 'too large' }),
+  unreadable: refusing({ reason: 'unreadable' }),
+  unsupported: refusing({ reason: 'unsupported compression' }),
+  tooManyStreams: refusing({ reason: 'too many streams' }),
+};
 
 /** @param {string} chars */
 const table = (chars) => {

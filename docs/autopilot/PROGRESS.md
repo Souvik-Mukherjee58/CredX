@@ -8,13 +8,20 @@ file is in git history (commit f77f7a3).
 - [x] `last-gaps` created from origin/main (f77f7a3) in the worktree `A:\CredX-last-gaps`.
       `A:\CredX` held one uncommitted change that this run did not make: the newline at
       the end of `docs/autopilot/PROGRESS.md` is gone. It was left as it is.
-- [ ] Draft pull request opened
+- [x] Draft pull request opened: #5
 
 ## Tasks
-- [ ] Task 1 Ended sessions stop working at once
-- [ ] Task 2 A safe way back for a forgotten password
-- [ ] Task 3 Two known gaps (FP-13 invitations, FP-14 dates of birth)
-- [ ] Task 4 A PDF check that fails closed
+- [x] Task 1 Ended sessions stop working at once (d91aac4)
+- [x] Task 2 A safe way back for a forgotten password (d91aac4; the runbook's commands were run)
+- [x] Task 3 Two known gaps (FP-13 invitations, FP-14 dates of birth) (6d18cb7)
+- [x] Task 4 A PDF check that fails closed (0f8e735, 8e766a5)
+      The owner's reviewer found that d91aac4 refused every linearized file. Fixed in 8e766a5.
+      Real files made in containers (LibreOffice 7.4, pdfLaTeX, ReportLab 5.2.0, img2pdf 0.6.3,
+      pypdf 7.4.2, Matplotlib 3.11.2) with the ten older fixtures: 35 files, each also through
+      qpdf 12.2.0 linearized and not, with and without object streams: 175 of 175 accepted
+      (150 of 175 once linearized files were accepted, before the private names). 8 of 8
+      linearized files with a script, an attachment, a launch action or a false /H refused.
+      Not tested: a file linearized by Acrobat itself; none was at hand.
 - [ ] Task 5 Find and move the real scaling limit
 - [ ] Task 6 Independent review until it is really clean
 - [ ] Task 7 Final checks

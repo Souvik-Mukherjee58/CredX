@@ -12,7 +12,7 @@ import { uuidv7, sha256 } from '../../platform/ids.js';
 import { inOrgTx, isUniqueViolation, setTenant } from '../../platform/db.js';
 import { hashPassword } from '../../platform/passwords.js';
 import * as repo from './identity.repository.js';
-import { usableInvitation } from './invitations.js';
+import { usableInvitation } from './invitations.service.js';
 import { lockMemberAccess } from './members.repository.js';
 import { assertPolicy } from './credentials.service.js';
 import * as audit from '../audit/index.js';
