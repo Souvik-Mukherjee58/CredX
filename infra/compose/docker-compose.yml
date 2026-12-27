@@ -52,6 +52,7 @@ services:
     environment:
       WORKER_DATABASE_URL: '' # the worker role's credentials stay out of the API container (task 7)
       MIGRATION_DATABASE_URL: '' # so does the owner role's: only the migrate job uses it (review round 1)
+    stop_grace_period: 30s # above SHUTDOWN_TIMEOUT_MS, so the process ends itself first
     ports: ['127.0.0.1:3000:3000'] # local only: /metrics is unauthenticated on this port (G2-F-09)
     read_only: true
     tmpfs: [/tmp]
@@ -75,6 +76,7 @@ services:
     image: credx-api:local
     env_file: .env
     command: ['node', 'src/worker.js']
+    stop_grace_period: 30s # above SHUTDOWN_TIMEOUT_MS
     environment:
       # Its own role only (task 7): the API role's credentials are replaced, not kept beside it.
       # Empty when unset (jobs that start only the stores have no .env): the worker then refuses to start on its own.

@@ -1,26 +1,56 @@
 // API entry point.
 import { loadConfig, ConfigError } from './config/index.js';
-import { createLogger } from './platform/logger.js';
+import { createLogger, errorFields } from './platform/logger.js';
 import { connectStores } from './platform/stores.js';
 import { createApp } from './app.js';
-import { startServer } from './platform/lifecycle.js';
+import { startServer, stopOnSignal } from './platform/lifecycle.js';
 import { assertNoHeapFlag, assertScanHeapLimit, ScanLimitError } from './modules/documents/index.js';
 
 async function main() {
-  assertNoHeapFlag(); // first, before the configuration: the flag needs none to be refused (task 9)
+  assertNoHeapFlag(); // first, before the configuration: the flag needs none to be refused
   const config = loadConfig(process.env);
   const logger = createLogger({ level: config.LOG_LEVEL });
-  // Before anything connects: a V8 heap flag would lift the PDF scan worker's heap limit (task 9).
-  await assertScanHeapLimit({ memoryMb: config.PDF_SCAN_MEMORY_MB });
-  const stores = await connectStores(config);
-  const { app } = createApp({ ...stores, config, logger, clock: { now: () => new Date() } });
-  const { shutdown } = await startServer({ app, port: config.PORT, close: stores.close, logger });
-  logger.info({ port: config.PORT }, 'api listening');
-  const stop = () => {
-    shutdown().then(() => process.exit(0));
-  };
-  process.on('SIGTERM', stop);
-  process.on('SIGINT', stop);
+  let stopping = false;
+  /** @type {Awaited<ReturnType<typeof startServer>> | null} */
+  let running = null;
+
+  async function start() {
+    // Before anything connects: a V8 heap flag would lift the PDF scan worker's heap limit.
+    await assertScanHeapLimit({ memoryMb: config.PDF_SCAN_MEMORY_MB });
+    const stores = await connectStores(config, { logger });
+    if (stopping) return stores.close();
+    const { app } = createApp({
+      ...stores,
+      config,
+      logger,
+      clock: { now: () => new Date() },
+      isStopping: () => stopping,
+    });
+    try {
+      running = await startServer({ app, port: config.PORT, close: stores.close, logger });
+    } catch (err) {
+      logger.fatal({ port: config.PORT, err: errorFields(err) }, 'cannot listen on the port');
+      await stores.close();
+      process.exit(1);
+    }
+    logger.info({ port: config.PORT }, 'api listening');
+    return undefined;
+  }
+
+  /** @type {Promise<void>} */
+  let started = Promise.resolve();
+  stopOnSignal({
+    logger,
+    deadlineMs: config.SHUTDOWN_TIMEOUT_MS,
+    stop: async () => {
+      stopping = true;
+      await started;
+      await running?.shutdown();
+    },
+    force: () => running?.force(),
+  });
+  started = start();
+  await started;
 }
 
 main().catch((err) => {

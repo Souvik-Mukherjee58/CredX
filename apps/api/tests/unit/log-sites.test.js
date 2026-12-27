@@ -31,6 +31,8 @@ const ALLOWED = {
   idempotencyDeleted: 'count',
   streamEntriesTrimmed: 'count',
   orphansDeleted: 'count',
+  store: 'postgres or redis',
+  suppressed: 'count of like messages held back',
 };
 const CALL = /\blogger\??\.(trace|debug|info|warn|error|fatal)\(/g;
 

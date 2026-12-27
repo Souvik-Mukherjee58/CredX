@@ -36,7 +36,7 @@ export function createAdminDb() {
   });
 }
 
-/** @param {Record<string, string>} [overrides] @param {{ now?: () => Date, queue?: any }} [opts] */
+/** @param {Record<string, string>} [overrides] @param {{ now?: () => Date, queue?: any, isStopping?: () => boolean }} [opts] */
 export async function createTestApp(overrides = {}, opts = {}) {
   const config = loadConfig({ ...process.env, ...overrides });
   /** @type {string[]} */
@@ -48,9 +48,16 @@ export async function createTestApp(overrides = {}, opts = {}) {
     },
   });
   const logger = createLogger({ level: 'info', destination });
-  const stores = await connectStores(config);
+  const stores = await connectStores(config, { logger });
   const clock = { now: opts.now ?? (() => new Date()) };
-  const built = createApp({ ...stores, config, logger, clock, queue: opts.queue });
+  const built = createApp({
+    ...stores,
+    config,
+    logger,
+    clock,
+    queue: opts.queue,
+    isStopping: opts.isStopping,
+  });
   const admin = createAdminDb();
   // The worker's own role (task 7): the relay, the consumer and the retention jobs run on this connection in tests.
   const workerDb = createDb(config.WORKER_DATABASE_URL ?? '', 4);

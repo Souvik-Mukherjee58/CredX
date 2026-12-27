@@ -97,7 +97,7 @@ The order is fixed. Each step's failure short-circuits to the error handler.
 | 422 | BUSINESS_RULE_VIOLATION | Valid request that breaks a business rule (amount outside product bounds, consent missing, last owner, currency locked) |
 | 429 | RATE_LIMITED | Rate limit exceeded; `Retry-After` header set |
 | 500 | INTERNAL_ERROR | Unexpected failure; logged with requestId; generic message |
-| 503 | SERVICE_UNAVAILABLE | `/readyz` when a dependency is down (added CX-A.03); since 2026-12-15 also any route while PostgreSQL is unreachable, and public auth routes or Idempotency-Key requests while Redis is unreachable, with `Retry-After: 5` ([ADR-0021](../adr/0021-store-outages-return-503.md), Proposed) |
+| 503 | SERVICE_UNAVAILABLE | `/readyz` when a dependency is down (added CX-A.03); since 2026-12-15 also any route while PostgreSQL is unreachable or a database time limit ends the request ([ADR-0022](../adr/0022-database-time-limits.md)), and public auth routes or Idempotency-Key requests while Redis is unreachable, with `Retry-After: 5` ([ADR-0021](../adr/0021-store-outages-return-503.md), Proposed) |
 
 ## Pagination, filtering and sorting
 

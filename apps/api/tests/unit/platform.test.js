@@ -44,6 +44,21 @@ describe('NFR-SEC-02 configuration fails fast', () => {
   });
 });
 
+describe('database time limits', () => {
+  it.each([
+    ['DB_STATEMENT_TIMEOUT_MS', '0'],
+    ['DB_LOCK_TIMEOUT_MS', '-1'],
+    ['DB_POOL_ACQUIRE_TIMEOUT_MS', '30000'],
+    ['WORKER_DB_IDLE_TX_TIMEOUT_MS', 'soon'],
+    ['DB_LOCK_TIMEOUT_MS', '10000'],
+    ['WORKER_DB_LOCK_TIMEOUT_MS', '60000'],
+  ])('%s=%s is refused by name', (name, value) => {
+    expect(() => loadConfig({ ...process.env, [name]: value })).toThrow(
+      new RegExp(`configuration: ${name}$`),
+    );
+  });
+});
+
 describe('NFR-SEC-08 field encryption and blind indexes', () => {
   const ring = createKeyRing({
     masterKey: Buffer.alloc(32, 1),

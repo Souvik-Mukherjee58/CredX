@@ -30,6 +30,7 @@ Run `node scripts/docs/check-docs.js` from the repository root after changing an
 | [adr/0019-scorecard-served-in-node-from-exported-json.md](adr/0019-scorecard-served-in-node-from-exported-json.md) | ADR-0019: Scorecard served in Node from exported JSON | Draft |
 | [adr/0020-outbox-relay-to-redis-streams-until-kafka.md](adr/0020-outbox-relay-to-redis-streams-until-kafka.md) | ADR-0020: Outbox relay publishes to Redis Streams until Kafka exists | Draft |
 | [adr/0021-store-outages-return-503.md](adr/0021-store-outages-return-503.md) | ADR-0021: Store outages return 503 on business routes | Draft |
+| [adr/0022-database-time-limits.md](adr/0022-database-time-limits.md) | ADR-0022: PostgreSQL work has time limits, set apart for the API and the worker | Draft |
 | [glossary.md](glossary.md) | Domain glossary | Draft |
 | [product/README.md](product/README.md) | Product documents folder index | Draft |
 | [product/01-prd.md](product/01-prd.md) | A1 Product requirements document | Draft |

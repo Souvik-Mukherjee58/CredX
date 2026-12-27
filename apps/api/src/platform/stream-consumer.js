@@ -15,6 +15,7 @@
 //   correlationId), so the consumer's log lines and the audit events its handler writes carry the request's id.
 // - Metrics: failed attempts and dead-lettered entries are counted in the Redis hash `<stream>:metrics:<group>`, which
 //   /metrics reads (streamMetrics), since the worker has no HTTP port. Counts only: no ids, no payload.
+import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { consume } from './outbox.js';
 import { isUnavailable } from './db.js';
@@ -86,10 +87,11 @@ const entriesOf = (list) => (Array.isArray(list) ? list.filter(isEntry) : []);
 /**
  * @param {{ db: import('knex').Knex, redis: import('ioredis').Redis, stream: string, group: string, consumer: string,
  *   eventTypes: string[], handle: (tx: Tx, event: Envelope) => Promise<void>, logger?: import('pino').Logger,
- *   minIdleMs?: number, maxDeliveries?: number, batch?: number, blockMs?: number, hooks?: Hooks }} opts
+ *   minIdleMs?: number, maxDeliveries?: number, batch?: number, blockMs?: number, hooks?: Hooks,
+ *   signal?: AbortSignal }} opts `signal` stops a batch after the entry in hand; the rest stay pending
  */
 export function createStreamConsumer(opts) {
-  const { db, redis, stream, group, consumer, eventTypes, handle, logger, hooks = {} } = opts;
+  const { db, redis, stream, group, consumer, eventTypes, handle, logger, signal, hooks = {} } = opts;
   const { minIdleMs = 30_000, maxDeliveries = 5, batch = 50, blockMs = 1000 } = opts;
   const dlq = `${stream}:dlq`;
 
@@ -152,6 +154,7 @@ export function createStreamConsumer(opts) {
   async function processAll(entries) {
     const counts = { done: 0, dead: 0, retry: 0 };
     for (const entry of entries) {
+      if (signal?.aborted) break;
       const outcome = await process(entry);
       if (outcome === 'stop') {
         counts.retry += 1;
@@ -200,7 +203,7 @@ export function createStreamConsumer(opts) {
     async tick() {
       const idle = { done: 0, dead: 0, retry: 0 };
       if (!(await databaseUp())) {
-        await new Promise((resolve) => setTimeout(resolve, blockMs));
+        await sleep(blockMs, undefined, { signal }).catch(() => undefined);
         return idle;
       }
       try {

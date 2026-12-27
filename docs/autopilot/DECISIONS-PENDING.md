@@ -77,3 +77,13 @@ Runtime: express 5.3.0, helmet 8.3.0, pino 10.4.0, pg 8.23.1, knex 3.3.0, mongod
 Build and test: vite 8.4.0, @vitejs/plugin-react 6.3.0, tailwindcss 4.3.5, @tailwindcss/vite 4.3.5, vitest 5.1.2, @vitest/coverage-v8 5.1.2, supertest 7.3.2, ajv 8.20.0, @playwright/test 1.65.1, @axe-core/playwright 4.14.1, eslint 10.16.0, @eslint/js 10.0.1, globals 17.14.0, prettier 3.10.1, typescript 6.0.3 (JSDoc checker only, no .ts files), @types/node 22.20.7, @types/express 5.0.6, @types/pg 8.23.1, @types/jsonwebtoken 9.0.10, @types/bcrypt 6.0.0, @types/cookie-parser 1.4.10, @types/supertest 7.2.1.
 
 Images: postgres:16.11-alpine, mongo:7.0.28, redis:7.4.7-alpine, node:22.23.0-bookworm-slim, nginxinc/nginx-unprivileged:1.28.0-alpine, ghcr.io/gitleaks/gitleaks:v8.28.0. Image digests are not pinned yet (12 asks for digests): needs a follow-up.
+
+## Final-polish run (2026-12-27)
+
+| # | Decision | Options | Chosen | Why | How to undo |
+|---|---|---|---|---|---|
+| FP-1 | What counts as "another user" when the web cache is cleared | (a) user and organization; (b) also a changed role | (a) | The run prompt says a refresh for the same user must not clear the cache; the API checks every permission again on each request | Add the role to `identityOf` in `apps/web/src/api/client.js` |
+| FP-2 | PostgreSQL time limits | Values and where they are set | ADR-0022 (Proposed): API statement 10 s, lock 5 s, idle transaction 20 s, pool wait 8 s; the worker's longer; none for migrations and the audit check | Below the web client's 30 s limit; enforced by PostgreSQL so the work is rolled back | Change the variables; accept or reject ADR-0022 |
+| FP-3 | Return path after login on a shared computer | (a) keep the last user's id in sessionStorage and compare; (b) offer the path to whoever logs in | (a): the id is not a secret, stays in the tab, and is removed on logout | The path must not pass to the next user, even after a reload | Remove `rememberUser` |
+| FP-4 | Confirmation dialogs | (a) the browser's own; (b) a custom dialog | (a) | Works with keyboard and screen readers, no new code to maintain | Replace `window.confirm` in `useAction` and `useZodForm` |
+| FP-5 | A picker's first value | (a) nothing chosen, "Choose…"; (b) the first record, as before | (a) | A silent default could send an application for the wrong borrower | Give the form a default value |

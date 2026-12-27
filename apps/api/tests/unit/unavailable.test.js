@@ -1,5 +1,5 @@
 // ADR-0021: only connection-level failures map to 503; every other error stays a 500 (a bug signal).
-import { isUnavailable, isDataException } from '../../src/platform/db.js';
+import { isUnavailable, isBusy, isDataException } from '../../src/platform/db.js';
 import { withTimeout, TimeoutError } from '../../src/platform/timeout.js';
 
 /** @param {string} code */
@@ -21,12 +21,18 @@ describe('ADR-0021 store-unavailable classification', () => {
   });
 
   it('keeps query errors, constraint violations and non-errors as 500 material', () => {
-    for (const code of ['23505', '42P01', '22P02', '40001'])
+    for (const code of ['23505', '42P01', '22P02', '40001', '57014', '55P03', '40P01'])
       expect(isUnavailable(withCode(code))).toBe(false);
     expect(isUnavailable(new Error('syntax error at or near'))).toBe(false);
     expect(isUnavailable(new AggregateError([new Error('other')]))).toBe(false);
     expect(isUnavailable('ECONNREFUSED')).toBe(false);
     expect(isUnavailable(Object.assign(new Error('x'), { code: 42 }))).toBe(false);
+  });
+
+  it('ADR-0022 a statement limit, a lock limit and a deadlock are busy, not an outage', () => {
+    for (const code of ['57014', '55P03', '40P01']) expect(isBusy(withCode(code))).toBe(true);
+    for (const code of ['25P03', '23505', '57P01']) expect(isBusy(withCode(code))).toBe(false);
+    expect(isBusy('57014')).toBe(false);
   });
 
   it('withTimeout rejects with TimeoutError when the store is slow and passes results through otherwise', async () => {

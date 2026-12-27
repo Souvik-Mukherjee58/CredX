@@ -8,6 +8,11 @@ const base64Key = z
 const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
 const int = (/** @type {number} */ def) => z.coerce.number().int().min(0).default(def);
 
+/** The web client gives up on a request after 30 s: a request must stop waiting for a connection well before. */
+const MAX_ACQUIRE_MS = 25_000;
+/** A time limit in milliseconds; 0 would switch the limit off, so it is refused. @param {number} def */
+const limitMs = (def) => z.coerce.number().int().min(1).default(def);
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -16,6 +21,19 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   // The worker's connection, as its own role credx_worker (finish run, task 7); the API never uses it.
   WORKER_DATABASE_URL: z.string().optional(),
+  // PostgreSQL time limits (ADR-0022): the API's are short, for a person waiting; the worker's allow batch statements.
+  // Migrations and the audit check connect without any.
+  DB_POOL_MAX: z.coerce.number().int().min(1).default(10),
+  DB_CONNECT_TIMEOUT_MS: limitMs(3_000),
+  DB_POOL_ACQUIRE_TIMEOUT_MS: limitMs(8_000).refine((ms) => ms <= MAX_ACQUIRE_MS),
+  DB_STATEMENT_TIMEOUT_MS: limitMs(10_000),
+  DB_LOCK_TIMEOUT_MS: limitMs(5_000),
+  DB_IDLE_TX_TIMEOUT_MS: limitMs(20_000),
+  WORKER_DB_CONNECT_TIMEOUT_MS: limitMs(5_000),
+  WORKER_DB_POOL_ACQUIRE_TIMEOUT_MS: limitMs(30_000),
+  WORKER_DB_STATEMENT_TIMEOUT_MS: limitMs(60_000),
+  WORKER_DB_LOCK_TIMEOUT_MS: limitMs(10_000),
+  WORKER_DB_IDLE_TX_TIMEOUT_MS: limitMs(60_000),
   MONGO_URL: z.string().min(1),
   MONGO_DB_NAME: z.string().min(1),
   REDIS_URL: z.string().min(1),
@@ -37,6 +55,8 @@ const schema = z.object({
   REFRESH_RATE_LIMIT_PER_MINUTE: int(300),
   USER_RATE_LIMIT_PER_MINUTE: int(300),
   UPLOAD_RATE_LIMIT_PER_MINUTE: int(20),
+  // From the stop signal to the end of the process; keep the container's own limit above it.
+  SHUTDOWN_TIMEOUT_MS: limitMs(25_000),
   // Scoring (ADR-0019): the model registry directory (default apps/api/models) and the scorer time budget.
   MODEL_DIR: z.string().min(1).optional(),
   SCORE_BUDGET_MS: int(200),
@@ -50,6 +70,26 @@ const schema = z.object({
 });
 
 /** @typedef {z.infer<typeof schema>} Config */
+
+/** @typedef {import('../platform/db.js').DatabaseLimits} DatabaseLimits */
+
+/** @param {Config} c @returns {DatabaseLimits} */
+export const apiDatabaseLimits = (c) => ({
+  connectMs: c.DB_CONNECT_TIMEOUT_MS,
+  acquireMs: c.DB_POOL_ACQUIRE_TIMEOUT_MS,
+  statementMs: c.DB_STATEMENT_TIMEOUT_MS,
+  lockMs: c.DB_LOCK_TIMEOUT_MS,
+  idleTransactionMs: c.DB_IDLE_TX_TIMEOUT_MS,
+});
+
+/** @param {Config} c @returns {DatabaseLimits} */
+export const workerDatabaseLimits = (c) => ({
+  connectMs: c.WORKER_DB_CONNECT_TIMEOUT_MS,
+  acquireMs: c.WORKER_DB_POOL_ACQUIRE_TIMEOUT_MS,
+  statementMs: c.WORKER_DB_STATEMENT_TIMEOUT_MS,
+  lockMs: c.WORKER_DB_LOCK_TIMEOUT_MS,
+  idleTransactionMs: c.WORKER_DB_IDLE_TX_TIMEOUT_MS,
+});
 
 export class ConfigError extends Error {
   /** @param {string[]} variables */
@@ -73,5 +113,10 @@ export function loadConfig(env) {
   if (result.data.FIELD_ENCRYPTION_MASTER_KEY === result.data.BLIND_INDEX_MASTER_KEY) {
     throw new ConfigError(['BLIND_INDEX_MASTER_KEY']);
   }
+  // A lock limit at or above the statement limit could never act.
+  if (result.data.DB_LOCK_TIMEOUT_MS >= result.data.DB_STATEMENT_TIMEOUT_MS)
+    throw new ConfigError(['DB_LOCK_TIMEOUT_MS']);
+  if (result.data.WORKER_DB_LOCK_TIMEOUT_MS >= result.data.WORKER_DB_STATEMENT_TIMEOUT_MS)
+    throw new ConfigError(['WORKER_DB_LOCK_TIMEOUT_MS']);
   return result.data;
 }
