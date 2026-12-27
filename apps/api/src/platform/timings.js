@@ -9,6 +9,9 @@ export function recordTiming(name, seconds) {
   for (const fn of listeners.get(name) ?? []) fn(seconds);
 }
 
+/** Records that something happened, with nothing to time. @param {string} name */
+export const recordOccurrence = (name) => recordTiming(name, 0);
+
 /** Subscribes to a timing; returns the unsubscribe function. @param {string} name @param {(seconds: number) => void} fn */
 export function onTiming(name, fn) {
   const set = listeners.get(name) ?? new Set();

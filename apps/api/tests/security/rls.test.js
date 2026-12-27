@@ -39,6 +39,7 @@ const PLATFORM_FUNCTIONS = [
   'credx_organization_ids', // the audit verification script walks every tenant's chain
   'credx_orgs_with_other_key', // master-key rotation spans tenants
   'credx_oldest_unclaimed_case', // metrics: age of the oldest unclaimed case, a timestamp only (task 10)
+  'credx_outbox_dead_letters_waiting', // metrics: how many dead letters wait, one number
   'credx_outbox_stats', // metrics: outbox depth and lag, no tenant in the labels
   'credx_recent_score_bins', // metrics: aggregate drift over every tenant
   'credx_refresh_token_tenant', // refresh presents only the token hash
@@ -123,6 +124,21 @@ describe('RLS coverage', () => {
         config: ['search_path=public, pg_temp'],
         scoped: true,
       });
+    }
+  });
+
+  it('the idempotency lookup reads with the rights of its caller and leaves no tenant on the connection', async () => {
+    const { rows } = await t.admin.raw(
+      "SELECT prosecdef FROM pg_proc WHERE proname = 'credx_idempotency_record'",
+    );
+    expect(rows).toEqual([{ prosecdef: false }]);
+    const conn = await t.stores.db.client.acquireConnection();
+    try {
+      await conn.query('SELECT * FROM credx_idempotency_record($1, $2, now())', [a.orgId, 'no-such-key']);
+      const left = await conn.query("SELECT current_setting('app.org_id', true) AS org");
+      expect(left.rows[0].org ?? '').toBe('');
+    } finally {
+      await t.stores.db.client.releaseConnection(conn);
     }
   });
 

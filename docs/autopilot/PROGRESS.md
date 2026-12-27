@@ -23,9 +23,9 @@ The previous run's progress file is in git history (commit 6601985).
 - [x] B6 Consistency review
 
 ## Part C: SDE-3
-- [ ] C1 Fewer round trips
-- [ ] C2 Failure combinations
-- [ ] C3 Useful operations
+- [x] C1 Fewer round trips
+- [x] C2 Failure combinations
+- [x] C3 Useful operations
 
 ## Part D: prove it
 - [ ] D1 Independent bug hunt

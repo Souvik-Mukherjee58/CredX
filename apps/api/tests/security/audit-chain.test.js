@@ -53,8 +53,12 @@ describe('FR-AUD-02 audit hash chain', () => {
     await seedLending(t.api(), victim.token, 'AUDTB1234F');
     const bystander = await registerOrg(t.api());
     await tamper(victim.orgId, 2);
+    const failedChecks = async () =>
+      /^credx_audit_checks_failed_total (\d+)$/m.exec((await t.api().get('/metrics')).text)?.[1];
+    expect(await failedChecks()).toBe('0');
     const res = await t.api().get('/api/v1/audit-events/verify').set(bearer(victim.token));
     expect(res.body.data).toMatchObject({ valid: false, brokenAtSeq: '2', checked: 1 });
+    expect(await failedChecks()).toBe('1');
     const results = await verifyAll(t.stores.db, null);
     expect(results.find((r) => r.orgId === victim.orgId)).toMatchObject({ valid: false, brokenAtSeq: '2' });
     expect(results.find((r) => r.orgId === bystander.orgId)).toMatchObject({ valid: true });

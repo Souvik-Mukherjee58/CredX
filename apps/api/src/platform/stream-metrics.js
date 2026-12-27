@@ -16,9 +16,32 @@ export function groupInfo(reply, group) {
     const fields = {};
     for (let i = 0; i + 1 < g.length; i += 2) fields[String(g[i])] = g[i + 1];
     if (fields.name === group)
-      return { lag: Number(fields.lag ?? 0) || 0, pending: Number(fields.pending ?? 0) || 0 };
+      return {
+        lag: Number(fields.lag) || 0,
+        pending: Number(fields.pending) || 0,
+        lastDelivered: String(fields['last-delivered-id'] ?? '0-0'),
+      };
   }
-  return { lag: 0, pending: 0 };
+  return { lag: 0, pending: 0, lastDelivered: null };
+}
+
+/** When Redis wrote an entry, from its id. @param {string} id */
+const writtenAt = (id) => Number(id.split('-')[0]);
+
+/**
+ * How long the oldest entry the group has not finished has been in the stream: the oldest one delivered and not
+ * acknowledged, or the first one not delivered yet. 0 when nothing waits. Measured on the clock that wrote the ids.
+ * @param {import('ioredis').Redis} redis @param {WatchedGroup} g
+ */
+export async function oldestUnprocessedAge(redis, g) {
+  const { lastDelivered } = groupInfo(await redis.xinfo('GROUPS', g.stream).catch(() => []), g.group);
+  if (lastDelivered === null) return 0;
+  const pending = await redis.xpending(g.stream, g.group);
+  const undelivered = await redis.xrange(g.stream, `(${lastDelivered}`, '+', 'COUNT', 1);
+  const waiting = [pending[1], undelivered[0]?.[0]].filter((id) => typeof id === 'string').map(writtenAt);
+  if (waiting.length === 0) return 0;
+  const [seconds, micros] = (await redis.time()).map(Number);
+  return Math.max(seconds + micros / 1e6 - Math.min(...waiting) / 1000, 0);
 }
 
 /**
@@ -64,5 +87,10 @@ export function registerStreamMetrics(registry, { redis, groups }) {
     'credx_stream_consumer_pending',
     'Entries delivered to the group and not yet acknowledged',
     async (g) => (await info(g)).pending,
+  );
+  gauge(
+    'credx_stream_oldest_unprocessed_age_seconds',
+    'Age of the oldest entry the group has not finished handling; alert above 60 s',
+    (g) => oldestUnprocessedAge(redis, g),
   );
 }

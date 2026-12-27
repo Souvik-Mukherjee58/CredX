@@ -37,7 +37,9 @@ Every process writes one JSON object per line to standard output (pino in Node; 
 | BullMQ | Queue depth (waiting, delayed, active), age of oldest waiting job, completed and failed counts, failed-jobs queue size, per-tenant guard delays | queue |
 | Outbox | Unpublished row count, age of oldest unpublished row, publish errors | topic |
 | Kafka consumers | Consumer lag, processing latency, DLQ count | consumer group, topic |
-| Redis Streams consumers (built, finish run task 10; read at scrape time from Redis because the worker has no HTTP port) | `credx_stream_failed_messages`, `credx_stream_dead_lettered_messages` (counted by the consumer), `credx_stream_dead_letters_waiting`, `credx_stream_consumer_lag`, `credx_stream_consumer_pending` | stream, group |
+| Redis Streams consumers (built, finish run task 10; read at scrape time from Redis because the worker has no HTTP port) | `credx_stream_failed_messages`, `credx_stream_dead_lettered_messages` (counted by the consumer), `credx_stream_dead_letters_waiting`, `credx_stream_consumer_lag`, `credx_stream_consumer_pending`, `credx_stream_oldest_unprocessed_age_seconds` | stream, group |
+| Outbox dead letters (built) | `credx_outbox_dead_letters_waiting`: over every tenant (platform function of the same name) | none |
+| Audit checks (built) | `credx_audit_checks_failed_total`: chain checks through the API that found a broken chain | none |
 | Underwriting (built, task 10) | `credx_underwriting_oldest_unclaimed_case_age_seconds`: oldest NEW or QUEUED case over every tenant (platform function `credx_oldest_unclaimed_case`) | none |
 | Python service | Request latency and error rate per endpoint | endpoint |
 | Model inference | Inference latency, POLICY_ONLY count | model name, model version |

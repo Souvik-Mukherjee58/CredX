@@ -99,6 +99,15 @@ export function createMetrics({ db, redis, groups = [] }) {
     },
   });
   new client.Gauge({
+    name: 'credx_outbox_dead_letters_waiting',
+    help: 'Outbox events that failed every attempt and wait for a replay; alert above 0',
+    registers: [registry],
+    async collect() {
+      const { rows } = await db.raw('SELECT credx_outbox_dead_letters_waiting() AS n');
+      this.set(Number(rows[0].n));
+    },
+  });
+  new client.Gauge({
     name: 'credx_underwriting_oldest_unclaimed_case_age_seconds',
     help: 'Age of the oldest underwriting case nobody has claimed yet (NEW or QUEUED), over every tenant',
     registers: [registry],
@@ -122,6 +131,12 @@ export function createMetrics({ db, redis, groups = [] }) {
     buckets: [0.0005, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5],
     registers: [registry],
   });
+  const failedAuditChecks = new client.Counter({
+    name: 'credx_audit_checks_failed_total',
+    help: 'Audit chain checks through the API that found a broken chain; alert on any increase',
+    registers: [registry],
+  });
+  onTiming('audit_check_failed', () => failedAuditChecks.inc());
   onTiming('audit_chain_head', (s) => auditHead.observe(s));
   watchPool(db, (s) => poolWait.observe(s));
   const timeouts = new client.Counter({

@@ -1,7 +1,8 @@
 # Runbooks
 
 One runbook per alert in the [SLO document](slo.md). Each lists how to confirm the problem, what to do, and how to
-check that it is fixed. Commands run from `apps/api` with the service's environment, unless stated. No step prints a
+check that it is fixed. Commands run from `apps/api` with the service's environment, unless stated; on the local stack
+that is `docker compose -f infra/compose/docker-compose.yml exec api <command>`, run at the root of the repository. No step prints a
 token, a password, a PAN, a phone number, a name or a date of birth. The logger redacts those fields, and none of the
 commands below select them.
 
@@ -24,19 +25,69 @@ commands below select them.
 
 ## Outbox lag or dead letters
 
-1. Confirm: `credx_outbox_oldest_unpublished_age_seconds` above 60, or `credx_outbox_pending_events` growing.
+An event passes two stages, each with its own age: PostgreSQL to Redis (the relay), then Redis to a case (the consumer).
+
+1. Confirm: `credx_outbox_oldest_unpublished_age_seconds` above 60 or `credx_outbox_pending_events` growing (the relay
+   is behind), or `credx_stream_oldest_unprocessed_age_seconds` above 60 (the consumer is behind: submitted
+   applications wait for their case).
 2. Check the worker: the container health check reads `/tmp/worker-heartbeat`, written after each relay pass. A
    stale heartbeat means the relay loop stopped: restart the worker. Leases expire after 30 s, so another relay
    republishes anything that was in flight (at-least-once delivery; consumers deduplicate on event id).
 3. Check the sink (Redis Streams, ADR-0020): if Redis is down, events stay in the outbox and drain when it returns.
-4. Dead letters (an event failed 8 times). Later events of the same aggregate are parked behind a dead letter and
-   stay unpublished (the age gauge keeps rising) until it is replayed, which keeps their order (ADR-0020): list them for one organization with a dry run, then replay:
+4. Outbox dead letters, `credx_outbox_dead_letters_waiting` above 0 (publishing an event failed 8 times). Later events of the same aggregate are parked behind a dead letter and
+   stay unpublished (the age gauge keeps rising) until it is replayed, which keeps their order (ADR-0020). Find the organizations, as the database administrator:
+   `SELECT organization_id, count(*), max(last_error) FROM outbox_dead_letters WHERE replayed_at IS NULL GROUP BY 1;`
+   Then list one organization's with a dry run, and replay:
    `node scripts/outbox-replay.js --org <organization id>`, then the same with `--execute` once the cause is fixed.
-5. Check: the age gauge falls below 60 s and the pending count drains.
+5. Stream dead letters, `credx_stream_dead_letters_waiting` above 0 (the consumer could not handle an entry). The worker
+   log line `event will be retried` has the error's code, and `event moved to the dead-letter stream` the reason. Fix the
+   cause, then `node scripts/stream-dlq-replay.js --stream events:credx.loan-applications.v1` (dry run) and the same with `--execute`. An event a group already
+   handled is not handled again.
+6. Redis restarted or came back empty: nothing to do. The worker notices another Redis run, logs `redis restarted or lost
+   data: unprocessed events requeued` with the count, and publishes again every event of the last seven days that no
+   consumer handled.
+7. Check: both ages fall below 60 s, and the pending count drains.
+
+## Requests wait for a database connection
+
+`credx_db_pool_acquire_seconds` measures how long a query waited for one of the process's 10 connections. A rising wait
+means requests hold their connections longer, or more of them arrive than PostgreSQL answers.
+
+1. Confirm: `histogram_quantile(0.95, sum by (le) (rate(credx_db_pool_acquire_seconds_bucket[5m])))` above 0.1 s. After
+   8 s without a connection a request ends with 503 and counts as `credx_db_timeouts_total{kind="pool"}`.
+2. Find what holds the connections, as the database administrator:
+   `SELECT pid, usename, state, wait_event_type, now() - xact_start AS open, left(query, 80) FROM pg_stat_activity WHERE xact_start IS NOT NULL ORDER BY xact_start;`
+   A session waiting on `Lock` points to the next runbook. Many short transactions mean plain load.
+3. Plain load: add an API process, up to two for one PostgreSQL server; a third gave little
+   ([Capacity note](capacity.md)). A larger pool per process moves the wait into PostgreSQL.
+4. Check: the wait falls below 0.1 s, and `kind="pool"` stops rising.
+
+## Database work ended by a time limit
+
+`credx_db_timeouts_total` counts, by `kind`, the work a limit ended. The client got 503 with `Retry-After` and the
+transaction was rolled back, so nothing needs repair (ADR-0022). The metric covers the API; the worker logs its failed
+passes with the error's code.
+
+| Kind | What it means | What to do |
+|---|---|---|
+| `statement` | One statement ran longer than 10 s | Find it in the PostgreSQL log (`canceling statement due to statement timeout`) and look at its plan with `EXPLAIN` |
+| `lock` | A row lock was held longer than 5 s | Find the holder with the query below. A single slow holder clears by itself; a session of an operator's tool must be ended |
+| `deadlock` | Two transactions waited for each other and PostgreSQL ended one | A bug in the lock order: the PostgreSQL log names both statements. Report it |
+| `idle_transaction` | A transaction did nothing for 20 s | A process that hangs between statements: restart it and look at its event-loop lag (`nodejs_eventloop_lag_p99_seconds`) |
+| `pool` | No free connection within 8 s | [Requests wait for a database connection](#requests-wait-for-a-database-connection) |
+| `connect` | PostgreSQL did not accept a connection in time | [API 5xx or 503 burst](#api-5xx-or-503-burst), step 2 |
+
+Who blocks whom, as the database administrator:
+`SELECT pid, pg_blocking_pids(pid) AS blocked_by, now() - query_start AS waiting, left(query, 80) FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0;`
+End a session only when you know what it is: `SELECT pg_terminate_backend(<pid>);`.
+
+Check: the counter of that kind stops rising.
 
 ## Audit chain verification fails
 
 This alert pages immediately: a broken chain means audit events were changed or deleted.
+`credx_audit_checks_failed_total` rises when a check through the API (`GET /api/v1/audit-events/verify`) finds a broken
+chain. The script below checks every organization and has no metric: whatever runs it must alert on exit code 1.
 
 1. Confirm and locate: `node scripts/verify-audit.js` (all organizations) or `--org <organization id>`. The output
    prints `BROKEN at seq <n>` for each broken organization and exits 1.
@@ -52,7 +103,8 @@ This alert pages immediately: a broken chain means audit events were changed or 
 2. Show the registry: `node scripts/models.js status`.
 3. Roll back to the previous version. Do a dry run first: `node scripts/models.js rollback`, then
    `node scripts/models.js rollback --execute`, then restart the API. The command refuses any registry whose active
-   version is not APPROVED or whose files do not match their SHA-256.
+   version is not APPROVED or whose files do not match their SHA-256, and it refuses when `status`
+   shows `previous none`: then the registry is changed by a reviewed commit instead.
 4. For a hash mismatch, restore `apps/api/models/` from git. Never edit a hash to match a changed file.
 5. Check: scores carry no `MODEL_INTEGRITY` flag, and `model.version` is the expected one.
 
@@ -110,5 +162,6 @@ skipped this stops at the migration step, before any process changes.
    Then Check: the worker heartbeat is fresh, `credx_outbox_pending_events` drains, and
    `apps/api/tests/security/database-roles.test.js` describes what each role may and may not do.
 
-To go back, roll back that one batch (`node scripts/migrate.js rollback`): the functions return to `credx_app`, and the
-previous worker release can run with `DATABASE_URL` again.
+To go back, right after this deployment only: `node scripts/migrate.js rollback` undoes the latest batch, which is this one
+only while no later migration has run. The functions return to `credx_app`, and the previous worker release can run with
+`DATABASE_URL` again. After a later migration, fix forward instead.

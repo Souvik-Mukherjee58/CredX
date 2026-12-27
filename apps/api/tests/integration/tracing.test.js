@@ -208,6 +208,7 @@ describe('delivery metrics', () => {
       return Number(line?.split(' ').pop());
     };
     expect(await value('credx_stream_consumer_lag')).toBe(4);
+    expect(await value('credx_stream_oldest_unprocessed_age_seconds')).toBeGreaterThan(0);
     expect(await consumer.tick()).toEqual({ done: 0, dead: 0, retry: 1 }); // the first entry fails: left pending
     expect(await value('credx_stream_failed_messages')).toBe(1);
     expect(await value('credx_stream_consumer_pending')).toBe(1);

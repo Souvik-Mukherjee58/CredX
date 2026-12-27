@@ -32,9 +32,10 @@ export function createStreamRecovery({ db, redis, stream, topic, group, eventTyp
       await deadEventIds(redis, stream),
     ]);
     await redis.set(seenRun, run);
-    logger?.warn(
-      { stream, group, requeued: rows[0].n },
-      'redis restarted or lost data: unprocessed events requeued',
-    );
+    if (rows[0].n > 0)
+      logger?.warn(
+        { stream, group, requeued: rows[0].n },
+        'redis restarted or lost data: unprocessed events requeued',
+      );
   };
 }
