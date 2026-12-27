@@ -58,6 +58,12 @@ describe('multipart limits', () => {
     expect(r.file?.data.toString()).toBe('%PDF-1.4 x');
   });
 
+  it('finds the name of a part also when the file name comes first', () => {
+    const text =
+      '--b\r\nContent-Disposition: form-data; filename="a.csv"; name="file"\r\n\r\na,b\r\n--b--\r\n';
+    expect(parseMultipart(Buffer.from(text), 'b').file?.filename).toBe('a.csv');
+  });
+
   it(`more than ${MAX_PARTS} parts is refused, after bounded work even for 20 MB of tiny parts`, () => {
     expect(
       refusal(() =>

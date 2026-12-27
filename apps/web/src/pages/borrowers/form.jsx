@@ -6,7 +6,7 @@ import { keys, latestOf, useBorrower } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useAction } from '../../hooks/useAction.js';
-import { useFailure } from '../../hooks/useFailure.js';
+import { usePanel } from '../../hooks/usePanel.js';
 import {
   BorrowerForm,
   BorrowerEditForm,
@@ -14,7 +14,7 @@ import {
   borrowerCreateRequest,
   borrowerUpdateRequest,
 } from '../../forms/borrower.forms.js';
-import { Loaded } from '../../components/states.jsx';
+import { Loaded, PartlySaved } from '../../components/states.jsx';
 import { optionsOf } from '../../lib/labels.js';
 import { minorToRupees } from '../../lib/money.js';
 import { Button, PageTitle } from '../../components/ui.jsx';
@@ -36,7 +36,7 @@ function SharedFields({ field }) {
 
 export function BorrowerNewPage() {
   const navigate = useNavigate();
-  const { field, submit, error, busy } = useZodForm(BorrowerForm, {
+  const { field, submit, error, busy, partlySaved } = useZodForm(BorrowerForm, {
     defaultValues: {
       fullName: '',
       dateOfBirth: '',
@@ -56,9 +56,16 @@ export function BorrowerNewPage() {
       <SharedFields field={field} />
       <Input label="PAN" hint="Ten characters, for example ABCDE1234F." {...field('pan')} />
       <Input label="Mobile phone" hint="E.164, for example +910000000000." {...field('phone')} />
-      <Button type="submit" disabled={busy}>
-        Create borrower
-      </Button>
+      <PartlySaved
+        shown={partlySaved !== undefined}
+        record="borrower"
+        to={`/borrowers/${partlySaved?.answer.data.id}`}
+      />
+      {!partlySaved && (
+        <Button type="submit" disabled={busy}>
+          Create borrower
+        </Button>
+      )}
     </form>
   );
 }
@@ -67,7 +74,7 @@ export function BorrowerNewPage() {
 function EditForm({ d, load }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const failure = useFailure();
+  const panel = usePanel();
   const save = useRecordForm(BorrowerEditForm, {
     record: d,
     toValues: (b) => ({
@@ -79,9 +86,10 @@ function EditForm({ d, load }) {
     load,
     apiFields: BORROWER_FIELDS,
     onSubmit: (v, base) => endpoints.borrowers.update(d.id, base.version, borrowerUpdateRequest(v)),
-    failure,
+    panel,
     onSaved: (saved) => {
       qc.setQueryData(keys.borrower(d.id, false), saved); // the page it goes to shows what was saved at once
+      save.rebase(saved.data);
       navigate(`/borrowers/${d.id}`);
     },
   });
@@ -91,7 +99,7 @@ function EditForm({ d, load }) {
     },
     {
       confirm: () => `Delete ${d.fullName}? This cannot be undone.`,
-      failure,
+      panel,
       onDone: () => {
         save.markSaved();
         navigate('/borrowers');
@@ -102,8 +110,9 @@ function EditForm({ d, load }) {
     <section className="max-w-lg">
       <PageTitle>Edit borrower</PageTitle>
       <form onSubmit={save.submit} noValidate className="flex flex-col gap-4">
-        <FormError error={failure.error} onReload={save.loadLatest} />
+        <FormError error={panel.error} onReload={save.loadLatest} />
         <SharedFields field={save.field} />
+        <PartlySaved shown={save.partlySaved !== undefined} />
         <Button type="submit" disabled={save.busy}>
           Save
         </Button>

@@ -14,12 +14,10 @@ import { Input, FormError } from '../../components/fields.jsx';
 
 /** @typedef {{ recommendation: import('@credx/contracts/responses').RecommendationValue, caseId: string } | undefined} Result */
 
-/** @param {{ app: import('../../api/endpoints.js').LoanApplication }} p */
-export function AssessPanel({ app }) {
-  const can = useCan();
+/** @param {{ app: import('../../api/endpoints.js').LoanApplication, onAssessed: (result: Result) => void }} p */
+function AssessForm({ app, onAssessed }) {
   const qc = useQueryClient();
-  /** @type {[Result, (result: Result) => void]} */
-  const [result, setResult] = useState();
+  const refresh = () => qc.invalidateQueries({ queryKey: keys.application(app.id) });
   const form = useZodForm(AssessmentForm, {
     defaultValues: {
       monthlyObligations: '',
@@ -31,10 +29,36 @@ export function AssessPanel({ app }) {
     apiFields: BUREAU_FIELDS,
     onSubmit: (v) => endpoints.applications.assess(app.id, app.version, assessmentRequest(v)),
     onSaved: async ({ data }) => {
-      setResult({ recommendation: data.score.recommendation, caseId: data.case.id });
-      await qc.invalidateQueries({ queryKey: keys.application(app.id) });
+      onAssessed({ recommendation: data.score.recommendation, caseId: data.case.id });
+      qc.setQueryData(keys.application(app.id), { data: data.application });
+      await refresh();
     },
   });
+  return (
+    <form
+      onSubmit={form.submit}
+      noValidate
+      className="mt-6 flex max-w-xl flex-col gap-3 rounded bg-white p-4"
+    >
+      <h2 className="text-lg font-semibold">Assessment</h2>
+      <FormError error={form.error} onReload={() => refresh().then(form.clearError)} />
+      <Input label="Monthly obligations (₹)" {...form.field('monthlyObligations')} />
+      <Input label="Credit history (months)" inputMode="numeric" {...form.field('historyMonths')} />
+      <Input label="Delinquencies in 24 months" inputMode="numeric" {...form.field('delinquencies24m')} />
+      <Input label="Credit utilization (0 to 1.5)" inputMode="decimal" {...form.field('utilization')} />
+      <Input label="Enquiries in 6 months" inputMode="numeric" {...form.field('inquiries6m')} />
+      <Button type="submit" disabled={form.busy}>
+        Run assessment
+      </Button>
+    </form>
+  );
+}
+
+/** @param {{ app: import('../../api/endpoints.js').LoanApplication }} p */
+export function AssessPanel({ app }) {
+  const can = useCan();
+  /** @type {[Result, (result: Result) => void]} */
+  const [result, setResult] = useState();
   if (result)
     return (
       <p className="mt-4 rounded bg-white p-4" role="status">
@@ -47,28 +71,5 @@ export function AssessPanel({ app }) {
       </p>
     );
   if (app.status !== 'SUBMITTED' || !can('assessments:run')) return null;
-  return (
-    <form
-      onSubmit={form.submit}
-      noValidate
-      className="mt-6 flex max-w-xl flex-col gap-3 rounded bg-white p-4"
-    >
-      <h2 className="text-lg font-semibold">Assessment</h2>
-      <FormError
-        error={form.error}
-        onReload={async () => {
-          await qc.invalidateQueries({ queryKey: keys.application(app.id) });
-          form.clearError();
-        }}
-      />
-      <Input label="Monthly obligations (₹)" {...form.field('monthlyObligations')} />
-      <Input label="Credit history (months)" inputMode="numeric" {...form.field('historyMonths')} />
-      <Input label="Delinquencies in 24 months" inputMode="numeric" {...form.field('delinquencies24m')} />
-      <Input label="Credit utilization (0 to 1.5)" inputMode="decimal" {...form.field('utilization')} />
-      <Input label="Enquiries in 6 months" inputMode="numeric" {...form.field('inquiries6m')} />
-      <Button type="submit" disabled={form.busy}>
-        Run assessment
-      </Button>
-    </form>
-  );
+  return <AssessForm app={app} onAssessed={setResult} />;
 }

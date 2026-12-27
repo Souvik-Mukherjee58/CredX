@@ -35,10 +35,10 @@ const ACTIVE = new Set([
 /** The value of /EF: a dictionary or a reference. Two letters alone also occur by chance in compressed data. */
 const FILES_VALUE = /[\0\t\n\f\r ]*(?:<<|%|\d+[\0\t\n\f\r ]+\d+[\0\t\n\f\r ]+R)/y;
 /**
- * An object that may be a stream: `obj` after a number or at the start of a line, then a dictionary (or a comment before
- * one). Only a stream can keep names from the pass over the raw bytes.
+ * An object that may be a stream: the keyword `obj`, then a dictionary (or a comment before one). Only a stream can keep
+ * names from the pass over the raw bytes.
  */
-const OBJECT = /(?:\d[\0\t\n\f\r ]*|[\r\n])obj(?=[\0\t\n\f\r ]*(?:<<|%))/g;
+const OBJECT = /(?<![^\0\t\n\f\r \d<>[\]()%{}])obj(?=[\0\t\n\f\r ]*(?:<<|%))/g;
 // A name ends at PDF whitespace (which includes NUL, unlike JavaScript's \s) or a delimiter.
 const NAME = /\/([^\0\t\n\f\r /<>[\]()%{}]+)/g;
 
@@ -58,7 +58,7 @@ function attachesFile(text, at) {
 
 /** Whether a possible stream object starts where the lexer saw none. @param {string} text @param {Set<number>} seen */
 function hidesObject(text, seen) {
-  for (const m of text.matchAll(OBJECT)) if (!seen.has(m.index + m[0].length - 3)) return true;
+  for (const m of text.matchAll(OBJECT)) if (!seen.has(m.index)) return true;
   return false;
 }
 

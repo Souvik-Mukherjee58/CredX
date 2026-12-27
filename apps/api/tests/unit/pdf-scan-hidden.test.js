@@ -41,7 +41,12 @@ it('a PDF with an attached file is refused when its stream leaves out the option
   expect(scanPdf(pdf).activeContent).toContain('EmbeddedFiles');
 });
 
-it('an object stream hidden inside another stream, reached by the cross-reference, is scanned or refused', () => {
+it.each([
+  ['plain', '9 0 obj'],
+  ['a comment, then a space', '9 0 %x\n obj'],
+  ['a comment, then a tab', '9 0 %x\n\tobj'],
+  ['a comment, then a form feed and a line', '9 0 %x\r\f\nobj'],
+])('an object stream hidden inside another stream is refused: %s', (_shape, header) => {
   // Object 9 is a compressed object stream (page content font, catalog with OpenAction JavaScript) whose bytes lie in the data of stream 8.
   const objs = [
     [1, '<< /Type /Catalog /Pages 2 0 R /OpenAction << /S /JavaScript /JS (app.alert\\(1\\)) >> >>'],
@@ -61,7 +66,7 @@ it('an object stream hidden inside another stream, reached by the cross-referenc
   const z = deflateSync(L(index + data));
   const inner = Buffer.concat([
     L(
-      `9 0 obj\n<< /Type /ObjStm /N ${objs.length} /First ${index.length} /Filter /FlateDecode /Length ${z.length} >>\nstream\n`,
+      `${header}\n<< /Type /ObjStm /N ${objs.length} /First ${index.length} /Filter /FlateDecode /Length ${z.length} >>\nstream\n`,
     ),
     z,
     L('\n'),

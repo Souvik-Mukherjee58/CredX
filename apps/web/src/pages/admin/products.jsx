@@ -6,7 +6,7 @@ import { useProductPages, useProducts } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
-import { useFailure } from '../../hooks/useFailure.js';
+import { usePanel } from '../../hooks/usePanel.js';
 import {
   ProductForm,
   PRODUCT_FIELDS,
@@ -18,6 +18,7 @@ import { rateToPercent } from '../../lib/money.js';
 import { useCan } from '../../session.jsx';
 import { Button, Badge, MoneyText, PageTitle } from '../../components/ui.jsx';
 import { Input, FormError } from '../../components/fields.jsx';
+import { showSavedInLists } from '../../hooks/saved.js';
 import { RecordPicker } from '../../components/picker.jsx';
 import { PagedTable } from '../../components/lists.jsx';
 
@@ -110,12 +111,12 @@ function CreateProduct() {
 function LimitEditor() {
   const qc = useQueryClient();
   const { result, records } = useProductPages('');
-  const failure = useFailure();
+  const panel = usePanel();
   const { field, choice, submit, busy } = useZodForm(LimitForm, {
     defaultValues: { productId: '', limit: '' },
     apiFields: { makerApprovalLimit: 'limit' },
     onSubmit: (v) => save(v.limit),
-    failure,
+    panel,
     afterSave: (sent) => ({ ...sent, limit: '' }),
   });
   const product = choice('productId');
@@ -124,12 +125,13 @@ function LimitEditor() {
   /** Saves against the version whose limit is on the screen. @param {string | null} limit */
   async function save(limit) {
     if (!chosen) throw new Error('Choose the product again: it is no longer among those loaded.');
-    await endpoints.products.update(chosen.id, chosen.version, limitRequest(limit));
+    const { data } = await endpoints.products.update(chosen.id, chosen.version, limitRequest(limit));
+    showSavedInLists(qc, ['products'], data, (p) => p.id);
     await reload();
   }
   const remove = useAction(async () => save(null), {
     confirm: () => 'Remove the limit? A maker could then approve any amount alone.',
-    failure,
+    panel,
   });
   return (
     <section aria-label="Maker approval limit" className="mt-6 max-w-3xl rounded bg-white p-4">
@@ -150,13 +152,13 @@ function LimitEditor() {
         )}
         <Input label="Limit (₹)" inputMode="decimal" {...field('limit')} />
         <div className="flex gap-3">
-          <Button type="submit" disabled={busy || remove.busy}>
+          <Button type="submit" disabled={busy}>
             Save limit
           </Button>
           <Button
             type="button"
             variant="secondary"
-            disabled={busy || remove.busy || !chosen?.makerApprovalLimit}
+            disabled={busy || !chosen?.makerApprovalLimit}
             onClick={() => remove.run()}
           >
             Remove limit
@@ -164,10 +166,10 @@ function LimitEditor() {
         </div>
       </form>
       <FormError
-        error={failure.error}
+        error={panel.error}
         onReload={async () => {
           await reload();
-          failure.clear();
+          panel.clear();
         }}
       />
     </section>

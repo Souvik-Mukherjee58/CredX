@@ -101,15 +101,14 @@ const FIRST_PAGE = {};
  * @template T
  * @param {readonly unknown[]} queryKey
  * @param {(cursor: string | undefined) => Promise<import('../api/endpoints.js').Page<T>>} read
- * @param {(record: T) => string} idOf @param {boolean} [enabled]
+ * @param {(record: T) => string} idOf
  */
-function usePages(queryKey, read, idOf, enabled = true) {
+function usePages(queryKey, read, idOf) {
   const result = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => read(pageParam),
     initialPageParam: FIRST_PAGE.cursor,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
-    enabled,
   });
   const pages = result.data?.pages ?? [];
   const records = new Map(pages.flatMap((page) => page.data).map((r) => [idOf(r), r]));
@@ -134,11 +133,10 @@ export const useProductPages = (status) =>
     byId,
   );
 
-/** Members a case may be assigned to. @param {boolean} enabled */
-export const useAssigneePages = (enabled) =>
+/** Members a case may be assigned to. */
+export const useAssigneePages = () =>
   usePages(
     keys.assignees(),
     (cursor) => endpoints.underwriting.assignees({ cursor }),
     (m) => m.userId,
-    enabled,
   );

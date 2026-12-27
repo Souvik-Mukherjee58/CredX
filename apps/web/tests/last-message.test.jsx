@@ -54,7 +54,7 @@ it('a borrower edit whose answer was lost, saved again, is not blamed on someone
   online = true;
   await user.click(screen.getByRole('button', { name: 'Save' }));
   await delay(300);
-  expect(screen.getByRole('alert')).toHaveTextContent(/perhaps by your own last save/);
+  expect(screen.getByRole('alert')).toHaveTextContent(/by an earlier change of your own/);
   await user.click(screen.getByRole('button', { name: 'Load the latest data' }));
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   expect(screen.queryByText(/meanwhile/)).toBeNull();
@@ -80,8 +80,8 @@ it('a role change whose answer was lost, sent again, is not blamed on someone el
   await screen.findByRole('alert');
   online = true;
   await user.click(screen.getByRole('button', { name: 'Change role' }));
-  expect(await screen.findByText(/perhaps by your own last save/)).toBeInTheDocument();
-  expect(screen.queryByText(/Someone else/)).toBeNull();
+  expect(await screen.findByText(/by an earlier change of your own/)).toBeInTheDocument();
+  expect(screen.queryByText(/Someone else changed/)).toBeNull();
 });
 
 it('the limit editor drops an old failure when the next action succeeds', async () => {

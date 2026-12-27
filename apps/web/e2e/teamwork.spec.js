@@ -32,10 +32,10 @@ test('two people edit one borrower: the second is told, keeps the text, and save
 
   await page.getByLabel('Full name').fill('Asha Typed Here');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('alert')).toContainText('Someone else changed this');
+  await expect(page.getByRole('alert')).toContainText('This has changed since you opened it');
   await page.getByRole('button', { name: 'Load the latest data' }).click();
   await expect(page.getByLabel('Full name')).toHaveValue('Asha Typed Here');
-  await expect(page.getByText('Saved by someone else meanwhile: Asha R Example')).toBeVisible();
+  await expect(page.getByText('Saved meanwhile: Asha R Example')).toBeVisible();
   await expect(page.getByLabel('Employment')).toHaveValue('RETIRED');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { name: 'Asha Typed Here' })).toBeVisible();

@@ -6,8 +6,9 @@ import { keys, useUsers } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
-import { useFailure } from '../../hooks/useFailure.js';
+import { usePanel } from '../../hooks/usePanel.js';
 import { InviteForm, inviteRequest, RoleForm, roleRequest } from '../../forms/admin.forms.js';
+import { showSavedInLists } from '../../hooks/saved.js';
 import { labelOf, optionsOf } from '../../lib/labels.js';
 import { useCan, useSession } from '../../session.jsx';
 import { Button, Badge, PageTitle } from '../../components/ui.jsx';
@@ -20,32 +21,34 @@ const ROLE_OPTIONS = optionsOf('RoleName');
 function ManageMember({ member }) {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: keys.users() });
-  const failure = useFailure();
+  /** @param {import('../../api/endpoints.js').One<import('../../api/endpoints.js').Member>} saved */
+  const showSaved = ({ data }) => {
+    showSavedInLists(qc, keys.users(), data, (m) => m.userId);
+    return refresh();
+  };
+  const panel = usePanel();
   const role = useZodForm(RoleForm, {
     defaultValues: { role: member.role },
-    failure,
-    onSubmit: async (v) => {
-      await endpoints.users.changeRole(member.userId, member.version, roleRequest(v));
-    },
-    onSaved: refresh,
+    panel,
+    onSubmit: (v) => endpoints.users.changeRole(member.userId, member.version, roleRequest(v)),
+    onSaved: showSaved,
   });
   const status = useAction(
     async (/** @type {'deactivate' | 'reactivate'} */ verb) => {
-      await endpoints.users.setStatus(member.userId, verb, member.version);
-      await refresh();
+      await showSaved(await endpoints.users.setStatus(member.userId, verb, member.version));
     },
     {
       confirm: (verb) =>
         verb === 'deactivate'
           ? `Deactivate ${member.fullName}? They are logged out everywhere and their open cases go back to the queue.`
           : null,
-      failure,
+      panel,
     },
   );
   if (member.status !== 'ACTIVE')
     return (
       <span className="flex flex-col gap-1">
-        <FormError error={failure.error} onReload={() => refresh().then(failure.clear)} />
+        <FormError error={panel.error} onReload={() => refresh().then(panel.clear)} />
         <Button variant="secondary" disabled={status.busy} onClick={() => status.run('reactivate')}>
           Reactivate {member.fullName}
         </Button>
@@ -53,7 +56,7 @@ function ManageMember({ member }) {
     );
   return (
     <form onSubmit={role.submit} noValidate className="flex flex-wrap items-end gap-2">
-      <FormError error={failure.error} onReload={() => refresh().then(failure.clear)} />
+      <FormError error={panel.error} onReload={() => refresh().then(panel.clear)} />
       <Select label={`New role for ${member.fullName}`} options={ROLE_OPTIONS} {...role.field('role')} />
       <Button type="submit" variant="secondary" disabled={role.busy}>
         Change role

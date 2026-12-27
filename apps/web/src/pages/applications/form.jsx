@@ -7,7 +7,7 @@ import { keys, latestOf, useApplication, useBorrowerPages, useProductPages } fro
 import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { RecordPicker } from '../../components/picker.jsx';
-import { LoadStatus, Loaded } from '../../components/states.jsx';
+import { LoadStatus, Loaded, PartlySaved } from '../../components/states.jsx';
 import {
   ApplicationForm,
   ApplicationEditForm,
@@ -34,7 +34,7 @@ function NewApplicationForm() {
   const [name, setName] = useState('');
   const borrowers = useBorrowerPages(name);
   const products = useProductPages('ACTIVE');
-  const { field, choice, submit, error, busy } = useZodForm(ApplicationForm, {
+  const { field, choice, submit, error, busy, partlySaved } = useZodForm(ApplicationForm, {
     defaultValues: { borrowerId: '', productId: '', amount: '', tenureMonths: '', purpose: '' },
     onSubmit: (v) => endpoints.applications.create(applicationCreateRequest(v)),
     onSaved: (res) => navigate(`/applications/${res.data.id}`),
@@ -66,9 +66,16 @@ function NewApplicationForm() {
         {...choice('productId')}
       />
       <TermsFields field={field} />
-      <Button type="submit" disabled={busy}>
-        Create application
-      </Button>
+      <PartlySaved
+        shown={partlySaved !== undefined}
+        record="application"
+        to={`/applications/${partlySaved?.answer.data.id}`}
+      />
+      {!partlySaved && (
+        <Button type="submit" disabled={busy}>
+          Create application
+        </Button>
+      )}
     </form>
   );
 }
@@ -92,7 +99,7 @@ export function ApplicationNewPage() {
 function EditApplicationForm({ a, load }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { field, submit, error, busy, loadLatest } = useRecordForm(ApplicationEditForm, {
+  const { field, submit, error, busy, loadLatest, rebase, partlySaved } = useRecordForm(ApplicationEditForm, {
     record: a,
     toValues: (saved) => ({
       amount: minorToRupees(saved.amount.amountMinor),
@@ -103,6 +110,7 @@ function EditApplicationForm({ a, load }) {
     onSubmit: (v, base) => endpoints.applications.update(a.id, base.version, applicationUpdateRequest(v)),
     onSaved: (saved) => {
       qc.setQueryData(keys.application(a.id), saved); // the page it goes to shows what was saved at once
+      rebase(saved.data);
       navigate(`/applications/${a.id}`);
     },
   });
@@ -111,6 +119,7 @@ function EditApplicationForm({ a, load }) {
       <PageTitle>Edit application {a.referenceNo}</PageTitle>
       <FormError error={error} onReload={loadLatest} />
       <TermsFields field={field} />
+      <PartlySaved shown={partlySaved !== undefined} />
       <Button type="submit" disabled={busy}>
         Save changes
       </Button>

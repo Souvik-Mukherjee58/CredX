@@ -5,7 +5,6 @@ import * as endpoints from '../../api/endpoints.js';
 import { keys, useDocuments } from '../../hooks/queries.js';
 import { useCursorPages } from '../../hooks/useCursorPages.js';
 import { useAction } from '../../hooks/useAction.js';
-import { useFailure } from '../../hooks/useFailure.js';
 import { useCan } from '../../session.jsx';
 import { Button, Badge } from '../../components/ui.jsx';
 import { Input, FormError } from '../../components/fields.jsx';
@@ -29,22 +28,18 @@ export function DocumentsPanel({ borrowerId }) {
   const fileInput = useRef(null);
   const pages = useCursorPages();
   const docs = useDocuments(borrowerId, pages.cursor);
-  const failure = useFailure();
-  const fetchFile = useAction(download, { failure });
-  const upload = useAction(
-    async () => {
-      const file = fileInput.current?.files?.[0];
-      if (!file) throw new Error('Choose a PDF or CSV file to upload.');
-      if (file.size > MAX_UPLOAD_BYTES) throw new Error('This file is larger than 20 MB.');
-      const form = new FormData();
-      form.append('file', file);
-      await endpoints.borrowers.upload(borrowerId, form);
-      // Another file may have been chosen meanwhile.
-      if (fileInput.current?.files?.[0] === file) fileInput.current.value = '';
-      await qc.invalidateQueries({ queryKey: keys.documents(borrowerId) });
-    },
-    { failure },
-  );
+  const fetchFile = useAction(download, { mayLeave: true });
+  const upload = useAction(async () => {
+    const file = fileInput.current?.files?.[0];
+    if (!file) throw new Error('Choose a PDF or CSV file to upload.');
+    if (file.size > MAX_UPLOAD_BYTES) throw new Error('This file is larger than 20 MB.');
+    const form = new FormData();
+    form.append('file', file);
+    await endpoints.borrowers.upload(borrowerId, form);
+    // Another file may have been chosen meanwhile.
+    if (fileInput.current?.files?.[0] === file) fileInput.current.value = '';
+    await qc.invalidateQueries({ queryKey: keys.documents(borrowerId) });
+  });
   /** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').StoredDocument>[]} */
   const cols = [
     { key: 'originalFilename', label: 'File' },
@@ -79,7 +74,8 @@ export function DocumentsPanel({ borrowerId }) {
           </Button>
         </div>
       )}
-      <FormError error={failure.error} />
+      <FormError error={upload.error} />
+      <FormError error={fetchFile.error} />
       <PagedTable caption="Documents" columns={cols} result={docs} pages={pages} rowKey={(d) => d.id} />
     </section>
   );

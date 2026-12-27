@@ -49,7 +49,7 @@ function parsePart(part) {
   if (headerEnd === -1) return null;
   const headers = part.subarray(0, headerEnd).toString('utf8');
   const content = part.subarray(headerEnd + 4);
-  const name = /name="([^"]*)"/i.exec(headers)?.[1];
+  const name = /[;\s]name="([^"]*)"/i.exec(headers)?.[1];
   const filename = /filename="([^"]*)"/i.exec(headers)?.[1];
   if (name === 'file' && filename !== undefined) return { file: { filename, data: content } };
   if (name && content.length > MAX_FIELD_BYTES) throw tooMuch('field too large');

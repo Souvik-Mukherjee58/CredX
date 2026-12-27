@@ -36,7 +36,7 @@ export const auth = {
 
 export const borrowers = {
   /** @param {{ q?: string, limit?: number, cursor?: string }} p @returns {Promise<Page<Borrower>>} */
-  list: (p) => api(`/borrowers${query(p)}`),
+  list: (p) => api(`/borrowers${query({ ...p, q: p.q?.trim() })}`),
   /** @param {unknown} body @returns {Promise<One<Borrower[]>>} */
   search: (body) => api('/borrowers/search', { method: 'POST', body }),
   /** @param {unknown} body @returns {Promise<One<Borrower>>} */

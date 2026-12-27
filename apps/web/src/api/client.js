@@ -1,7 +1,7 @@
 // API client. The access token lives in this module only: never localStorage, sessionStorage or IndexedDB
 // (NFR-SEC-06). Refresh uses the httpOnly cookie plus the X-CSRF header.
 import { tellOtherTabs } from '../lib/session-broadcast.js';
-import { answered, failureOf, forgetWrites, keyOf } from './open-writes.js';
+import { answered, forgetKeys, keyOf } from './open-writes.js';
 import { withTabLock } from './tab-lock.js';
 import {
   ApiError,
@@ -59,7 +59,7 @@ export function setSession(session, reason = 'expired') {
     current.abort();
     current = new AbortController();
     refreshing = null;
-    forgetWrites();
+    forgetKeys();
   }
   identity = next;
   accessToken = session?.accessToken ?? null;
@@ -138,13 +138,9 @@ export const apiFile = async (path) => (await request(path, { file: true })).res
 /** @param {string} path @param {RequestOptions} options */
 async function request(path, options) {
   const idempotencyKey = options.idempotent ? keyOf(path, options) : undefined;
-  try {
-    const answer = await attempt(path, { ...options, idempotencyKey });
-    if (idempotencyKey) answered(path, options, idempotencyKey);
-    return answer;
-  } catch (err) {
-    throw failureOf(path, options, err);
-  }
+  const answer = await attempt(path, { ...options, idempotencyKey });
+  if (idempotencyKey) answered(path, options, idempotencyKey);
+  return answer;
 }
 
 /**

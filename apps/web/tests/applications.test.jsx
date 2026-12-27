@@ -98,7 +98,7 @@ describe('ApplicationDetailPage', () => {
     const { user } = renderAt(`/applications/${f.APP_ID}`);
     await heading(/^Application APP-/);
     await user.click(screen.getByRole('button', { name: 'Submit application' }));
-    expect(await screen.findByText(/Someone else changed this/)).toBeInTheDocument();
+    expect(await screen.findByText(/This has changed since you opened it/)).toBeInTheDocument();
   });
 
   it('offers no actions to a role without applications:submit', async () => {

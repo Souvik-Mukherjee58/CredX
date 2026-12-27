@@ -1,18 +1,17 @@
 // A form that edits one versioned record. It saves against the version it was opened with, whatever the cache has
-// loaded since, so someone else's change is always reported and never silently overwritten. Loading the latest data
+// loaded since, so another change is always reported and never silently overwritten. Loading the latest data
 // replaces only the fields the person has not touched, and shows the saved value beside those they have.
 import { useState } from 'react';
-import { problemOf } from '../lib/problem.js';
 import { useZodForm } from './useZodForm.js';
 
 /**
  * @template {import('react-hook-form').FieldValues} I @template O @template {{ version: number }} R @template [S=void]
  * @param {import('zod').ZodType<O, I>} schema
  * @param {{ record: R, toValues: (record: R) => Record<string, string> & import('react-hook-form').DefaultValues<I>,
- *   load: () => Promise<R>, onSubmit: (values: O, record: R) => Promise<S>, failure?: import('./useFailure.js').Failure, onSaved: (saved: S) => void,
+ *   load: () => Promise<R>, onSubmit: (values: O, record: R) => Promise<S>, panel?: import('./usePanel.js').Panel, onSaved: (saved: S) => void,
  *   apiFields?: Record<string, string> }} opts
  */
-export function useRecordForm(schema, { record, toValues, load, onSubmit, failure, onSaved, apiFields }) {
+export function useRecordForm(schema, { record, toValues, load, onSubmit, panel, onSaved, apiFields }) {
   const [base, setBase] = useState(record);
   /** @type {[Record<string, string>, (saved: Record<string, string>) => void]} */
   const [savedMeanwhile, setSavedMeanwhile] = useState({});
@@ -20,7 +19,7 @@ export function useRecordForm(schema, { record, toValues, load, onSubmit, failur
     defaultValues: toValues(record),
     apiFields,
     onSubmit: (values) => onSubmit(values, base),
-    failure,
+    panel,
     onSaved,
   });
   const { form, isField } = zod;
@@ -42,13 +41,8 @@ export function useRecordForm(schema, { record, toValues, load, onSubmit, failur
     const clashes = Object.keys(values).filter(
       (name) => isField(name) && isTouched(name) && ![before[name], typed[name]].includes(values[name]),
     );
-    // After a save without an answer nobody knows whose change this is.
-    const hint =
-      problemOf(zod.error).code === 'CHANGED_MEANWHILE'
-        ? 'Saved meanwhile'
-        : 'Saved by someone else meanwhile';
     setSavedMeanwhile(
-      Object.fromEntries(clashes.map((name) => [name, `${hint}: ${values[name] || '(empty)'}`])),
+      Object.fromEntries(clashes.map((name) => [name, `Saved meanwhile: ${values[name] || '(empty)'}`])),
     );
     setBase(latest);
     form.reset(values, { keepDirtyValues: true });

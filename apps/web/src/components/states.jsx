@@ -1,5 +1,6 @@
 // The four states of anything read from the API: loading, failed (with Retry), empty and loaded. The status line stays
 // in the page so a screen reader announces each change.
+import { Link } from 'react-router';
 import { Button } from './ui.jsx';
 import { FormError } from './fields.jsx';
 
@@ -37,5 +38,27 @@ export function Loaded({ result, name, children }) {
       <LoadStatus result={result} name={name} />
       {result.data ? children(result.data) : null}
     </>
+  );
+}
+
+/**
+ * Said when more was typed while a save was on its way: what is saved, and that the rest is not.
+ * @param {{ shown: boolean, record?: string, to?: string }} p `record` and its page when the save created it
+ */
+export function PartlySaved({ shown, record, to }) {
+  if (!shown) return null;
+  return (
+    <p role="status" className="rounded bg-green-50 p-3 text-sm">
+      {record && to ? (
+        <>
+          The {record} is created, without what you typed after you sent it.{' '}
+          <Link className="text-blue-800 underline" to={to}>
+            Open the {record}
+          </Link>
+        </>
+      ) : (
+        'Saved, without what you typed after you sent it. Save again to add that.'
+      )}
+    </p>
   );
 }

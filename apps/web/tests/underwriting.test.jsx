@@ -240,7 +240,7 @@ describe('UnderwritingCasePage', () => {
       ),
     );
     const calls = capture('post', '/underwriting/cases/:id/assign', {
-      body: f.envelope(f.underwritingCase()),
+      body: f.envelope(f.underwritingCase({ status: 'CLAIMED', allowedActions: ['assign'] })),
     });
     const { user } = renderAt(`/underwriting/${f.CASE_ID}`, { role: 'SENIOR_UNDERWRITER' });
     await heading(/^Case /);

@@ -1,10 +1,10 @@
 // React Hook Form with a Zod schema (zodResolver). Field errors come from the schema first; API validation
 // details whose path names a field are shown on that field, and the API message is shown above the form.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { problemOf, withoutDetails } from '../lib/problem.js';
-import { useFailure } from './useFailure.js';
+import { usePanel } from './usePanel.js';
 import { useUnsaved } from '../lib/unsaved.js';
 
 /** @template {import('react-hook-form').FieldValues} I @typedef {import('react-hook-form').Path<I>} FieldName the fields of a form whose inputs are `I` */
@@ -22,17 +22,18 @@ function useOnPage() {
 }
 
 /**
+ * `partlySaved` holds the answer of a save during which more was typed, until the next one.
  * @template {import('react-hook-form').FieldValues} I what the inputs hold
  * @template O what the schema makes of it
  * @template [S=void] what the save returns
  * @param {import('zod').ZodType<O, I>} schema
  * @param {{ defaultValues: import('react-hook-form').DefaultValues<I>,
  *   onSubmit: (values: O) => Promise<S> | S, onSaved?: (saved: S) => Promise<void> | void,
- *   afterSave?: (sent: I) => I, confirm?: (values: O) => string, keepsText?: boolean, failure?: import('./useFailure.js').Failure,
+ *   afterSave?: (sent: I) => I, confirm?: (values: O) => string, keepsText?: boolean, panel?: import('./usePanel.js').Panel,
  *   apiFields?: Record<string, string> }} opts `onSubmit` sends the values; `onSaved` follows a success while the form is
  *   still on the page; `afterSave` gives what the form holds next (what was sent, unless given); `confirm` gives the
  *   question to ask before an action that cannot be undone; `keepsText` false is for a search or calculator, where leaving
- *   loses nothing; `failure` is shared with the other actions of the panel; `apiFields` maps an API field path to the form's field where the names differ
+ *   loses nothing; `panel` is shared with the other actions of the panel; `apiFields` maps an API field path to the form's field where the names differ
  */
 export function useZodForm(
   schema,
@@ -43,13 +44,15 @@ export function useZodForm(
     afterSave = (sent) => sent,
     confirm,
     keepsText = true,
-    failure,
+    panel,
     apiFields = {},
   },
 ) {
   const form = useForm({ resolver: zodResolver(schema), defaultValues });
-  const own = useFailure();
-  const { error, show, clear } = failure ?? own;
+  const own = usePanel();
+  const { error, show, clear, busy, setBusy } = panel ?? own;
+  /** @type {[{ answer: S } | undefined, (saved?: { answer: S }) => void]} */
+  const [partlySaved, setPartlySaved] = useState();
   const { isDirty, isSubmitting } = form.formState;
   const markSaved = useUnsaved(keepsText && isDirty);
   const onPage = useOnPage();
@@ -81,8 +84,8 @@ export function useZodForm(
     );
   };
 
-  /** `sent` is saved. What was typed while it was on its way is not, and stays. @param {I} sent */
-  const settle = (sent) => {
+  /** `sent` is saved. What was typed while it was on its way is not, and stays. @param {I} sent @param {S} answer */
+  const settle = (sent, answer) => {
     const now = form.getValues();
     const later = Object.keys(now)
       .filter(isField)
@@ -90,19 +93,24 @@ export function useZodForm(
     form.reset(afterSave(sent));
     for (const name of later) form.setValue(name, now[name], { shouldDirty: true });
     if (later.length === 0) markSaved();
+    else setPartlySaved({ answer });
   };
 
   const submit = form.handleSubmit(async (values) => {
     if (confirm && !window.confirm(confirm(values))) return;
     clear();
+    setPartlySaved();
+    setBusy(true);
     const sent = form.getValues();
     try {
       const saved = await onSubmit(values);
       if (!onPage.current) return;
-      settle(sent);
+      settle(sent, saved);
       await onSaved?.(saved);
     } catch (err) {
       showFailure(err);
+    } finally {
+      setBusy(false);
     }
   });
 
@@ -134,6 +142,7 @@ export function useZodForm(
     error,
     clearError: clear,
     markSaved,
-    busy: isSubmitting,
+    busy: isSubmitting || busy,
+    partlySaved,
   };
 }

@@ -80,9 +80,7 @@ export function Select({ label, options, error, hint, id, ...props }) {
 /** The message for working on old data, which the latest data puts right. @type {Record<string, string>} */
 const OUTDATED = {
   VERSION_MISMATCH:
-    'Someone else changed this after you opened it, so nothing was saved. What you typed is still here.',
-  CHANGED_MEANWHILE:
-    'This has changed since you opened it, perhaps by your own last save, whose answer did not arrive. Load the latest data to see what is saved. What you typed is still here.',
+    'This has changed since you opened it, by someone else or by an earlier change of your own, so nothing was saved now. What you typed is still here.',
   INVALID_STATE_TRANSITION: 'This is no longer possible: the status has changed since you opened the page.',
 };
 

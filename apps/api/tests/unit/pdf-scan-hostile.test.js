@@ -54,6 +54,7 @@ const SHAPES = [
   ['a literal string of escapes', (n) => fill('\\\\', n, '(', ')'), null],
   ['a long hex string', (n) => fill('0a', n, '<', '>'), null],
   ['a hex string with a non-hex byte', (n) => fill('0a', n, '<', 'zz>'), 'ambiguous'],
+  ['obj keywords before long white space', (n) => fill(`obj${' '.repeat(4000)}`, n), null],
   ['comment lines', (n) => fill('% stream endstream ( << /JS\n', n), null],
   ['one very long name with escapes', (n) => fill('#41', n, '/'), null],
   ['many indirect references', (n) => fill('1 0 R ', n, '[', ']'), null],

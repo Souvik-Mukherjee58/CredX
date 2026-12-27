@@ -4,7 +4,7 @@ import { Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useBlocker, useLocation } from 'react-router';
 import { Button } from './components/ui.jsx';
 import { ErrorBoundary } from './components/error-boundary.jsx';
-import { hasUnsaved, LEAVE_QUESTION } from './lib/unsaved.js';
+import { leaveQuestion } from './lib/unsaved.js';
 import { labelOf } from './lib/labels.js';
 import { returnState } from './lib/return-path.js';
 import { identityOf, logout } from './api/client.js';
@@ -69,16 +69,18 @@ function SessionStarting() {
 /** Asks before unsaved text is lost, whether by a link, the back button, a reload or closing the tab. */
 function useLeaveGuard() {
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => hasUnsaved() && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation, nextLocation }) =>
+      leaveQuestion() !== undefined && currentLocation.pathname !== nextLocation.pathname,
   );
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
-    if (window.confirm(LEAVE_QUESTION)) blocker.proceed();
+    const question = leaveQuestion();
+    if (!question || window.confirm(question)) blocker.proceed();
     else blocker.reset();
   }, [blocker]);
   useEffect(() => {
     const onUnload = (/** @type {BeforeUnloadEvent} */ event) => {
-      if (hasUnsaved()) event.preventDefault();
+      if (leaveQuestion()) event.preventDefault();
     };
     window.addEventListener('beforeunload', onUnload);
     return () => window.removeEventListener('beforeunload', onUnload);
@@ -160,7 +162,8 @@ export function AppLayout() {
       </p>
     );
   const logOut = () => {
-    if (hasUnsaved() && !window.confirm(LEAVE_QUESTION)) return;
+    const question = leaveQuestion();
+    if (question && !window.confirm(question)) return;
     setLeaving(true);
     void logout();
   };
