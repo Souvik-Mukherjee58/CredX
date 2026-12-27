@@ -93,5 +93,10 @@ file is in git history (commit f77f7a3).
         4. Low/medium: an index left half built by a stopped migration was taken for finished when the
            migrations ran again.
         5. Low: undoing the drift function's migration in two steps breaks it: known (LG-12).
+      - Round 7 (611d712): 1 medium, 1 low; both fixed, each with a test that failed first.
+        1. Medium: an assessment and a save of its borrower at the same moment deadlocked, and one of
+           the two got 503. Loan products, applications, cases, members and users were locked in the
+           same way and are changed as well; for products a test showed no deadlock before either.
+        2. Low: a token refresh whose answer was cut off showed a raw JavaScript error.
 - [ ] Task 7 Final checks
 - [ ] Report

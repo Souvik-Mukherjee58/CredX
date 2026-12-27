@@ -23,7 +23,8 @@ export const holdById = (q, orgId) => q('organizations').where({ id: orgId }).fo
 
 /**
  * The tenant row, for a change of it. Not FOR UPDATE: the foreign key of every audit event share-locks this row's key,
- * and the writer of one may hold the audit chain this transaction needs next.
+ * and the writer of one may hold the audit chain this transaction needs next. The same holds for every other row a
+ * foreign key leads to; no such row is deleted, and its key never changes.
  * @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>}
  */
 export const lockById = (q, orgId) => q('organizations').where({ id: orgId }).forNoKeyUpdate().first();

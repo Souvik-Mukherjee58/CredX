@@ -58,7 +58,7 @@ export async function findMany(tx, orgId, ids) {
 }
 
 /** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<ApplicationRow | undefined>} */
-export const lock = (tx, orgId, id) => apps(tx, orgId).where({ id }).forUpdate().first();
+export const lock = (tx, orgId, id) => apps(tx, orgId).where({ id }).forNoKeyUpdate().first();
 
 /** @param {Tx} tx @param {string} orgId @param {string} id @param {Record<string, unknown>} changes @returns {Promise<ApplicationRow>} */
 export async function update(tx, orgId, id, changes) {

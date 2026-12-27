@@ -12,7 +12,7 @@ export function lockMember(tx, orgId, userId) {
     .join('users as u', 'u.id', 'm.user_id')
     .join('roles as r', 'r.id', 'm.role_id')
     .where({ 'm.organization_id': orgId, 'm.user_id': userId })
-    .forUpdate('m')
+    .forNoKeyUpdate('m')
     .first('m.*', 'u.email', 'u.full_name', 'r.name as role_name');
 }
 

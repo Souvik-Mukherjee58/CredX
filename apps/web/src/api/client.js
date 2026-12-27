@@ -85,7 +85,7 @@ async function refreshRequest(owner) {
     assertStillCurrent(owner);
     throw limit.error('read');
   });
-  const body = await r.json().catch(() => null);
+  const body = await readBody(r, {}, limit);
   limit.done();
   assertStillCurrent(owner);
   if (r.status === 401 && identity) setSession(null);

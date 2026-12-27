@@ -79,6 +79,17 @@ describe('api client', () => {
     );
   });
 
+  it('a refresh whose answer is cut off says so in words a person can use, and keeps the session', async () => {
+    setSession(f.session());
+    const listener = vi.fn();
+    setSessionListener(listener);
+    server.use(http.post(`${f.BASE}/auth/refresh`, () => new HttpResponse('{"data":{"accessTok')));
+    await expect(refresh()).rejects.toThrow(
+      'CredX could not be reached. Check your connection and try again.',
+    );
+    expect(listener).not.toHaveBeenCalled();
+  });
+
   it('a failed refresh rejects with ApiError and leaves no session', async () => {
     const listener = vi.fn();
     setSessionListener(listener);

@@ -25,7 +25,7 @@ export const find = (tx, orgId, id) => tx('loan_products').where({ organization_
 
 /** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<ProductRow | undefined>} */
 export const lock = (tx, orgId, id) =>
-  tx('loan_products').where({ organization_id: orgId, id }).forUpdate().first();
+  tx('loan_products').where({ organization_id: orgId, id }).forNoKeyUpdate().first();
 
 /** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<ProductRow | undefined>} */
 export const share = (tx, orgId, id) =>

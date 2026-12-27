@@ -29,7 +29,7 @@
 /** @param {Q} q @param {string} email @returns {Promise<UserRow | undefined>} */
 export const findUserByEmail = (q, email) => q('users').where({ email }).first();
 /** Locks the global user row for a read-modify-write (lockout counter). @param {import('knex').Knex.Transaction} tx @param {string} id @returns {Promise<UserRow | undefined>} */
-export const lockUser = (tx, id) => tx('users').where({ id }).forUpdate().first();
+export const lockUser = (tx, id) => tx('users').where({ id }).forNoKeyUpdate().first();
 /** @param {Q} q @param {string} id @returns {Promise<UserRow | undefined>} */
 export const findUserById = (q, id) => q('users').where({ id }).first();
 

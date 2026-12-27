@@ -6,7 +6,7 @@ import { addMember, bearer, unique } from '../helpers/harness.js';
 import { inOrgTx, createDb } from '../../src/platform/db.js';
 import { createDocumentLifecycle } from '../../src/modules/documents/documents-lifecycle.service.js';
 import { createDocumentStorage } from '../../src/modules/documents/documents.storage.js';
-import { createUnderwritingWorld } from '../helpers/underwriting.js';
+import { createUnderwritingWorld, SCORE } from '../helpers/underwriting.js';
 import { smallPdf } from '../helpers/pdf.js';
 import { lockWaiter } from '../helpers/waits.js';
 
@@ -42,6 +42,36 @@ describe('claim racing withdraw takes the locks in one order', () => {
         status: 'CLOSED',
       });
     }
+  });
+});
+
+describe('an assessment', () => {
+  it.each([
+    ['borrowers', 'borrowers', 'borrowerId', { fullName: 'Asha Renamed' }],
+    ['loan-products', 'loan_products', 'productId', { name: 'Renamed' }],
+  ])('and a change under /%s of what it is about both succeed', async (path, table, id, change) => {
+    const app = await w.submitted();
+    const { version } = await w.t.admin(table).where({ id: app[id] }).first('version');
+    // Both queue behind another audited change, the assessment first. It has yet to update its application again, which
+    // share-locks the keys of the borrower and of the product once more.
+    const hold = await w.t.admin.transaction();
+    await hold('audit_chain_heads').where({ chain_key: w.o.orgId }).forUpdate();
+    const assessment = w.t
+      .api()
+      .post(`/api/v1/loan-applications/${app.id}/assessment`)
+      .set({ ...bearer(w.as.CREDIT_ANALYST.token), 'If-Match': `"${app.version}"` })
+      .send(SCORE)
+      .then((r) => r);
+    await lockWaiter(w.t.admin, ['transactionid', 'tuple']);
+    const save = w.t
+      .api()
+      .patch(`/api/v1/${path}/${app[id]}`)
+      .set({ ...bearer(w.o.token), 'If-Match': `"${version}"` })
+      .send(change)
+      .then((r) => r);
+    await lockWaiter(w.t.admin, ['transactionid', 'tuple'], 2);
+    await hold.commit();
+    expect([(await assessment).status, (await save).status]).toEqual([201, 200]);
   });
 });
 
