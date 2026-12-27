@@ -2,9 +2,11 @@
 // (NFR-SEC-06). Refresh uses the httpOnly cookie plus the X-CSRF header.
 import { tellOtherTabs } from '../lib/session-broadcast.js';
 
+/** @typedef {'expired' | 'logout' | 'logout-unconfirmed'} EndReason */
+
 const BASE = import.meta.env.VITE_API_BASE_PATH ?? '/api/v1';
 let accessToken = null;
-/** @type {((session: unknown) => void) | null} */
+/** @type {((session: unknown, reason: EndReason) => void) | null} */
 let onSession = null;
 /** Whose session this tab holds; null when signed out. @type {string | null} */
 let identity = null;
@@ -40,7 +42,8 @@ export function setSessionListener(fn) {
 /** The user and organization a session belongs to; a token refresh keeps it. */
 export const identityOf = (session) => (session ? `${session.user.id}:${session.organization.id}` : null);
 
-export function setSession(session) {
+/** @param {unknown} session null ends it @param {EndReason} [reason] why it ended */
+export function setSession(session, reason = 'expired') {
   const next = identityOf(session);
   if (next === null || next !== identity) {
     current.abort();
@@ -49,7 +52,7 @@ export function setSession(session) {
   }
   identity = next;
   accessToken = session?.accessToken ?? null;
-  onSession?.(session);
+  onSession?.(session, reason);
 }
 
 /** Starts the session that a login, registration or invitation returned. */
@@ -180,11 +183,18 @@ async function send(path, opts, retried, owner) {
 const readBody = (res) => (res.status === 204 ? null : res.json().catch(() => null));
 const isExpired = (res, body) => res.status === 401 && body?.error?.code === 'TOKEN_EXPIRED';
 
+/**
+ * Always signs out here and in the other tabs. When the server did not confirm it, the reason says so, because the
+ * refresh cookie may still open the session. A 401 means the server had already ended it.
+ */
 export async function logout() {
+  /** @type {EndReason} */
+  let reason = 'logout';
   try {
     await api('/auth/logout', { method: 'POST' });
-  } finally {
-    setSession(null);
-    tellOtherTabs('logout');
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status === 401)) reason = 'logout-unconfirmed';
   }
+  setSession(null, reason);
+  tellOtherTabs('logout');
 }

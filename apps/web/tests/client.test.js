@@ -72,14 +72,14 @@ describe('api client', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it('logout sends X-CSRF and clears the session even when the call fails', async () => {
+  it('logout sends X-CSRF and ends the session as unconfirmed when the call fails', async () => {
     const listener = vi.fn();
     setSessionListener(listener);
     setSession(f.session());
     const calls = capture('post', '/auth/logout', { status: 500, body: f.apiError('INTERNAL_ERROR', 'x') });
-    await expect(logout()).rejects.toBeInstanceOf(ApiError);
+    await logout();
     expect(calls[0].headers.get('x-csrf')).toBe('1');
-    expect(listener).toHaveBeenLastCalledWith(null);
+    expect(listener).toHaveBeenLastCalledWith(null, 'logout-unconfirmed');
   });
 
   it('builds query strings without empty values', () => {

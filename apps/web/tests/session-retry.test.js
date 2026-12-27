@@ -10,18 +10,31 @@ describe('after a failed proactive refresh', () => {
     expect(afterRefreshFailure(err(401), 0)).toEqual({ signOut: true });
   });
 
-  it('429, 503 and network errors retry with growing delays, then sign out when the delays run out', () => {
-    expect(afterRefreshFailure(err(503), 0)).toEqual({ signOut: false, retryInMs: RETRY_DELAYS_MS[0] });
-    expect(afterRefreshFailure(err(429), 1)).toEqual({ signOut: false, retryInMs: RETRY_DELAYS_MS[1] });
+  it('429, 503 and network errors retry with growing delays, then at the longest delay, and never sign out', () => {
+    expect(afterRefreshFailure(err(503), 0)).toEqual({
+      signOut: false,
+      retryInMs: RETRY_DELAYS_MS[0],
+      exhausted: false,
+    });
+    expect(afterRefreshFailure(err(429), 1)).toEqual({
+      signOut: false,
+      retryInMs: RETRY_DELAYS_MS[1],
+      exhausted: false,
+    });
     expect(afterRefreshFailure(new TypeError('Failed to fetch'), 2)).toEqual({
       signOut: false,
       retryInMs: RETRY_DELAYS_MS[2],
+      exhausted: false,
     });
-    expect(afterRefreshFailure(err(503), RETRY_DELAYS_MS.length)).toEqual({ signOut: true });
+    expect(afterRefreshFailure(err(503), RETRY_DELAYS_MS.length)).toEqual({
+      signOut: false,
+      retryInMs: RETRY_DELAYS_MS[2],
+      exhausted: true,
+    });
   });
 
   it('a Retry-After longer than the backoff is honoured, capped at one minute', () => {
-    expect(afterRefreshFailure(err(429, 20), 0)).toEqual({ signOut: false, retryInMs: 20_000 });
-    expect(afterRefreshFailure(err(429, 600), 0)).toEqual({ signOut: false, retryInMs: 60_000 });
+    expect(afterRefreshFailure(err(429, 20), 0)).toMatchObject({ signOut: false, retryInMs: 20_000 });
+    expect(afterRefreshFailure(err(429, 600), 0)).toMatchObject({ signOut: false, retryInMs: 60_000 });
   });
 });

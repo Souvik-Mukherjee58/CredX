@@ -14,5 +14,6 @@ afterEach(() => {
   server.resetHandlers();
   setSession(null);
   window.location.hash = '';
+  sessionStorage.clear();
 });
 afterAll(() => server.close());

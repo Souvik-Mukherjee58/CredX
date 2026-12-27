@@ -1,9 +1,10 @@
 // Application shell: layouts, navigation by permission, and the route table (03 "SDE-1 screens").
-import { Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router';
+import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
 import { QueryClient } from '@tanstack/react-query';
 import { Button } from './components/ui.jsx';
 import { useSession, useCan } from './session.jsx';
 import { identityOf, logout } from './api/client.js';
+import { returnState } from './lib/return-path.js';
 import { RegisterPage, LoginPage, AcceptInvitationPage } from './pages/auth.jsx';
 import { DashboardPage, CalculatorsPage } from './pages/tools.jsx';
 import { BorrowersPage } from './pages/borrowers/list.jsx';
@@ -42,12 +43,32 @@ const NAV = [
   ['/settings/users', 'Users', 'users:read'],
 ];
 
+/** Shown until the server has said whether there is a session: a passing failure is not a reason to log in again. */
+function SessionStarting() {
+  const { phase, retryStart } = useSession();
+  if (phase === 'failed')
+    return (
+      <main className="flex flex-col items-start gap-4 p-8">
+        <p role="alert">CredX cannot be reached at the moment. You have not been logged out.</p>
+        <Button onClick={retryStart}>Try again</Button>
+      </main>
+    );
+  return (
+    <p role="status" className="p-8">
+      {phase === 'waiting' ? 'CredX is not answering. Trying again…' : 'Loading…'}
+    </p>
+  );
+}
+
 function AppLayout() {
-  const { session, ready } = useSession();
+  const { session, phase, endedBy } = useSession();
   const can = useCan();
-  const navigate = useNavigate();
-  if (!ready) return <p className="p-8">Loading…</p>;
-  if (!session) return <Navigate to="/login" replace />;
+  const location = useLocation();
+  if (phase !== 'ready') return <SessionStarting />;
+  if (!session) {
+    const loggedOut = endedBy !== null && endedBy !== 'expired';
+    return <Navigate to="/login" replace state={loggedOut ? null : returnState(location)} />;
+  }
   return (
     <div className="min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only">
@@ -59,7 +80,7 @@ function AppLayout() {
           <span>
             {session.user.fullName} ({session.role})
           </span>
-          <Button variant="secondary" onClick={() => logout().then(() => navigate('/login'))}>
+          <Button variant="secondary" onClick={logout}>
             Log out
           </Button>
         </span>

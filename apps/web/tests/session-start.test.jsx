@@ -1,0 +1,150 @@
+// Starting a session, losing it and coming back to the page first asked for (A2).
+import { http, HttpResponse } from 'msw';
+import { act, screen } from '@testing-library/react';
+import { renderAt, heading } from './render.jsx';
+import { auth, server, capture } from './msw.js';
+import { api, setSession } from '../src/api/client.js';
+import { isInternalPath, returnPathFor } from '../src/lib/return-path.js';
+import { RETRY_DELAYS_MS } from '../src/lib/session-retry.js';
+import * as f from './fixtures.js';
+
+const OTHER_USER = '01900000-0000-7000-8000-0000000000b2';
+const refreshFails = (/** @type {number} */ status) =>
+  server.use(
+    http.post(`${f.BASE}/auth/refresh`, () =>
+      status === 0
+        ? HttpResponse.error()
+        : HttpResponse.json(f.apiError('UNAVAILABLE', 'Try later.'), { status }),
+    ),
+  );
+
+/** @param {import('@testing-library/user-event').UserEvent} user @param {string} [userId] */
+async function logIn(user, userId = f.USER_ID) {
+  const session = f.session();
+  capture('post', '/auth/login', { body: f.envelope({ ...session, user: { ...session.user, id: userId } }) });
+  await user.type(screen.getByLabelText('Email'), 'owner@example.com');
+  await user.type(screen.getByLabelText('Password'), 'correct-horse-battery-staple');
+  await user.click(screen.getByRole('button', { name: 'Log in' }));
+}
+
+describe('first refresh', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it.each([429, 503, 0])(
+    'a passing failure (%i) waits, then offers Try again, never the login page',
+    async (status) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+      refreshFails(status);
+      const { user } = renderAt('/borrowers');
+      expect(await screen.findByText(/trying again/i)).toBeInTheDocument();
+      for (const delay of RETRY_DELAYS_MS) {
+        expect(screen.queryByRole('heading', { name: 'Log in' })).not.toBeInTheDocument();
+        await act(() => vi.advanceTimersByTimeAsync(delay));
+      }
+      const again = await screen.findByRole('button', { name: 'Try again' });
+      expect(screen.queryByRole('heading', { name: 'Log in' })).not.toBeInTheDocument();
+      vi.useRealTimers();
+      server.resetHandlers();
+      await user.click(again);
+      await heading('Borrowers');
+    },
+  );
+
+  it('401 shows the login page at once', async () => {
+    renderAt('/borrowers', { role: null });
+    await heading('Log in');
+  });
+});
+
+describe('a refresh inside a request', () => {
+  it('that fails for a passing reason keeps the session and what was typed', async () => {
+    const { user } = renderAt('/borrowers/new');
+    const name = await screen.findByLabelText('Full name');
+    await user.type(name, 'Typed Example');
+    refreshFails(503);
+    capture('get', '/borrowers', { status: 401, body: f.apiError('TOKEN_EXPIRED', 'x') });
+    await expect(api('/borrowers')).rejects.toMatchObject({ status: 503 });
+    expect(name).toHaveValue('Typed Example');
+    expect(screen.getByLabelText('Full name')).toBe(name);
+  });
+});
+
+describe('return path', () => {
+  it('returns to the page first asked for, with its query string', async () => {
+    const { user } = renderAt('/applications?status=DRAFT', { role: null });
+    await heading('Log in');
+    await logIn(user);
+    await heading('Applications');
+    expect(screen.getByTestId('location')).toHaveTextContent('/applications?status=DRAFT');
+  });
+
+  it('an expired session returns the same user, but not the next one, to the page', async () => {
+    for (const [userId, title] of [
+      [f.USER_ID, 'Borrowers'],
+      [OTHER_USER, 'Dashboard'],
+    ]) {
+      const { user, unmount } = renderAt('/borrowers');
+      await heading('Borrowers');
+      auth.role = null;
+      capture('get', '/borrowers', { status: 401, body: f.apiError('TOKEN_EXPIRED', 'x') });
+      await act(() => api('/borrowers').catch(() => null));
+      await heading('Log in');
+      server.resetHandlers();
+      await logIn(user, userId);
+      await heading(title);
+      unmount();
+      act(() => setSession(null));
+    }
+  });
+
+  it('a logout leaves no return path', async () => {
+    const { user } = renderAt('/borrowers');
+    await heading('Borrowers');
+    capture('post', '/auth/logout', { status: 204 });
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await heading('Log in');
+    await logIn(user);
+    await heading('Dashboard');
+  });
+
+  it.each([
+    '//evil.com',
+    '/\\evil.com',
+    '/\t/evil.com',
+    'https://evil.com/borrowers',
+    'javascript:alert(1)',
+    'borrowers',
+    '',
+    null,
+    '/login',
+  ])('refuses %j', (raw) => {
+    expect(isInternalPath(raw)).toBe(false);
+    expect(returnPathFor({ returnTo: raw }, 'u')).toBe('/');
+  });
+
+  it('accepts an internal path with a query string', () => {
+    expect(returnPathFor({ returnTo: '/applications?status=DRAFT#x' }, 'u')).toBe(
+      '/applications?status=DRAFT#x',
+    );
+  });
+});
+
+describe('logout that the server did not confirm', () => {
+  it.each([500, 503])('signs out here and says the session may still be open (%i)', async (status) => {
+    const { user } = renderAt('/');
+    await heading('Dashboard');
+    capture('post', '/auth/logout', { status, body: f.apiError('INTERNAL_ERROR', 'x') });
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await heading('Log in');
+    expect(screen.getByRole('alert')).toHaveTextContent(/may still be open/i);
+  });
+
+  it('says nothing when the server had already ended the session', async () => {
+    const { user } = renderAt('/');
+    await heading('Dashboard');
+    capture('post', '/auth/logout', { status: 401, body: f.apiError('UNAUTHENTICATED', 'x') });
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await heading('Log in');
+    expect(screen.queryByText(/may still be open/i)).not.toBeInTheDocument();
+  });
+});

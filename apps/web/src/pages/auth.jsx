@@ -1,7 +1,9 @@
 // Register organization (G1-1), log in with organization choice (G1-2), accept invitation (token from the fragment).
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { startSession } from '../api/client.js';
+import { returnPathFor } from '../lib/return-path.js';
+import { useSession } from '../session.jsx';
 import * as endpoints from '../api/endpoints.js';
 import { useZodForm } from '../hooks/useZodForm.js';
 import {
@@ -14,12 +16,13 @@ import {
 } from '../forms/auth.forms.js';
 import { Button, Input, FormError } from '../components/ui.jsx';
 
-/** Signs in with a returned session and goes to the dashboard. */
+/** Signs in with a returned session and goes to the page this user first asked for, or the dashboard. */
 function useSignedIn() {
   const navigate = useNavigate();
-  return (/** @type {{ data: unknown }} */ res) => {
+  const { state } = useLocation();
+  return (/** @type {{ data: { user: { id: string } } }} */ res) => {
     startSession(res.data);
-    navigate('/');
+    navigate(returnPathFor(state, res.data.user.id), { replace: true });
   };
 }
 
@@ -72,6 +75,7 @@ const needsOrganization = (err) =>
 
 export function LoginPage() {
   const signedIn = useSignedIn();
+  const { endedBy } = useSession();
   const [needsSlug, setNeedsSlug] = useState(false);
   const { field, submit, error, busy } = useZodForm(LoginForm, {
     defaultValues: { email: '', password: '', organizationSlug: '' },
@@ -87,6 +91,12 @@ export function LoginPage() {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <h1 className="text-xl font-semibold">Log in</h1>
+      {endedBy === 'logout-unconfirmed' && (
+        <p role="alert" className="rounded border border-amber-700 bg-amber-50 p-3 text-sm text-amber-950">
+          You are logged out on this page, but the server did not confirm it. Your session may still be open
+          in this browser. On a shared computer, log in and log out again.
+        </p>
+      )}
       <FormError error={error} />
       <Input label="Email" type="email" autoComplete="username" {...field('email')} />
       <Input label="Password" type="password" autoComplete="current-password" {...field('password')} />
