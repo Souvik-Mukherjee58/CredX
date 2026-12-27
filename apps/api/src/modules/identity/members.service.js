@@ -8,6 +8,7 @@ import { inTenantTx } from '../../platform/db.js';
 import { recordResponse } from '../../platform/idempotency.js';
 import * as repo from './identity.repository.js';
 import { toInvitationDto, toMemberDto } from './members.dto.js';
+import { endInvitations } from './invitations.js';
 import * as memberRepo from './members.repository.js';
 import * as audit from '../audit/index.js';
 
@@ -35,8 +36,9 @@ export function createMembersService({ db, clock, webBaseUrl }) {
   /** @type {AccessEffect[]} */
   const accessEffects = [];
 
-  /** @param {Tx} tx @param {{ orgId: string, userId: string, actorId: string, status: string, roleId: string }} c */
-  async function accessChanged(tx, { roleId, ...c }) {
+  /** @param {Tx} tx @param {{ orgId: string, userId: string, actorId: string, status: string, roleId: string, roleName: string }} c */
+  async function accessChanged(tx, { roleId, roleName, ...c }) {
+    await endInvitations(tx, c.orgId, { ...c, roleName, now: clock.now() });
     const permissions = c.status === 'ACTIVE' ? await repo.rolePermissions(tx, roleId) : [];
     for (const effect of accessEffects) await effect(tx, { ...c, permissions });
   }
@@ -90,7 +92,7 @@ export function createMembersService({ db, clock, webBaseUrl }) {
     });
     if (status === 'DEACTIVATED') await repo.revokeOrgSessions(tx, orgId, target.user_id, 'USER_DEACTIVATED');
     const access = { orgId, userId: target.user_id, actorId: actor.userId, roleId: target.role_id };
-    await accessChanged(tx, { ...access, status });
+    await accessChanged(tx, { ...access, roleName: target.role_name, status });
     await audit.record(tx, {
       orgId,
       actorId: actor.userId,
@@ -205,7 +207,7 @@ export function createMembersService({ db, clock, webBaseUrl }) {
           version: target.version + 1,
         });
         const access = { orgId, userId: target.user_id, actorId: actor.userId, roleId: role.id };
-        await accessChanged(tx, { ...access, status: target.status });
+        await accessChanged(tx, { ...access, roleName: role.name, status: target.status });
         await audit.record(tx, {
           orgId,
           actorId: actor.userId,

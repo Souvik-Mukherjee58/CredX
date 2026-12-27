@@ -35,3 +35,19 @@ export function isCalendarDate(value) {
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
+
+/** Nobody has lived this long; it only stops slips such as 0199 for 1990. It is not a rule about age. */
+const LONGEST_LIFE_YEARS = 130;
+
+/**
+ * Why a new date of birth cannot be right, or undefined. A value that is no date at all is left to `BusinessDate`.
+ * @param {string} value YYYY-MM-DD
+ * @param {string} today the business date in the organization's time zone
+ * @returns {string | undefined}
+ */
+export function birthDateProblem(value, today) {
+  if (!isCalendarDate(value)) return undefined;
+  if (value > today) return 'must not be in the future';
+  const oldest = `${Number(today.slice(0, 4)) - LONGEST_LIFE_YEARS}${today.slice(4)}`;
+  return value < oldest ? `must be within the last ${LONGEST_LIFE_YEARS} years` : undefined;
+}

@@ -2,7 +2,7 @@
 
 const HOUR = 3_600_000;
 /** The zone an organization has unless it chose another (contracts). */
-const DEFAULT_ZONE = 'Asia/Kolkata';
+export const DEFAULT_ZONE = 'Asia/Kolkata';
 
 /** @type {Intl.DateTimeFormatOptions} */
 const DAY = { day: 'numeric', month: 'short', year: 'numeric' };

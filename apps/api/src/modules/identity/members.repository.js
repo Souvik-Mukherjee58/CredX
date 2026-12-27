@@ -34,6 +34,23 @@ export async function lockMemberAccess(tx, orgId, userId) {
     );
 }
 
+/**
+ * Revokes a member's unused invitations, except those for the roles they may still grant.
+ * @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {{ userId: string, grantable: string[], at: Date }} c
+ * @returns {Promise<string[]>} the ids of the revoked ones
+ */
+export async function revokeInvitations(tx, orgId, { userId, grantable, at }) {
+  /** @type {{ id: string }[]} */
+  const rows = await tx('invitations')
+    .where({ organization_id: orgId, invited_by: userId })
+    .whereNull('accepted_at')
+    .whereNull('revoked_at')
+    .whereNotIn('role_id', tx('roles').whereNull('organization_id').whereIn('name', grantable).select('id'))
+    .update({ revoked_at: at, version: tx.raw('version + 1') })
+    .returning('id');
+  return rows.map((r) => r.id);
+}
+
 /** The position after a member in name order; the order is named, so another list's cursor is refused. @param {{ user_id: string, full_name: string }} m */
 const nameCursor = (m) =>
   Buffer.from(JSON.stringify([m.full_name, m.user_id, 'fullName'])).toString('base64url');

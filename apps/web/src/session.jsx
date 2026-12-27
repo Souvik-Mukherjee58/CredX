@@ -10,6 +10,7 @@ import {
 } from './api/client.js';
 import { rememberUser } from './lib/return-path.js';
 import { listenToOtherTabs } from './lib/session-broadcast.js';
+import { DEFAULT_ZONE } from './lib/dates.js';
 import { afterRefreshFailure } from './lib/session-retry.js';
 
 /** @typedef {'loading' | 'waiting' | 'failed' | 'ready'} StartPhase the first refresh: running, to be retried, given up, answered */
@@ -138,6 +139,12 @@ export function SessionProvider({ children }) {
 
 export function useSession() {
   return useContext(SessionContext);
+}
+
+/** The time zone of the organization's dates. */
+export function useTimeZone() {
+  const { session } = useSession();
+  return session?.organization.timeZone ?? DEFAULT_ZONE;
 }
 
 /** Display gating only; the API enforces every permission. */
