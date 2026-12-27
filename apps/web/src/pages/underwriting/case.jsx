@@ -59,10 +59,11 @@ export function UnderwritingCasePage() {
   const { id = '' } = useParams();
   const detail = useCase(id);
   const d = detail.data?.data;
-  if (!d || detail.error) return <LoadStatus result={detail} name="case" />;
+  if (!d) return <LoadStatus result={detail} name="case" />;
   const { case: kase, application: a } = d;
   return (
     <section>
+      <LoadStatus result={detail} name="case" />
       <PageTitle>Case {kase.id.slice(0, 8)}</PageTitle>
       <dl className="grid max-w-xl grid-cols-2 gap-2 rounded bg-white p-4">
         <dt className="font-medium">Status</dt>

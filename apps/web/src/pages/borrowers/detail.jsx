@@ -56,9 +56,10 @@ export function BorrowerDetailPage() {
   const pages = useCursorPages();
   const apps = useApplications({ borrowerId: id }, pages.cursor);
   const d = b.data?.data;
-  if (!d || b.error) return <LoadStatus result={b} name="borrower" />;
+  if (!d) return <LoadStatus result={b} name="borrower" />;
   return (
     <section>
+      <LoadStatus result={b} name="borrower" />
       <PageTitle
         actions={
           can('borrowers:write') && (

@@ -113,10 +113,11 @@ export function ApplicationDetailPage() {
   const a = app.data?.data;
   const pages = useCursorPages();
   const history = useHistory(id, a?.version, pages.cursor);
-  if (!a || app.error) return <LoadStatus result={app} name="application" />;
+  if (!a) return <LoadStatus result={app} name="application" />;
   const editable = a.status === 'DRAFT' && can('applications:write');
   return (
     <section>
+      <LoadStatus result={app} name="application" />
       <PageTitle
         actions={
           editable && (

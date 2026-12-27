@@ -85,6 +85,35 @@ describe('lists', () => {
   });
 });
 
+describe('a detail page whose background refetch fails', () => {
+  it.each([
+    [`/applications/${f.APP_ID}`, '/loan-applications/:id', 'Reason for withdrawal'],
+    [`/underwriting/${f.CASE_ID}`, '/underwriting/cases/:id', /Reason codes/],
+  ])('%s keeps what was typed and says it failed', async (path, request, field) => {
+    server.use(
+      http.get(`${f.BASE}/underwriting/cases/:id`, () =>
+        HttpResponse.json(f.envelope(f.caseDetail({ status: 'CLAIMED', allowedActions: ['approve'] }))),
+      ),
+    );
+    const { client, user } = renderAt(path);
+    const input = await screen.findByLabelText(field);
+    await user.type(input, 'TYPED_TEXT');
+    server.use(http.get(`${f.BASE}${request}`, fail));
+    act(() => void client.invalidateQueries());
+    expect(await screen.findByText('Broken for now.')).toBeInTheDocument();
+    expect(screen.getByLabelText(field)).toHaveValue('TYPED_TEXT');
+  });
+
+  it('a borrower stays on screen', async () => {
+    const { client } = renderAt(`/borrowers/${f.BORROWER_ID}`);
+    await screen.findByText('XXXXXX234F');
+    server.use(http.get(`${f.BASE}/borrowers/:id`, fail));
+    act(() => void client.invalidateQueries());
+    expect(await screen.findByText('Broken for now.')).toBeInTheDocument();
+    expect(screen.getByText('XXXXXX234F')).toBeInTheDocument();
+  });
+});
+
 describe('page area', () => {
   it('an unknown address is a page of its own, with navigation', async () => {
     renderAt('/no/such/page');
