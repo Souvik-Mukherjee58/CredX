@@ -98,5 +98,10 @@ file is in git history (commit f77f7a3).
            the two got 503. Loan products, applications, cases, members and users were locked in the
            same way and are changed as well; for products a test showed no deadlock before either.
         2. Low: a token refresh whose answer was cut off showed a raw JavaScript error.
+      - CI on 9506150: the pull-request run passed, the push run failed because one registration got 503
+        in a file's setup. Only the 250 ms limit for Redis fits the time that passed (359 ms for the
+        whole file). A test then showed a real defect there: a process that was busy itself for that
+        long gave up on an answer that had already arrived. Fixed. Whether that, or a short stall of
+        Redis, was the cause in CI is not proven: the refusal left no log line. It does now.
 - [ ] Task 7 Final checks
 - [ ] Report

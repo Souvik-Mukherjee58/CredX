@@ -2,6 +2,7 @@
 // Redis down or slow (failure-mode analysis, ADR-0021): public auth routes fail CLOSED with 503 (credential guessing
 // is worse than a short login outage); every other route fails OPEN with a warning log (availability first).
 import { AppError } from '@credx/contracts/errors';
+import { errorFields } from '../platform/logger.js';
 import { withTimeout } from '../platform/timeout.js';
 
 export const REDIS_TIMEOUT_MS = 250;
@@ -32,12 +33,13 @@ export function rateLimit({ redis, group, limit, key, now = () => new Date(), fa
     let n;
     try {
       n = await count(`rl:${group}:${key(req)}:${window}`, windowSec + 1);
-    } catch {
+    } catch (err) {
       if (failClosed) {
+        logger?.warn({ group, err: errorFields(err) }, 'request refused: redis unavailable');
         res.setHeader('Retry-After', '5');
         throw new AppError('SERVICE_UNAVAILABLE', 'The service is temporarily unavailable; retry shortly.');
       }
-      logger?.warn({ group }, 'rate limit skipped: redis unavailable');
+      logger?.warn({ group, err: errorFields(err) }, 'rate limit skipped: redis unavailable');
       next();
       return;
     }

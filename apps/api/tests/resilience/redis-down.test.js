@@ -34,6 +34,11 @@ describe('Redis down', () => {
     ]);
     const refresh = await broken.api().post('/api/v1/auth/refresh').set('X-CSRF', '1');
     expect(refresh.status).toBe(503);
+    const why = broken.logs.map((l) => JSON.parse(l)).find((l) => l.msg?.startsWith('request refused'));
+    expect(why).toMatchObject({
+      msg: 'request refused: redis unavailable',
+      err: { name: expect.any(String) },
+    });
   });
 
   it('authenticated reads and writes still work (fail open) and a warning is logged', async () => {

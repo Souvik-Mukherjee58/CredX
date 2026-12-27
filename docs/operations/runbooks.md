@@ -19,7 +19,8 @@ commands below select them.
    `tests/resilience/postgres-restart.test.js`). Clients retry state-changing calls with the same `Idempotency-Key`, so
    no change is applied twice.
 3. Redis down: login, refresh and registration return 503 (fail closed). Other routes keep working without rate
-   limits and log `rate limit skipped: redis unavailable`. Restore Redis; nothing needs repair afterwards.
+   limits and log `rate limit skipped: redis unavailable`; a refused request logs `request refused: redis unavailable`.
+   Restore Redis; nothing needs repair afterwards.
 4. MongoDB down: document upload and download fail; everything else works. Restore MongoDB.
 5. Check: the 5xx rate returns to its baseline and `/readyz` is all `ok`.
 

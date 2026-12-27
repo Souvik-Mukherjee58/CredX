@@ -1,4 +1,6 @@
 // ADR-0021: only connection-level failures map to 503; every other error stays a 500 (a bug signal).
+import net from 'node:net';
+import { once } from 'node:events';
 import { MongoGridFSChunkError, MongoNetworkError, MongoNetworkTimeoutError } from 'mongodb';
 import { isUnavailable, isBusy, isDataException } from '../../src/platform/db.js';
 import { withTimeout, TimeoutError } from '../../src/platform/timeout.js';
@@ -58,6 +60,22 @@ describe('ADR-0021 store-unavailable classification', () => {
   it('withTimeout rejects with TimeoutError when the store is slow and passes results through otherwise', async () => {
     await expect(withTimeout(new Promise(() => {}), 10, 'redis')).rejects.toBeInstanceOf(TimeoutError);
     await expect(withTimeout(Promise.resolve(7), 1000, 'redis')).resolves.toBe(7);
+  });
+
+  it('withTimeout does not blame the store when this process was busy while the answer arrived', async () => {
+    const server = net.createServer().listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const client = net.connect(server.address().port, '127.0.0.1');
+    const [store] = await once(server, 'connection');
+    const answer = withTimeout(once(client, 'data'), 20, 'redis');
+    setImmediate(() => {
+      store.write('PONG'); // it waits in the client's socket while this process is busy
+      const busyUntil = Date.now() + 60;
+      while (Date.now() < busyUntil);
+    });
+    await expect(answer).resolves.toEqual([Buffer.from('PONG')]);
+    client.destroy();
+    server.close();
   });
 
   it('PostgreSQL data exceptions (class 22) are recognised; other codes are not', () => {
