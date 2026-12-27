@@ -22,7 +22,7 @@ file is in git history (commit f77f7a3).
       (150 of 175 once linearized files were accepted, before the private names). 8 of 8
       linearized files with a script, an attachment, a launch action or a false /H refused.
       Not tested: a file linearized by Acrobat itself; none was at hand.
-- [ ] Task 5 Find and move the real scaling limit
+- [x] Task 5 Find and move the real scaling limit (e7df5d1; docs/operations/capacity.md)
 - [ ] Task 6 Independent review until it is really clean
 - [ ] Task 7 Final checks
 - [ ] Report
