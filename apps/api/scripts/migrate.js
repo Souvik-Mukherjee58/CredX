@@ -54,6 +54,16 @@ async function dropUnfinishedIndexes(db) {
 }
 
 /**
+ * One migration process at a time, until this connection closes. knex has a lock of its own, but takes it after the
+ * unfinished indexes are dropped, and the other process may still be building one of them. Refused, never waited for:
+ * a waiting statement would hold up the other's CREATE INDEX CONCURRENTLY. @param {import('knex').Knex} db
+ */
+async function assertAlone(db) {
+  const { rows } = await db.raw("SELECT pg_try_advisory_lock(hashtext('credx-migrate')) AS alone");
+  if (!rows[0].alone) throw new Error('another migration is running; try again when it has ended');
+}
+
+/**
  * @param {string} url @param {Command} [command]
  * @param {{ yes?: boolean, nodeEnv?: string }} [opts] for rollback-all only
  * @returns {Promise<string[]>} the migrations applied or undone
@@ -62,6 +72,7 @@ export async function migrate(url, command = 'latest', opts = {}) {
   if (command === 'rollback-all') assertRollbackAllAllowed(opts);
   const db = createDb(url, 1);
   try {
+    await assertAlone(db);
     const config = { directory: dir, loadExtensions: ['.js'] };
     if (command === 'latest') {
       const [, pending] = await db.migrate.list(config);

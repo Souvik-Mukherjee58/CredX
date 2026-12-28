@@ -111,5 +111,10 @@ file is in git history (commit f77f7a3).
         4. Low: undoing the drift function's migration in two steps breaks it: known (LG-12).
         5. Low: of more than five logins at once with the right password some are refused. Not changed
            (LG-17).
+      - The laptop switched off after round 8. The working tree was clean, so nothing of round 9 was lost
+        or had to be dropped. Full suite after the restart: 1363 of 1363 passed.
+      - Found while reading every changed file for Task 7, before round 9: two migration processes at once
+        deadlocked when one was building an index (the clean-up of round 6 took it for left half built),
+        and either could fail. One at a time now; the second is refused. The test failed first.
 - [ ] Task 7 Final checks
 - [ ] Report

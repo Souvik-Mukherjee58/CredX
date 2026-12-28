@@ -100,7 +100,7 @@ it('accepting and deactivating at once: one goes first and the other sees it, ne
 });
 
 it('an acceptance that waits behind the deactivation is refused', async () => {
-  const { o, inviter } = await world();
+  const { inviter } = await world();
   const inv = await invite(inviter.token);
   const tx = await t.admin.transaction();
   await tx('memberships').where({ user_id: inviter.userId }).forUpdate();
@@ -110,5 +110,4 @@ it('an acceptance that waits behind the deactivation is refused', async () => {
   await tx.commit();
   expect((await waiting).status).toBe(404);
   expect(await t.admin('users').where({ email: inv.email })).toHaveLength(0);
-  expect(o.orgId).toBeTruthy();
 });

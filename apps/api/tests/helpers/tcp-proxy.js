@@ -51,7 +51,8 @@ export async function createTcpProxy(url, defaultPort) {
     },
     /**
      * Once a client has sent `text`, the store still gets it but nothing it does reaches that client any more, for as
-     * long as its connection lives: the moment between a commit and hearing about it, or a store that went silent. With `sentBefore`, only for a client that has already sent that.
+     * long as its connection lives: the moment between a commit and hearing about it, or a store that went silent.
+     * With `sentBefore`, only for a client that has already sent that.
      * @param {string | null} text @param {string | null} [sentBefore]
      */
     holdRepliesAfter(text, sentBefore = null) {
