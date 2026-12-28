@@ -1,152 +1,103 @@
-# Final report: "final-polish" run (branch `final-polish`, 2026-12-27)
+# Final report: "last-gaps" run (branch `last-gaps`, 2026-12-27 and 2026-12-28)
 
-All tasks A1 to D3 are done. The five review rounds are used up, and the last one still found two medium problems. Both are fixed and tested, but no fresh reviewer has looked at the code since, so the goal "one full round finds nothing medium or higher" was **not** reached.
+Tasks 1 to 5 and 7 are done. **Task 6 did not reach its goal.** It asked for two review rounds in a row that find nothing of medium severity or higher. All ten rounds were used and none was clean. The tenth found one medium and two low problems. They are fixed and tested, but no fresh reviewer has looked at the code since.
 
-Nothing was merged, deployed or pushed to `main`, and no pull request was opened. All data was synthetic. Decisions for the owner: [DECISIONS-PENDING.md](DECISIONS-PENDING.md), FP-1 to FP-16. The previous run's report is in git history at `6601985`.
+Nothing was merged, deployed or pushed to `main`. Pull request #5 is still a draft. All data was synthetic. Choices made without the owner are LG-1 to LG-19 in [DECISIONS-PENDING.md](DECISIONS-PENDING.md). The notes made along the way are in [PROGRESS.md](PROGRESS.md); the previous run's report is in git history at `f77f7a3`.
 
 ## Tasks
 
 | Task | Status | Commits | Main tests | Measured or proved |
 |---|---|---|---|---|
-| A1 Cached data between users | Done | 54e6a8d | `session-isolation` | Slow API, unmasked data, late answers, second tab |
-| A2 Session start, return path | Done | 79d0584 | `session-start`, `session-retry`, `client` | Only 401 ends a session; outside addresses are refused |
-| A3 Honest page states | Done | d1c4622, 01abeea | `page-states` | Four states on every list, detail and picker; time limits; conflicts keep typed text |
-| A4 Silent cut-offs | Done | 9333449, a92e534 | `pickers`, `underwriting-assignees` | Tested above each old cut-off |
-| A5 Database time limits | Done | b0071b6 | `database-limits`, `unavailable` | Real PostgreSQL: held lock, slow statement, exhausted pool; 503, no partial write |
-| A6 Start-up and shutdown | Done | b0071b6, 771aa2f | `signals`, `health`, `submission-consumer` | Real processes and signals; total deadline; a second signal cuts connections |
-| B1 Typed web app | Done | 484140d | `npm run typecheck`, in CI | Strict; no `any` or ignore comments. Added `@types/react` and `@types/react-dom`, the two packages the task allowed |
-| B2 Password change | Done | cc9d6d3 | `password-change`, `account` | Races with refresh and login; other sessions end in the same transaction |
-| B3 Underwriting screens | Done | 6e1c898 | `underwriting-worklist` | Reference, amount, assignee, waiting time, My cases, who decided |
-| B4 Display | Done | d52e80c | `labels`, `display`, `layout.spec` | 360, 768 px and desktop; a missing label fails a test |
-| B5 Browser tests | Done | 4d5e55e | 17 browser tests | All nine journeys asked for, and axe on loading and error states |
-| B6 Consistency | Done | 74a931d | `refusals`, `openapi` | One test visits every route: no token, no permission, another tenant |
-| C1 Fewer round trips | Done | 7f011eb | `round-trips` | See below |
-| C2 Failure combinations | Done | 95d319e | `failures`, `redis-data-loss` | See below |
-| C3 Operations | Done | 9d4976d | `observability`, `audit-chain` | Every runbook command was run |
-| D1 Bug hunt | Done, goal not reached | 629c302, 16a003c, a70be50, 5221980, 7b7bc71, 4653d9b | 12 new test files | Five rounds, below |
-| D2 Readability | Done | 3a78cc6 | Whole suite | No change in behaviour |
-| D3 Final checks | Done | 8f28522, 9e3d7a6 | Below | Below |
+| 1 Ended sessions stop at once | Done | d91aac4 | `session-end`, `session-start`, `round-trips` | Every way a session can end gives 401 on its next request; no extra statement per request |
+| 2 Forgotten password | Done | d91aac4 | `password-reset` (API and web) | Single use, 30 minutes, races; the runbook's commands were run |
+| 3 Invitations and dates of birth | Done | 6d18cb7 | `invitation-rights`, `birth-date` | Race with an acceptance; old rows stay editable |
+| 4 PDF check that fails closed | Done | 0f8e735, 8e766a5 | `pdf-scan-mutations`, `-producers`, `-linearized`, `-hostile` | 175 of 175 files made from real producers accepted; 8 of 8 hostile linearized files refused |
+| 5 Scaling limit | Done | e7df5d1 | `round-trips`, `tenant-transaction` | Below |
+| 6 Independent review | Ten rounds done, **goal not reached** | Below | Every fix has a test that failed first | Below |
+| 7 Final checks | Done | 4256c84, 09a4c7d, c3d32cf | Below | Below |
 
-### C1: statements and capacity
+### Task 5: before and after
 
-| Route | Statements before | After |
-|---|---|---|
-| Create application | 19 | 13 |
-| Submit | 19 | 14 |
-| Assess | 48 | 36 |
-| Claim | 18 | 13 |
-| Decide | 28 | 19 |
+The limit is the CPU of each API process, not PostgreSQL or the audit chain. 44 % of that CPU went to the database client, so requests now send fewer statements (create an application: 13 before, 10 after; list: 5 and 4).
 
-- **Capacity, same machine, 250 requests/s offered, three runs each:** one API process went from 153.0, 155.1 and 119.5 to 160.8, 164.0 and 134.4 per second (5 to 12 % more). Two processes went from 229.3, 216.7 and 223.4 to 236.8, 210.9 and 225.0: no gain.
-- **Two indexes, 990,000 applications and 890,000 cases:** queue 40.8 to 0.15 ms, my cases 52.9 to 0.18 ms, my open cases 9.1 to 0.60 ms, oldest unclaimed 170 to 1.2 ms.
-
-### C2: old and new version together
-
-177 applications were submitted and decided while both versions served requests during the migrations. None was refused, lost or given two cases, 239 retries crossed versions with the right answer, and the audit chain is valid ([evidence](../evidence/final-polish/mixed-versions.txt)).
-
-## Review findings (D1)
-
-Each round had a new reviewer agent that saw only the source. No round found anything critical or high. They found 60 problems: 27 medium and 33 low. All are fixed, each with a test seen to fail on the old code.
-
-| Round | Medium | Low | Fixed in |
+| API processes, 500 iterations/s offered | Completed before (3 runs) | After (3 runs) | Mean |
 |---|---|---|---|
-| 1 | 9 | 8 | 629c302, 16a003c |
-| 2 | 8 | 7 | a70be50 |
-| 3 | 3 | 9 | 5221980 |
-| 4 | 5 | 5 | 7b7bc71 |
-| 5 | 2 | 4 | 4653d9b |
+| 1 | 96.3, 126.2, 125.3 | 137.1, 145.4, 142.0 | 116 → 142 |
+| 2 | 295.8, 222.2, 212.6 | 345.8, 330.8, 321.4 | 244 → 333 |
+| 3 | 391.8, 390.4, 389.4 | 432.1, 457.6, 415.5 | 391 → 435 |
+| 4 | 444.2, 457.6, 433.6 | 488.0, 482.4, 488.4 | 445 → 486 |
 
-(Round 4's fifth low finding is a remark on how to fix the others, and is counted.)
+Against the best a single process does (158 iterations/s), two processes give 2.10 times and three 2.75 times (aims: 1.7 and 2.2), without an error. The mean p95 fell at every process count at this load. With three processes it fell only a little (list 1,008 to 960 ms, create 1,061 to 1,005 ms), and single runs before and after overlap. Every run is in the [capacity note](../operations/capacity.md).
 
-**Round 1, medium**
-- A borrower could be deleted while an application was being created for them.
-- PDFs with a colour profile were refused.
-- A Redis outage of more than four minutes sent events to the dead letters.
-- An upload whose commit answer was lost also lost its file.
-- Pressing Create again after a lost answer made a second application.
-- Calculators could show an older answer.
-- Leaving during a save was not guarded.
-- A saved organization was reported as failed.
-- Text typed during a save was lost.
+## Task 6: the review rounds
 
-**Round 1, low:** currency changeable after amounts existed; upper-case ids; two invitations accepted at once gave 500; malformed requests gave 500; oversized uploads were cut off without an answer; a login in another tab could log this one out on 503; income and legal name could not be emptied; old invitation links and stale questions stayed on screen.
+Each round had a fresh reviewer who saw the source only. Every finding came with a failing test or exact steps.
 
-**Round 2, medium**
-- Blank bureau fields were sent as 0.
-- A repeat after a lost answer was blamed on someone else.
-- The lock for a repeated request was released when the client disconnected.
-- A saved record was shown with its old values.
-- PDFs with an attached file could pass the scan.
-- PDF objects hidden inside another stream could pass the scan.
-- A failed "Show PAN" replaced the whole page.
-- A document could be added to a deleted borrower.
+| Round | Reviewed | High | Medium | Low | Fixed in | Most serious finding |
+|---|---|---|---|---|---|---|
+| 1 | 8193d86 and Task 5 | 2 | 1 | 4 | 9c6a1c2 | A draft could be submitted for a product that does not accept its borrower |
+| 2 | 9c6a1c2 | 0 | 2 | 4 | 0f62149 | A checker could not enter the justification that some approvals need |
+| 3 | 0f62149 | 1 | 0 | 6, and 1 suspicion that was confirmed | 9df4843 | Anybody could break a tenant's audit chain with an upper-case request id |
+| 4 | 9df4843 | 0 | 3 | 6 | 2752dcd | Silent database connections stayed in the pool |
+| 5 | 2752dcd | 0 | 3 | 2 | e93b7ea | A borrower without income could be submitted, but never assessed |
+| 6 | e93b7ea | 0 | 2 | 3 | 611d712 | Checking a long audit chain held up every request |
+| 7 | 611d712 | 0 | 1 | 1 | 9506150 | An assessment and a save of its borrower deadlocked |
+| 8 | 9506150 | 0 | 1 | 4 | 56dd1fc | A slow logout signed out the next person |
+| 9 | 56dd1fc | 0 | 3 | 5 | 1d616da | 60 downloads at once took one process from 116 to 1,264 MB |
+| 10 | 1d616da | 0 | 1 | 2 | e2b0348 | A killed migration blocked every later one until a manual repair |
 
-**Round 2, low:** raw JSON shown on a search; two simultaneous invitations gave 500; more Redis errors counted as failed attempts; saving a limit could silently do nothing; a retry gave up when the token expired too; a newly chosen file was cleared; the password message promised too much, and CSV files that are not text were accepted.
+No round found anything critical. All high and medium findings are fixed. PROGRESS.md lists every finding; the low ones that were left are under "Open problems".
 
-**Round 3, medium**
-- The repeat of an edit after a lost answer was still blamed on someone else.
-- The first error on a page hid the second.
-- A PAN shown once was visible on the next visit without an audit entry.
+**Rounds 9 and 10 in full**
 
-**Round 3, low:** three or more simultaneous invitations gave 500; an expired invitation blocked an admin; a removed owner could finish a waiting role grant; a login could be undone by another tab's refresh; an identical new application returned the old one; a slow logout left the page visible; "already claimed" offered no reload; calculators kept a result beside changed numbers; the header kept the old organization name.
+- Round 9, medium: downloads without a memory limit (now eight at once, then 503); no start while MongoDB is down; `/metrics` failed as a whole when one store was down.
+- Round 9, low: a late logout answer took the next login's cookie; a 502 or 504 of the proxy was shown as a refusal; drift alerts on a handful of applications; an upload cut off by the client was logged as a server failure. Undoing one old migration in two steps breaks the drift metric (known, LG-12, not fixed).
+- Round 10, medium: the killed migration. Low: 500 instead of 503 when PostgreSQL's host name no longer resolves; a login dropped when another tab logs out at the same moment.
 
-**Round 4, medium**
-- PDF objects hidden behind a comment and a space passed the scan.
-- A different action after a lost answer was blamed on someone else.
-- Work that was saved looked failed when the next read failed.
-- After staying on a page with later text, nothing said the save had worked, and an application could be created twice.
-- Leaving during an upload was not guarded.
+Reading every changed file for Task 7 found one more: two migration processes at once deadlocked (4256c84).
 
-**Round 4, low:** a leading space in the name filter gave an error; two actions of one panel could run at once; text in a closed panel still triggered the leave question; the conflict message claimed more than the app knows; uploads with the file name before the field name were refused.
+## Task 7: final checks
 
-**Round 5, medium**
-- A slow read that began before a save replaced the saved values on screen.
-- An object stream with its filter under the short key `/F` passed the PDF scan.
+The three complete runs and the static checks are from the code of c3d32cf, the last commit before this report. Checks marked * are from e2b0348. After it only `scripts/migrate.js`, tests and notes changed, so they were not repeated locally; CI ran its browser and smoke load jobs again on c3d32cf.
 
-**Round 5, low:** a relay past its lease could dead-letter an event already published; an old search's error covered a newer result; "Password changed." stayed after a refused attempt; a missing borrower did not get the focus.
+| Check | Result | On main |
+|---|---|---|
+| lint, format, typecheck, arch, types, cycles, deps, dup, docs, openapi | All pass | |
+| Unit, web, integration, three times | 488, 340 and 556 tests: 1384 of 1384 in each run (runs 7 to 9) | |
+| Coverage (CI, 09a4c7d) | lines 98.41, statements 96.64, functions 96.98, branches 92.10 % | 97.99, 96.19, 96.26, 90.89 % |
+| Mutation score* | 97.98 % | 97.93 % |
+| Playwright, three times* | 17 of 17 in each run, on three separate stacks | |
+| load:smoke*, load:strict* | Pass, no failed request, no dropped iteration | |
+| load:strict against main's image, in turn, twice each | Create p95 21.2 and 22.0 ms; list p95 11.0 and 10.8 ms | 23.0 and 22.9 ms; 10.9 and 11.9 ms |
+| ruff, mypy, pytest | Pass, 84 of 84 | The same code |
+| mutmut | 0.8994 (796 of 885; floor 0.89) | The same code |
+| Upgrade of a database filled by main's code | 1,243 rows in 19 tables unchanged; 59 audit chains intact | |
+| Undo of that upgrade, and upgrade again | Schema equal to main's; rows unchanged | |
+| Data after a restart of all stores and the API | Kept | |
+| CI on c3d32cf | Both runs pass | |
 
-**Pattern to know about:** three of the five rounds found a new way past the PDF scan (all medium, because files are only ever served as downloads). It should be treated as one layer of protection, not proof that a file is safe.
+**Runs that failed on the way, and why**
 
-Two observations were left as they were, for you to decide: an invitation stays valid after its inviter is deactivated (FP-13), and dates of birth in the future are accepted (FP-14).
-
-## Final checks (code at 4653d9b)
-
-| Check | Result |
-|---|---|
-| lint, format:check, typecheck, check:arch, check:types, check:cycles, check:deps, check:dup, docs:check, openapi:check | Pass |
-| Unit | 298 tests, passed 3 of 3 runs |
-| Web | 297 tests, passed 3 of 3 runs |
-| Integration | 471 tests, passed 3 of 3 runs |
-| Playwright | 17 tests, passed 3 of 3 runs |
-| Coverage | 1066 tests; lines 97.81 %, branches 91.17 % |
-| load:smoke | Pass, 0 errors |
-| load:strict | Pass: list p95 10.8 ms, create p95 20.1 ms, login p95 262 ms, 0 errors, 0 dropped |
-| Data after a restart | Pass |
-| Mutation, JavaScript | 97.94 % (it was 95.30 % at the start); 18 mutants survive, 3 have no coverage; minimum 95 |
-| ruff, mypy, pytest (84) | Pass |
-| Mutation, Python (mutmut) | 0.8994, floor 0.89 |
-| Clean clone | `npm ci`, `env:local`, `stack:up` start everything healthy; a browser journey and the unit tests pass there |
-| GitHub CI | Green: [run 52088491410](https://github.com/Souvik-Mukherjee58/CredX/actions/runs/52088491410) (static, integration, e2e, security, ml). No run on this branch failed |
-
-README corrections (9e3d7a6): it now names the worker, the web tests, the browser install and the real coverage floor.
-
-**Tests whose expected result changed on purpose**
-- **Wording:** browser and page tests expect plain labels instead of raw codes (B4), the new conflict message (FP-15) and the new password message.
-- **Behaviour:** a failed logout now signs out locally, and only 401 ends a session (A2); an emptied legal name is sent as empty.
-- **Test data:** one assignment test's simulated answer now matches the next read.
-
-No threshold was lowered and no test was skipped. `tools.jsx` was split into the dashboard and calculators pages.
+- Three CI runs (two on 1d616da, one on e2b0348) and three local runs of the full suite after round 9 failed. Each cause was found, none was only run again, and all four were in tests:
+  - Two new tests of slow readers did not really hold the reader back (CI on 1d616da).
+  - A test of the login limit ran across the end of a minute, where the limit starts again.
+  - A test left a polling loop behind that disturbed the next one (CI on e2b0348, and once locally). While looking for this, a real but very short gap in the round 10 fix was found and closed (09a4c7d).
+  - A timing test of the PDF check judged too early on a busy machine. Its limit is unchanged.
+- One earlier CI failure (after round 7) is not fully explained: a registration got 503. A real defect that fits was fixed, but that it was the cause is not proven.
 
 ## Not run, and why
 
-- **CI's mutation job and `load:strict` in CI:** they run only on pushes to `main`. Both passed locally.
-- **mutmut on the very last commit:** it ran at 3a78cc6 in the Linux image that CI uses; the Python code has not changed since.
-- **Integration repeats in one process:** the three repeats ran in three parallel parts, each part with its own database. The coverage run was a fourth pass, in one process.
-- **Capacity on separate machines:** the API, the load generator and PostgreSQL shared one computer.
+- **Main's mutation test locally.** Its configuration would have taken about 118 hours here. Main's score is from its own CI run on f77f7a3, and so is main's coverage.
+- **mutmut and the Python checks after round 9.** `intelligence/` is the same as on main.
+- **The capacity test after Task 5.** Later commits were compared with main by load:strict only, at 6 iterations/s.
+- **A PDF linearized by Acrobat itself.** None was at hand.
+- **15 minutes at 50 requests per second** (NFR-PERF-01) is still unmeasured, as before this run.
 
 ## Open problems
 
-- No known critical, high or medium defect. Given the pattern of the rounds, a sixth review would probably find a few more small ones.
-- A user who forgets the password cannot get back in without the operator (FP-7, as instructed).
-- Two API processes gain nothing from C1; the limit there is still open.
-- `npm audit` reports nothing high; the lower-severity notices remain.
+1. **The fixes of round 10 have not been reviewed** by anybody but their author. Every round so far found something, so another probably would too.
+2. **Known limits, left on purpose:** undoing one migration in two steps breaks the drift metric (LG-12); the password-change migration holds up logins while it checks its rows (LG-15); of more than five logins of one account at once, some are refused (LG-17); the web app enters rupees only (LG-13).
+3. **PDFs the check refuses although viewers open them:** links to local files (LG-7) and files with damaged tables (LG-8).
+4. **There is still no email service.** An operator creates each reset link.
+5. **On the owner's computer, two MongoDB servers use port 27017:** Docker's, and one installed in Windows (8.3.2). `localhost` can reach either, so earlier local test runs may have used the wrong one. The Windows server holds leftover test databases (`credx_test`, `credx_shard4`, `credx_shard6`, `credx_lg_2`, `credx_lg_5`, `credx_lg_6`, `credx_review`). They were not deleted.
+6. **Also left in Docker:** the databases `credx_lg_1` to `credx_lg_6` and `credx_scratch_probe`, and the images `credx-api:lg-*` and `credx-web:lg-*` from earlier parts of this work.

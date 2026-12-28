@@ -150,5 +150,5 @@ file is in git history (commit f77f7a3).
         with the same limit, and still fails for a check with a quadratic part.
       - **The goal of two clean rounds in a row was not reached.** No round was clean, and nobody has
         reviewed the fixes of round 10.
-- [ ] Task 7 Final checks
-- [ ] Report
+- [x] Task 7 Final checks (results in FINAL_REPORT.md)
+- [x] Report (FINAL_REPORT.md)
