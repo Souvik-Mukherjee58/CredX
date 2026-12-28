@@ -139,6 +139,10 @@ file is in git history (commit f77f7a3).
            migration was refused until somebody changed the database by hand.
         2. Low: PostgreSQL whose host name no longer resolves (a stopped container) gave 500, not 503.
         3. Low: a login on its way was dropped when another tab logged out in the same moment.
+      - CI on e2b0348: the pull-request run passed, the push run failed in the new test of the killed
+        migration. The fix asked whether another session was active, but PostgreSQL still lists a killed
+        session as active for a moment after its locks are free (measured: 8 of 3,411 kills). It now asks
+        whether another session holds locks (0 of 3,411).
       - **The goal of two clean rounds in a row was not reached.** No round was clean, and nobody has
         reviewed the fixes of round 10.
 - [ ] Task 7 Final checks
