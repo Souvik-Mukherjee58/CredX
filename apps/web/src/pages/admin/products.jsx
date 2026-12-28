@@ -21,6 +21,7 @@ import { Input, FormError } from '../../components/fields.jsx';
 import { showSavedInLists } from '../../hooks/saved.js';
 import { RecordPicker } from '../../components/picker.jsx';
 import { PagedTable } from '../../components/lists.jsx';
+import { PartlySaved } from '../../components/states.jsx';
 
 const EMPTY = {
   code: '',
@@ -69,14 +70,14 @@ const COLUMNS = [
 
 function CreateProduct() {
   const qc = useQueryClient();
-  const { field, submit, error, busy } = useZodForm(ProductForm, {
+  const { field, submit, error, busy, partlySaved } = useZodForm(ProductForm, {
     defaultValues: EMPTY,
     apiFields: PRODUCT_FIELDS,
     onSubmit: async (v) => {
       await endpoints.products.create(productRequest(v));
     },
     afterSave: () => EMPTY,
-    onSaved: () => qc.invalidateQueries({ queryKey: ['products'] }),
+    onSaved: () => void qc.invalidateQueries({ queryKey: ['products'] }),
   });
   return (
     <form
@@ -100,6 +101,7 @@ function CreateProduct() {
       />
       <div className="sm:col-span-2">
         <FormError error={error} />
+        <PartlySaved shown={partlySaved !== undefined} record="product" />
         <Button type="submit" disabled={busy}>
           Create product
         </Button>
@@ -127,7 +129,7 @@ function LimitEditor() {
     if (!chosen) throw new Error('Choose the product again: it is no longer among those loaded.');
     const { data } = await endpoints.products.update(chosen.id, chosen.version, limitRequest(limit));
     showSavedInLists(qc, ['products'], data, (p) => p.id);
-    await reload();
+    void reload(); // the limit is saved, however long this takes
   }
   const remove = useAction(async () => save(null), {
     confirm: () => 'Remove the limit? A maker could then approve any amount alone.',

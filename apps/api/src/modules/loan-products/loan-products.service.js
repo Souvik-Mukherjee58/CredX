@@ -69,10 +69,13 @@ function toColumns(p, currency) {
   return Object.fromEntries(Object.entries(cols).filter(([, v]) => v !== undefined));
 }
 
-/** Bounds must be ordered; the database checks again (ck_loan_products_*). @param {Bounds} c */
+/** Bounds must be ordered, and a loan is of some amount; the database checks again (ck_loan_products_*). @param {Bounds} c */
 function assertBounds(c) {
+  if (BigInt(c.min_amount_minor) <= 0n)
+    throw businessRule('The minimum amount must be above zero.', [
+      { path: 'minAmount', message: 'must be above zero' },
+    ]);
   const ordered =
-    BigInt(c.min_amount_minor) > 0n &&
     BigInt(c.min_amount_minor) <= BigInt(c.max_amount_minor) &&
     c.min_tenure_months <= c.max_tenure_months &&
     parseRate(rate(c.min_annual_rate)) <= parseRate(rate(c.max_annual_rate));

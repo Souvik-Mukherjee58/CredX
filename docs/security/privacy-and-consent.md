@@ -27,6 +27,7 @@ This document inventories the personal and financial data CredX holds, how conse
 | PG | user_mfa_factors (SDE-2) | secret_enc (the design name users.mfa_secret_enc) | Restricted (credential) | AES-256-GCM | Never returned after enrolment | R-STAFF | Authentication |
 | PG | user_mfa_recovery_codes (SDE-2) | code_hash | Restricted (credential) | One-way argon2id hash | Never returned after creation | R-STAFF | Authentication |
 | PG | refresh_tokens, invitations, password_reset_tokens | token_hash | Restricted (credential) | One-way SHA-256 | Never returned | Until expiry plus 30 days | Authentication |
+| PG | password_reset_tokens, platform audit chain | created_by, reason | Confidential | No | Never returned by the API | R-AUDIT | Accountability of the operator |
 | PG | invitations | email | Restricted-PII | No | Redacted in logs | R-STAFF | Staff onboarding |
 | PG | refresh_tokens, audit_events | ip, user_agent | Confidential | No | Not returned except to auditors | R-AUDIT | Security monitoring, repudiation evidence |
 | PG | borrowers | full_name, full_name_normalized | Restricted-PII | No (needed for search) | Not logged | R-DERIVED | Credit assessment of the applicant |

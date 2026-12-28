@@ -1,5 +1,5 @@
 // Borrower pages (FR-BOR-01 to FR-BOR-03, FR-DOC-01, NFR-SEC-04).
-import { screen, within, waitFor } from '@testing-library/react';
+import { fireEvent, screen, within, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { renderAt, heading } from './render.jsx';
 import { capture, server } from './msw.js';
@@ -47,6 +47,21 @@ describe('BorrowerNewPage', () => {
     await user.click(screen.getByRole('button', { name: 'Create borrower' }));
     expect(await screen.findByText(/must be a PAN/)).toBeInTheDocument();
     expect(screen.getByText(/must be E.164/)).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+  });
+
+  it.each([
+    ['2999-01-01', 'must not be in the future'],
+    ['0199-01-01', 'must be within the last 130 years'],
+  ])('refuses the date of birth %s and sends nothing', async (date, message) => {
+    const calls = capture('post', '/borrowers');
+    const { user } = renderAt('/borrowers/new');
+    await heading('New borrower');
+    await user.type(screen.getByLabelText('Full name'), 'Asha Example');
+    fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: date } });
+    await user.type(screen.getByLabelText('PAN'), 'abcde1234f');
+    await user.click(screen.getByRole('button', { name: 'Create borrower' }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
     expect(calls).toHaveLength(0);
   });
 
@@ -145,5 +160,23 @@ describe('BorrowerEditPage', () => {
     expect(within(await screen.findByRole('table', { name: 'Borrowers' })).getAllByRole('row')).toHaveLength(
       2,
     );
+  });
+
+  it('saves a borrower whose saved date of birth breaks the rule, but refuses another wrong one', async () => {
+    const odd = { ...f.borrower, dateOfBirth: '2999-01-01' };
+    server.use(http.get(`*/borrowers/${f.BORROWER_ID}`, () => HttpResponse.json(f.envelope(odd))));
+    const saved = capture('patch', `/borrowers/${f.BORROWER_ID}`, { body: f.envelope(odd) });
+    const { user } = renderAt(`/borrowers/${f.BORROWER_ID}/edit`);
+    await heading('Edit borrower');
+    const date = screen.getByLabelText('Date of birth');
+    fireEvent.change(date, { target: { value: '2999-01-02' } });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('must not be in the future')).toBeInTheDocument();
+    expect(saved).toHaveLength(0);
+    fireEvent.change(date, { target: { value: '2999-01-01' } });
+    await user.type(screen.getByLabelText('Full name'), ' R');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0].body).toMatchObject({ fullName: 'Asha Example R', dateOfBirth: '2999-01-01' });
   });
 });

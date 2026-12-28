@@ -9,12 +9,13 @@ import { useRecordForm } from '../../hooks/useRecordForm.js';
 import { useAction } from '../../hooks/useAction.js';
 import { usePanel } from '../../hooks/usePanel.js';
 import {
-  BorrowerForm,
-  BorrowerEditForm,
+  borrowerFormIn,
+  borrowerEditFormIn,
   BORROWER_FIELDS,
   borrowerCreateRequest,
   borrowerUpdateRequest,
 } from '../../forms/borrower.forms.js';
+import { useTimeZone } from '../../session.jsx';
 import { Loaded, PartlySaved } from '../../components/states.jsx';
 import { optionsOf } from '../../lib/labels.js';
 import { minorToRupees } from '../../lib/money.js';
@@ -37,7 +38,8 @@ function SharedFields({ field }) {
 
 export function BorrowerNewPage() {
   const navigate = useNavigate();
-  const { field, submit, error, busy, partlySaved } = useZodForm(BorrowerForm, {
+  const timeZone = useTimeZone();
+  const { field, submit, error, busy, partlySaved } = useZodForm(borrowerFormIn(timeZone), {
     defaultValues: {
       fullName: '',
       dateOfBirth: '',
@@ -76,7 +78,8 @@ function EditForm({ d, load }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const panel = usePanel();
-  const save = useRecordForm(BorrowerEditForm, {
+  const timeZone = useTimeZone();
+  const save = useRecordForm(borrowerEditFormIn(timeZone, d.dateOfBirth), {
     record: d,
     toValues: (b) => ({
       fullName: b.fullName,

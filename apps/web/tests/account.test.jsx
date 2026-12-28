@@ -26,9 +26,7 @@ describe('account page', () => {
     const calls = capture('post', '/auth/password', { status: 204 });
     const { user } = renderAt('/account');
     await fill(user);
-    expect(
-      await screen.findByText(/Password changed. Your other devices are logged out within 15 minutes/),
-    ).toBeVisible();
+    expect(await screen.findByText(/Password changed. Your other devices are logged out\./)).toBeVisible();
     expect(calls).toHaveLength(1);
     expect(calls[0].body).toEqual({ currentPassword: CURRENT, newPassword: NEXT });
     expect(calls[0].headers.get('x-csrf')).toBe('1');

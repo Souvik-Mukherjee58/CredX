@@ -1,4 +1,4 @@
-import { businessDate, isValidTimeZone, isCalendarDate } from '../src/dates.js';
+import { birthDateProblem, businessDate, isValidTimeZone, isCalendarDate } from '../src/dates.js';
 import { permissionsForRole, canGrant, PERMISSIONS, PERMISSION_MATRIX } from '../src/permissions.js';
 import { schemas } from '../src/index.js';
 
@@ -37,5 +37,19 @@ describe('FR-IAM-07 FR-IAM-12 permissions', () => {
     expect(
       schemas.BorrowerSearchRequest.safeParse({ pan: 'ABCDE1234F', phone: '+910000000000' }).success,
     ).toBe(false);
+  });
+});
+
+describe('birthDateProblem', () => {
+  it.each([
+    ['2026-07-01', undefined],
+    ['2026-07-02', 'must not be in the future'],
+    ['1896-07-01', undefined],
+    ['1896-06-30', 'must be within the last 130 years'],
+    ['0001-01-01', 'must be within the last 130 years'],
+    ['', undefined],
+    ['2026-02-30', undefined],
+  ])('%s on 2026-07-01: %s', (value, problem) => {
+    expect(birthDateProblem(value, '2026-07-01')).toBe(problem);
   });
 });

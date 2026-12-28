@@ -8,6 +8,7 @@ import { sendData, sendList } from '../../http/respond.js';
 /**
  * @typedef {{ auth: ReturnType<typeof import('./auth.service.js').createAuthService>,
  *   credentials: ReturnType<typeof import('./credentials.service.js').createCredentials>,
+ *   passwordReset: ReturnType<typeof import('./password-reset.service.js').createPasswordReset>,
  *   sessions: ReturnType<typeof import('./sessions.js').createSessions>,
  *   members: ReturnType<typeof import('./members.service.js').createMembersService>,
  *   db: import('knex').Knex, config: import('../../config/index.js').Config }} IdentityParts
@@ -16,7 +17,7 @@ import { sendData, sendList } from '../../http/respond.js';
 const MemberChange = { params: schemas.IdParams, headers: schemas.IfMatchHeaders };
 
 /** @param {IdentityParts} p */
-export function identityRoutes({ auth, credentials, sessions, members, db, config }) {
+export function identityRoutes({ auth, credentials, passwordReset, sessions, members, db, config }) {
   const cookieName = config.REFRESH_COOKIE_NAME;
   /** @type {import('express').CookieOptions} */
   const cookieOptions = {
@@ -104,7 +105,16 @@ export function identityRoutes({ auth, credentials, sessions, members, db, confi
       limit: 'credentials',
       schemas: { headers: schemas.CsrfHeaders, body: schemas.PasswordChangeRequest },
       handler: async (req, res) => {
-        await credentials.changePassword(req.auth, presentedCookie(req), req.valid.body);
+        await credentials.changePassword(req.auth, req.valid.body);
+        res.status(204).end();
+      },
+    }),
+    publicRoute({
+      method: 'post',
+      path: '/auth/password-reset/confirm',
+      schemas: { body: schemas.PasswordResetRequest },
+      handler: async (req, res) => {
+        await passwordReset.resetPassword(req.valid.body);
         res.status(204).end();
       },
     }),

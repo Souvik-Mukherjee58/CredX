@@ -10,6 +10,7 @@ import {
   trimStream,
   OUTBOX_RETENTION_MS,
 } from '../../src/platform/retention.js';
+import { smallPdf } from '../helpers/pdf.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -156,8 +157,7 @@ describe('documents', () => {
     borrowerId = (await seedLending(t.api(), a.token, 'LIFEA1234F')).borrower.id;
   });
 
-  const pdf = () =>
-    Buffer.from(`%PDF-1.4\n% lifecycle ${unique()}\n1 0 obj << /Type /Page >> endobj\n%%EOF\n`);
+  const pdf = () => smallPdf(`lifecycle ${unique()}`);
   const upload = (/** @type {Buffer} */ data) =>
     t
       .api()

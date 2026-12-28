@@ -13,7 +13,8 @@ export function withTimeout(promise, ms, what) {
   /** @type {NodeJS.Timeout | undefined} */
   let timer;
   const timeout = new Promise((_resolve, reject) => {
-    timer = setTimeout(() => reject(new TimeoutError(what, ms)), ms);
+    // When this process itself was busy for that long, the answer may be waiting unread: it is read before setImmediate.
+    timer = setTimeout(() => setImmediate(() => reject(new TimeoutError(what, ms))), ms);
     timer.unref();
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));

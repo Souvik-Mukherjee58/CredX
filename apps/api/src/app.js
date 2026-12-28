@@ -49,7 +49,7 @@ export function createApp(deps) {
   app.use(httpLogger(logger));
   // The consumer groups whose delivery /metrics reports (the relay's stream prefix is events:).
   const groups = [{ stream: `events:${APPLICATION_TOPIC}`, group: SUBMISSION_GROUP }];
-  const metrics = createMetrics({ db: deps.db, redis: deps.redis, groups });
+  const metrics = createMetrics({ db: deps.db, redis: deps.redis, groups, logger });
   app.use(metrics.middleware());
   app.use(createHealthRoutes(deps));
   // Prometheus scrape endpoint on the API port; the edge (nginx) proxies /api/ only and compose publishes the API port on

@@ -2,6 +2,7 @@
 // postgres, mongo, redis and api, then reads everything back. Usage: node scripts/quality/persistence-check.js
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { smallPdf } from '../../apps/api/tests/helpers/pdf.js';
 
 const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:8080';
 const COMPOSE = ['compose', '-f', 'infra/compose/docker-compose.yml'];
@@ -76,7 +77,7 @@ const app = await call('/loan-applications', {
   },
 });
 const form = new FormData();
-form.append('file', new Blob(['%PDF-1.4 persistence check\n']), 'p.pdf');
+form.append('file', new Blob([smallPdf('persistence check')]), 'p.pdf');
 const up = await fetch(`${BASE}/api/v1/borrowers/${borrower.id}/documents`, {
   method: 'POST',
   headers: { Authorization: `Bearer ${token}` },
@@ -85,7 +86,7 @@ const up = await fetch(`${BASE}/api/v1/borrowers/${borrower.id}/documents`, {
 const doc = (await up.json()).data;
 console.log(`created organization, product, borrower, application ${app.referenceNo} and document ${doc.id}`);
 
-// Stores first, then the API once they are healthy: the API exits at start-up if a store is unreachable.
+// Stores first, then the API once they are healthy, so that what is read back does not depend on how it reconnects.
 execFileSync('docker', [...COMPOSE, 'restart', 'postgres', 'mongo', 'redis'], { stdio: 'inherit' });
 execFileSync('docker', [...COMPOSE, 'up', '-d', '--wait', 'postgres', 'mongo', 'redis'], {
   stdio: 'inherit',
@@ -110,7 +111,7 @@ const content = await fetch(`${BASE}/api/v1/documents/${doc.id}/content`, {
 const checks = {
   application: read.referenceNo === app.referenceNo && read.amount.amountMinor === '50000000',
   borrowerDecrypts: pan.pan === 'ABCDE1234F',
-  documentBytes: (await content.text()).startsWith('%PDF-1.4 persistence check'),
+  documentBytes: (await content.text()).includes('(persistence check)'),
 };
 console.log(JSON.stringify(checks));
 if (!Object.values(checks).every(Boolean)) process.exit(1);

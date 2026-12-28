@@ -17,16 +17,14 @@ import { PagedTable } from '../../components/lists.jsx';
 
 const ROLE_OPTIONS = optionsOf('RoleName');
 
-/** @param {{ member: import('../../api/endpoints.js').Member }} p */
-function ManageMember({ member }) {
+/** @param {{ member: import('../../api/endpoints.js').Member, panel: import('../../hooks/usePanel.js').Panel }} p */
+function ManageMember({ member, panel }) {
   const qc = useQueryClient();
-  const refresh = () => qc.invalidateQueries({ queryKey: keys.users() });
-  /** @param {import('../../api/endpoints.js').One<import('../../api/endpoints.js').Member>} saved */
+  /** Without waiting for the read after it: the change is made. @param {import('../../api/endpoints.js').One<import('../../api/endpoints.js').Member>} saved */
   const showSaved = ({ data }) => {
     showSavedInLists(qc, keys.users(), data, (m) => m.userId);
-    return refresh();
+    void qc.invalidateQueries({ queryKey: keys.users() });
   };
-  const panel = usePanel();
   const role = useZodForm(RoleForm, {
     defaultValues: { role: member.role },
     panel,
@@ -35,7 +33,7 @@ function ManageMember({ member }) {
   });
   const status = useAction(
     async (/** @type {'deactivate' | 'reactivate'} */ verb) => {
-      await showSaved(await endpoints.users.setStatus(member.userId, verb, member.version));
+      showSaved(await endpoints.users.setStatus(member.userId, verb, member.version));
     },
     {
       confirm: (verb) =>
@@ -47,16 +45,12 @@ function ManageMember({ member }) {
   );
   if (member.status !== 'ACTIVE')
     return (
-      <span className="flex flex-col gap-1">
-        <FormError error={panel.error} onReload={() => refresh().then(panel.clear)} />
-        <Button variant="secondary" disabled={status.busy} onClick={() => status.run('reactivate')}>
-          Reactivate {member.fullName}
-        </Button>
-      </span>
+      <Button variant="secondary" disabled={status.busy} onClick={() => status.run('reactivate')}>
+        Reactivate {member.fullName}
+      </Button>
     );
   return (
     <form onSubmit={role.submit} noValidate className="flex flex-wrap items-end gap-2">
-      <FormError error={panel.error} onReload={() => refresh().then(panel.clear)} />
       <Select label={`New role for ${member.fullName}`} options={ROLE_OPTIONS} {...role.field('role')} />
       <Button type="submit" variant="secondary" disabled={role.busy}>
         Change role
@@ -102,6 +96,9 @@ export function UsersPage() {
   const { session } = useSession();
   const pages = useCursorPages();
   const users = useUsers(pages.cursor);
+  const qc = useQueryClient();
+  // Of the page, not of a row: an answer may come when the list shows other members.
+  const panel = usePanel();
   /** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').Member>[]} */
   const columns = [
     { key: 'fullName', label: 'Name' },
@@ -113,7 +110,7 @@ export function UsersPage() {
       label: 'Manage',
       render: (u) =>
         can('users:manage') && u.userId !== session?.user.id ? (
-          <ManageMember key={u.version} member={u} />
+          <ManageMember key={u.version} member={u} panel={panel} />
         ) : null,
     },
   ];
@@ -121,6 +118,10 @@ export function UsersPage() {
     <section>
       <PageTitle>Users</PageTitle>
       {can('users:invite') && <InvitePanel />}
+      <FormError
+        error={panel.error}
+        onReload={() => qc.invalidateQueries({ queryKey: keys.users() }).then(panel.clear)}
+      />
       <PagedTable caption="Members" columns={columns} result={users} pages={pages} rowKey={(u) => u.userId} />
     </section>
   );

@@ -1,6 +1,7 @@
 // borrowers service (FR-BOR-01 to FR-BOR-03, NFR-SEC-04): PAN and phone encrypted with the tenant key,
 // exact-match search through blind indexes, soft delete with guards registered by loan-applications.
-import { notFound, duplicate, forbidden, businessRule } from '@credx/contracts/errors';
+import { notFound, duplicate, forbidden, businessRule, validation } from '@credx/contracts/errors';
+import { birthDateProblem, businessDate } from '@credx/contracts/dates';
 import { uuidv7 } from '../../platform/ids.js';
 import { recordResponse } from '../../platform/idempotency.js';
 import { inTenantTx, isUniqueViolation } from '../../platform/db.js';
@@ -19,9 +20,9 @@ import * as audit from '../audit/index.js';
 
 /**
  * @param {{ db: import('knex').Knex, keyRing: import('../../platform/crypto.js').KeyRing,
- *   organizations: import('../organizations/index.js').OrganizationsService }} deps
+ *   clock: { now: () => Date }, organizations: import('../organizations/index.js').OrganizationsService }} deps
  */
-export function createBorrowersService({ db, keyRing, organizations }) {
+export function createBorrowersService({ db, keyRing, clock, organizations }) {
   /** @type {DeletionGuard[]} */
   const deletionGuards = [];
   organizations.registerAmountHolder(repo.hasAny);
@@ -42,6 +43,12 @@ export function createBorrowersService({ db, keyRing, organizations }) {
       throw businessRule('Income currency must be the organization currency.');
   }
 
+  /** @param {string} dateOfBirth @param {string} timeZone the organization's */
+  function assertBirthDate(dateOfBirth, timeZone) {
+    const message = birthDateProblem(dateOfBirth, businessDate(clock.now(), timeZone));
+    if (message) throw validation('Invalid date of birth.', [{ path: 'dateOfBirth', message }]);
+  }
+
   /** @param {Tx} tx @param {string} orgId @param {string} id @param {number} version */
   async function lockForChange(tx, orgId, id, version) {
     const row = await repo.lockActive(tx, orgId, id);
@@ -52,7 +59,8 @@ export function createBorrowersService({ db, keyRing, organizations }) {
 
   /** @param {Tx} tx @param {string} orgId @param {BorrowerCreate} input @param {string} actorId */
   async function newRow(tx, orgId, input, actorId) {
-    const { currency } = await organizations.currency(tx, orgId);
+    const { currency, timeZone } = await organizations.currency(tx, orgId);
+    assertBirthDate(input.dateOfBirth, timeZone);
     assertCurrency(input.declaredMonthlyIncome, currency);
     return {
       organization_id: orgId,
@@ -135,6 +143,9 @@ export function createBorrowersService({ db, keyRing, organizations }) {
     return inTenantTx(db, async (tx, orgId) => {
       const row = await lockForChange(tx, orgId, id, version);
       assertCurrency(patch.declaredMonthlyIncome, row.currency);
+      // Only a new value is checked: a borrower saved before this rule stays editable.
+      if (patch.dateOfBirth && patch.dateOfBirth !== row.date_of_birth)
+        assertBirthDate(patch.dateOfBirth, (await organizations.currency(tx, orgId)).timeZone);
       const changes = { ...(await changedColumns(tx, orgId, patch)), version: row.version + 1 };
       const dto = toDto(await repo.update(tx, orgId, id, changes), null);
       await audit.record(tx, {

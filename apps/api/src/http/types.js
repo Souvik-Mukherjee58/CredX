@@ -20,9 +20,9 @@
 
 /**
  * The verified caller: token claims plus the role and permissions loaded at tenantContext.
- * @typedef {{ userId: string, orgId: string, roleVersion: number, jti: string, role: string, permissions: string[] }} AuthContext
+ * @typedef {{ userId: string, orgId: string, sessionId: string, roleVersion: number, jti: string, role: string, permissions: string[] }} AuthContext
  */
-/** @typedef {{ userId: string, orgId: string, roleVersion: number, jti: string }} TokenClaims */
+/** @typedef {{ userId: string, orgId: string, sessionId: string, roleVersion: number, jti: string }} TokenClaims */
 
 /** @template {RouteSchemas} [S=RouteSchemas] @typedef {import('express').Request & { valid: Valid<S> }} PublicRequest */
 /** @template {RouteSchemas} [S=RouteSchemas] @typedef {PublicRequest<S> & { auth: AuthContext }} ApiRequest */

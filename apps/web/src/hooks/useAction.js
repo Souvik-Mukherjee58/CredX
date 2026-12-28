@@ -1,6 +1,7 @@
 // A button action with no form fields (delete, submit, download): busy and error state around one async call.
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { RUNNING_QUESTION, useUnsaved } from '../lib/unsaved.js';
+import { useOnPage } from './useOnPage.js';
 import { usePanel } from './usePanel.js';
 
 /**
@@ -12,13 +13,7 @@ import { usePanel } from './usePanel.js';
  *   nothing worth a question; `panel`: shared with the other actions of the panel
  */
 export function useAction(fn, { confirm, onDone, mayLeave = false, panel } = {}) {
-  const onPage = useRef(true);
-  useEffect(() => {
-    onPage.current = true;
-    return () => {
-      onPage.current = false;
-    };
-  }, []);
+  const onPage = useOnPage();
   const own = usePanel();
   const { error, show, clear, busy, setBusy } = panel ?? own;
   const [running, setRunning] = useState(false);

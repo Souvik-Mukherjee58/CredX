@@ -1,7 +1,8 @@
 // Register, log in and accept-invitation pages (G1-1, G1-2, FR-IAM-05).
+import { http, HttpResponse, delay } from 'msw';
 import { screen } from '@testing-library/react';
 import { renderAt, heading } from './render.jsx';
-import { capture } from './msw.js';
+import { capture, server } from './msw.js';
 import * as f from './fixtures.js';
 
 describe('RegisterPage', () => {
@@ -106,6 +107,32 @@ describe('AcceptInvitationPage', () => {
       password: 'correct-horse-battery-staple',
       fullName: 'Ravi Example',
     });
+  });
+
+  it('keeps what is typed when the browser turns out to have a session in another organization', async () => {
+    let answer;
+    const late = new Promise((resolve) => (answer = resolve));
+    server.use(
+      http.post(`${f.BASE}/auth/refresh`, async () => {
+        await late;
+        return HttpResponse.json(f.envelope(f.session()));
+      }),
+    );
+    window.location.hash = '#token=abcdefghijklmnopqrstuvwxyz0123456789ABCD';
+    const { user } = renderAt('/invitations/accept');
+    await user.type(await screen.findByLabelText('Password'), 'correct-horse-battery');
+    answer();
+    await delay(100);
+    expect(screen.getByLabelText('Password')).toHaveValue('correct-horse-battery');
+    window.location.hash = '';
+  });
+
+  it.each(['', '#token=cut-short'])('asks for the whole link when it was opened with "%s"', async (hash) => {
+    window.location.hash = hash;
+    renderAt('/invitations/accept', { role: null });
+    expect(await screen.findByRole('alert')).toHaveTextContent('needs the whole link');
+    expect(screen.getByRole('button', { name: 'Join organization' })).toBeDisabled();
+    window.location.hash = '';
   });
 
   it('cannot be submitted without a token', async () => {

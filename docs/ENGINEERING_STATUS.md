@@ -69,7 +69,7 @@ This table was populated by CX-A.02 from [product/04-requirements.md](product/04
 | FR-IAM-07 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/roles.test.js; CI run 48679594306 (commit 761aa4a) |
 | FR-IAM-08 | Designed | docs/product/04-requirements.md |
 | FR-IAM-09 | Designed | docs/product/04-requirements.md |
-| FR-IAM-10 | Designed | docs/product/04-requirements.md |
+| FR-IAM-10 | Implemented (links created by an operator; no email) | apps/api/tests/integration/password-reset.test.js |
 | FR-IAM-11 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/roles.test.js; CI run 48679594306 (commit 761aa4a) |
 | FR-IAM-12 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/roles.test.js; CI run 48679594306 (commit 761aa4a) |
 | FR-ORG-01 | Implemented (awaiting SDE-1 gate) | apps/api/tests/security/isolation.test.js; CI run 48679594306 (commit 761aa4a) |

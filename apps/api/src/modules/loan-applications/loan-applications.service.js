@@ -4,9 +4,10 @@ import { AppError, businessRule, notFound } from '@credx/contracts/errors';
 import { uuidv7 } from '../../platform/ids.js';
 import { recordResponse } from '../../platform/idempotency.js';
 import { inTenantTx } from '../../platform/db.js';
+import { currentContext } from '../../platform/context.js';
 import { assertVersion } from '../../platform/concurrency.js';
 import { referenceNo, toApplicationDto, toHistoryDto, assertWithinProduct } from './model.js';
-import { createTransitions, writeHistory, lockApplication } from './loan-applications.transitions.js';
+import { createTransitions, lockApplication } from './loan-applications.transitions.js';
 import { TERMINAL } from './state-machine.js';
 import * as repo from './loan-applications.repository.js';
 import * as audit from '../audit/index.js';
@@ -23,7 +24,7 @@ import * as audit from '../audit/index.js';
  *   clock: { now: () => Date }, members?: import('../identity/index.js').MembersAccess }} deps
  */
 export function createLoanApplicationsService({ db, organizations, borrowers, products, clock, members }) {
-  const transitions = createTransitions({ db, products, clock, members });
+  const transitions = createTransitions({ db, borrowers, products, clock, members });
 
   // A borrower with a non-terminal application cannot be deleted (05 Module boundaries, rule 5).
   borrowers.registerDeletionGuard(async (tx, orgId, borrowerId) => {
@@ -31,10 +32,11 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
       throw businessRule('The borrower has an open application.');
   });
 
-  /** Retries the reference number on the rare collision. @param {Tx} tx @param {Record<string, unknown>} base */
+  /** Also writes the first row of its history. Retries the reference number on the rare collision. @param {Tx} tx @param {Record<string, unknown>} base */
   async function insertWithReference(tx, base) {
+    const history = { id: uuidv7(), requestId: currentContext()?.requestId ?? null };
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      const row = await repo.insert(tx, { ...base, reference_no: referenceNo(clock.now()) });
+      const row = await repo.insert(tx, { ...base, reference_no: referenceNo(clock.now()) }, history);
       if (row) return row;
     }
     throw new AppError('CONFLICT', 'Could not allocate a reference number; retry.');
@@ -45,9 +47,7 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
     const borrower = await borrowers.holdActive(tx, orgId, input.borrowerId);
     // An unknown or foreign product id is 404, like any foreign id in a body (multi-tenancy, body injection).
     const product = await products.requireProduct(tx, orgId, input.productId);
-    assertWithinProduct(product, input.amount, input.tenureMonths);
-    if (!product.eligibleBorrowerTypes.includes(borrower.type))
-      throw businessRule('The borrower type is not eligible for this product.');
+    assertWithinProduct(product, input.amount, input.tenureMonths, borrower.type);
     return { borrower, product };
   }
 
@@ -67,16 +67,6 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
         created_by: actor.userId,
       });
       await organizations.lockFinancialSettings(tx, orgId);
-      await writeHistory(tx, {
-        organization_id: orgId,
-        application_id: row.id,
-        from_status: null,
-        to_status: 'DRAFT',
-        action: 'create',
-        actor_type: 'USER',
-        actor_id: actor.userId,
-        application_version: 1,
-      });
       const dto = toApplicationDto(row, actor.permissions);
       await audit.record(tx, {
         orgId,
@@ -104,7 +94,8 @@ export function createLoanApplicationsService({ db, organizations, borrowers, pr
       const product = await products.requireProduct(tx, orgId, patch.productId ?? row.product_id);
       const amount = patch.amount ?? { amountMinor: row.amount_minor, currency: row.currency };
       const tenure = patch.tenureMonths ?? row.tenure_months;
-      assertWithinProduct(product, amount, tenure);
+      const borrower = await borrowers.requireActive(tx, orgId, row.borrower_id);
+      assertWithinProduct(product, amount, tenure, borrower.type);
       const saved = await repo.update(tx, orgId, id, {
         product_id: product.id,
         amount_minor: amount.amountMinor,

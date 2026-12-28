@@ -22,7 +22,13 @@ Set five limits per process as validated configuration ([12 Deployment architect
 
 A statement limit (`57014`), lock limit (`55P03`), deadlock (`40P01`), idle-transaction limit (`25P03`), connect limit or exhausted pool gives 503 with `Retry-After`. `credx_db_timeouts_total{kind}` counts each. In the stream consumer a statement limit, lock limit or deadlock is a failed attempt, not an outage, so an event that always times out reaches the dead letters instead of blocking the group.
 
-Code: `apps/api/src/config/index.js`, `apps/api/src/platform/db.js`. Tests: `apps/api/tests/resilience/database-limits.test.js`.
+PostgreSQL enforces its limits only while it can be reached. When a host dies or a firewall drops the flow, nothing closes the connection, and it would stay in the pool until TCP gives up, many minutes later. So the client closes a connection itself when nothing has arrived:
+
+- PostgreSQL: 2 s after the statement limit, while a statement runs. An idle connection is not touched, and connections without limits are not either.
+- MongoDB: 30 s (`MONGO_SOCKET_TIMEOUT_MS`), for each of the driver's two attempts. This stays under the web client's 180 s for a transfer.
+- Redis: 5 s with a command outstanding, longer than the worker's blocking read of 1 s.
+
+Code: `apps/api/src/platform/silent-connection.js`, `apps/api/src/platform/stores.js`, `apps/api/src/config/index.js`, `apps/api/src/platform/db.js`. Tests: `apps/api/tests/resilience/database-limits.test.js`, `apps/api/tests/resilience/silent-stores.test.js`.
 
 ## Alternatives considered
 
@@ -35,7 +41,7 @@ A stuck lock costs one request a few seconds, not the whole pool.
 
 ## Disadvantages
 
-Eleven more variables, each with a default.
+Twelve more variables, each with a default.
 
 ## Risks
 

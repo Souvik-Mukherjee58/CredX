@@ -67,11 +67,13 @@ export function transformFeatures(raw) {
 
 /**
  * Model inputs (09 "Feature definitions", FEATURE_VERSION 1). DTI is the contract DTI (4 places) with the EMI at the
- * product's maximum rate, the conservative choice before pricing; then the shared transform.
+ * product's maximum rate, the conservative choice before pricing; then the shared transform. Null without any income:
+ * there is no DTI then, and a person decides (financial-data architecture, "Division by zero").
  * @param {{ amountMinor: string, tenureMonths: number, maxAnnualRate: string, incomeMinor: string, employmentType: string }} app
  * @param {ScoreRequest} body
  */
 export function featuresOf(app, body) {
+  if (BigInt(app.incomeMinor) === 0n) return null;
   const proposed = emi(BigInt(app.amountMinor), parseRate(app.maxAnnualRate), app.tenureMonths);
   const ratio = dti(BigInt(app.incomeMinor), BigInt(body.monthlyObligations.amountMinor), proposed);
   return transformFeatures({

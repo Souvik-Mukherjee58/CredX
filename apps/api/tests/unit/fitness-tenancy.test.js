@@ -30,6 +30,9 @@ const PLATFORM_WIDE = {
     'a password change ends the other sessions of the user everywhere (platform function)',
   'identity.repository.js lockUserSessions': 'advisory lock on the verified user of a session operation',
   'identity.repository.js updateUser': 'users are global',
+  'password-reset.repository.js findResetToken': 'reset links belong to a user, and users are global',
+  'password-reset.repository.js markResetTokenUsed': 'reset links belong to a user, and users are global',
+  'password-reset.repository.js revokeOpenResetToken': 'reset links belong to a user, and users are global',
   'organizations.repository.js wrappedWithOtherKey': 'master-key rotation spans tenants (platform function)',
   'scoring.repository.js recentBinsAllTenants':
     'aggregate drift gauge, no tenant in its labels (platform function)',

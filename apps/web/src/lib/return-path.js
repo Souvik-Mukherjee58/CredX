@@ -1,5 +1,5 @@
 // Where to go after login: the page first asked for, and only for the person who asked for it.
-const SIGNED_OUT_PAGES = ['/login', '/register', '/invitations'];
+const SIGNED_OUT_PAGES = ['/login', '/register', '/invitations', '/password-reset'];
 
 /** Whether the browser reads the text as a path of this site, and it is a page for signed-in users. @param {unknown} raw @returns {raw is string} */
 export function isInternalPath(raw) {

@@ -110,6 +110,10 @@ describe('platform helpers', () => {
     expect(sanitizeUrl('/api/v1/loan-applications?status=DRAFT')).toBe(
       '/api/v1/loan-applications?status=DRAFT',
     );
+    // The cursor of a list in name order holds the name of a person.
+    expect(sanitizeUrl('/api/v1/underwriting/assignees?limit=1&cursor=WyJBc2hhIl0')).toBe(
+      '/api/v1/underwriting/assignees?limit=1&cursor=removed',
+    );
   });
 
   it('NFR-SEC-03 password policy: length, email, breached list, no composition rules', () => {

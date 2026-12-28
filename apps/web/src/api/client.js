@@ -6,7 +6,11 @@ import { withTabLock } from './tab-lock.js';
 import {
   ApiError,
   SessionEndedError,
+  UnansweredError,
   deadline,
+  isExpired,
+  isFromProxy,
+  sentBy,
   REQUEST_TIMEOUT_MS,
   TRANSFER_TIMEOUT_MS,
 } from './failures.js';
@@ -25,8 +29,9 @@ export {
 /** @typedef {(session: Session | null, reason: EndReason) => void} SessionListener */
 /**
  * @typedef {{ method?: string, body?: unknown, ifMatch?: number, form?: FormData, file?: boolean, idempotent?: boolean,
- *   idempotencyKey?: string, usesCookie?: boolean }} RequestOptions `file` when the answer is a file, not JSON;
- *   `usesCookie` for the routes that read the refresh cookie and so ask for the X-CSRF header
+ *   idempotencyKey?: string, usesCookie?: boolean, holdsLock?: boolean }} RequestOptions `file` when the answer is a file,
+ *   not JSON; `usesCookie` for the routes that read the refresh cookie and so ask for the X-CSRF header; `holdsLock` when
+ *   the caller has the tab lock, which a refresh would otherwise wait for
  */
 
 const BASE = import.meta.env.VITE_API_BASE_PATH ?? '/api/v1';
@@ -85,7 +90,7 @@ async function refreshRequest(owner) {
     assertStillCurrent(owner);
     throw limit.error('read');
   });
-  const body = await r.json().catch(() => null);
+  const body = await readBody(r, {}, limit);
   limit.done();
   assertStillCurrent(owner);
   if (r.status === 401 && identity) setSession(null);
@@ -132,8 +137,8 @@ const bodyFor = (opts) => opts.form ?? (opts.body !== undefined ? JSON.stringify
  */
 export const api = async (path, opts = {}) => (await request(path, opts)).body;
 
-/** One API call that answers with a file. @param {string} path @returns {Promise<Response>} */
-export const apiFile = async (path) => (await request(path, { file: true })).res;
+/** One API call that answers with a file. @param {string} path @returns {Promise<Blob>} */
+export const apiFile = async (path) => (await request(path, { file: true })).body;
 
 /** @param {string} path @param {RequestOptions} options */
 async function request(path, options) {
@@ -158,22 +163,22 @@ async function attempt(path, opts, done = {}) {
   });
   assertStillCurrent(owner);
   if (!res) return attempt(path, opts, { ...done, resent: true });
-  if (opts.file && res.ok) return { res, body: null };
-  const body = await readBody(res, () => limit.error(sentBy(opts)));
+  const body = await readBody(res, opts, limit);
   limit.done();
   assertStillCurrent(owner);
+  if (isFromProxy(res, body)) {
+    if (opts.idempotent && !done.resent) return attempt(path, opts, { ...done, resent: true });
+    throw new UnansweredError('NETWORK', sentBy(opts));
+  }
   if (!done.refreshed && isExpired(res, body)) {
-    await refresh();
+    await (opts.holdsLock ? refreshRequest(owner) : refresh());
     assertStillCurrent(owner);
     return attempt(path, opts, { ...done, refreshed: true });
   }
   if (!res.ok) throw new ApiError(res.status, body);
-  return { res, body };
+  return { body };
 }
 
-/** @param {RequestOptions} opts @returns {import('./failures.js').Sent} */
-const sentBy = ({ method = 'GET', idempotent }) =>
-  method === 'GET' ? 'read' : idempotent ? 'keyed write' : 'write';
 /** @param {RequestOptions} opts */
 const limitFor = (opts) => (opts.form || opts.file ? TRANSFER_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 
@@ -193,36 +198,52 @@ async function send(path, opts, limit) {
   }
 }
 
-/** The JSON body. A success whose body is cut off is a failure; an error without one keeps its status. @param {Response} res @param {() => Error} cutOff */
-async function readBody(res, cutOff) {
+/**
+ * The file asked for, or the JSON body. A success whose body is cut off is a failure; an error without one keeps its
+ * status. @param {Response} res @param {RequestOptions} opts @param {ReturnType<typeof deadline>} limit
+ */
+async function readBody(res, opts, limit) {
   if (res.status === 204) return null;
-  return res.json().catch(() => {
-    if (res.ok) throw cutOff();
+  return (opts.file && res.ok ? res.blob() : res.json()).catch(() => {
+    if (res.ok) throw limit.error(sentBy(opts));
     return null;
   });
 }
-/** @param {Response} res @param {import('./failures.js').ErrorBody} body */
-const isExpired = (res, body) => res.status === 401 && body?.error?.code === 'TOKEN_EXPIRED';
+/**
+ * Asks the API to end the session. Its answer clears the refresh cookie, so it holds the tab lock: a login in another tab
+ * waits, and keeps the cookie it gets. Not sent when the session has ended or changed hands before its turn came.
+ * @param {string} path @param {RequestOptions} [opts]
+ */
+function endOnServer(path, opts) {
+  const owner = current.signal;
+  return withTabLock(async () => {
+    assertStillCurrent(owner);
+    await api(path, { ...opts, method: 'POST', holdsLock: true });
+  });
+}
 
 /**
  * Always signs out here and in the other tabs. When the server did not confirm it, the reason says so, because the
- * refresh cookie may still open the session. A 401 means the server had already ended it.
+ * refresh cookie may still open the session. A 401 means the server had already ended it. When the session has ended or
+ * passed to somebody else meanwhile, through another tab, there is nothing left to end.
  */
 export async function logout() {
+  const owner = current.signal;
   /** @type {EndReason} */
   let reason = 'logout';
   try {
-    await api('/auth/logout', { method: 'POST', usesCookie: true });
+    await endOnServer('/auth/logout', { usesCookie: true });
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 401)) reason = 'logout-unconfirmed';
   }
+  if (owner.aborted) return;
   setSession(null, reason);
   tellOtherTabs('logout');
 }
 
 /** Ends every session of the user. Unlike logout, a failure keeps this session: the other devices are still logged in. */
 export async function logoutEverywhere() {
-  await api('/auth/logout-all', { method: 'POST' });
+  await endOnServer('/auth/logout-all');
   setSession(null, 'logout');
   tellOtherTabs('logout');
 }

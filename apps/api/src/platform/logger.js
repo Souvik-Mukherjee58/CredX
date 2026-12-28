@@ -55,10 +55,14 @@ export function createLogger({ level, destination }) {
   return destination ? pino(options, destination) : pino(options);
 }
 
-/** Removes query strings on /auth and /borrowers routes (second line of defence). @param {string} url */
+/**
+ * Removes query strings on /auth and /borrowers routes (second line of defence), and every cursor: that of a list in
+ * name order holds a person's name. @param {string} url
+ */
 export function sanitizeUrl(url) {
   const [path] = url.split('?');
-  return /\/(auth|borrowers)(\/|$)/.test(path) ? path : url;
+  if (/\/(auth|borrowers)(\/|$)/.test(path)) return path;
+  return url.replace(/([?&]cursor=)[^&]*/gi, '$1removed');
 }
 
 /** What a log line may say about an error: its type and code, never its message. @param {unknown} err */

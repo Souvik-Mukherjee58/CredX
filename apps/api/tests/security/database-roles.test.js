@@ -21,7 +21,8 @@ const REVIEWED = {
   credx_refresh_token_tenant: 'app', // refresh presents only the token hash
   credx_revoke_other_sessions: 'app', // a password change ends the user's other sessions in every tenant
   credx_revoke_user_sessions: 'app', // logout-all revokes the user's sessions in every tenant
-  credx_session_access: 'app', // every request: the membership of the token's own (organization, user)
+  credx_live_session: 'app', // every request: whether the token's own session is alive, its role and permissions
+  credx_session_access: 'app', // the same for API processes of the earlier release, during a rollout
   credx_outbox_claim: 'worker', // the relay claims due events of every tenant
   credx_requeue_unprocessed_events: 'worker', // recovery: published events a consumer group never processed
   credx_purge_expired_idempotency: 'worker', // retention: expired idempotency records of every tenant
@@ -92,7 +93,7 @@ describe('platform functions, by role', () => {
     const rows = (await definers()).filter(
       (r) => REVIEWED[/** @type {keyof typeof REVIEWED} */ (r.proname)] === 'app',
     );
-    expect(rows).toHaveLength(12);
+    expect(rows).toHaveLength(13);
     for (const r of rows)
       await expect(worker.raw(callOf(r.signature))).rejects.toThrow(
         `permission denied for function ${r.proname}`,

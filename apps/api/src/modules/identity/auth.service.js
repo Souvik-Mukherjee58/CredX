@@ -12,6 +12,8 @@ import { uuidv7, sha256 } from '../../platform/ids.js';
 import { inOrgTx, isUniqueViolation, setTenant } from '../../platform/db.js';
 import { hashPassword } from '../../platform/passwords.js';
 import * as repo from './identity.repository.js';
+import { usableInvitation } from './invitations.service.js';
+import { lockMemberAccess } from './members.repository.js';
 import { assertPolicy } from './credentials.service.js';
 import * as audit from '../audit/index.js';
 
@@ -33,9 +35,7 @@ export function createAuthService({ db, organizations, sessions, credentials, cl
     // The token hash names the tenant (platform function); every read after it runs inside that tenant (RLS).
     const orgId = await repo.invitationTenant(db, hash);
     if (!orgId) throw notFound('Invitation');
-    const inv = await inOrgTx(db, orgId, (tx) => repo.findInvitationForUpdate(tx, orgId, hash));
-    if (!inv || inv.accepted_at || inv.revoked_at || inv.expires_at <= clock.now())
-      throw notFound('Invitation');
+    const inv = await inOrgTx(db, orgId, (tx) => usableInvitation(tx, orgId, { hash, now: clock.now() }));
     const existing = await repo.findUserByEmail(db, inv.email);
     if (!existing) {
       if (!input.fullName)
@@ -50,8 +50,10 @@ export function createAuthService({ db, organizations, sessions, credentials, cl
     }
     const passwordHash = existing ? null : await hashPassword(input.password, hashCost);
     return inOrgTx(db, inv.organization_id, async (tx) => {
-      const fresh = await repo.findInvitationForUpdate(tx, orgId, hash);
-      if (!fresh || fresh.accepted_at || fresh.revoked_at) throw notFound('Invitation');
+      // The inviter first, then the invitation, as a change to the inviter's access locks them: whichever comes
+      // second sees the other's result.
+      await lockMemberAccess(tx, orgId, inv.invited_by);
+      await usableInvitation(tx, orgId, { hash, now: clock.now() });
       if (existing && !(await stillValid(tx, existing, input.password))) throw unauthenticated();
       const user =
         existing ??
@@ -144,6 +146,8 @@ export function createAuthService({ db, organizations, sessions, credentials, cl
       }
       const orgId = chosen[0].organization_id;
       return inOrgTx(db, orgId, async (tx) => {
+        // A deactivation that has begun ends the sessions it sees: this waits for it, and the new session is refused.
+        await repo.lockUserSessions(tx, user.id);
         if (!(await stillValid(tx, user, input.password))) throw unauthenticated();
         await markLoginSuccess(tx, user, input.password);
         const issued = await sessions.issue(tx, { orgId, userId: user.id, ...client });

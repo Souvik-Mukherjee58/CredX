@@ -32,7 +32,7 @@ describe('request state', () => {
 
   it('keeps one state object per request', () => {
     const req = fakeReq();
-    stateOf(req).claims = { userId: 'u', orgId: 'o', roleVersion: 1, jti: 'j' };
+    stateOf(req).claims = { userId: 'u', orgId: 'o', sessionId: 's', roleVersion: 1, jti: 'j' };
     expect(claimsOf(req).userId).toBe('u');
     expect(stateOf(req)).toBe(stateOf(req));
   });
@@ -74,6 +74,22 @@ describe('ADR-0011 access token checks', () => {
     expect(() => tokens.verifyAccess(expired)).toThrow(expect.objectContaining({ code: 'TOKEN_EXPIRED' }));
     const other = jwt.sign({ org: 'x', rv: 1 }, secret, { algorithm: 'HS256', issuer: 'someone-else' });
     expect(() => tokens.verifyAccess(other)).toThrow(expect.objectContaining({ code: 'UNAUTHENTICATED' }));
+  });
+
+  it('treats a token that names no session as expired, and a malformed session as invalid', () => {
+    const id = '01900000-0000-7000-8000-000000000001';
+    const withSid = (/** @type {object} */ sid) =>
+      jwt.sign({ org: id, rv: 1, ...sid }, secret, { algorithm: 'HS256', subject: id, issuer: 'credx-test' });
+    const codeOf = (/** @type {string} */ token) => {
+      try {
+        return tokens.verifyAccess(token).sessionId;
+      } catch (err) {
+        return /** @type {import('@credx/contracts/errors').AppError} */ (err).code;
+      }
+    };
+    expect(codeOf(withSid({}))).toBe('TOKEN_EXPIRED');
+    expect(codeOf(withSid({ sid: 'x' }))).toBe('UNAUTHENTICATED');
+    expect(codeOf(withSid({ sid: id }))).toBe(id);
   });
 });
 

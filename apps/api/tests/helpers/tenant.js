@@ -1,5 +1,6 @@
 // One record of every kind that a route takes the id of, for the suites that sweep the route table.
 import { addMember, bearer, createApplication, inr, seedLending } from './harness.js';
+import { smallPdf } from './pdf.js';
 
 const SCORE_BODY = {
   monthlyObligations: inr('100000'),
@@ -44,7 +45,7 @@ export async function seedIds(api, token) {
   const doc = await api
     .post(`/api/v1/borrowers/${seed.borrower.id}/documents`)
     .set(bearer(token))
-    .attach('file', Buffer.from('%PDF-1.4 tenant A\n'), 'a.pdf');
+    .attach('file', smallPdf('tenant A'), 'a.pdf');
   const member = await addMember(api, token, 'CREDIT_ANALYST');
   // A second application, submitted and assessed, so there is an underwriting case.
   const assessed = await createApplication(api, token, seed, '20000000');

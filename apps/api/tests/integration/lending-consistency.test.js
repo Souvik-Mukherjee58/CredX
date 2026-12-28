@@ -1,6 +1,15 @@
 // Records that must stay consistent when two requests meet: a borrower and its applications, and the one currency of an
 // organization.
-import { createTestApp, registerOrg, bearer, seedLending, inr } from '../helpers/harness.js';
+import {
+  createTestApp,
+  registerOrg,
+  bearer,
+  seedLending,
+  createApplication,
+  inr,
+  unique,
+  PASSWORD,
+} from '../helpers/harness.js';
 import { lockWaiter } from '../helpers/waits.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
@@ -125,5 +134,86 @@ describe('the currency of an organization', () => {
     });
     expect(created.status).toBe(201);
     expect((await changeOrganization(x.token, { currency: 'USD' })).status).toBe(422);
+  });
+});
+
+describe('the borrower types a product accepts', () => {
+  const send = (
+    /** @type {'patch' | 'post'} */ verb,
+    /** @type {string} */ path,
+    /** @type {object} */ body,
+  ) => t.api()[verb](`/api/v1${path}`).set(bearer(o.token)).set('If-Match', '"1"').send(body);
+
+  it('are checked when a draft moves to another product', async () => {
+    const [seed, other] = [
+      await seedLending(t.api(), o.token, 'TYPEA1234F'),
+      await seedLending(t.api(), o.token, 'TYPEB1234F'),
+    ];
+    await send('patch', `/loan-products/${other.product.id}`, { eligibleBorrowerTypes: ['SOLE_PROPRIETOR'] });
+    const app = await createApplication(t.api(), o.token, seed);
+    const moved = await send('patch', `/loan-applications/${app.id}`, { productId: other.product.id });
+    expect([moved.status, moved.body.error?.message]).toEqual([
+      422,
+      'The borrower type is not eligible for this product.',
+    ]);
+  });
+
+  it('are checked again at submit, when the product has changed since', async () => {
+    const seed = await seedLending(t.api(), o.token, 'TYPEC1234F');
+    const app = await createApplication(t.api(), o.token, seed);
+    await send('patch', `/loan-products/${seed.product.id}`, { eligibleBorrowerTypes: ['SOLE_PROPRIETOR'] });
+    const res = await send('post', `/loan-applications/${app.id}/actions/submit`, {});
+    expect([res.status, res.body.error?.message]).toEqual([
+      422,
+      'The borrower type is not eligible for this product.',
+    ]);
+    expect(await t.admin('loan_applications').where({ id: app.id }).first('status')).toEqual({
+      status: 'DRAFT',
+    });
+  });
+});
+
+describe('saving the organization settings while audited work goes on', () => {
+  it('neither waits for the other in a circle', async () => {
+    const { borrower } = await seedLending(t.api(), o.token, 'DEADL1234F');
+    const get = (/** @type {string} */ path) => t.api().get(`/api/v1${path}`).set(bearer(o.token));
+    /** @type {number[]} */
+    const statuses = [];
+    for (let i = 0; i < 20; i += 1) {
+      const { version } = (await get('/organizations/current')).body.data;
+      const answers = await Promise.all([
+        t
+          .api()
+          .patch('/api/v1/organizations/current')
+          .set(bearer(o.token))
+          .set('If-Match', `"${version}"`)
+          .send({ name: `Lender ${i}` }),
+        ...[1, 2, 3].map(() => get(`/borrowers/${borrower.id}?unmask=true`)),
+      ]);
+      statuses.push(...answers.map((r) => r.status));
+    }
+    expect(statuses.filter((s) => s !== 200)).toEqual([]);
+  });
+});
+
+describe('the currency of an organization', () => {
+  it('is one that exists and has two decimals, as every amount is stored and shown', async () => {
+    const { version } = (await t.api().get('/api/v1/organizations/current').set(bearer(o.token))).body.data;
+    for (const currency of ['JPY', 'KWD', 'ZZZ']) {
+      const registered = await t
+        .api()
+        .post('/api/v1/auth/register-organization')
+        .send({
+          organization: { name: 'Lender', slug: `c-${unique()}`, currency },
+          owner: { fullName: 'Owner', email: `c-${unique()}@example.com`, password: PASSWORD },
+        });
+      const changed = await t
+        .api()
+        .patch('/api/v1/organizations/current')
+        .set(bearer(o.token))
+        .set('If-Match', `"${version}"`)
+        .send({ currency });
+      expect([currency, registered.status, changed.status]).toEqual([currency, 400, 400]);
+    }
   });
 });

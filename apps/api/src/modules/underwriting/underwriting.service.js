@@ -106,7 +106,11 @@ export function createUnderwritingService({ db, applications, scoring, members, 
         const product = submitted ? await products.lockProductForCopy(tx, orgId, submitted.product_id) : null;
         /** @param {Omit<TransitionRequest, 'id'>} step */
         const move = (step) => applications.applyInTx(tx, orgId, { id, ...step }, asUser(actor));
-        const started = await move({ action: 'start_assessment', version });
+        const started = await move({
+          action: 'start_assessment',
+          version,
+          permission: 'assessments:run',
+        });
         const score = await scoring.scoreInTx(tx, orgId, { id, body }, actor);
         const assessed = await move({ action: 'complete_assessment', version: null, locked: started });
         const app = await move({ action: 'create_case', version: null, locked: assessed });

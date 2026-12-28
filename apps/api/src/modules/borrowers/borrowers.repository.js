@@ -22,8 +22,8 @@ export const findActive = (tx, orgId, id) => active(tx, orgId).where({ id }).fir
 /** The active borrower, who cannot be deleted before this transaction ends. @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<BorrowerRow | undefined>} */
 export const holdActive = (tx, orgId, id) => active(tx, orgId).where({ id }).forShare().first();
 
-/** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<BorrowerRow | undefined>} */
-export const lockActive = (tx, orgId, id) => active(tx, orgId).where({ id }).forUpdate().first();
+/** For a change. NO KEY, as every row a foreign key leads to: see organizations.repository.js, lockById. @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<BorrowerRow | undefined>} */
+export const lockActive = (tx, orgId, id) => active(tx, orgId).where({ id }).forNoKeyUpdate().first();
 
 /** @param {Tx} tx @param {Record<string, unknown>} row @returns {Promise<BorrowerRow>} */
 export async function insert(tx, row) {

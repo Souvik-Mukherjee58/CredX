@@ -1,7 +1,7 @@
 // audit service (leaf): every module calls audit.record(tx, event) inside its own transaction (NFR-FIN-07, FR-AUD-01).
 import { currentContext } from '../../platform/context.js';
 import { uuidv7 } from '../../platform/ids.js';
-import { eventHash, verifyEvents } from './audit.chain.js';
+import { eventHash, verifyEvents, START } from './audit.chain.js';
 import * as repo from './audit.repository.js';
 import { timed } from '../../platform/timings.js';
 
@@ -91,11 +91,24 @@ export function verifyPlatformChain(tx) {
   return verifyKey(tx, 'platform');
 }
 
+/** Few enough events to hash at once: the process answers other requests between two parts. */
+const VERIFY_PART = 1000;
+
 /** @param {import('knex').Knex.Transaction} tx @param {string} chainKey */
 async function verifyKey(tx, chainKey) {
   const h = await repo.head(tx, chainKey);
   if (!h) return { valid: false, checked: 0, brokenAtSeq: '1' };
-  return verifyEvents(await repo.chain(tx, chainKey, h.last_seq), h);
+  for (let after = START; ;) {
+    const events = await repo.chain(tx, chainKey, {
+      after: String(after.seq),
+      through: h.last_seq,
+      limit: VERIFY_PART,
+    });
+    const isLast = events.length < VERIFY_PART;
+    const result = verifyEvents(events, isLast ? h : undefined, after);
+    if (isLast || !result.valid) return result;
+    after = { seq: BigInt(result.checked), hash: events[events.length - 1].hash };
+  }
 }
 
 /**

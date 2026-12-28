@@ -14,8 +14,7 @@ const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // the API's limit; it would read all
 
 /** @param {{ id: string, originalFilename: string }} doc */
 async function download(doc) {
-  const res = await endpoints.documents.content(doc.id);
-  const url = URL.createObjectURL(await res.blob());
+  const url = URL.createObjectURL(await endpoints.documents.content(doc.id));
   Object.assign(document.createElement('a'), { href: url, download: doc.originalFilename }).click();
   URL.revokeObjectURL(url);
 }
@@ -38,7 +37,7 @@ export function DocumentsPanel({ borrowerId }) {
     await endpoints.borrowers.upload(borrowerId, form);
     // Another file may have been chosen meanwhile.
     if (fileInput.current?.files?.[0] === file) fileInput.current.value = '';
-    await qc.invalidateQueries({ queryKey: keys.documents(borrowerId) });
+    void qc.invalidateQueries({ queryKey: keys.documents(borrowerId) }); // the file is stored, however long this takes
   });
   /** @type {import('../../components/ui.jsx').Column<import('../../api/endpoints.js').StoredDocument>[]} */
   const cols = [

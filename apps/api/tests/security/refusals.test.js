@@ -7,6 +7,7 @@ import { bodyFor, idFor, seedIds } from '../helpers/tenant.js';
 const PUBLIC = [
   'post /auth/invitations/accept',
   'post /auth/login',
+  'post /auth/password-reset/confirm',
   'post /auth/refresh',
   'post /auth/register-organization',
 ];

@@ -1,6 +1,6 @@
 // Borrower forms (FR-BOR-01 to FR-BOR-03). PAN and phone use the API's own patterns.
 import { z } from 'zod';
-import { schemas } from '@credx/contracts';
+import { dates, schemas } from '@credx/contracts';
 import { optionalRupees, inr, ifPresent } from './fields.js';
 
 const PanInput = z.string().trim().toUpperCase().pipe(schemas.Pan);
@@ -18,6 +18,23 @@ const shared = {
 
 export const BorrowerForm = z.object({ ...shared, pan: PanInput, phone: PhoneInput });
 export const BorrowerEditForm = z.object(shared);
+
+/**
+ * The API's rule for a new date of birth, on the organization's date at the moment of the check. A saved value may stay.
+ * @param {string} timeZone @param {string} [saved]
+ */
+const birthDate = (timeZone, saved) =>
+  schemas.BusinessDate.superRefine((value, ctx) => {
+    const today = dates.businessDate(new Date(), timeZone);
+    const message = value === saved ? undefined : dates.birthDateProblem(value, today);
+    if (message) ctx.addIssue({ code: 'custom', message });
+  });
+
+/** @param {string} timeZone */
+export const borrowerFormIn = (timeZone) => BorrowerForm.extend({ dateOfBirth: birthDate(timeZone) });
+/** @param {string} timeZone @param {string} saved the saved date of birth */
+export const borrowerEditFormIn = (timeZone, saved) =>
+  BorrowerEditForm.extend({ dateOfBirth: birthDate(timeZone, saved) });
 
 /** Where the API's name of a field differs from the form's. */
 export const BORROWER_FIELDS = { declaredMonthlyIncome: 'income' };

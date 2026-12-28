@@ -17,7 +17,8 @@ export function requestId() {
   /** @param {Req} req @param {Res} res @param {Next} next */
   return (req, res, next) => {
     const inbound = req.get('x-request-id');
-    const id = isUuid(inbound) ? inbound : uuidv7();
+    // In lower case, as PostgreSQL gives a UUID back: the audit chain hashes the text (FR-AUD-02).
+    const id = isUuid(inbound) ? inbound.toLowerCase() : uuidv7();
     res.setHeader('X-Request-Id', id);
     runWithContext({ requestId: id, ip: req.ip ?? null, userAgent: req.get('user-agent') ?? null }, () =>
       next(),

@@ -50,6 +50,7 @@ describe('FR-IAM-07 route table and role negatives', () => {
     expect(publics).toEqual([
       '/auth/invitations/accept',
       '/auth/login',
+      '/auth/password-reset/confirm',
       '/auth/refresh',
       '/auth/register-organization',
     ]);

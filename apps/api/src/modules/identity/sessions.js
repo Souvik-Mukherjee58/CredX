@@ -12,6 +12,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** The token was issued to this client: same IP and user agent. @param {{ ip: string | null, user_agent: string | null }} t @param {{ ip?: string | null, userAgent?: string | null }} c */
 const sameClient = (t, c) =>
   (t.ip ?? null) === (c.ip ?? null) && (t.user_agent ?? null) === (c.userAgent ?? null);
+/** @param {{ status: string, org_status: string }} m */
+const isActive = (m) => m.status === 'ACTIVE' && m.org_status === 'ACTIVE';
 export const REFRESH_TTL_MS = 7 * DAY_MS;
 export const FAMILY_TTL_MS = 30 * DAY_MS;
 /** Grace window for a rotated token presented again by the same client (two tabs refreshing together). */
@@ -24,14 +26,14 @@ export const MAX_GRACE_REISSUES = 2;
  */
 export function createSessions({ tokens, clock }) {
   /**
-   * Inserts a refresh token and builds the Session body.
+   * Inserts a refresh token and builds the Session body. Only an active member of an active organization gets one.
    * @param {import('knex').Knex.Transaction} tx
    * @param {{ orgId: string, userId: string, familyId?: string, familyExpiresAt?: Date, ip?: string | null, userAgent?: string | null }} s
    */
   async function issue(tx, s) {
     const m = await repo.findMembership(tx, s.orgId, s.userId);
     const user = await repo.findUserById(tx, s.userId);
-    if (!m || !user) throw unauthenticated();
+    if (!user || !m || !isActive(m)) throw unauthenticated();
     const now = clock.now();
     const familyExpiresAt = s.familyExpiresAt ?? new Date(now.getTime() + FAMILY_TTL_MS);
     const expiresAt = new Date(Math.min(now.getTime() + REFRESH_TTL_MS, familyExpiresAt.getTime()));
@@ -52,7 +54,12 @@ export function createSessions({ tokens, clock }) {
     extendContext({ familyId });
     /** @type {import('@credx/contracts/responses').Session} */
     const session = {
-      accessToken: tokens.signAccess({ userId: s.userId, orgId: s.orgId, roleVersion: m.role_version }),
+      accessToken: tokens.signAccess({
+        userId: s.userId,
+        orgId: s.orgId,
+        sessionId: familyId,
+        roleVersion: m.role_version,
+      }),
       tokenType: 'Bearer',
       expiresIn: tokens.ttlSeconds,
       user: { id: user.id, email: user.email, fullName: user.full_name },
@@ -75,7 +82,7 @@ export function createSessions({ tokens, clock }) {
     const now = clock.now();
     if (old.expires_at <= now || old.family_expires_at <= now) return { error: true };
     const m = await repo.findMembership(tx, old.organization_id, old.user_id);
-    if (!m || m.status !== 'ACTIVE' || m.org_status !== 'ACTIVE') return { error: true };
+    if (!m || !isActive(m)) return { error: true };
     const next = await issue(tx, {
       orgId: old.organization_id,
       userId: old.user_id,
@@ -161,25 +168,38 @@ export function createSessions({ tokens, clock }) {
   }
 
   /**
-   * Logout (FR-IAM-06): revokes the whole session family of the presented token when it is the caller's, so a refresh
-   * that raced the logout cannot leave a live successor behind.
-   * @param {import('knex').Knex} db @param {string | undefined} presented @param {{ userId: string, orgId: string }} auth
+   * Ends sessions of one user in one organization: `sessionId`, and the one `presented` (a refresh token's hash) belongs
+   * to. A whole family each, so a refresh that raced the logout cannot leave a live successor behind.
+   * @param {import('knex').Knex} db @param {{ orgId: string, userId: string, sessionId?: string, presented?: Buffer }} s
    */
-  async function logout(db, presented, auth) {
-    await inOrgTx(db, auth.orgId, async (tx) => {
-      await repo.lockUserSessions(tx, auth.userId);
-      const familyId = presented
-        ? await repo.findPresentedFamily(tx, auth.orgId, auth.userId, sha256(presented))
-        : undefined;
-      if (familyId) await repo.revokeFamily(tx, familyId, 'LOGOUT');
+  async function endSessions(db, { orgId, userId, sessionId, presented }) {
+    await inOrgTx(db, orgId, async (tx) => {
+      await repo.lockUserSessions(tx, userId);
+      const cookieFamily = presented && (await repo.findPresentedFamily(tx, orgId, userId, presented));
+      const families = new Set([sessionId, cookieFamily].filter((id) => id !== undefined));
+      if (families.size === 0) return; // somebody else's cookie
+      for (const familyId of families) await repo.revokeFamily(tx, familyId, 'LOGOUT');
       await audit.record(tx, {
-        orgId: auth.orgId,
-        actorId: auth.userId,
+        orgId,
+        actorId: userId,
         action: 'user.logged_out',
         entityType: 'user',
-        entityId: auth.userId,
+        entityId: userId,
       });
     });
+  }
+
+  /**
+   * Logout (FR-IAM-06): ends the session of the access token. The presented cookie's goes too: when it is the caller's
+   * but of another session (a login in another tab, also to another organization), that one loses its only cookie here.
+   * @param {import('knex').Knex} db @param {string | undefined} cookie
+   * @param {{ userId: string, orgId: string, sessionId: string }} auth
+   */
+  async function logout(db, cookie, { userId, orgId, sessionId }) {
+    const presented = cookie ? sha256(cookie) : undefined;
+    await endSessions(db, { orgId, userId, sessionId, presented });
+    const cookieOrg = presented && (await repo.refreshTokenTenant(db, presented));
+    if (cookieOrg && cookieOrg !== orgId) await endSessions(db, { orgId: cookieOrg, userId, presented });
   }
 
   /** @param {import('knex').Knex} db @param {{ userId: string, orgId: string }} auth */

@@ -46,8 +46,11 @@ function parseFields(fields) {
   return { applicationId: parsed.data ?? null, type: type.data ?? 'UNCLASSIFIED' };
 }
 
-/** Detail message per scan refusal; the first four keep their published wording. */
+/** Detail message per refusal of the PDF check. */
 const REFUSAL_MESSAGE = {
+  malformed: 'damaged or not a standard PDF',
+  incomplete: 'incomplete PDF',
+  'not allowed': 'content that is not accepted',
   'too large': 'compressed content too large',
   unreadable: 'compressed content unreadable',
   'unsupported compression': 'compressed content unsupported compression',
@@ -75,13 +78,13 @@ function checkFile(file) {
  * @param {import('./pdf-scan.js').ScanResult} scan
  */
 function assertSafePdf(scan) {
-  if (scan.refused)
-    throw validation('The PDF could not be checked for active content.', [
-      { path: 'file', message: REFUSAL_MESSAGE[scan.refused] },
-    ]);
   if (scan.activeContent.length > 0)
     throw validation('PDFs with JavaScript, embedded files or launch actions are not accepted.', [
       { path: 'file', message: `active content: ${scan.activeContent.join(', ')}` },
+    ]);
+  if (scan.refused)
+    throw validation('The PDF could not be checked for active content.', [
+      { path: 'file', message: REFUSAL_MESSAGE[scan.refused] + (scan.detail && `: ${scan.detail}`) },
     ]);
   if (scan.pages > MAX_PAGES)
     throw validation(`PDFs may have at most ${MAX_PAGES} pages.`, [

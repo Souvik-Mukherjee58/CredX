@@ -7,6 +7,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { AppError } from '@credx/contracts/errors';
 import { IdempotencyHeaders } from '@credx/contracts/schemas';
 import { requestHash, findRecord, LOCK_TTL_MS } from '../platform/idempotency.js';
+import { uuidv7 } from '../platform/ids.js';
 import { extendContext } from '../platform/context.js';
 import { withTimeout } from '../platform/timeout.js';
 import { reqId } from './middleware.js';
@@ -65,15 +66,20 @@ export function idempotency({ db, redis, status, now }) {
     // The caller is part of the hash: another member using the same key never gets this member's stored response.
     const hash = requestHash(req.method, req.originalUrl.split('?')[0], validOf(req).body, userId);
     const lock = `lock:idem:${orgId}:${key}`;
-    const owner = reqId();
-    // Without Redis the in-flight lock cannot be taken, so an idempotent request fails closed (ADR-0021).
-    const acquire = () =>
-      withTimeout(redis.set(lock, owner, 'PX', LOCK_TTL_MS, 'NX'), 250, 'redis').catch(() => {
-        throw new AppError('SERVICE_UNAVAILABLE', 'The service is temporarily unavailable; retry shortly.');
-      });
+    // Not the request id: a client may send the same one with each retry, and one could then release another's lock.
+    const owner = uuidv7();
     // Release only our own lock: a request that outlived the TTL must not delete a newer request's lock.
     const release = () => {
       redis.eval(RELEASE_IF_OWNER, 1, lock, owner).catch(() => undefined);
+    };
+    // Without Redis the in-flight lock cannot be taken, so an idempotent request fails closed (ADR-0021).
+    const acquire = () => {
+      const taking = redis.set(lock, owner, 'PX', LOCK_TTL_MS, 'NX');
+      return withTimeout(taking, 250, 'redis').catch(() => {
+        // The lock may still be taken after this refusal: given back, or every retry would wait for its end.
+        taking.then(release, () => undefined);
+        throw new AppError('SERVICE_UNAVAILABLE', 'The service is temporarily unavailable; retry shortly.');
+      });
     };
     const { acquired, record } = await firstAnswer(acquire, () => findRecord(db, orgId, key, now()), release);
     if (acquired && record) release();

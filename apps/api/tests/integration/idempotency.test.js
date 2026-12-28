@@ -223,3 +223,22 @@ describe('NFR-FIN-03 Idempotency-Key', () => {
     expect([res.status, res.headers.etag, res.body.data]).toEqual([201, undefined, ['no-version']]);
   });
 });
+
+describe('Redis answers later than a request waits for the lock', () => {
+  it('the refused request gives the lock back, so its retry is not told that one is still running', async () => {
+    const { redis } = t.stores;
+    const set = redis.set.bind(redis);
+    const late = vi.spyOn(redis, 'set').mockImplementationOnce(async (...args) => {
+      const answer = await set(...args); // carried out at once; only the answer is late
+      await new Promise((r) => setTimeout(r, 400));
+      return answer;
+    });
+    const key = `late-${unique()}`;
+    try {
+      expect((await create(key, body())).status).toBe(503);
+      expect((await create(key, body())).status).toBe(201);
+    } finally {
+      late.mockRestore();
+    }
+  });
+});

@@ -13,7 +13,7 @@ import { migrate, MigrateRefusedError } from '../../scripts/migrate.js';
 import { createTestApp, bearer, PASSWORD } from '../helpers/harness.js';
 import { hashPassword } from '../../src/platform/passwords.js';
 import { seal } from '../../src/platform/crypto.js';
-import { inOrgTx } from '../../src/platform/db.js';
+import { createDb, inOrgTx } from '../../src/platform/db.js';
 import { SCORE } from '../helpers/underwriting.js';
 
 const API = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -294,7 +294,7 @@ describe('upgrading a database created at main, with rows, to the newest schema'
   });
 
   it('puts the old rows under row-level security: each tenant sees its own, a connection without one sees none', async () => {
-    const app = connect(APP);
+    const app = createDb(APP, 2);
     try {
       const mine = await inOrgTx(app, ORG, (tx) => tx('loan_applications').select('id'));
       expect(mine.map((r) => r.id).sort()).toEqual([SUBMITTED, DRAFT].sort());
@@ -332,6 +332,11 @@ describe('upgrading a database created at main, with rows, to the newest schema'
 
 describe('rolling back', () => {
   it('rollback undoes the latest batch only: main’s tables and rows stay', async () => {
+    // A reason main does not know, on a row that only the platform scope can see.
+    const platform = connect(MIGRATOR, 'platform');
+    const session = platform('refresh_tokens').where({ user_id: USER });
+    expect(await session.update({ revoked_at: new Date(), revoked_reason: 'PASSWORD_CHANGED' })).toBe(1);
+    await platform.destroy();
     const undone = await migrate(MIGRATOR, 'rollback');
     expect(undone.length).toBeGreaterThan(0);
     expect(undone.every((f) => !MAIN.includes(f))).toBe(true);
@@ -341,6 +346,9 @@ describe('rolling back', () => {
       expect(left).toContain('loan_applications');
       expect(left).not.toContain('underwriting_cases');
       expect(Number((await owner('loan_applications').count('* as n'))[0].n)).toBe(2);
+      expect(await owner('refresh_tokens').distinct('revoked_reason')).toEqual([
+        { revoked_reason: 'LOGOUT_ALL' },
+      ]);
       expect((await owner('knex_migrations').select('name')).map((r) => r.name).sort()).toEqual(
         [...MAIN].sort(),
       );

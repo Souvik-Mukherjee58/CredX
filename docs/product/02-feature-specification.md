@@ -76,7 +76,7 @@ Related NFRs per capability are listed in the Capability column of [04 Requireme
   5. The last active ORG_OWNER cannot be removed, demoted or deactivated; an attempt returns 422 BUSINESS_RULE_VIOLATION (FR-ORG-05).
   6. The password has at least 12 characters and is not on the bundled breached-password list; otherwise 400 VALIDATION_FAILED.
 - **Data touched:** organizations, users, memberships, roles, role_permissions, audit_events.
-- **Audit events:** organization.registered, organization.updated, user.invited, invitation.accepted, membership.role_changed, user.deactivated.
+- **Audit events:** organization.registered, organization.updated, user.invited, invitation.accepted, invitation.revoked, membership.role_changed, user.deactivated.
 - **Edge cases and failure behaviour:**
   - The email is already registered: 409 DUPLICATE.
   - Too many registration attempts from one IP: 429 RATE_LIMITED with Retry-After.
@@ -122,7 +122,7 @@ Related NFRs per capability are listed in the Capability column of [04 Requireme
 - **Primary roles:** All users.
 - **Workflow:** [J9 User lockout and token-reuse detection](03-roles-and-workflows.md).
 - **Inputs:** email, password, refresh cookie with the X-CSRF header, and a TOTP code (SDE-2).
-- **Outputs:** an access JWT (15 minutes, claims sub, org, rv, jti) and a refresh cookie (httpOnly, Secure, SameSite=Strict, Path=/api/v1/auth).
+- **Outputs:** an access JWT (15 minutes, claims sub, org, sid, rv, jti) and a refresh cookie (httpOnly, Secure, SameSite=Strict, Path=/api/v1/auth).
 - **Business rules:**
   1. The access token lifetime is 15 minutes. The refresh token lives 7 days sliding, with a 30-day absolute maximum.
   2. Each refresh rotates the token. Presenting a rotated token revokes its whole family (FR-IAM-03).
@@ -178,7 +178,7 @@ Related NFRs per capability are listed in the Capability column of [04 Requireme
 - **Inputs:** type (individual; sole proprietor from SDE-2), full name, date of birth, phone, PAN (for example ABCDE1234F), employment type, and declared income.
 - **Outputs:** a borrower record (masked PII in responses without pii:read).
 - **Business rules:**
-  1. PAN matches the format of five letters, four digits and one letter; otherwise 400 VALIDATION_FAILED.
+  1. PAN matches the format of five letters, four digits and one letter; otherwise 400 VALIDATION_FAILED. A new date of birth is not in the future on the organization's date, nor more than 130 years ago (no minimum age is set); a saved one may stay.
   2. A PAN is unique per tenant among non-deleted borrowers, through pan_bidx; a duplicate returns 409 DUPLICATE (FR-BOR-02).
   3. A full Aadhaar number is never stored. At most a reference id and its last 4 digits are kept.
   4. PAN is encrypted with AES-256-GCM. Phone is encrypted from SDE-2 at the latest (NFR-SEC-04; level under OD-12).
@@ -798,7 +798,7 @@ Related NFRs per capability are listed in the Capability column of [04 Requireme
 - **Inputs:** settings, user role changes, deactivation, suspension and break-glass requests.
 - **Outputs:** updated organization, memberships, roles and grants.
 - **Business rules:**
-  1. Users of a suspended organization cannot log in (401), and existing tokens get 403 FORBIDDEN (FR-ORG-03).
+  1. Users of a suspended organization cannot log in (401), and existing tokens get 401 on their next request (FR-ORG-03).
   2. Offboarding follows the retention policy (NFR-PRIV-01).
   3. PLATFORM_ADMIN has no tenant-data permission; break-glass is time-boxed and every use is audited (FR-ORG-04).
   4. The last ORG_OWNER cannot be removed (FR-ORG-05).
@@ -820,8 +820,8 @@ These are proposed `entity.action` names referenced above. FR-AUD-01 requires ea
 
 | Area | Events |
 |---|---|
-| Organization and users | organization.registered, organization.updated, organization.suspended, organization.offboarded, user.invited, invitation.accepted, membership.role_changed, user.deactivated, user.reactivated, role.created, role.updated |
-| Authentication | user.login_succeeded, user.login_failed, user.locked, user.logged_out, user.logged_out_all, refresh_token.reuse_detected, user.password_reset, mfa.enrolled, mfa.challenge_failed |
+| Organization and users | organization.registered, organization.updated, organization.suspended, organization.offboarded, user.invited, invitation.accepted, invitation.revoked, membership.role_changed, user.deactivated, user.reactivated, role.created, role.updated |
+| Authentication | user.login_succeeded, user.login_failed, user.locked, user.logged_out, user.logged_out_all, refresh_token.reuse_detected, user.password_changed, user.password_reset_link_created, user.password_reset, mfa.enrolled, mfa.challenge_failed |
 | Borrowers and consent | borrower.created, borrower.updated, borrower.deleted, pii.unmasked, consent.recorded, consent.revoked, consent.expired, consent.purge_scheduled |
 | Documents and transactions | document.uploaded, document.status_changed, document.rejected, document.content_downloaded, transaction.recategorized, financial_profile.created |
 | Products and policies | product.created, product.updated, policy_version.created, policy_version.updated, policy_version.published, policy_version.retired, policy_version.discarded, policy.simulated |

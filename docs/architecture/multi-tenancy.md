@@ -35,12 +35,12 @@ This document specifies how CredX keeps many lenders' data separate in one share
 **Cross-tenant side effects through global users (CX-A.R07, closes PA-F-27):**
 - **Rule:** an action authorized in one organization never inserts, updates or deletes rows that belong to another organization, including rows reached through a global user.
 - **Example:** deactivating a member of organization O revokes only that member's refresh tokens with `organization_id = O` (reason `USER_DEACTIVATED`). Their sessions in other organizations and their `users` row are unchanged.
-- **Access tokens:** already issued for O, they stop working at the next request, because `tenantContext` rejects a deactivated membership (401 UNAUTHENTICATED).
+- **Access tokens:** already issued for O, they stop working at the next request, because `tenantContext` rejects an ended session (401 TOKEN_EXPIRED).
 - **Global user state a tenant-scoped action may change by design:** `users.failed_login_count`, `first_failed_login_at`, `locked_until` and `last_login_at`. These are changed through a wrong password at invitation acceptance, which counts toward lockout (FR-IAM-04).
 - **User-level actions, not tenant-scoped:**
   - logout-all (FR-IAM-06), where the user acts on all their own sessions;
   - password change, where the user ends all their own sessions but the one in use;
-  - password reset (FR-IAM-10, SDE-2).
+  - password reset (FR-IAM-10), with a link an operator created; no organization can start one.
 
   These are taken by the user on themselves, not authorized by one organization over another member, so the rule does not apply to them. Under RLS (SDE-2) they go through the reviewed `revoke_user_sessions` function in 07 "Row Level Security plan" item 7 (PA-F-34).
 - **Session at invitation acceptance (PA-F-32):** accepting an invitation that issues a session also writes `users.last_login_at` and resets the three lockout columns, like a login. These are the user's own sign-in state; no other organization's rows change.
@@ -85,7 +85,7 @@ This document specifies how CredX keeps many lenders' data separate in one share
 |---|---|---|
 | Registration | Organization, first ORG_OWNER, wrapped data-encryption key and audit chain head created in one transaction | FR-IAM-01 |
 | Active | Normal operation | |
-| Suspension | `organizations.status = SUSPENDED`. Login returns 401; existing access tokens get 403 at tenantContext; refresh tokens are revoked (ORG_SUSPENDED). The tenant's jobs are paused: processors check status and move jobs to delayed. LMS events are rejected with 403 and the LMS retries later. Data is unchanged. Reactivation reverses this. | FR-ORG-03 |
+| Suspension | `organizations.status = SUSPENDED`. Login returns 401; existing access tokens get 401 at tenantContext; refresh tokens are revoked (ORG_SUSPENDED). The tenant's jobs are paused: processors check status and move jobs to delayed. LMS events are rejected with 403 and the LMS retries later. Data is unchanged. Reactivation reverses this. | FR-ORG-03 |
 | Offboarding | Status OFFBOARDING. A tenant export (CSV and documents) is produced for the lender. After confirmation, status becomes OFFBOARDED, and a retention-driven purge deletes raw documents and derived data on the [retention schedule](../security/privacy-and-consent.md); decision and audit records are kept as the schedule requires. The data-encryption key is destroyed when the last encrypted row is purged, which makes any copy left in backups unreadable. | FR-ORG-03, NFR-PRIV-01 |
 | Noisy-neighbour controls | Rate limits per user and per IP; per-tenant job concurrency guard ([Data processing architecture](data-processing-architecture.md)); page and size limits on uploads; Kafka partitioning by aggregate, never tenant | NFR-PERF-01, NFR-REL-02 |
 

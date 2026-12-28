@@ -8,9 +8,17 @@ import {
   fromJson,
   toJson,
   CurrencyMismatchError,
+  isSupportedCurrency,
 } from '../src/money.js';
 
 describe('NFR-FIN-01 money helpers', () => {
+  it('supports the currencies that exist and have two decimals', () => {
+    expect(['INR', 'USD', 'JPY', 'KWD', 'ZZZ', 'inr', ''].filter(isSupportedCurrency)).toEqual([
+      'INR',
+      'USD',
+    ]);
+  });
+
   it('NFR-FIN-02 rounds half to even', () => {
     expect(roundHalfEven(5n, 2n)).toBe(2n);
     expect(roundHalfEven(7n, 2n)).toBe(4n);

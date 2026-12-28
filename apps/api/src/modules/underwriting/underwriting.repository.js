@@ -36,7 +36,7 @@ export async function insertCase(tx, row) {
 export const findCase = (tx, orgId, id) => cases(tx, orgId).where({ id }).first();
 
 /** @param {Tx} tx @param {string} orgId @param {string} id @returns {Promise<CaseRow | undefined>} */
-export const lockCase = (tx, orgId, id) => cases(tx, orgId).where({ id }).forUpdate().first();
+export const lockCase = (tx, orgId, id) => cases(tx, orgId).where({ id }).forNoKeyUpdate().first();
 
 /** @param {Tx} tx @param {string} orgId @param {string} applicationId @returns {Promise<CaseRow | undefined>} */
 export const findCaseOfApplication = (tx, orgId, applicationId) =>
@@ -44,7 +44,7 @@ export const findCaseOfApplication = (tx, orgId, applicationId) =>
 
 /** @param {Tx} tx @param {string} orgId @param {string} applicationId @returns {Promise<CaseRow | undefined>} */
 export const lockCaseOfApplication = (tx, orgId, applicationId) =>
-  cases(tx, orgId).where({ application_id: applicationId }).forUpdate().first();
+  cases(tx, orgId).where({ application_id: applicationId }).forNoKeyUpdate().first();
 
 /** Ids of the cases a member has claimed. @param {Tx} tx @param {string} orgId @param {string} userId @returns {Promise<string[]>} */
 export async function claimedBy(tx, orgId, userId) {

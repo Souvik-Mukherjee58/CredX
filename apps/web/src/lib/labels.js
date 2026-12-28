@@ -82,6 +82,7 @@ const ScoreFlag = {
   MODEL_INTEGRITY: 'The model failed its integrity check',
   NO_ACTIVE_MODEL: 'No active model',
   SCORER_TIMEOUT: 'The model did not answer in time',
+  DTI_UNDEFINED: 'The borrower has no income to compare the debt with',
 };
 
 /** @satisfies {LabelsOf<Responses['CaseOutcome']>} */

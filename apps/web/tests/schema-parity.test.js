@@ -170,7 +170,7 @@ const CASES = [
     input: {
       decision: 'REJECT',
       reasonCodes: 'DTI_TOO_HIGH',
-      conditions: 'ignored',
+      conditions: '',
       justification: 'Verified',
     },
     build: underwritingForms.decisionRequest,

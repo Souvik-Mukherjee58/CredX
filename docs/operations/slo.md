@@ -24,7 +24,7 @@ identifier or personal data reaches a label.
 | Waiting for a connection | p95 under 100 ms | `histogram_quantile(0.95, sum by (le) (rate(credx_db_pool_acquire_seconds_bucket[5m])))` | Above 0.1 s for 15 minutes ([runbook](runbooks.md#requests-wait-for-a-database-connection)) |
 | Work ended by a time limit | None in normal operation | `sum by (kind) (increase(credx_db_timeouts_total[5m]))` | Any `deadlock`; others above 5 in 5 minutes ([runbook](runbooks.md#database-work-ended-by-a-time-limit)) |
 | Event backlog | Drains within 5 minutes | `credx_outbox_pending_events` | Growing for 10 minutes |
-| Model drift | PSI below 0.1 normal, 0.1 to 0.25 warning (FR-ML-03) | `max by (model, feature) (credx_model_feature_psi)` | Above 0.25 creates a review task ([runbook](runbooks.md#model-drift-alert)) |
+| Model drift | PSI below 0.1 normal, 0.1 to 0.25 warning, from 100 scored applications on (FR-ML-03) | `max by (model, feature) (credx_model_feature_psi)` | Above 0.25 creates a review task ([runbook](runbooks.md#model-drift-alert)) |
 | Audit integrity | Chain verification passes (FR-AUD-02) | `GET /api/v1/audit-events/verify` per tenant, or `node scripts/verify-audit.js` for all; `credx_audit_checks_failed_total` | Any failure pages immediately ([runbook](runbooks.md#audit-chain-verification-fails)) |
 
 The burn-rate factor 14.4 is the standard fast-burn value: at that rate a 30-day budget of 0.5 % lasts about 2 days,

@@ -2,7 +2,6 @@
 // consumer group, the failed attempts and dead-lettered entries the consumer counted (stream-consumer.js metricsKey),
 // the entries still waiting in the dead-letter stream, the group's lag (entries not yet delivered) and pending entries
 // (delivered, not acknowledged). Labels are the stream and group names only: no ids, no tenant, no personal data.
-import client from 'prom-client';
 import { metricsKey } from './stream-consumer.js';
 
 /** @typedef {{ stream: string, group: string }} WatchedGroup */
@@ -25,6 +24,16 @@ export function groupInfo(reply, group) {
   return { lag: 0, pending: 0, lastDelivered: null };
 }
 
+/**
+ * XINFO GROUPS of a stream; none when the stream does not exist yet, which Redis answers with an error.
+ * @param {import('ioredis').Redis} redis @param {string} stream
+ */
+const groupsOf = (redis, stream) =>
+  redis.xinfo('GROUPS', stream).catch((err) => {
+    if (err instanceof Error && err.message.includes('no such key')) return [];
+    throw err;
+  });
+
 /** When Redis wrote an entry, from its id. @param {string} id */
 const writtenAt = (id) => Number(id.split('-')[0]);
 
@@ -34,7 +43,7 @@ const writtenAt = (id) => Number(id.split('-')[0]);
  * @param {import('ioredis').Redis} redis @param {WatchedGroup} g
  */
 export async function oldestUnprocessedAge(redis, g) {
-  const { lastDelivered } = groupInfo(await redis.xinfo('GROUPS', g.stream).catch(() => []), g.group);
+  const { lastDelivered } = groupInfo(await groupsOf(redis, g.stream), g.group);
   if (lastDelivered === null) return 0;
   const pending = await redis.xpending(g.stream, g.group);
   const undelivered = await redis.xrange(g.stream, `(${lastDelivered}`, '+', 'COUNT', 1);
@@ -45,26 +54,22 @@ export async function oldestUnprocessedAge(redis, g) {
 }
 
 /**
- * @param {client.Registry} registry
+ * @param {import('./store-gauge.js').StoreGauge} storeGauge
  * @param {{ redis: import('ioredis').Redis, groups: WatchedGroup[] }} deps
  */
-export function registerStreamMetrics(registry, { redis, groups }) {
+export function registerStreamMetrics(storeGauge, { redis, groups }) {
   const labelNames = ['stream', 'group'];
   /** @param {string} name @param {string} help @param {(g: WatchedGroup) => Promise<number>} read */
   const gauge = (name, help, read) =>
-    new client.Gauge({
-      name,
-      help,
-      labelNames,
-      registers: [registry],
-      async collect() {
-        for (const g of groups) this.set({ stream: g.stream, group: g.group }, await read(g));
-      },
-    });
+    storeGauge({ name, help, labelNames }, () =>
+      Promise.all(
+        groups.map(async (g) => ({ labels: { stream: g.stream, group: g.group }, value: await read(g) })),
+      ),
+    );
   /** @param {WatchedGroup} g @param {'failed' | 'dead'} field */
   const counted = async (g, field) => Number(await redis.hget(metricsKey(g.stream, g.group), field)) || 0;
   /** @param {WatchedGroup} g */
-  const info = async (g) => groupInfo(await redis.xinfo('GROUPS', g.stream).catch(() => []), g.group);
+  const info = async (g) => groupInfo(await groupsOf(redis, g.stream), g.group);
   gauge(
     'credx_stream_failed_messages',
     'Handler attempts that failed and will be retried, since the stream was created',

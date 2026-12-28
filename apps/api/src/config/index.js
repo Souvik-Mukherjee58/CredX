@@ -35,6 +35,8 @@ const schema = z.object({
   WORKER_DB_LOCK_TIMEOUT_MS: limitMs(10_000),
   WORKER_DB_IDLE_TX_TIMEOUT_MS: limitMs(60_000),
   MONGO_URL: z.string().min(1),
+  // How long MongoDB may stay silent during an operation; the driver tries a second time.
+  MONGO_SOCKET_TIMEOUT_MS: limitMs(30_000),
   MONGO_DB_NAME: z.string().min(1),
   REDIS_URL: z.string().min(1),
   JWT_SIGNING_KEY: base64Key,
@@ -67,6 +69,10 @@ const schema = z.object({
   PDF_SCAN_QUEUE: int(16),
   // Uploads whose bodies may be read at once (each buffers up to 20 MB): beyond it, 503.
   UPLOAD_CONCURRENCY: z.coerce.number().int().min(1).default(8),
+  // Downloads under way at once (each holds its document, up to 20 MB, until it is sent): beyond it, 503. A reader that
+  // takes nothing for the stall time is cut off.
+  DOWNLOAD_CONCURRENCY: z.coerce.number().int().min(1).default(8),
+  DOWNLOAD_STALL_TIMEOUT_MS: limitMs(30_000),
 });
 
 /** @typedef {z.infer<typeof schema>} Config */

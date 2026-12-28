@@ -21,8 +21,13 @@ export const findById = (q, orgId) => q('organizations').where({ id: orgId }).fi
 /** The tenant row, whose settings cannot change before the transaction ends. @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>} */
 export const holdById = (q, orgId) => q('organizations').where({ id: orgId }).forShare().first();
 
-/** @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>} */
-export const lockById = (q, orgId) => q('organizations').where({ id: orgId }).forUpdate().first();
+/**
+ * The tenant row, for a change of it. Not FOR UPDATE: the foreign key of every audit event share-locks this row's key,
+ * and the writer of one may hold the audit chain this transaction needs next. The same holds for every other row a
+ * foreign key leads to; no such row is deleted, and its key never changes.
+ * @param {Q} q @param {string} orgId @returns {Promise<OrganizationRow | undefined>}
+ */
+export const lockById = (q, orgId) => q('organizations').where({ id: orgId }).forNoKeyUpdate().first();
 
 /** @param {Q} q @param {string} orgId @param {SettingsColumns & { version: number }} cols @returns {Promise<OrganizationRow>} */
 export async function updateSettings(q, orgId, cols) {
@@ -30,12 +35,13 @@ export async function updateSettings(q, orgId, cols) {
   return row;
 }
 
-/** @param {import('knex').Knex.Transaction} tx @param {string} orgId */
+/** Whether this transaction locked them: false when they were locked before. @param {import('knex').Knex.Transaction} tx @param {string} orgId @returns {Promise<boolean>} */
 export async function lockFinancialSettings(tx, orgId) {
-  await tx('organizations')
+  const changed = await tx('organizations')
     .where({ id: orgId })
     .whereNull('financial_settings_locked_at')
     .update({ financial_settings_locked_at: tx.fn.now() });
+  return changed > 0;
 }
 
 /**

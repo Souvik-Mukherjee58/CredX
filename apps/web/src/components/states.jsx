@@ -18,6 +18,7 @@ export function LoadStatus({ result, name, empty = false }) {
       {result.error && !loading && (
         <div className="mb-3 flex flex-col items-start gap-2">
           <FormError error={result.error} />
+          {result.data !== undefined && <p>What is shown here may be out of date.</p>}
           <Button variant="secondary" disabled={result.isFetching} onClick={() => result.refetch()}>
             Retry
           </Button>
@@ -43,18 +44,20 @@ export function Loaded({ result, name, children }) {
 
 /**
  * Said when more was typed while a save was on its way: what is saved, and that the rest is not.
- * @param {{ shown: boolean, record?: string, to?: string }} p `record` and its page when the save created it
+ * @param {{ shown: boolean, record?: string, to?: string }} p `record` when the save created it, and its page if it has one
  */
 export function PartlySaved({ shown, record, to }) {
   if (!shown) return null;
   return (
     <p role="status" className="rounded bg-green-50 p-3 text-sm">
-      {record && to ? (
+      {record ? (
         <>
           The {record} is created, without what you typed after you sent it.{' '}
-          <Link className="text-blue-800 underline" to={to}>
-            Open the {record}
-          </Link>
+          {to && (
+            <Link className="text-blue-800 underline" to={to}>
+              Open the {record}
+            </Link>
+          )}
         </>
       ) : (
         'Saved, without what you typed after you sent it. Save again to add that.'

@@ -71,7 +71,7 @@ export function UnderwritingCasePage() {
           <Badge of="CaseStatus" value={kase.status} />
         </dd>
         <dt className="font-medium">Assigned to</dt>
-        <dd>{d.assigneeName ?? '-'}</dd>
+        <dd>{d.assigneeName ?? (kase.assigneeId ? 'Name not loaded yet' : '-')}</dd>
         <dt className="font-medium">Outcome</dt>
         <dd>
           {kase.outcome ? labelOf('CaseOutcome', kase.outcome) : '-'}

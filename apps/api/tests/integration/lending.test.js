@@ -7,6 +7,7 @@ import {
   inr,
   PAN,
 } from '../helpers/harness.js';
+import { smallPdf } from '../helpers/pdf.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -232,6 +233,17 @@ describe('loan applications', () => {
       .set('If-Match', '"1"')
       .send({ minTenureMonths: 100 });
     expect(inv.status).toBe(422);
+    const none = await t
+      .api()
+      .patch(`/api/v1/loan-products/${product.id}`)
+      .set(bearer(o.token))
+      .set('If-Match', '"1"')
+      .send({ minAmount: inr('0') });
+    expect([none.status, none.body.error.message, none.body.error.details]).toEqual([
+      422,
+      'The minimum amount must be above zero.',
+      [{ path: 'minAmount', message: 'must be above zero' }],
+    ]);
     const ok = await t
       .api()
       .patch(`/api/v1/loan-products/${product.id}`)
@@ -246,7 +258,7 @@ describe('documents, calculations and dashboard', () => {
   it('FR-DOC-01 uploads a PDF to GridFS, rejects duplicates and other types, and downloads it', async () => {
     const o = await registerOrg(t.api());
     const { borrower } = await seedLending(t.api(), o.token);
-    const pdf = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n');
+    const pdf = smallPdf('statement');
     const up = await t
       .api()
       .post(`/api/v1/borrowers/${borrower.id}/documents`)

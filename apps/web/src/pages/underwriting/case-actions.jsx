@@ -8,6 +8,7 @@ import { keys, useAssigneePages } from '../../hooks/queries.js';
 import { useZodForm } from '../../hooks/useZodForm.js';
 import { useAction } from '../../hooks/useAction.js';
 import { usePanel } from '../../hooks/usePanel.js';
+import { showSavedCase } from '../../hooks/saved.js';
 import { labelOf } from '../../lib/labels.js';
 import { RecordPicker } from '../../components/picker.jsx';
 import {
@@ -25,7 +26,7 @@ import { Input, Select, TextArea, FormError } from '../../components/fields.jsx'
 
 /** @typedef {import('@credx/contracts/responses').UnderwritingCase} UnderwritingCase */
 
-/** @typedef {(saved?: import('../../api/endpoints.js').One<UnderwritingCase>) => Promise<void>} OnDone shows the saved case, and reads everything about it again */
+/** @typedef {(saved?: import('../../api/endpoints.js').One<UnderwritingCase>) => Promise<void>} OnDone shows the saved case at once, or else waits until everything about it was read again */
 
 /** @type {Partial<Record<import('@credx/contracts/responses').CaseActionValue, import('zod').output<typeof import('@credx/contracts/schemas').MakerDecision>>>} the decision each allowed action offers */
 const DECISION_OF = {
@@ -84,11 +85,11 @@ function DecisionPanel({ kase, onDone }) {
 function CheckerPanel({ kase, onDone }) {
   const panel = usePanel();
   const approve = useZodForm(CheckerApproveForm, {
-    defaultValues: { conditions: '' },
+    defaultValues: { conditions: '', justification: '' },
     confirm: () => 'Approve this case as checker? It cannot be changed afterwards.',
     panel,
     onSubmit: (v) => endpoints.underwriting.checkerApprove(kase.id, kase.version, checkerApproveRequest(v)),
-    afterSave: () => ({ conditions: '' }),
+    afterSave: () => ({ conditions: '', justification: '' }),
     onSaved: (saved) => {
       ret.form.reset();
       return onDone(saved);
@@ -121,6 +122,11 @@ function CheckerPanel({ kase, onDone }) {
           <TextArea
             label="Conditions for approval (one per line, optional)"
             {...approve.field('conditions')}
+          />
+          <TextArea
+            label="Justification"
+            hint="Required when the approval goes against the recommendation"
+            {...approve.field('justification')}
           />
           <Button type="submit" disabled={panel.busy}>
             Approve as checker
@@ -200,21 +206,16 @@ function ConditionsPanel({ kase, onDone }) {
   );
 }
 
-/** @typedef {import('../../api/endpoints.js').One<import('@credx/contracts/responses').UnderwritingCaseDetail> | undefined} CachedCase */
-
 /** Each panel is on the page only while the API allows it. @param {{ kase: UnderwritingCase }} p */
 export function CaseActions({ kase }) {
   const qc = useQueryClient();
   /** @type {OnDone} */
   const onDone = async (saved) => {
-    if (saved)
-      qc.setQueryData(
-        keys.case(kase.id),
-        (/** @type {CachedCase} */ cached) =>
-          cached && { ...cached, data: { ...cached.data, case: saved.data } },
-      );
-    await qc.invalidateQueries({ queryKey: keys.case(kase.id) });
-    await qc.invalidateQueries({ queryKey: ['cases'] });
+    if (saved) showSavedCase(qc, saved.data);
+    const read = Promise.all(
+      [keys.case(kase.id), ['cases']].map((queryKey) => qc.invalidateQueries({ queryKey })),
+    );
+    if (!saved) await read;
   };
   const can = (/** @type {import('@credx/contracts/responses').CaseActionValue} */ a) =>
     kase.allowedActions.includes(a);

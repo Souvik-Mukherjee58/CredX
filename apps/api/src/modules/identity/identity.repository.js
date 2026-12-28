@@ -29,7 +29,7 @@
 /** @param {Q} q @param {string} email @returns {Promise<UserRow | undefined>} */
 export const findUserByEmail = (q, email) => q('users').where({ email }).first();
 /** Locks the global user row for a read-modify-write (lockout counter). @param {import('knex').Knex.Transaction} tx @param {string} id @returns {Promise<UserRow | undefined>} */
-export const lockUser = (tx, id) => tx('users').where({ id }).forUpdate().first();
+export const lockUser = (tx, id) => tx('users').where({ id }).forNoKeyUpdate().first();
 /** @param {Q} q @param {string} id @returns {Promise<UserRow | undefined>} */
 export const findUserById = (q, id) => q('users').where({ id }).first();
 
@@ -60,15 +60,16 @@ export function findMembership(q, orgId, userId) {
 }
 
 /**
- * The access check of a request in one round trip (platform function credx_session_access): the membership of
- * the token's (organization, user), its role and permissions, and the organization's status.
- * @param {Q} q @param {string} orgId @param {string} userId
- * @returns {Promise<{ status: string, role_version: number, role_name: import('@credx/contracts/responses').RoleName, org_status: string, permissions: string[] } | undefined>}
+ * The access check of a request in one round trip (platform function credx_live_session): the membership of
+ * the token's (organization, user), its role and permissions, and whether it is alive: the session not ended, the
+ * membership and the organization active.
+ * @param {Q} q @param {string} orgId @param {{ userId: string, sessionId: string }} token
+ * @returns {Promise<{ alive: boolean, role_version: number, role_name: import('@credx/contracts/responses').RoleName, permissions: string[] } | undefined>}
  */
-export async function sessionAccess(q, orgId, userId) {
+export async function sessionAccess(q, orgId, { userId, sessionId }) {
   const { rows } = await q.raw(
-    'SELECT status, role_version, role_name, org_status, permissions FROM credx_session_access(?, ?)',
-    [orgId, userId],
+    'SELECT alive, role_version, role_name, permissions FROM credx_live_session(?, ?, ?)',
+    [orgId, userId, sessionId],
   );
   return rows[0];
 }
@@ -154,7 +155,7 @@ export async function revokeUserSessions(q, userId, reason) {
 
 /**
  * The user's sessions in every organization except one family, after a password change (platform function).
- * @param {Q} q @param {string} userId @param {string | null} keepFamily @returns {Promise<number>} how many sessions ended
+ * @param {Q} q @param {string} userId @param {string} keepFamily @returns {Promise<number>} how many sessions ended
  */
 export async function revokeOtherSessions(q, userId, keepFamily) {
   const { rows } = await q.raw('SELECT credx_revoke_other_sessions(?, ?, ?) AS ended', [

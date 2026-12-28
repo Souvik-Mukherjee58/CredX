@@ -19,9 +19,15 @@ commands below select them.
    `tests/resilience/postgres-restart.test.js`). Clients retry state-changing calls with the same `Idempotency-Key`, so
    no change is applied twice.
 3. Redis down: login, refresh and registration return 503 (fail closed). Other routes keep working without rate
-   limits and log `rate limit skipped: redis unavailable`. Restore Redis; nothing needs repair afterwards.
-4. MongoDB down: document upload and download fail; everything else works. Restore MongoDB.
-5. Check: the 5xx rate returns to its baseline and `/readyz` is all `ok`.
+   limits and log `rate limit skipped: redis unavailable`; a refused request logs `request refused: redis unavailable`.
+   Restore Redis; nothing needs repair afterwards.
+4. MongoDB down: document upload and download answer 503; everything else works, also in a process that starts meanwhile
+   (it logs `mongo connection error: trying again`). Restore MongoDB; no restart is needed.
+5. `Too many downloads are in progress` (or uploads): the process already holds `DOWNLOAD_CONCURRENCY` (or
+   `UPLOAD_CONCURRENCY`) documents of up to 20 MB in memory. Add API processes, or raise the limit if the memory allows it.
+6. During an outage `/metrics` still answers. The metrics read from the store that is down have no value, neither 0 nor the
+   last one, and the log says `metric not read`.
+7. Check: the 5xx rate returns to its baseline and `/readyz` is all `ok`.
 
 ## Outbox lag or dead letters
 
@@ -112,7 +118,8 @@ chain. The script below checks every organization and has no metric: whatever ru
 ## Model drift alert
 
 1. Confirm: `credx_model_feature_psi` above 0.25 for a feature, or `GET /api/v1/models/drift` shows `alert` for the
-   organization.
+   organization. Below 100 scored applications the level is always `normal` and the gauge has no value: so few move the PSI
+   by chance alone.
 2. Create a review task for the RISK_MANAGER. Retraining is never automatic (FR-ML-03).
 3. Compare the shadow model's drift with the active one. A shadow model that is stable where the active one drifts is
    a candidate, and it still needs approval (model card, ADR-0009).
@@ -140,6 +147,35 @@ re-encrypting. The blind-index key (`BLIND_INDEX_MASTER_KEY`) is not part of thi
 
 If step 5 stops with `No master key with id … is configured`, the previous key is missing. Earlier organizations are
 already done; fix the configuration and rerun. Tested by `apps/api/tests/security/key-rotation.test.js`.
+
+## A user forgot the password
+
+CredX sends no emails. The login page tells the user to ask the people who run CredX for their organization. An
+organization's admin cannot reset a password: the user may belong to other organizations too. Whoever follows this
+runbook can take over the user's account, so step 1 is the control that matters.
+
+1. Check who is asking. Every point must hold; otherwise stop and create nothing.
+   - The request has a ticket, and it names the user's email and organization.
+   - You call back on a number you already had before this request (contract, earlier ticket, the lender's switchboard).
+     Never use a number, address or link that came with the request.
+   - An owner or admin of the organization, reached in the same way and not the person asking, confirms who it is and that
+     they still work there. If the only owner is locked out, use the signatory of the contract.
+   - Urgency, a changed number or a request to skip a step is a reason to stop.
+   - Never ask for the old password, and never accept one.
+2. Create the link, in a terminal of your own. Never run it as a scheduled or logged job: the link is printed. It needs the
+   owner role's credentials, which the API container does not have, so on the local stack the `migrate` service runs it:
+   `docker compose -f infra/compose/docker-compose.yml run --rm --no-deps migrate node scripts/password-reset-link.js --email <user's email> --operator "<your name>" --reason "<ticket>"`
+   Exit code 2 means that nothing was created, and says why. A user who has no active membership gets no link:
+   reactivate the member first if that is right. Write no personal data other than the ticket number into the reason.
+3. Give the link to the user while you are still on that call, or through a channel both of you checked in it. It works
+   once, for 30 minutes. A new link ends the earlier one. Then clear the terminal.
+4. Check: the user logs in with the new password. All their earlier sessions have ended, and the lockout is cleared.
+5. A link went to the wrong person: create a new one at once, which ends it, and keep the new one to yourself. If it was
+   already used, treat it as a security incident: create a link for the real user, then read what the account did in the
+   audit trail of each organization.
+
+Who created links, as the database administrator (no token is stored, only its hash):
+`SELECT created_at, created_by, reason, user_id, used_at, revoked_at FROM password_reset_tokens ORDER BY created_at DESC LIMIT 20;`
 
 ## Add the worker database role
 

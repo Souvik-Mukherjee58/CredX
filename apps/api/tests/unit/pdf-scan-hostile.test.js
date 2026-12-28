@@ -1,21 +1,27 @@
-// PDF denial of service: the scan is linear in the input for every hostile shape, at increasing sizes up to the
+// PDF denial of service: the check is linear in the input for every hostile shape, at increasing sizes up to the
 // 20 MB upload limit (time grows like the size, not its square: a ratio, so the check holds under coverage
 // instrumentation; wall-clock limits are in document-limits.test.js and the worker pool tests), and refuses structure it
 // cannot read unambiguously. All inputs are SYNTHETIC byte strings.
-import { deflateSync } from 'node:zlib';
-import { scanPdf, MAX_DICT_BYTES, MAX_DEPTH } from '../../src/modules/documents/pdf-scan.js';
+import { scanPdf, MAX_DEPTH, MAX_STREAMS } from '../../src/modules/documents/pdf-scan.js';
+import { L, pdfOf, packedPdf, pageObjects, streamOf, section, accepted } from '../helpers/pdf.js';
 
 const MB = 1024 * 1024;
 const SIZES_MB = [1, 5, 20];
 /**
- * Linear growth: from 5 MB to 20 MB the time grows about 4x; a quadratic scan grows 16x. The fastest of two runs is
- * compared, so one scheduling hiccup cannot fail it, and very short runs are floored at 20 ms.
+ * Linear growth: from 5 MB to 20 MB the time grows about 4x; a quadratic check grows 16x. The fastest of two runs is
+ * compared, and very short runs are floored at 20 ms. On a busy machine one run can take three times as long as another,
+ * so a growth that looks too large is measured again: more runs bring both times closer to the real ones, and a
+ * quadratic check stays too slow in all of them.
  */
 const MAX_GROWTH = 9;
+const MAX_ROUNDS = 6;
 
-/** Repeats `unit` to `bytes` bytes, with an optional prefix and suffix. @param {string} unit @param {number} bytes */
-const fill = (unit, bytes, prefix = '', suffix = '') =>
-  Buffer.from(prefix + unit.repeat(Math.max(1, Math.floor(bytes / unit.length))) + suffix, 'latin1');
+/** Repeats `unit` to about `bytes` bytes. @param {string} unit @param {number} bytes */
+const fill = (unit, bytes) => unit.repeat(Math.max(1, Math.floor(bytes / unit.length)));
+/** Object 9 of a whole PDF. @param {string} body */
+const object = (body) => pdfOf({ 9: body });
+/** Bytes at the top level of a whole PDF, after its objects. @param {string} text */
+const loose = (text) => Buffer.concat([pdfOf(), L(text)]);
 
 /** Deterministic pseudo-random bytes (xorshift), so a failure can be reproduced. @param {number} bytes */
 function noise(bytes) {
@@ -30,205 +36,188 @@ function noise(bytes) {
   return out;
 }
 
+/** `n` bytes of small objects with one number each. @param {number} n @param {(i: number) => string} one */
+function objects(n, one) {
+  let text = '';
+  for (let i = 0; text.length < n; i += 1) text += one(i);
+  return text;
+}
+
 /**
- * Hostile shapes. Each builds a buffer of about `n` bytes; `refused` is the outcome the scan must give (null when the
- * input is readable, or the expected refusal).
+ * Hostile shapes. Each builds a file of about `n` bytes; `refused` is the outcome the check must give.
  * @type {[string, (n: number) => Buffer, string | null][]}
  */
 const SHAPES = [
-  ['one run of digits (regex backtracking)', (n) => fill('1', n), null],
-  ['digits then a run of spaces', (n) => fill(' ', n, '1 0', ' 1'), null],
-  ['object headers without endobj', (n) => fill('1 0 obj ', n), null],
-  ['stream keywords without endstream', (n) => fill('stream\n', n), 'ambiguous'],
-  ['endstream keywords alone', (n) => fill('endstream ', n), null],
+  ['one run of digits', (n) => object(fill('1', n)), 'malformed'],
+  ['an array of numbers', (n) => object(`[${fill('1 ', n)}]`), null],
+  ['digits then a run of spaces', (n) => object(`[1 0${fill(' ', n)} 1]`), null],
+  ['long gaps between numbers', (n) => object(`[${fill(`1${' '.repeat(4000)}`, n)}]`), null],
+  ['object headers without endobj', (n) => loose(fill('1 0 obj ', n)), 'malformed'],
+  ['one object number given again and again', (n) => loose(fill('7 0 obj 5 endobj\n', n)), null],
+  ['stream keywords without endstream', (n) => loose(fill('stream\n', n)), 'malformed'],
+  ['endstream keywords alone', (n) => loose(fill('endstream ', n)), 'malformed'],
   [
-    'many streams inside one object (dictionary re-read)',
-    (n) => fill('stream\nx\nendstream\n', n, '1 0 obj << /Type /XObject >>'),
+    'many streams',
+    (n) => loose(objects(n, (i) => `${i + 10} 0 obj <</Length 0>>\nstream\n\nendstream endobj\n`)),
     'too many streams',
   ],
-  ['one dictionary over the size cap', (n) => fill('/A 1 ', n, '1 0 obj << ', ' >> endobj'), 'ambiguous'],
-  ['an unterminated dictionary', (n) => fill('/K /V ', n, '1 0 obj << '), 'ambiguous'],
-  ['dictionaries nested past the depth cap', (n) => fill('<<', n), 'ambiguous'],
-  ['arrays nested past the depth cap', (n) => fill('[', n), 'ambiguous'],
-  ['an unterminated literal string', (n) => fill('(', n), 'ambiguous'],
-  ['a literal string of escapes', (n) => fill('\\\\', n, '(', ')'), null],
-  ['a long hex string', (n) => fill('0a', n, '<', '>'), null],
-  ['a hex string with a non-hex byte', (n) => fill('0a', n, '<', 'zz>'), 'ambiguous'],
-  ['obj keywords before long white space', (n) => fill(`obj${' '.repeat(4000)}`, n), null],
-  ['comment lines', (n) => fill('% stream endstream ( << /JS\n', n), null],
-  ['one very long name with escapes', (n) => fill('#41', n, '/'), null],
-  ['many indirect references', (n) => fill('1 0 R ', n, '[', ']'), null],
-  ['random bytes', (n) => noise(n), null],
+  ['a dictionary of many keys', (n) => object(`<<${objects(n, (i) => `/K${i} 1 `)}>>`), 'not allowed'],
+  ['an unterminated dictionary', (n) => loose(`9 0 obj << /T [${fill('/V ', n)}`), 'malformed'],
+  ['dictionaries nested past the depth cap', (n) => object(fill('<</K ', n)), 'ambiguous'],
+  ['arrays nested past the depth cap', (n) => object(fill('[', n)), 'ambiguous'],
+  ['an unterminated literal string', (n) => object(fill('(', n)), 'malformed'],
+  ['a literal string of escapes', (n) => object(`(${fill('\\\\', n)})`), null],
+  ['a long hex string', (n) => object(`<${fill('0a', n)}>`), null],
+  ['a hex string with a non-hex byte', (n) => object(`<${fill('0a', n)}zz>`), 'malformed'],
+  ['obj keywords before long white space', (n) => object(`(${fill(`obj${' '.repeat(4000)}`, n)})`), null],
+  ['comment lines', (n) => loose(fill('% stream endstream ( << /JS\n', n)), null],
+  ['one very long name with escapes', (n) => object(`/${fill('#41', n)}`), 'malformed'],
+  ['many indirect references', (n) => object(`[${fill('1 0 R ', n)}]`), null],
+  [
+    'a stream with a far end and an indirect length',
+    (n) => loose(`9 0 obj <</Length 8 0 R>>\nstream\n${fill('\n', n)}endstream endobj 8 0 obj 1 endobj`),
+    'ambiguous',
+  ],
+  [
+    'many table entries that point at one run of spaces',
+    (n) =>
+      loose(`${fill(' ', n / 2)}\nxref\n0 ${Math.floor(n / 40)}\n${fill('0000000900 00000 n \n', n / 2)}`),
+    'malformed',
+  ],
+  ['numbers in an object stream', (n) => packedPdf({ ...pageObjects(), 9: `[${fill('1 ', n)}]` }), null],
+  ['random bytes in a stream', (n) => pdfOf({ 9: streamOf('', noise(n)) }), null],
 ];
 
-describe('linear PDF scan on hostile input', () => {
+describe('linear PDF check on hostile input', () => {
   it.each(SHAPES)(
     '%s: linear up to 20 MB with a fixed outcome',
     (_name, build, refused) => {
-      /** @type {Record<number, number>} */
-      const ms = {};
-      for (const mb of SIZES_MB) {
-        const input = build(mb * MB);
-        let best = Infinity;
-        for (let run = 0; run < 2; run += 1) {
-          const started = performance.now();
-          const result = scanPdf(input);
-          best = Math.min(best, performance.now() - started);
-          // Random bytes may or may not hold a stray delimiter; every other shape has one outcome.
-          if (_name !== 'random bytes') expect({ mb, refused: result.refused }).toEqual({ mb, refused });
+      const inputs = SIZES_MB.map((mb) => ({ mb, input: build(mb * MB), ms: Infinity }));
+      let growth = Infinity;
+      for (let round = 0; round < MAX_ROUNDS && growth >= MAX_GROWTH; round += 1) {
+        for (const size of inputs) {
+          for (let run = 0; run < 2; run += 1) {
+            const started = performance.now();
+            const result = scanPdf(size.input);
+            size.ms = Math.min(size.ms, performance.now() - started);
+            const { mb } = size;
+            expect({ mb, refused: result.refused, detail: result.detail }).toMatchObject({ mb, refused });
+          }
         }
-        ms[mb] = best;
+        growth = Math.max(inputs[2].ms, 20) / Math.max(inputs[1].ms, 20);
       }
-      const growth = Math.max(ms[20], 20) / Math.max(ms[5], 20);
-      expect({ growth, linear: growth < MAX_GROWTH }).toMatchObject({
-        linear: true,
-      });
+      expect({ growth, linear: growth < MAX_GROWTH }).toMatchObject({ linear: true });
     },
     120_000,
   );
 });
 
 describe('ambiguous structure is refused', () => {
-  /** A one-object PDF around `objects`. @param {string} objects */
-  const pdf = (objects) => Buffer.from(`%PDF-1.5\n${objects}\n%%EOF\n`, 'latin1');
-  /** An object stream whose data is `body`, with the given dictionary text. @param {string} dict @param {Buffer} body */
-  const objStm = (dict, body) =>
-    Buffer.concat([
-      Buffer.from(`%PDF-1.5\n1 0 obj ${dict}\nstream\n`, 'latin1'),
-      body,
-      Buffer.from('\nendstream\nendobj\n%%EOF\n', 'latin1'),
-    ]);
-  const hidden = deflateSync(Buffer.from('2 0 << /Type /Page >> << /S /JavaScript /JS (x) >>', 'latin1'));
+  const reason = (/** @type {Buffer} */ pdf) => scanPdf(pdf).refused;
+  const scan = (/** @type {string | Buffer} */ body) => reason(pdfOf({ 9: body }));
 
-  it('a duplicate key in a stream dictionary is refused (a viewer may take either value)', () => {
-    const dup = objStm(`<< /Type /XObject /Type /ObjStm /Filter /FlateDecode >>`, hidden);
-    expect(scanPdf(dup).refused).toBe('ambiguous');
+  it('a whole PDF is accepted, and without its end, table, trailer, catalog or pages it is not', () => {
+    const whole = pdfOf();
+    expect(scanPdf(whole)).toEqual({ activeContent: [], pages: 1, refused: null, detail: '' });
+    const text = whole.toString('latin1');
+    expect(reason(L(text.slice(0, text.indexOf('xref'))))).toBe('incomplete');
+    expect(reason(L(text.replace('/Root 1 0 R', '')))).toBe('incomplete');
+    expect(reason(L(text.replace('/Root 1 0 R', '/Root 3 0 R')))).toBe('incomplete');
+    expect(reason(L(text.replace('/Pages 2 0 R', '/Pages 3 0 R')))).toBe('incomplete');
+    expect(reason(L(text.replace('[3 0 R]', '[1 0 R]')))).toBe('incomplete');
+    expect(reason(L(` ${text}`))).toBe('malformed');
   });
 
-  it('/ObjStm in a nested dictionary does not make the stream an object stream, and is not refused', () => {
-    const nested = objStm(`<< /Type /XObject /Extra << /Type /ObjStm >> >>`, Buffer.from('plain data'));
-    expect(scanPdf(nested).refused).toBeNull();
+  it('a key given twice, in any dictionary at any depth, is refused (a viewer may take either value)', () => {
+    expect(scan('<< /T 1 /T 2 >>')).toBe('ambiguous');
+    expect(scan('[<< /T << /T 1 /#54 2 >> >>]')).toBe('ambiguous');
+    expect(scan(streamOf('/Type /XObject /Type /ObjStm /Filter /FlateDecode', 'x'))).toBe('ambiguous');
   });
 
-  it('stream and endobj keywords inside strings and comments are not structure', () => {
-    const text = pdf(
-      '1 0 obj << /T (endobj stream \\) endstream) /U <656e646f626a> >>\n% stream\nendobj\n' +
-        '2 0 obj << /Type /Page >> endobj',
-    );
-    expect(scanPdf(text)).toEqual({ activeContent: [], pages: 1, refused: null });
+  it('keywords of the format inside strings are text; an object header there, or in a comment, is refused', () => {
+    expect(scan('<< /T (endobj stream \\) endstream) /TU <656e646f626a> >>')).toBeNull();
+    expect(scan('(1 0 obj << /S /JavaScript >> endobj)')).toBe('ambiguous');
+    expect(scan('(trailer << /Root << >> >>)')).toBe('ambiguous');
+    expect(reason(pdfOf({}, { between: '% 8 0 obj << >> endobj\n' }))).toBe('ambiguous');
+    expect(scan('<< /T % a comment (<<\r 1 % and /T one more\n >>')).toBeNull();
+    expect(scan('<< /T 1 0 % a comment\n R >>')).toBe('malformed');
   });
 
-  it('a direct /Length that disagrees with the first endstream is refused', () => {
-    const data = Buffer.from('abc endstream def', 'latin1');
-    const lying = objStm(`<< /Type /ObjStm /Length ${data.length} >>`, data);
-    expect(scanPdf(lying).refused).toBe('ambiguous');
-    const honest = objStm(`<< /Length 3 >>`, Buffer.from('abc', 'latin1'));
-    expect(scanPdf(honest).refused).toBeNull();
+  it('a length that disagrees with the data is refused, direct or not', () => {
+    const lying = (/** @type {string} */ length) =>
+      `<< /Length ${length} >>\nstream\nabc endstream def\nendstream`;
+    expect(scan(lying('17'))).toBe('ambiguous');
+    expect(scan(lying('3'))).toBe('malformed');
+    expect(scan('<< >>\nstream\nabc\nendstream')).toBe('ambiguous');
+    const indirect = (/** @type {string} */ n) =>
+      reason(pdfOf({ 8: n, 9: '<< /Length 8 0 R >>\nstream\nabc\nendstream' }));
+    expect([indirect('3'), indirect('4')]).toEqual([null, null]); // with or without the end of the line
+    expect([indirect('2'), indirect('5'), indirect('(3)')]).toEqual(Array(3).fill('ambiguous'));
   });
 
   it('a stream with no endstream, a stray closing delimiter and mismatched brackets are refused', () => {
-    expect(scanPdf(pdf('1 0 obj << /Length 4 >>\nstream\nabcd')).refused).toBe('ambiguous');
-    expect(scanPdf(pdf('1 0 obj >> endobj')).refused).toBe('ambiguous');
-    expect(scanPdf(pdf('1 0 obj << /A [1 2 >> ] endobj')).refused).toBe('ambiguous');
+    expect(reason(L('%PDF-1.5\n1 0 obj << /Length 4 >>\nstream\nabcd'))).toBe('malformed');
+    for (const body of ['>>', ')', ']', '<< /T [1 2 >> ]', '[1 2', '<< /T >>', '{ }', '<< 1 2 >>', 'foo'])
+      expect([body, scan(body)]).toEqual([body, 'malformed']);
   });
 
-  it('the caps are exact: a dictionary at the cap and nesting at the depth limit pass, one more is refused', () => {
-    const atCap = (size) => `1 0 obj <<${' '.repeat(size - 4)}>> endobj`;
-    expect(scanPdf(pdf(atCap(MAX_DICT_BYTES))).refused).toBeNull();
-    expect(scanPdf(pdf(atCap(MAX_DICT_BYTES + 1))).refused).toBe('ambiguous');
-    const nest = (d) => `1 0 obj ${'['.repeat(d)}${']'.repeat(d)} endobj`;
-    expect(scanPdf(pdf(nest(MAX_DEPTH))).refused).toBeNull();
-    expect(scanPdf(pdf(nest(MAX_DEPTH + 1))).refused).toBe('ambiguous');
+  it('nesting at the depth limit passes, one more is refused', () => {
+    const nest = (/** @type {number} */ d) => scan('['.repeat(d) + ']'.repeat(d));
+    expect([nest(MAX_DEPTH), nest(MAX_DEPTH + 1)]).toEqual([null, 'ambiguous']);
+  });
+
+  it('the stream limit is exact', () => {
+    const many = (/** @type {number} */ n) =>
+      Object.fromEntries(Array.from({ length: n }, (_v, i) => [i + 10, streamOf('', '')]));
+    expect(reason(pdfOf(many(MAX_STREAMS)))).toBeNull();
+    expect(reason(pdfOf(many(MAX_STREAMS + 1)))).toBe('too many streams');
+  });
+
+  it('a table that leads anywhere but to the object it names is refused', () => {
+    const text = pdfOf({ 9: '(x)' }).toString('latin1');
+    const entry = /9 1\n(\d{10}) 00000 n/;
+    const at = Number(entry.exec(text)?.[1]);
+    const moved = (/** @type {number} */ to) =>
+      reason(L(text.replace(entry, `9 1\n${String(to).padStart(10, '0')} 00000 n`)));
+    expect(moved(at)).toBeNull();
+    expect(moved(at - 1)).toBeNull(); // the end of the line above
+    expect([moved(at + 1), moved(9), moved(0), moved(1e9)]).toEqual(Array(4).fill('ambiguous'));
+    expect(reason(L(text.replace(/startxref\n\d+/, `startxref\n${at}`)))).toBe('ambiguous');
+  });
+
+  it('an indirect or unknown /Type, and an object that is only a reference, are refused', () => {
+    expect(accepted(scanPdf(pdfOf({ 9: '<< /Type 8 0 R >>', 8: '/Page' })))).toBe(false);
+    expect(scan('<< /Type /Annot /Type /Page >>')).toBe('ambiguous');
+    expect(scan('1 0 R')).toBe('ambiguous');
   });
 });
 
-describe('hiding active content and pages', () => {
-  /** @param {string} body */
-  const pdf = (body) => Buffer.from(`%PDF-1.5\n${body}\n%%EOF\n`, 'latin1');
-  /** An object stream body deflated into a stream with the given dictionary. @param {string} dict @param {string} inner */
-  const flate = (dict, inner) => {
-    const data = deflateSync(Buffer.from(inner, 'latin1'));
-    return Buffer.concat([
-      Buffer.from(`%PDF-1.5\n1 0 obj ${dict.replace('LEN', String(data.length))}\nstream\n`, 'latin1'),
-      data,
-      Buffer.from('\nendstream\nendobj\n%%EOF\n', 'latin1'),
-    ]);
-  };
-  const pageObjs = (/** @type {number} */ n, /** @type {(i: number) => string} */ obj) =>
-    Array.from({ length: n }, (_v, i) => `${i + 10} 0 obj ${obj(i)} endobj`).join('\n');
+describe('the number of pages is the number a viewer shows', () => {
+  const pages = (/** @type {Buffer} */ pdf) => scanPdf(pdf).pages;
 
-  it('a NUL byte after a name (PDF whitespace) does not hide active content or pages', () => {
-    const r = scanPdf(pdf('1 0 obj <<\0/Type\0/Action\0/S\0/JavaScript\0/JS\0(x)\0>> endobj'));
-    expect(r.activeContent).toEqual(['JS', 'JavaScript']);
-    expect(scanPdf(pdf(pageObjs(201, () => '<</Type\0/Page\0>>'))).pages).toBe(201);
+  it('counts pages in the file, in object streams, and the /Count of the tree', () => {
+    expect(pages(pdfOf({}, { pages: 201 }))).toBe(201);
+    expect(pages(packedPdf(pageObjects(201)))).toBe(201);
+    expect(pages(pdfOf({ 2: '<< /Type /Pages /Kids [3 0 R] /Count 500 >>' }))).toBe(500);
+    expect(pages(pdfOf({ 3: '<<\0/Type\0/P#61ge\0/Parent 2 0 R\0>>' }))).toBe(1);
   });
 
-  it('a Flate stream with /N and /First is scanned as an object stream even without /Type /ObjStm', () => {
-    const hidden = '5 0 << /S /JavaScript /JS (x) >>';
-    expect(
-      scanPdf(flate('<< /N 1 /First 4 /Filter /FlateDecode /Length LEN >>', hidden)).activeContent,
-    ).toEqual(['JS', 'JavaScript']);
-    expect(
-      scanPdf(flate('<< /Type /XObject /N 1 /First 4 /Filter /FlateDecode /Length LEN >>', hidden)).refused,
-    ).toBe(null);
-    expect(scanPdf(flate('<< /N 1 0 R /First 4 /Filter /FlateDecode >>', hidden)).refused).toBe(
-      'unsupported compression',
-    );
-  });
-
-  it('a colour profile, which has /N too, is accepted; /N alone on an index of objects is still scanned', () => {
-    const profile = noise(4096);
-    profile.writeUInt32BE(profile.length, 0); // an ICC profile starts with its size
-    profile.write('acsp', 36, 'latin1');
-    const icc = '<< /N 3 /Alternate /DeviceRGB /Filter /FlateDecode /Length LEN >>';
-    expect(scanPdf(flate(icc, profile.toString('latin1')))).toEqual({
-      activeContent: [],
-      pages: 0,
-      refused: null,
-    });
-    const hidden = '5 0 << /S /JavaScript /JS (x) >>';
-    for (const start of ['', '\0\n ', '%c\n', `${' '.repeat(2000)}`])
-      expect(
-        scanPdf(flate('<< /N 1 /Filter /FlateDecode /Length LEN >>', start + hidden)).activeContent,
-      ).toEqual(['JS', 'JavaScript']);
-  });
-
-  it('pages are counted from dictionaries: comments between key and value, leaf pages without /Type, /Count', () => {
-    expect(scanPdf(pdf(pageObjs(201, () => '<< /Type %/x\n/Page >>'))).pages).toBe(201);
-    expect(scanPdf(pdf(pageObjs(201, () => '<< /Parent 2 0 R /MediaBox [0 0 1 1] >>'))).pages).toBe(201);
-    expect(scanPdf(pdf('2 0 obj << /Type /Pages /Kids [] /Count 500 >> endobj')).pages).toBe(500);
-    const inStream = Array.from({ length: 201 }, () => '<< /Type %c\n/Page >>').join('\n');
-    expect(scanPdf(flate('<< /Type /ObjStm /N 201 /First 4 /Filter /FlateDecode >>', inStream)).pages).toBe(
-      201,
-    );
-  });
-
-  it('an indirect /Type, or a repeated /Type, is ambiguous and refused', () => {
-    expect(scanPdf(pdf('10 0 obj << /Type 1000 0 R >> endobj\n1000 0 obj /Page endobj')).refused).toBe(
-      'ambiguous',
-    );
-    expect(scanPdf(pdf('10 0 obj << /Type /Annot /Type /Page >> endobj')).refused).toBe('ambiguous');
+  it('a page without a type, or used twice, is refused', () => {
+    const refused = (/** @type {Record<number, string>} */ more) => scanPdf(pdfOf(more)).refused;
+    expect(refused({ 9: '<< /Parent 2 0 R /MediaBox [0 0 1 1] >>' })).toBe('ambiguous');
+    expect(refused({ 2: '<< /Type /Pages /Kids [3 0 R 3 0 R] /Count 1 >>' })).toBe('ambiguous');
+    expect(refused({ 9: '<< /Type /Pages /Kids [3 0 R] /Count 1 >>' })).toBe('ambiguous');
+    expect(refused({ 2: '<< /Type /Pages /Kids 9 0 R /Count 1 >>', 9: '[3 0 R]' })).toBe('ambiguous');
   });
 });
 
 describe('encrypted PDFs', () => {
-  it('a PDF with /Encrypt in its trailer or cross-reference stream is refused (the scan would read ciphertext)', () => {
-    const trailer = Buffer.from(
-      '%PDF-1.5\n1 0 obj << /Type /Page >> endobj\ntrailer << /Size 2 /Encrypt 5 0 R >>\n%%EOF\n',
-    );
+  it('a PDF with /Encrypt in its trailer or cross-reference stream is refused', () => {
+    const trailer = section(pageObjects(), { trailer: '/Root 1 0 R /Encrypt 5 0 R' });
     expect(scanPdf(trailer).refused).toBe('encrypted');
-    const xref = Buffer.from(
-      '%PDF-1.5\n9 0 obj << /Type /XRef /Encrypt 5 0 R /Size 1 >>\nstream\n\nendstream\nendobj\n%%EOF\n',
+    expect(scanPdf(pdfOf({ 9: streamOf('/Type /XRef /Encrypt 5 0 R /Size 1', '') })).refused).toBe(
+      'encrypted',
     );
-    expect(scanPdf(xref).refused).toBe('encrypted');
-    expect(scanPdf(Buffer.from('%PDF-1.5\n1 0 obj << /T (/Encrypt) >> endobj\n%%EOF\n')).refused).toBeNull();
-  });
-});
-
-describe('long names are not decoded, at no cost to detection', () => {
-  it('the longest active name fully escaped (36 raw bytes) is still found', () => {
-    const escaped = [...'EmbeddedFile'].map((ch) => `#${ch.charCodeAt(0).toString(16)}`).join('');
-    expect(escaped).toHaveLength(36);
-    expect(scanPdf(Buffer.from(`<< /Type /${escaped} >>`)).activeContent).toEqual(['EmbeddedFile']);
+    expect(scanPdf(pdfOf({ 9: '<< /T (/Encrypt) >>' })).refused).toBeNull();
   });
 });

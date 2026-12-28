@@ -10,6 +10,7 @@ import {
   inr,
 } from '../helpers/harness.js';
 import { bodyFor, idFor, seedIds } from '../helpers/tenant.js';
+import { smallPdf } from '../helpers/pdf.js';
 
 /** @type {Awaited<ReturnType<typeof createTestApp>>} */
 let t;
@@ -111,7 +112,7 @@ describe('NFR-SEC-01 endpoint sweep', () => {
       .api()
       .post(`/api/v1/borrowers/${own.borrower.id}/documents`)
       .set(bearer(B.token))
-      .attach('file', Buffer.from('%PDF-1.4 b\n'), 'b.pdf')
+      .attach('file', smallPdf('b'), 'b.pdf')
       .field('applicationId', A.ids['loan-applications']);
     expect(up.status).toBe(404);
     expect(

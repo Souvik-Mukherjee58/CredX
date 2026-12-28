@@ -5,6 +5,7 @@ import { apiDatabaseLimits } from '../config/index.js';
 import { createDb } from './db.js';
 import { createKeyRing } from './crypto.js';
 import { errorFields, quietly } from './logger.js';
+import { retryUntilStopped } from './lifecycle.js';
 import { createTokenService } from './tokens.js';
 
 /**
@@ -23,6 +24,8 @@ export function previousKey(config) {
 }
 
 const REDIS_READY_TIMEOUT_MS = 5000;
+/** A command without an answer for this long: the connection is dead, and is opened again. Longer than any blocking read. */
+const REDIS_SILENCE_MS = 5000;
 
 /**
  * Waits until Redis is ready, so the first requests do not race the connection: the public auth routes refuse with 503
@@ -65,14 +68,47 @@ export function reportRedisErrors(redis, logger) {
 }
 
 /**
+ * Connects to MongoDB; with MongoDB down the process still starts, and /readyz reports it. The driver opens a lost
+ * connection again by itself, but not one whose first attempt failed, so that attempt is repeated until it succeeds.
+ * @param {MongoClient} client @param {AbortSignal} signal @param {import('pino').Logger} [logger]
+ * @returns {Promise<void>} once the first attempt has ended, either way
+ */
+function connectMongo(client, signal, logger) {
+  return new Promise((resolve) => {
+    let failed = false;
+    void retryUntilStopped(() => client.connect(), {
+      signal,
+      onError(err) {
+        failed = true;
+        if (!signal.aborted)
+          logger?.warn({ store: 'mongo', err: errorFields(err) }, 'mongo connection error: trying again');
+        resolve();
+      },
+    }).then((connected) => {
+      if (connected && signal.aborted) return client.close();
+      if (connected && failed) logger?.info({ store: 'mongo' }, 'mongo connection restored');
+      return resolve();
+    });
+  });
+}
+
+/**
  * @param {import('../config/index.js').Config} config
  * @param {{ limits?: import('./db.js').DatabaseLimits, logger?: import('pino').Logger }} [opts] the API's limits unless given
  */
 export async function connectStores(config, { limits = apiDatabaseLimits(config), logger } = {}) {
   const db = createDb(config.DATABASE_URL, config.DB_POOL_MAX, limits, logger);
-  const mongoClient = new MongoClient(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
-  await mongoClient.connect();
-  const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 3, lazyConnect: false });
+  const mongoClient = new MongoClient(config.MONGO_URL, {
+    serverSelectionTimeoutMS: 5000,
+    socketTimeoutMS: config.MONGO_SOCKET_TIMEOUT_MS,
+  });
+  const closing = new AbortController();
+  await connectMongo(mongoClient, closing.signal, logger);
+  const redis = new Redis(config.REDIS_URL, {
+    maxRetriesPerRequest: 3,
+    lazyConnect: false,
+    socketTimeout: REDIS_SILENCE_MS,
+  });
   reportRedisErrors(redis, logger);
   await redisReady(redis);
   const keyRing = createKeyRing({
@@ -94,6 +130,7 @@ export async function connectStores(config, { limits = apiDatabaseLimits(config)
     keyRing,
     tokens,
     async close() {
+      closing.abort();
       // quit() waits for a reply that never comes when Redis is unreachable; disconnect() then.
       const redisDone = redis.status === 'ready' ? redis.quit() : Promise.resolve(redis.disconnect());
       await Promise.allSettled([db.destroy(), mongoClient.close(), redisDone]);

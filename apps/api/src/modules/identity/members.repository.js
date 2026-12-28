@@ -12,7 +12,7 @@ export function lockMember(tx, orgId, userId) {
     .join('users as u', 'u.id', 'm.user_id')
     .join('roles as r', 'r.id', 'm.role_id')
     .where({ 'm.organization_id': orgId, 'm.user_id': userId })
-    .forUpdate('m')
+    .forNoKeyUpdate('m')
     .first('m.*', 'u.email', 'u.full_name', 'r.name as role_name');
 }
 
@@ -32,6 +32,23 @@ export async function lockMemberAccess(tx, orgId, userId) {
         'ARRAY(SELECT rp.permission::text FROM role_permissions rp WHERE rp.role_id = m.role_id ORDER BY 1) AS permissions',
       ),
     );
+}
+
+/**
+ * Revokes a member's unused invitations, except those for the roles they may still grant.
+ * @param {import('knex').Knex.Transaction} tx @param {string} orgId @param {{ userId: string, grantable: string[], at: Date }} c
+ * @returns {Promise<string[]>} the ids of the revoked ones
+ */
+export async function revokeInvitations(tx, orgId, { userId, grantable, at }) {
+  /** @type {{ id: string }[]} */
+  const rows = await tx('invitations')
+    .where({ organization_id: orgId, invited_by: userId })
+    .whereNull('accepted_at')
+    .whereNull('revoked_at')
+    .whereNotIn('role_id', tx('roles').whereNull('organization_id').whereIn('name', grantable).select('id'))
+    .update({ revoked_at: at, version: tx.raw('version + 1') })
+    .returning('id');
+  return rows.map((r) => r.id);
 }
 
 /** The position after a member in name order; the order is named, so another list's cursor is refused. @param {{ user_id: string, full_name: string }} m */

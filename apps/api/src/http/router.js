@@ -57,13 +57,13 @@ function authenticate(auth) {
   };
 }
 
-/** Step 7: membership active, organization not suspended, rv current; opens the tenant context. @param {AuthPort} auth @returns {RequestHandler} */
+/** Step 7: session alive (its membership and organization active too), rv current; opens the tenant context. @param {AuthPort} auth @returns {RequestHandler} */
 function tenantContext(auth) {
   return async (req, _res, next) => {
     const claims = claimsOf(req);
     const access = await auth.loadAccess(claims);
     stateOf(req).auth = { ...claims, ...access };
-    extendContext({ orgId: claims.orgId, userId: claims.userId });
+    extendContext({ orgId: claims.orgId, userId: claims.userId, familyId: claims.sessionId });
     next();
   };
 }
@@ -107,6 +107,7 @@ function limiters({ redis, config, clock, logger }) {
       redis,
       group: 'auth',
       now: clock.now,
+      logger,
       failClosed: true,
       limit: config.AUTH_RATE_LIMIT_PER_MINUTE,
       key: (r) => r.ip ?? 'unknown',
@@ -117,6 +118,7 @@ function limiters({ redis, config, clock, logger }) {
       redis,
       group: 'refresh',
       now: clock.now,
+      logger,
       failClosed: true,
       limit: config.REFRESH_RATE_LIMIT_PER_MINUTE,
       key: (r) => r.ip ?? 'unknown',
@@ -134,6 +136,7 @@ function limiters({ redis, config, clock, logger }) {
       redis,
       group: 'credentials',
       now: clock.now,
+      logger,
       failClosed: true,
       limit: config.AUTH_RATE_LIMIT_PER_MINUTE,
       key: byUser,

@@ -1,4 +1,5 @@
-// The tabs of one browser share the refresh cookie, so the calls that replace it run one at a time across all of them.
+// The tabs of one browser share the refresh cookie, so the calls that replace or clear it run one at a time across all
+// of them.
 
 /** The Web Lock they take. */
 export const REFRESH_LOCK = 'credx-session-refresh';

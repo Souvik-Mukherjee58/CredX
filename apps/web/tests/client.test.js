@@ -55,17 +55,72 @@ describe('api client', () => {
   });
 
   it('uses a generic message and INTERNAL_ERROR when the body is not JSON', async () => {
-    server.use(http.get(`${f.BASE}/dashboard/summary`, () => new HttpResponse('oops', { status: 502 })));
+    server.use(http.get(`${f.BASE}/dashboard/summary`, () => new HttpResponse('oops', { status: 500 })));
     const err = await api('/dashboard/summary').catch((e) => e);
-    expect([err.message, err.code]).toEqual(['Request failed (502)', 'INTERNAL_ERROR']);
+    expect([err.message, err.code]).toEqual(['Request failed (500)', 'INTERNAL_ERROR']);
   });
 
-  it('returns the raw response for downloads', async () => {
+  it.each([502, 504])(
+    'a %i of the proxy means that the API gave no answer: nobody knows whether a write was applied',
+    async (status) => {
+      const proxied = () => new HttpResponse('<html><h1>Bad Gateway</h1></html>', { status });
+      server.use(
+        http.get(`${f.BASE}/dashboard/summary`, proxied),
+        http.patch(`${f.BASE}/borrowers/1`, proxied),
+      );
+      const read = await api('/dashboard/summary').catch((e) => e);
+      expect([read.name, read.message]).toEqual([
+        'UnansweredError',
+        expect.stringMatching(/could not be reached/),
+      ]);
+      const write = await api('/borrowers/1', { method: 'PATCH', body: {} }).catch((e) => e);
+      expect([write.name, write.message]).toEqual([
+        'UnansweredError',
+        expect.stringMatching(/may have been saved/),
+      ]);
+    },
+  );
+
+  it('a write with an Idempotency-Key is sent once more, with the same key, after a 502 of the proxy', async () => {
+    const keys = [];
+    server.use(
+      http.post(`${f.BASE}/loan-products`, ({ request }) => {
+        keys.push(request.headers.get('idempotency-key'));
+        return keys.length === 1 ? new HttpResponse('', { status: 502 }) : HttpResponse.json(f.envelope({}));
+      }),
+    );
+    await api('/loan-products', { method: 'POST', body: {}, idempotent: true });
+    expect(keys).toEqual([expect.any(String), keys[0]]);
+  });
+
+  it('returns the file of a download', async () => {
     server.use(
       http.get(`${f.BASE}/documents/:id/content`, () => new HttpResponse('%PDF-1.4', { status: 200 })),
     );
-    const res = await apiFile('/documents/x/content');
-    expect(await res.text()).toBe('%PDF-1.4');
+    const file = await apiFile('/documents/x/content');
+    expect(await file.text()).toBe('%PDF-1.4');
+  });
+
+  it('a download cut off half-way says so in words a person can use', async () => {
+    let part = 0;
+    const cutOff = new ReadableStream({
+      pull: (c) => (part++ ? c.error(new TypeError('network error')) : c.enqueue(new Uint8Array(10))),
+    });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(cutOff));
+    await expect(apiFile('/documents/x/content')).rejects.toThrow(
+      'CredX could not be reached. Check your connection and try again.',
+    );
+  });
+
+  it('a refresh whose answer is cut off says so in words a person can use, and keeps the session', async () => {
+    setSession(f.session());
+    const listener = vi.fn();
+    setSessionListener(listener);
+    server.use(http.post(`${f.BASE}/auth/refresh`, () => new HttpResponse('{"data":{"accessTok')));
+    await expect(refresh()).rejects.toThrow(
+      'CredX could not be reached. Check your connection and try again.',
+    );
+    expect(listener).not.toHaveBeenCalled();
   });
 
   it('a failed refresh rejects with ApiError and leaves no session', async () => {

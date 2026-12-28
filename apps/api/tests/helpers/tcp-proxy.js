@@ -31,7 +31,9 @@ export async function createTcpProxy(url, defaultPort) {
       if (!held) client.write(chunk);
     });
     client.on('end', () => upstream.end());
-    upstream.on('end', () => client.end());
+    upstream.on('end', () => {
+      if (!held) client.end(); // a held client does not hear that the store hung up either
+    });
   };
   let server = net.createServer(handle);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)));
@@ -48,8 +50,9 @@ export async function createTcpProxy(url, defaultPort) {
       return u.toString();
     },
     /**
-     * Once a client has sent `text`, the store still gets it but its answers no longer reach that client: the moment
-     * between a commit and hearing about it. With `sentBefore`, only for a client that has already sent that.
+     * Once a client has sent `text`, the store still gets it but nothing it does reaches that client any more, for as
+     * long as its connection lives: the moment between a commit and hearing about it, or a store that went silent.
+     * With `sentBefore`, only for a client that has already sent that.
      * @param {string | null} text @param {string | null} [sentBefore]
      */
     holdRepliesAfter(text, sentBefore = null) {

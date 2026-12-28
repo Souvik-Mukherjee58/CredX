@@ -1,217 +1,223 @@
-// PDF scan at upload (11 Security architecture "File uploads", rule 3). Pure and linear.
-// - Structure comes from one forward pass of the PDF lexer (pdf-lexer.js): it understands comments, strings, nested
-//   dictionaries and arrays, reads each stream dictionary once, caps dictionary size and nesting, and refuses
-//   ambiguous structure. The API runs this scan in a worker thread with a time and memory limit (pdf-scan.pool.js).
-// - Active content: /JS, /JavaScript, /Launch, /RichMedia and /XFA names, and what attaches a file (/EmbeddedFile,
-//   /EmbeddedFiles, /FileAttachment, and /EF before a dictionary or a reference), are refused, after decoding
-//   #xx escapes in names (for example /J#61vaScript). Names are matched over the raw bytes as well as inside object
-//   streams, so a name in a string or a comment is refused too (fail closed).
-// - Pages: page objects (/Type /Page, not /Pages) are counted against the 200-page limit.
-// - Object streams (/ObjStm) hold objects a viewer reads, so their contents are scanned too. Fail closed: an object
-//   stream is accepted only when it is unfiltered or plain /FlateDecode (one direct, unabbreviated filter and no
-//   /DecodeParms) and inflates within the budget; anything else is refused. A stream dictionary with an indirect
-//   /Filter or /Type is refused, since its kind cannot be known without resolving references.
-// - Other streams (content, fonts, images, xref) are skipped; the raw name scan covers their bytes. A viewer goes where the
-//   cross-reference table points, which could be inside one, or inside a comment or a string: an object that starts
-//   there is refused.
-import { inflateSync } from 'node:zlib';
-import { readStructure, decodeName, MAX_DICT_BYTES, MAX_DEPTH } from './pdf-lexer.js';
+// PDF check at upload (11 Security architecture, "PDF check"): a file is accepted only when all of it is understood.
+// - Every byte belongs to an object, a cross-reference section or white space and comments between them. An object that
+//   a viewer could find anywhere else (in a string, a comment or the data of a stream) is refused.
+// - Objects are numbers, names, strings, arrays, dictionaries and references. Every dictionary key, and the values that
+//   decide what a dictionary does, are held against one list of what is allowed (pdf-allowed.js).
+// - Object streams and cross-reference streams are decoded and read the same way (pdf-streams.js, pdf-xref.js). The
+//   data of other streams (page content, fonts, images) is not read: it cannot hold objects.
+// - Each entry of the cross-reference table must lead to the object it names.
+// One forward pass over the bytes and one over each object stream, so the time is linear in the size. The API runs it in
+// a worker thread with a time and a memory limit (pdf-scan.pool.js).
+import { PdfRefusal, refusal } from './pdf-lexer.js';
+import { ObjectReader } from './pdf-objects.js';
+import { isActive } from './pdf-allowed.js';
+import { decode, isSpace, kindOf, lengthsOf, streamBounds, MAX_INFLATED_BYTES } from './pdf-streams.js';
+import { assertProfile, readIndex, INDEX } from './pdf-contents.js';
+import { XrefEntries } from './pdf-xref.js';
+import { Uses } from './pdf-uses.js';
+import { PageTree } from './pdf-pages.js';
+import { HintStream } from './pdf-hints.js';
 
-export { decodeName, MAX_DICT_BYTES, MAX_DEPTH };
+export { decodeName, MAX_DEPTH } from './pdf-lexer.js';
+export { MAX_INFLATED_BYTES };
 export const MAX_PAGES = 200;
-export const MAX_INFLATED_BYTES = 64 * 1024 * 1024;
 export const MAX_STREAMS = 20_000;
-const MAX_RAW_NAME = 36;
-const ACTIVE = new Set([
-  'JS',
-  'JavaScript',
-  'EmbeddedFile',
-  'EmbeddedFiles',
-  'FileAttachment',
-  'Launch',
-  'RichMedia',
-  'XFA',
-]);
-/** The value of /EF: a dictionary or a reference. Two letters alone also occur by chance in compressed data. */
-const FILES_VALUE = /[\0\t\n\f\r ]*(?:<<|%|\d+[\0\t\n\f\r ]+\d+[\0\t\n\f\r ]+R)/y;
-/**
- * An object that may be a stream: the keyword `obj`, then a dictionary (or a comment before one). Only a stream can keep
- * names from the pass over the raw bytes.
- */
-const OBJECT = /(?<![^\0\t\n\f\r \d<>[\]()%{}])obj(?=[\0\t\n\f\r ]*(?:<<|%))/g;
-// A name ends at PDF whitespace (which includes NUL, unlike JavaScript's \s) or a delimiter.
-const NAME = /\/([^\0\t\n\f\r /<>[\]()%{}]+)/g;
 
-/**
- * Why a PDF could not be checked. 'timed out' and 'too complex' come from the worker limits (pdf-scan.pool.js).
- * @typedef {'too large' | 'unreadable' | 'unsupported compression' | 'too many streams' | 'ambiguous' | 'encrypted' | 'timed out'
- *   | 'too complex' | null} Refusal
- */
-/** @typedef {{ activeContent: string[], pages: number, refused: Refusal }} ScanResult */
-/** @typedef {import('./pdf-dict.js').Dict} Dict */
+/** @typedef {import('./pdf-lexer.js').Reason} Reason */
+/** @typedef {{ activeContent: string[], pages: number, refused: Reason | null, detail: string }} ScanResult */
+/** @typedef {import('./pdf-objects.js').Dict} Dict */
 
-/** @param {string} text @param {number} at where the value of an /EF starts */
-function attachesFile(text, at) {
-  FILES_VALUE.lastIndex = at;
-  return FILES_VALUE.test(text);
-}
+/** An object or a trailer as a viewer that repairs a file looks for them: the keyword, then what it could hold. */
+const STRUCTURE = /(?<![^\0\t\n\f\r \d<>[\]()%{}])(?:obj|trailer)(?=[\0\t\n\f\r ]*(?:<<|\[|%))/g;
+const PRINTABLE = /^[\w.:-]{1,40}$/;
 
-/** Whether a possible stream object starts where the lexer saw none. @param {string} text @param {Set<number>} seen */
-function hidesObject(text, seen) {
-  for (const m of text.matchAll(OBJECT)) if (!seen.has(m.index)) return true;
-  return false;
-}
-
-/** Names and page objects in one piece of PDF text. @param {string} text @param {Set<string>} active */
-function scanNames(text, active) {
-  let pages = 0;
-  let previous = '';
-  for (const m of text.matchAll(NAME)) {
-    // No name the scan looks for is longer than 12 characters, and each takes at most 3 raw bytes (#xx), so a longer
-    // raw name is never decoded: a 20 MB name of escapes costs a pass, not 7 million replacements.
-    const name = m[1].length > MAX_RAW_NAME ? '' : decodeName(m[1]);
-    if (ACTIVE.has(name) || (name === 'EF' && attachesFile(text, m.index + m[0].length))) active.add(name);
-    if (name === 'Page' && previous === 'Type') pages += 1;
-    previous = name;
+class Document {
+  /** @param {Buffer} buf */
+  constructor(buf) {
+    this.buf = buf;
+    this.uses = new Uses();
+    this.reader = new ObjectReader(buf, this.uses);
+    this.budget = { left: MAX_INFLATED_BYTES };
+    this.xref = new XrefEntries();
+    this.pages = new PageTree();
+    this.streamCount = 0;
+    this.objectStart = 0;
+    this.hint = new HintStream();
+    this.hintEnd = 0;
+    /** @type {Map<number, number>} where each object starts */
+    this.starts = new Map();
+    /** @type {Map<number, number[]>} the objects in each object stream */
+    this.packs = new Map();
+    /** @type {Set<number>} where the keywords `obj` and `trailer` stand as structure */
+    this.keywords = new Set();
+    /** @type {Map<number, Set<number>>} the value of each object that is an integer */
+    this.ints = new Map();
+    /** @type {{ start: number, next: number, num: number, once: boolean }[]} streams whose length is another object */
+    this.owed = [];
   }
-  return pages;
+
+  read() {
+    const { buf, reader } = this;
+    if (buf.toString('latin1', 0, 5) !== '%PDF-') throw refusal.malformed('the start of the file');
+    for (;;) {
+      reader.spaceAndComments();
+      if (reader.atEnd()) break;
+      const b = buf[reader.i];
+      if (b >= 0x30 && b <= 0x39) this.object();
+      else this.section();
+    }
+  }
+
+  /** `n g obj … endobj` */
+  object() {
+    const { buf, reader } = this;
+    this.objectStart = reader.i;
+    const num = reader.int();
+    reader.int();
+    this.keywords.add(reader.keyword('obj'));
+    this.starts.set(this.objectStart, num);
+    const value = reader.value();
+    if (this.starts.size === 1) this.hint.announce(value);
+    reader.space();
+    if (value.k === 'dict' && buf[reader.i] === 0x73) this.stream(num, value);
+    else this.plain(num, value);
+    reader.keyword('endobj');
+    if (this.hint.isAt(this.objectStart)) this.hintEnd = reader.i;
+  }
+
+  /** An object that is not a stream. @param {number} num @param {import('./pdf-objects.js').Value} value */
+  plain(num, value) {
+    if (value.k === 'ref') throw refusal.ambiguous('an object that is only a reference');
+    this.uses.onObject(num, value);
+    if (value.k === 'int') this.ints.set(num, (this.ints.get(num) ?? new Set()).add(value.v));
+    if (value.k === 'dict') this.pages.note(num, value);
+  }
+
+  /** @param {number} num @param {Dict} dict */
+  stream(num, dict) {
+    const { buf, reader } = this;
+    reader.keyword('stream');
+    const isHint = this.hint.isAt(this.objectStart);
+    if (!isHint) this.uses.onFixed(dict);
+    this.streamCount += 1;
+    if (this.streamCount > MAX_STREAMS) throw refusal.tooManyStreams();
+    const kind = isHint ? 'hint' : kindOf(dict);
+    const { start, end, next, owedLength } = streamBounds(buf, reader.i, dict);
+    // Contents that are read must have one length only, whatever version of the object that gives it is used.
+    if (owedLength !== null) this.owed.push({ start, next, num: owedLength, once: kind !== 'data' });
+    if (kind !== 'data') this.structure(num, kind, { dict, start, end });
+    reader.i = next;
+    reader.keyword('endstream');
+  }
+
+  /** @param {number} num @param {'objects' | 'xref' | 'profile' | 'hint'} kind @param {import('./pdf-streams.js').Stream} s */
+  structure(num, kind, s) {
+    const data = decode(this.buf, s, this.budget);
+    if (kind === 'profile') assertProfile(data);
+    else if (kind === 'hint') this.hints(s.dict, data);
+    else if (kind === 'objects') this.packed(num, s.dict, data);
+    else {
+      this.xref.sections.add(this.objectStart);
+      this.xref.readStream(data, s.dict);
+      this.trailer(s.dict);
+    }
+  }
+
+  /** The tables of a file written for fast web view; no object may follow them. @param {Dict} dict @param {Buffer} data */
+  hints(dict, data) {
+    this.hint.read(dict, data);
+    if (data.toString('latin1').search(STRUCTURE) !== -1)
+      throw refusal.ambiguous('an object in an unexpected place');
+  }
+
+  /** The objects of an object stream: its index, then each object exactly where the index says. @param {number} num @param {Dict} dict @param {Buffer} data */
+  packed(num, dict, data) {
+    const reader = new ObjectReader(data, this.uses);
+    const { nums, offsets } = readIndex(reader, dict);
+    nums.forEach((inner, i) => {
+      if (!isSpace(data, reader.i, offsets[i])) throw refusal.ambiguous(INDEX);
+      reader.i = offsets[i];
+      this.plain(inner, reader.value());
+    });
+    if (!isSpace(data, reader.i, data.length)) throw refusal.ambiguous('an object stream');
+    if (this.packs.has(num)) throw refusal.ambiguous('an object stream that is given twice');
+    this.packs.set(num, nums);
+  }
+
+  /** A cross-reference table with its trailer, or `startxref`. */
+  section() {
+    const { reader } = this;
+    const at = reader.i;
+    const word = reader.word();
+    if (word.k === 'word' && word.v === 'startxref') this.xref.links.push(reader.int());
+    else if (word.k === 'word' && word.v === 'xref') {
+      this.xref.sections.add(at);
+      this.xref.readTable(reader);
+      this.keywords.add(reader.keyword('trailer'));
+      const dict = reader.value();
+      if (dict.k !== 'dict') throw refusal.malformed('the trailer');
+      this.uses.onFixed(dict);
+      this.trailer(dict);
+    } else throw refusal.malformed('unexpected bytes');
+  }
+
+  /** @param {Dict} dict a trailer, or the dictionary of a cross-reference stream */
+  trailer({ entries }) {
+    for (const key of ['Prev', 'XRefStm']) {
+      const at = entries.get(key);
+      if (at?.k === 'int') this.xref.links.push(at.v);
+      else if (at) throw refusal.ambiguous('the trailer');
+    }
+    const root = entries.get('Root');
+    if (root === undefined) return;
+    if (root.k !== 'ref') throw refusal.ambiguous('the trailer');
+    this.pages.roots.add(root.v);
+  }
+
+  /** @param {Document['owed'][number]} owed */
+  assertLength({ start, next, num, once }) {
+    const given = this.ints.get(num);
+    const right = lengthsOf(this.buf, start, next).some((length) => given?.has(length));
+    if (!right || (once && given?.size !== 1))
+      throw refusal.ambiguous('a stream that is not as long as it says');
+  }
+
+  /** The checks that need every object. */
+  finish() {
+    const { buf } = this;
+    this.xref.verify(buf, this);
+    this.pages.verify();
+    this.hint.verify(buf, this.hintEnd);
+    for (const m of buf.toString('latin1').matchAll(STRUCTURE))
+      if (!this.keywords.has(m.index)) throw refusal.ambiguous('an object in an unexpected place');
+    for (const owed of this.owed) this.assertLength(owed);
+    this.uses.verify();
+  }
 }
 
-/**
- * The value of a stream dictionary key: its names (one, or the names of an array), or 'indirect' / 'other', or null
- * when the key is absent. @param {Dict | null} dict @param {string} key @returns {string[] | 'indirect' | 'other' | null}
- */
-function valueOf(dict, key) {
-  const v = dict?.entries.get(key);
-  if (v === undefined) return null;
-  return typeof v === 'number' ? 'other' : v;
-}
-
-/** Data kept in another file, and the short names some viewers take for /Filter and /DecodeParms. */
-const OTHER_ENCODING = ['F', 'FFilter', 'FDecodeParms', 'DP'];
-
-/**
- * How to treat one stream: 'skip' (it cannot define objects), 'plain' or 'flate' (an object stream to scan), or a
- * refusal. @param {Dict | null} dict @returns {'skip' | 'plain' | 'flate' | Refusal}
- */
-function kindOf(dict) {
-  if (dict?.duplicate) return 'ambiguous'; // a viewer may take either value of a repeated key
-  const type = valueOf(dict, 'Type');
-  const filter = valueOf(dict, 'Filter');
-  if (type === 'indirect' || filter === 'indirect') return 'unsupported compression';
-  const objStm = isObjectStream(dict, type);
-  if (objStm !== true) return objStm ? objStm : 'skip';
-  if (OTHER_ENCODING.some((key) => valueOf(dict, key) !== null)) return 'unsupported compression';
-  return objectStreamKind(filter, valueOf(dict, 'DecodeParms'));
-}
-
-/** What an object stream starts with, after white space: the first pair of its index, or a comment before it. */
-const INDEX_START = /^[\0\t\n\f\r ]*(?:%|[+-]?\d+(?:[\0\t\n\f\r ]+[+-]?\d|[\0\t\n\f\r ]*%))/;
-
-/**
- * A colour profile (ICCBased) has /N, its number of colours, but neither /First nor /Type /ObjStm. It is told from an
- * object stream with those keys left out by its data, which does not start with an index: no viewer can read objects
- * from it. @param {Dict | null} dict @param {string} text its data
- */
-const isColourProfile = (dict, text) =>
-  valueOf(dict, 'Type') === null && valueOf(dict, 'First') === null && !INDEX_START.test(text);
-
-/**
- * A viewer reads an object stream through the cross-reference stream and needs only /N and /First, so a stream with
- * either one is treated as an object stream whatever its /Type says (but see isColourProfile); an indirect /N or
- * /First cannot be checked.
- * @param {Dict | null} dict @param {ReturnType<typeof valueOf>} type @returns {boolean | 'unsupported compression'}
- */
-function isObjectStream(dict, type) {
-  const n = valueOf(dict, 'N');
-  const first = valueOf(dict, 'First');
-  if (n === 'indirect' || first === 'indirect') return 'unsupported compression';
-  return (Array.isArray(type) && type.includes('ObjStm')) || n !== null || first !== null;
-}
-
-/** @param {ReturnType<typeof valueOf>} filter @param {ReturnType<typeof valueOf>} parms */
-function objectStreamKind(filter, parms) {
-  if (filter === null) return 'plain';
-  const flate = Array.isArray(filter) && filter.length === 1 && filter[0] === 'FlateDecode';
-  return flate && parms === null ? 'flate' : 'unsupported compression';
-}
-
-/**
- * Classifies the first stream dictionary in `text` (for tests and callers holding dictionary text).
- * @param {string} text @returns {'skip' | 'plain' | 'flate' | Refusal}
- */
-export function classify(text) {
-  const { streams, refused } = readStructure(Buffer.from(`${text}\nstream\n\nendstream`, 'latin1'), 1);
-  const kind = streams[0] ? kindOf(streams[0].dict) : 'skip';
-  return kind === 'skip' ? (refused ?? kind) : kind;
-}
-
-/** @param {Buffer} data @param {number} budget @returns {Buffer | 'too large' | 'unreadable'} */
-function inflate(data, budget) {
+/** @param {Document} doc @returns {{ refused: Reason | null, detail: string }} */
+function outcome(doc) {
   try {
-    return inflateSync(data, { maxOutputLength: budget + 1 });
+    doc.read();
+    doc.finish();
+    return { refused: null, detail: '' };
   } catch (err) {
-    return err instanceof RangeError ? 'too large' : 'unreadable';
+    if (err instanceof PdfRefusal) return { refused: err.reason, detail: err.detail };
+    throw err;
   }
-}
-
-/**
- * The contents of one object stream to scan: the plain data, or the data inflated within the budget; or a refusal.
- * @param {Buffer} pdf @param {import('./pdf-lexer.js').Stream} s @param {'plain' | 'flate'} kind @param {number} budget
- */
-const contentsOf = (pdf, s, kind, budget) =>
-  kind === 'plain' ? pdf.subarray(s.start, s.end) : inflate(pdf.subarray(s.start, s.end), budget);
-
-/**
- * Scans one stream: an object stream's contents are name-scanned and lexed; any other stream is skipped.
- * @param {Buffer} pdf @param {import('./pdf-lexer.js').Stream} s
- * @param {{ budget: { left: number }, active: Set<string>, count: { raw: number },
- *   lex: (data: Buffer, nested: boolean) => { refused: Refusal } }} st
- * @returns {Refusal}
- */
-function scanStream(pdf, s, { budget, active, count, lex }) {
-  const kind = kindOf(s.dict);
-  if (kind === 'skip') return null;
-  if (kind !== 'flate' && kind !== 'plain') return kind;
-  const data = contentsOf(pdf, s, kind, budget.left);
-  if (typeof data === 'string') return data;
-  const text = data.toString('latin1');
-  if (kind === 'flate') {
-    budget.left -= data.length;
-    if (budget.left < 0) return 'too large';
-    count.raw += scanNames(text, active);
-  }
-  if (isColourProfile(s.dict, text)) return null;
-  return lex(data, true).refused;
 }
 
 /** @param {Buffer} pdf @returns {ScanResult} */
 export function scanPdf(pdf) {
-  /** @type {Set<string>} */
-  const active = new Set();
-  // Pages two ways, keeping the larger: name pairs in the raw bytes, and dictionaries read by the lexer (which sees
-  // through comments, leaf pages without /Type and the page tree's /Count).
-  const text = pdf.toString('latin1');
-  const count = { raw: scanNames(text, active), lexed: 0, tree: 0 };
-  const result = (/** @type {Refusal} */ refused) => ({
-    activeContent: [...active].sort(),
-    pages: Math.max(count.raw, count.lexed, count.tree),
-    refused,
-  });
-  /** Adds one lexed piece; a refusal, or a stream or object where none can be, stops the scan. @param {Buffer} data @param {boolean} nested */
-  const lex = (data, nested) => {
-    const s = readStructure(data, MAX_STREAMS);
-    count.lexed += s.pages;
-    count.tree = Math.max(count.tree, s.maxCount);
-    const hiding = nested ? s.streams.length > 0 : hidesObject(text, s.objects);
-    return { streams: s.streams, refused: s.refused ?? (hiding ? 'ambiguous' : null) };
-  };
-  const top = lex(pdf, false);
-  if (top.refused) return result(top.refused);
-  const budget = { left: MAX_INFLATED_BYTES };
-  for (const s of top.streams) {
-    const refused = scanStream(pdf, s, { budget, active, count, lex });
-    if (refused) return result(refused);
-  }
-  return result(null);
+  const doc = new Document(pdf);
+  const { refused, detail } = outcome(doc);
+  const names = [...doc.uses.names].sort();
+  const activeContent = names.filter(isActive);
+  const others = names
+    .filter((n) => !isActive(n))
+    .map((n) => (PRINTABLE.test(n) ? `/${n}` : 'an unusual name'));
+  const pages = doc.pages.count();
+  if ((refused && refused !== 'not allowed') || others.length === 0)
+    return { activeContent, pages, refused, detail };
+  return { activeContent, pages, refused: 'not allowed', detail: [...new Set(others)].join(', ') };
 }

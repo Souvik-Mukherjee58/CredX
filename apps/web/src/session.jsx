@@ -10,6 +10,7 @@ import {
 } from './api/client.js';
 import { rememberUser } from './lib/return-path.js';
 import { listenToOtherTabs } from './lib/session-broadcast.js';
+import { DEFAULT_ZONE } from './lib/dates.js';
 import { afterRefreshFailure } from './lib/session-retry.js';
 
 /** @typedef {'loading' | 'waiting' | 'failed' | 'ready'} StartPhase the first refresh: running, to be retried, given up, answered */
@@ -112,13 +113,18 @@ export function SessionProvider({ children }) {
       identity.current = nextIdentity;
       if (next) rememberUser(next.user.id);
       else if (reason !== 'expired') rememberUser(null);
-      setState({ session: next, endedBy: next ? null : reason });
+      setState((shown) => {
+        if (next) return { session: next, endedBy: null };
+        // A refused refresh ends nothing where no session was open: at the first visit, or after it has ended already.
+        return shown.session || reason !== 'expired' ? { session: null, endedBy: reason } : shown;
+      });
     });
     let stopFollowing = () => {};
     const stopListening = listenToOtherTabs((message) => {
       stopFollowing();
+      if (!identity.current) return; // nothing to end or to compare here, and perhaps a login on its way
       if (message === 'logout') setClientSession(null, 'logout');
-      else if (identity.current) stopFollowing = followOtherLogin();
+      else stopFollowing = followOtherLogin();
     });
     return () => {
       stopFollowing();
@@ -129,8 +135,10 @@ export function SessionProvider({ children }) {
   const { phase, retryStart } = useSessionStart();
   useProactiveRefresh(session);
 
+  // A session that opened, and perhaps ended since, answers what a failed start left open.
+  const known = session !== null || endedBy !== null;
   return (
-    <SessionContext.Provider value={{ session, phase: session ? 'ready' : phase, endedBy, retryStart }}>
+    <SessionContext.Provider value={{ session, phase: known ? 'ready' : phase, endedBy, retryStart }}>
       {children}
     </SessionContext.Provider>
   );
@@ -138,6 +146,12 @@ export function SessionProvider({ children }) {
 
 export function useSession() {
   return useContext(SessionContext);
+}
+
+/** The time zone of the organization's dates. */
+export function useTimeZone() {
+  const { session } = useSession();
+  return session?.organization.timeZone ?? DEFAULT_ZONE;
 }
 
 /** Display gating only; the API enforces every permission. */
