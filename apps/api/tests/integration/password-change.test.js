@@ -190,7 +190,8 @@ describe('POST /auth/password at the same moment as something else', () => {
 
 describe('the rate limit of POST /auth/password', () => {
   it('has the strict budget of a login, per user', async () => {
-    const strict = await createTestApp({ AUTH_RATE_LIMIT_PER_MINUTE: '3' });
+    const now = new Date(); // stands still, so that all requests count in one minute
+    const strict = await createTestApp({ AUTH_RATE_LIMIT_PER_MINUTE: '3' }, { now: () => now });
     try {
       const o = await registerOrg(t.api());
       const send = () =>

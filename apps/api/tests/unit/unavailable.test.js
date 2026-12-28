@@ -40,6 +40,11 @@ describe('ADR-0021 store-unavailable classification', () => {
     expect(isUnavailable(new MongoGridFSChunkError('ChunkIsMissing'))).toBe(false);
   });
 
+  it('treats a host whose name or address is gone, as that of a stopped container, as unavailable', () => {
+    for (const code of ['ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH'])
+      expect(isUnavailable(withCode(code))).toBe(true);
+  });
+
   it('treats a server without disk space, memory or free connections as unavailable', () => {
     for (const code of ['53100', '53200', '53300']) expect(isUnavailable(withCode(code))).toBe(true);
   });

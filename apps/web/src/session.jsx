@@ -122,8 +122,9 @@ export function SessionProvider({ children }) {
     let stopFollowing = () => {};
     const stopListening = listenToOtherTabs((message) => {
       stopFollowing();
+      if (!identity.current) return; // nothing to end or to compare here, and perhaps a login on its way
       if (message === 'logout') setClientSession(null, 'logout');
-      else if (identity.current) stopFollowing = followOtherLogin();
+      else stopFollowing = followOtherLogin();
     });
     return () => {
       stopFollowing();

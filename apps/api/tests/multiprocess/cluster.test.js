@@ -151,6 +151,8 @@ afterAll(async () => {
 
 describe('three API processes and two workers share one state', () => {
   it('the auth rate limit is one budget across processes, not one per process', async () => {
+    // The limit counts by the minute of the clock, and these processes have no other: not across the end of one.
+    await until(() => new Date().getSeconds() < 45);
     const ip = freshIp();
     const statuses = [];
     for (let i = 0; i < 15; i += 1)

@@ -23,7 +23,7 @@ file is in git history (commit f77f7a3).
       linearized files with a script, an attachment, a launch action or a false /H refused.
       Not tested: a file linearized by Acrobat itself; none was at hand.
 - [x] Task 5 Find and move the real scaling limit (e7df5d1; docs/operations/capacity.md)
-- [ ] Task 6 Independent review until it is really clean
+- [ ] Task 6 Independent review until it is really clean (ten rounds done, goal not reached)
       - Round 1 (whole system at 8193d86 plus Task 5): 2 high, 1 medium, 4 low; all fixed, each
         with a test that failed first.
         1. High: a draft could move to, and be submitted for, a product that does not accept
@@ -128,5 +128,18 @@ file is in git history (commit f77f7a3).
         6. Low: the drift alert fired on a handful of applications (LG-18).
         7. Low: undoing the drift function's migration in two steps breaks it: known (LG-12).
         8. Low: an upload cut off by the client was logged as a failure of the server.
+      - CI on 1d616da failed: two new tests about slow readers did not really hold the reader back. They
+        passed on Windows by their timing only. They now hold the answer itself, and fail when the limit
+        or the cut-off is taken out. The code of the application did not change.
+      - The full suite before that push failed once: the test of the shared login limit began at 04:27:59.544
+        and ran into the next minute, where the limit starts again, as documented. It now starts early
+        enough in a minute; two others with the same weakness use a clock that stands still.
+      - Round 10 (1d616da), the last: 1 medium, 2 low; all fixed, each with a test that failed first.
+        1. Medium: a migration process that was killed left the lock of knex taken, so every later
+           migration was refused until somebody changed the database by hand.
+        2. Low: PostgreSQL whose host name no longer resolves (a stopped container) gave 500, not 503.
+        3. Low: a login on its way was dropped when another tab logged out in the same moment.
+      - **The goal of two clean rounds in a row was not reached.** No round was clean, and nobody has
+        reviewed the fixes of round 10.
 - [ ] Task 7 Final checks
 - [ ] Report

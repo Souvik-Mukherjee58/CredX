@@ -64,6 +64,19 @@ async function assertAlone(db) {
 }
 
 /**
+ * A killed migration leaves the lock of knex taken for good, and every later one would be refused. Called with the lock
+ * of assertAlone, so no process of this version is at work. The previous version takes only the lock of knex: it keeps it
+ * while another session of the migration role is doing something. @param {import('knex').Knex} db @param {object} config
+ */
+async function freeAbandonedLock(db, config) {
+  const { rows } = await db.raw(
+    `SELECT count(*)::int AS busy FROM pg_stat_activity
+     WHERE datname = current_database() AND usename = current_user AND pid <> pg_backend_pid() AND state <> 'idle'`,
+  );
+  if (rows[0].busy === 0) await db.migrate.forceFreeMigrationsLock(config);
+}
+
+/**
  * @param {string} url @param {Command} [command]
  * @param {{ yes?: boolean, nodeEnv?: string }} [opts] for rollback-all only
  * @returns {Promise<string[]>} the migrations applied or undone
@@ -74,6 +87,7 @@ export async function migrate(url, command = 'latest', opts = {}) {
   try {
     await assertAlone(db);
     const config = { directory: dir, loadExtensions: ['.js'] };
+    await freeAbandonedLock(db, config);
     if (command === 'latest') {
       const [, pending] = await db.migrate.list(config);
       if (pending.length > 0) await dropUnfinishedIndexes(db);

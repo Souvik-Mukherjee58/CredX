@@ -86,7 +86,7 @@ const up = await fetch(`${BASE}/api/v1/borrowers/${borrower.id}/documents`, {
 const doc = (await up.json()).data;
 console.log(`created organization, product, borrower, application ${app.referenceNo} and document ${doc.id}`);
 
-// Stores first, then the API once they are healthy: the API exits at start-up if a store is unreachable.
+// Stores first, then the API once they are healthy, so that what is read back does not depend on how it reconnects.
 execFileSync('docker', [...COMPOSE, 'restart', 'postgres', 'mongo', 'redis'], { stdio: 'inherit' });
 execFileSync('docker', [...COMPOSE, 'up', '-d', '--wait', 'postgres', 'mongo', 'redis'], {
   stdio: 'inherit',

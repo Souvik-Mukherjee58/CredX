@@ -182,6 +182,7 @@ const UNAVAILABLE_CODES = new Set([
   'ECONNREFUSED',
   'ECONNRESET',
   'ETIMEDOUT',
+  ...['ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH'], // its name or address is gone, as in a stopped container
   'EPIPE',
   '57P01',
   '57P02',
@@ -191,10 +192,7 @@ const UNAVAILABLE_CODES = new Set([
   '53100',
   '53200',
   '53300',
-  '08000',
-  '08001',
-  '08003',
-  '08006',
+  ...['08000', '08001', '08003', '08006'],
 ]);
 /** By name: knex's pool, and the MongoDB driver's connection failures, which have no code. */
 const UNAVAILABLE_NAMES = new Set(['KnexTimeoutError', 'MongoNetworkError', 'MongoNetworkTimeoutError']);

@@ -32,12 +32,20 @@ async function setUp(env) {
     download: (/** @type {string} */ id) =>
       t.api().get(`/api/v1/documents/${id}/content`).set(bearer(o.token)),
     /**
-     * Asks for a document over a connection that takes nothing. Corked on the server's side, because how much a system
-     * buffers for a client that does not read differs: Windows takes the whole file at once.
-     * @param {string} id @returns {Promise<http.ClientRequest>}
+     * Asks for a document over a connection that takes nothing, and resolves once the answer is stuck in it. The writes
+     * are held on the server's side, because how much a system buffers for a client that does not read differs: Windows
+     * takes a whole document at once. `leave` closes the connection, as a person who closes the page does.
+     * @param {string} id @returns {Promise<{ leave: () => void }>}
      */
     async stall(id) {
-      server.once('connection', (socket) => socket.cork());
+      /** @type {(() => void)[]} */
+      const held = [];
+      server.once('connection', (/** @type {any} */ socket) => {
+        for (const method of ['_write', '_writev']) {
+          const write = socket[method];
+          socket[method] = (/** @type {unknown[]} */ ...args) => held.push(() => write.apply(socket, args));
+        }
+      });
       const req = http.get({
         port,
         host: '127.0.0.1',
@@ -46,8 +54,13 @@ async function setUp(env) {
         headers: { Authorization: `Bearer ${o.token}` },
       });
       req.on('error', () => undefined);
-      await until(() => activity.downloading() === 1);
-      return req;
+      await until(() => held.length > 0);
+      return {
+        leave() {
+          req.destroy();
+          for (const write of held) write();
+        },
+      };
     },
     async close() {
       server.closeAllConnections();
@@ -68,7 +81,7 @@ it('beyond DOWNLOAD_CONCURRENCY a download is 503 with Retry-After, until a read
       'SERVICE_UNAVAILABLE',
       '5',
     ]);
-    held.destroy();
+    held.leave();
     await until(() => s.activity.downloading() === 0);
     // One after the other, more often than there are places: each gives its place back, also one that fails.
     expect((await s.download(id)).status).toBe(200);
@@ -84,6 +97,7 @@ it('a reader that takes nothing for DOWNLOAD_STALL_TIMEOUT_MS is cut off and giv
   try {
     const { id } = (await s.upload()).body.data;
     await s.stall(id);
+    expect(s.activity.downloading()).toBe(1);
     await until(() => s.activity.downloading() === 0);
     expect((await s.download(id)).status).toBe(200);
   } finally {

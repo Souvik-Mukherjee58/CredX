@@ -229,7 +229,11 @@ describe('who may create a link, and what is kept of it', () => {
   });
 
   it('has the strict limit of a login, per address', async () => {
-    const strict = await createTestApp({ AUTH_RATE_LIMIT_PER_MINUTE: '3', TRUST_PROXY_HOPS: '1' });
+    const now = new Date(); // stands still, so that all requests count in one minute
+    const strict = await createTestApp(
+      { AUTH_RATE_LIMIT_PER_MINUTE: '3', TRUST_PROXY_HOPS: '1' },
+      { now: () => now },
+    );
     const address = `10.${Array.from(randomBytes(3)).join('.')}`; // its own: the limit counts what other tests sent
     try {
       const statuses = [];

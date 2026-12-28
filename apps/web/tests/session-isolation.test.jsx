@@ -153,6 +153,30 @@ describe('logout across tabs', () => {
     expect(client.getQueryCache().getAll()).toHaveLength(0);
     other.close();
   });
+
+  it('a logout in another tab does not throw away a login on its way in a tab without a session', async () => {
+    const other = new BroadcastChannel(SESSION_CHANNEL);
+    const answer = gate();
+    let asked = false;
+    server.use(
+      http.post(`${f.BASE}/auth/login`, async () => {
+        asked = true;
+        await answer.opened;
+        return HttpResponse.json(f.envelope(f.session()));
+      }),
+    );
+    const { user } = renderAt('/login', { role: null });
+    await heading('Log in');
+    await user.type(screen.getByLabelText('Email'), 'b@example.com');
+    await user.type(screen.getByLabelText('Password'), 'correct-horse-battery-staple');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    await waitFor(() => expect(asked).toBe(true));
+    other.postMessage({ type: 'logout' });
+    await new Promise((resolve) => setTimeout(resolve, 50)); // the message has arrived
+    answer.open();
+    await heading('Dashboard');
+    other.close();
+  });
 });
 
 describe('without BroadcastChannel', () => {
