@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { createTestApp } from '../helpers/harness.js';
-import { lockWaiter, pause, until } from '../helpers/waits.js';
+import { pause, until } from '../helpers/waits.js';
 import { migrate } from '../../scripts/migrate.js';
 
 const MIGRATION = '20261228000005_case_queue_indexes.js';
@@ -49,7 +49,7 @@ it('a second migration process leaves alone the index that the first one is stil
   await until(async () => (await isValid())[0]?.indisvalid === false);
   const second = run().catch((err) => err);
   // The second one refuses, or (as it once did) waits to drop the index.
-  await Promise.race([second, lockWaiter(t.admin, ['relation', 'virtualxid'], 2)]);
+  await Promise.race([second, pause(5000)]);
   await open.rollback();
   expect(await first).toHaveLength(1);
   expect(await second).toMatchObject({ message: expect.stringContaining('another migration') });

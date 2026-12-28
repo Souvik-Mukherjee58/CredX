@@ -9,9 +9,12 @@ const MB = 1024 * 1024;
 const SIZES_MB = [1, 5, 20];
 /**
  * Linear growth: from 5 MB to 20 MB the time grows about 4x; a quadratic check grows 16x. The fastest of two runs is
- * compared, so one scheduling hiccup cannot fail it, and very short runs are floored at 20 ms.
+ * compared, and very short runs are floored at 20 ms. On a busy machine one run can take three times as long as another,
+ * so a growth that looks too large is measured again: more runs bring both times closer to the real ones, and a
+ * quadratic check stays too slow in all of them.
  */
 const MAX_GROWTH = 9;
+const MAX_ROUNDS = 6;
 
 /** Repeats `unit` to about `bytes` bytes. @param {string} unit @param {number} bytes */
 const fill = (unit, bytes) => unit.repeat(Math.max(1, Math.floor(bytes / unit.length)));
@@ -89,20 +92,20 @@ describe('linear PDF check on hostile input', () => {
   it.each(SHAPES)(
     '%s: linear up to 20 MB with a fixed outcome',
     (_name, build, refused) => {
-      /** @type {Record<number, number>} */
-      const ms = {};
-      for (const mb of SIZES_MB) {
-        const input = build(mb * MB);
-        let best = Infinity;
-        for (let run = 0; run < 2; run += 1) {
-          const started = performance.now();
-          const result = scanPdf(input);
-          best = Math.min(best, performance.now() - started);
-          expect({ mb, refused: result.refused, detail: result.detail }).toMatchObject({ mb, refused });
+      const inputs = SIZES_MB.map((mb) => ({ mb, input: build(mb * MB), ms: Infinity }));
+      let growth = Infinity;
+      for (let round = 0; round < MAX_ROUNDS && growth >= MAX_GROWTH; round += 1) {
+        for (const size of inputs) {
+          for (let run = 0; run < 2; run += 1) {
+            const started = performance.now();
+            const result = scanPdf(size.input);
+            size.ms = Math.min(size.ms, performance.now() - started);
+            const { mb } = size;
+            expect({ mb, refused: result.refused, detail: result.detail }).toMatchObject({ mb, refused });
+          }
         }
-        ms[mb] = best;
+        growth = Math.max(inputs[2].ms, 20) / Math.max(inputs[1].ms, 20);
       }
-      const growth = Math.max(ms[20], 20) / Math.max(ms[5], 20);
       expect({ growth, linear: growth < MAX_GROWTH }).toMatchObject({ linear: true });
     },
     120_000,

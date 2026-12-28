@@ -140,9 +140,14 @@ file is in git history (commit f77f7a3).
         2. Low: PostgreSQL whose host name no longer resolves (a stopped container) gave 500, not 503.
         3. Low: a login on its way was dropped when another tab logged out in the same moment.
       - CI on e2b0348: the pull-request run passed, the push run failed in the new test of the killed
-        migration. The fix asked whether another session was active, but PostgreSQL still lists a killed
-        session as active for a moment after its locks are free (measured: 8 of 3,411 kills). It now asks
-        whether another session holds locks (0 of 3,411).
+        migration. The first explanation, a killed session that is still listed as active after its locks
+        are free, is real (8 of 3,411 kills; fixed in 09a4c7d, which asks for locks), but it was not the
+        cause: the test failed again locally. The cause was the test before it, which left a loop behind
+        that kept querying as the migration role. With the loop 3 of 4 runs of the file fail, without it
+        none of 4 (the test repeated 26 times in each).
+      - A timing test of the PDF check failed once on a busy machine (growth 10.2, limit 9). Measured
+        alone the check is linear (5 to 20 MB: 4.6 times). The test now measures again before it judges,
+        with the same limit, and still fails for a check with a quadratic part.
       - **The goal of two clean rounds in a row was not reached.** No round was clean, and nobody has
         reviewed the fixes of round 10.
 - [ ] Task 7 Final checks
