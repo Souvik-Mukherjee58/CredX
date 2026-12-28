@@ -4,6 +4,11 @@
 
 export const PSI_WARN = 0.1;
 export const PSI_ALERT = 0.25;
+/**
+ * Fewer scores than this say nothing about drift: with 20 of them, inputs drawn from the training data itself reach the
+ * alert four times in five, with 100 not once in 200 trials.
+ */
+export const MIN_SCORES = 100;
 const EPSILON = 1e-6;
 
 /** PSI of two count vectors over the same bins; 0 when either is empty. @param {number[]} expected @param {number[]} actual */
@@ -28,7 +33,8 @@ export const level = (value) => {
 
 /**
  * PSI per feature from the bins chosen for each recent score (one array of bin indexes per score). `counted` is the
- * number of scores whose bin index for that feature is valid for the model; any other is left out of the PSI.
+ * number of scores whose bin index for that feature is valid for the model; any other is left out of the PSI. Below
+ * MIN_SCORES the level is normal, whatever the PSI.
  * @param {import('./scorer.js').Model} model @param {number[][]} scoredBins
  */
 export function featureDrift(model, scoredBins) {
@@ -46,6 +52,6 @@ export function featureDrift(model, scoredBins) {
       f.bins.map((b) => b.trainCount),
       live,
     );
-    return { feature: f.name, psi: value, level: level(value), counted };
+    return { feature: f.name, psi: value, level: counted < MIN_SCORES ? 'normal' : level(value), counted };
   });
 }

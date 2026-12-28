@@ -198,9 +198,9 @@ const UNAVAILABLE_CODES = new Set([
 ]);
 /** By name: knex's pool, and the MongoDB driver's connection failures, which have no code. */
 const UNAVAILABLE_NAMES = new Set(['KnexTimeoutError', 'MongoNetworkError', 'MongoNetworkTimeoutError']);
-// pg reports a dropped socket in several wordings; all mean the connection, not the query, failed.
+// pg words a dropped socket in several ways, and mongodb a server it has not reached; the connection failed, not the query.
 const UNAVAILABLE_MESSAGES =
-  /Connection terminated|Connection ended unexpectedly|Client has encountered a connection error|not queryable|terminating connection|Timeout acquiring a connection|connect ECONNREFUSED|^timeout expired$/;
+  /Connection terminated|Connection ended unexpectedly|Client has encountered a connection error|not queryable|terminating connection|Timeout acquiring a connection|connect ECONNREFUSED|^timeout expired$|^Server selection timed out|^Topology is closed$/;
 
 /** @param {unknown} err @returns {boolean} true when the store could not be reached, dropped the connection or cannot work now */
 export function isUnavailable(err) {

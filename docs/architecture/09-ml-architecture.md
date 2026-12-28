@@ -194,7 +194,7 @@ The states are defined in the ModelVersion state machine in [06 Domain model](06
    - **Python checks the hash:** Python loads the artifact from the read-only models volume and refuses it if the SHA-256 does not match.
    - **Status check:** Python loads only versions Node asks for, and Node asks only for APPROVED versions.
 6. **Monitor.**
-   - **Drift:** daily PSI per top-10 feature and for the score, computed from inference records against the training distribution (FR-ML-03). PSI 0.1 to 0.25 is a warning; above 0.25 is an alert.
+   - **Drift:** daily PSI per top-10 feature and for the score, computed from inference records against the training distribution (FR-ML-03). PSI 0.1 to 0.25 is a warning; above 0.25 is an alert. Neither is raised below 100 scored applications, where chance alone moves the PSI that far.
    - **Response:** alerts create a review task for the RISK_MANAGER and **never** start retraining automatically.
    - **Performance:** tracked as outcomes mature.
 7. **Retire.** A replaced or withdrawn version becomes RETIRED. Its inference records keep their version for audit (NFR-AUD-01).

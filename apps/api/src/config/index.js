@@ -69,6 +69,10 @@ const schema = z.object({
   PDF_SCAN_QUEUE: int(16),
   // Uploads whose bodies may be read at once (each buffers up to 20 MB): beyond it, 503.
   UPLOAD_CONCURRENCY: z.coerce.number().int().min(1).default(8),
+  // Downloads under way at once (each holds its document, up to 20 MB, until it is sent): beyond it, 503. A reader that
+  // takes nothing for the stall time is cut off.
+  DOWNLOAD_CONCURRENCY: z.coerce.number().int().min(1).default(8),
+  DOWNLOAD_STALL_TIMEOUT_MS: limitMs(30_000),
 });
 
 /** @typedef {z.infer<typeof schema>} Config */

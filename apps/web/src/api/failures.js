@@ -29,6 +29,10 @@ const WHAT_NEXT = {
   'keyed write': 'Your change may have been saved. Sending it again unchanged is safe.',
 };
 
+/** @param {{ method?: string, idempotent?: boolean }} opts @returns {Sent} */
+export const sentBy = ({ method = 'GET', idempotent }) =>
+  method === 'GET' ? 'read' : idempotent ? 'keyed write' : 'write';
+
 /** The server did not answer: too slow, or unreachable. */
 export class UnansweredError extends Error {
   /** @param {'TIMEOUT' | 'NETWORK'} code @param {Sent} sent */
@@ -56,3 +60,11 @@ export function deadline(owner, ms) {
     error: (sent) => new UnansweredError(late.signal.aborted ? 'TIMEOUT' : 'NETWORK', sent),
   };
 }
+
+/** @param {Response} res @param {ErrorBody} body */
+export const isExpired = (res, body) => res.status === 401 && body?.error?.code === 'TOKEN_EXPIRED';
+/**
+ * The proxy's own 502 or 504: the API could not be reached, or was lost before it answered, perhaps after a commit.
+ * @param {Response} res @param {ErrorBody} body
+ */
+export const isFromProxy = (res, body) => (res.status === 502 || res.status === 504) && !body?.error;

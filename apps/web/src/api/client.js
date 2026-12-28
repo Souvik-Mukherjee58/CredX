@@ -6,7 +6,11 @@ import { withTabLock } from './tab-lock.js';
 import {
   ApiError,
   SessionEndedError,
+  UnansweredError,
   deadline,
+  isExpired,
+  isFromProxy,
+  sentBy,
   REQUEST_TIMEOUT_MS,
   TRANSFER_TIMEOUT_MS,
 } from './failures.js';
@@ -25,8 +29,9 @@ export {
 /** @typedef {(session: Session | null, reason: EndReason) => void} SessionListener */
 /**
  * @typedef {{ method?: string, body?: unknown, ifMatch?: number, form?: FormData, file?: boolean, idempotent?: boolean,
- *   idempotencyKey?: string, usesCookie?: boolean }} RequestOptions `file` when the answer is a file, not JSON;
- *   `usesCookie` for the routes that read the refresh cookie and so ask for the X-CSRF header
+ *   idempotencyKey?: string, usesCookie?: boolean, holdsLock?: boolean }} RequestOptions `file` when the answer is a file,
+ *   not JSON; `usesCookie` for the routes that read the refresh cookie and so ask for the X-CSRF header; `holdsLock` when
+ *   the caller has the tab lock, which a refresh would otherwise wait for
  */
 
 const BASE = import.meta.env.VITE_API_BASE_PATH ?? '/api/v1';
@@ -161,8 +166,12 @@ async function attempt(path, opts, done = {}) {
   const body = await readBody(res, opts, limit);
   limit.done();
   assertStillCurrent(owner);
+  if (isFromProxy(res, body)) {
+    if (opts.idempotent && !done.resent) return attempt(path, opts, { ...done, resent: true });
+    throw new UnansweredError('NETWORK', sentBy(opts));
+  }
   if (!done.refreshed && isExpired(res, body)) {
-    await refresh();
+    await (opts.holdsLock ? refreshRequest(owner) : refresh());
     assertStillCurrent(owner);
     return attempt(path, opts, { ...done, refreshed: true });
   }
@@ -170,9 +179,6 @@ async function attempt(path, opts, done = {}) {
   return { body };
 }
 
-/** @param {RequestOptions} opts @returns {import('./failures.js').Sent} */
-const sentBy = ({ method = 'GET', idempotent }) =>
-  method === 'GET' ? 'read' : idempotent ? 'keyed write' : 'write';
 /** @param {RequestOptions} opts */
 const limitFor = (opts) => (opts.form || opts.file ? TRANSFER_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 
@@ -203,8 +209,18 @@ async function readBody(res, opts, limit) {
     return null;
   });
 }
-/** @param {Response} res @param {import('./failures.js').ErrorBody} body */
-const isExpired = (res, body) => res.status === 401 && body?.error?.code === 'TOKEN_EXPIRED';
+/**
+ * Asks the API to end the session. Its answer clears the refresh cookie, so it holds the tab lock: a login in another tab
+ * waits, and keeps the cookie it gets. Not sent when the session has ended or changed hands before its turn came.
+ * @param {string} path @param {RequestOptions} [opts]
+ */
+function endOnServer(path, opts) {
+  const owner = current.signal;
+  return withTabLock(async () => {
+    assertStillCurrent(owner);
+    await api(path, { ...opts, method: 'POST', holdsLock: true });
+  });
+}
 
 /**
  * Always signs out here and in the other tabs. When the server did not confirm it, the reason says so, because the
@@ -216,7 +232,7 @@ export async function logout() {
   /** @type {EndReason} */
   let reason = 'logout';
   try {
-    await api('/auth/logout', { method: 'POST', usesCookie: true });
+    await endOnServer('/auth/logout', { usesCookie: true });
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 401)) reason = 'logout-unconfirmed';
   }
@@ -227,7 +243,7 @@ export async function logout() {
 
 /** Ends every session of the user. Unlike logout, a failure keeps this session: the other devices are still logged in. */
 export async function logoutEverywhere() {
-  await api('/auth/logout-all', { method: 'POST' });
+  await endOnServer('/auth/logout-all');
   setSession(null, 'logout');
   tellOtherTabs('logout');
 }

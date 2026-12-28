@@ -196,7 +196,18 @@ describe('FR-ML-03 drift', () => {
     expect(drift.map((d) => d.feature)).toEqual(['a', 'b']);
     expect(drift[0].psi).toBe(0);
     expect(drift[1].psi).toBeCloseTo(psi([10, 90], [0, 2]), 12);
-    expect(drift[1].level).toBe('alert');
+  });
+
+  it('featureDrift raises no level on too few scores: chance alone moves their PSI', () => {
+    const model = /** @type {any} */ ({
+      features: [{ name: 'a', bins: [{ trainCount: 10 }, { trainCount: 90 }] }],
+    });
+    const drifted = (/** @type {number} */ n) => featureDrift(model, Array(n).fill([0]))[0];
+    expect(drifted(100).level).toBe('alert');
+    expect(drifted(99).level).toBe('normal');
+    expect(drifted(99).psi).toBe(drifted(100).psi); // the number itself is still given
+    // An index the model does not know is no score to go by.
+    expect(featureDrift(model, [...Array(99).fill([0]), [7]])[0].level).toBe('normal');
   });
 });
 

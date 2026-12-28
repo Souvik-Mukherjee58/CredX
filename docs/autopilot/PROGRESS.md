@@ -116,5 +116,17 @@ file is in git history (commit f77f7a3).
       - Found while reading every changed file for Task 7, before round 9: two migration processes at once
         deadlocked when one was building an index (the clean-up of round 6 took it for left half built),
         and either could fail. One at a time now; the second is refused. The test failed first.
+      - Round 9 (56dd1fc): 3 medium, 5 low; seven fixed, each with a test that failed first.
+        1. Medium: downloads had no limit: 60 at once of a 19.5 MB file took the process from 116 MB to
+           1,264 MB. Eight at once now, then 503; a reader that stops reading is cut off.
+        2. Medium: the API and the worker could not start while MongoDB was down. The driver also never
+           recovers from a failed first connection, so that is now repeated in the background.
+        3. Medium: `/metrics` failed as a whole while Redis or PostgreSQL was down.
+        4. Low: the late answer of a slow logout took the cookie of the person who had logged in in
+           another tab meanwhile.
+        5. Low: a 502 or 504 of the proxy was shown as a refusal; the write may have been saved.
+        6. Low: the drift alert fired on a handful of applications (LG-18).
+        7. Low: undoing the drift function's migration in two steps breaks it: known (LG-12).
+        8. Low: an upload cut off by the client was logged as a failure of the server.
 - [ ] Task 7 Final checks
 - [ ] Report

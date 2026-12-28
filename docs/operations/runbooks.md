@@ -21,8 +21,13 @@ commands below select them.
 3. Redis down: login, refresh and registration return 503 (fail closed). Other routes keep working without rate
    limits and log `rate limit skipped: redis unavailable`; a refused request logs `request refused: redis unavailable`.
    Restore Redis; nothing needs repair afterwards.
-4. MongoDB down: document upload and download fail; everything else works. Restore MongoDB.
-5. Check: the 5xx rate returns to its baseline and `/readyz` is all `ok`.
+4. MongoDB down: document upload and download answer 503; everything else works, also in a process that starts meanwhile
+   (it logs `mongo connection error: trying again`). Restore MongoDB; no restart is needed.
+5. `Too many downloads are in progress` (or uploads): the process already holds `DOWNLOAD_CONCURRENCY` (or
+   `UPLOAD_CONCURRENCY`) documents of up to 20 MB in memory. Add API processes, or raise the limit if the memory allows it.
+6. During an outage `/metrics` still answers. The metrics read from the store that is down have no value, neither 0 nor the
+   last one, and the log says `metric not read`.
+7. Check: the 5xx rate returns to its baseline and `/readyz` is all `ok`.
 
 ## Outbox lag or dead letters
 
@@ -113,7 +118,8 @@ chain. The script below checks every organization and has no metric: whatever ru
 ## Model drift alert
 
 1. Confirm: `credx_model_feature_psi` above 0.25 for a feature, or `GET /api/v1/models/drift` shows `alert` for the
-   organization.
+   organization. Below 100 scored applications the level is always `normal` and the gauge has no value: so few move the PSI
+   by chance alone.
 2. Create a review task for the RISK_MANAGER. Retraining is never automatic (FR-ML-03).
 3. Compare the shadow model's drift with the active one. A shadow model that is stable where the active one drifts is
    a candidate, and it still needs approval (model card, ADR-0009).

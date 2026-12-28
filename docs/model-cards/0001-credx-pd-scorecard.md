@@ -147,7 +147,8 @@ synthetic seed or real outcomes) should confirm them before approval.
 
 ## Monitoring thresholds
 
-- PSI warning 0.1, alert 0.25, per feature (`GET /models/drift` per tenant; gauge `credx_model_feature_psi`).
+- PSI warning 0.1, alert 0.25, per feature (`GET /models/drift` per tenant; gauge `credx_model_feature_psi`), from 100 scored
+  applications on.
 - Alerts create a review task; they never retrain automatically.
 
 ## Change log

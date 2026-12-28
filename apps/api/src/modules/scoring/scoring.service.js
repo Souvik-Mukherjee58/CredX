@@ -17,7 +17,7 @@ import {
   outcomeFields,
   toScoreDto,
 } from './records.js';
-import { featureDrift } from './drift.js';
+import { featureDrift, MIN_SCORES } from './drift.js';
 import * as repo from './scoring.repository.js';
 import * as audit from '../audit/index.js';
 
@@ -181,7 +181,10 @@ export function createScoringService({
     });
   }
 
-  /** Platform drift gauge source: aggregate PSI over every tenant's recent scores; no tenant in its labels. */
+  /**
+   * Platform drift gauge source: aggregate PSI over every tenant's recent scores; no tenant in its labels. A feature
+   * with too few scores has no value, because the alert compares the PSI alone.
+   */
   async function platformDrift() {
     const out = [];
     for (const { shadow, model } of loaded()) {
@@ -191,7 +194,8 @@ export function createScoringService({
         limit: DRIFT_SAMPLE,
       });
       for (const f of featureDrift(model, bins))
-        out.push({ model: `${model.name}@${model.version}`, feature: f.feature, psi: f.psi });
+        if (f.counted >= MIN_SCORES)
+          out.push({ model: `${model.name}@${model.version}`, feature: f.feature, psi: f.psi });
     }
     return out;
   }

@@ -129,6 +129,9 @@ Added CX-A.R03, closing PA-F-07. Every variable is parsed with Zod at start-up (
 | `WORKER_DB_LOCK_TIMEOUT_MS` | No (default 10000, below the statement limit; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `10000` | worker | SDE-2 |
 | `WORKER_DB_IDLE_TX_TIMEOUT_MS` | No (default 60000; [ADR-0022](../adr/0022-database-time-limits.md)) | No | `60000` | worker | SDE-2 |
 | `SHUTDOWN_TIMEOUT_MS` | No (default 25000; keep the container's own stop limit above it) | No | `25000` | api, worker | SDE-2 |
+| `UPLOAD_CONCURRENCY` | No (default 8: uploads read at once, each up to 20 MB in memory; beyond it 503) | No | `8` | api | SDE-2 |
+| `DOWNLOAD_CONCURRENCY` | No (default 8: documents sent at once, each up to 20 MB in memory; beyond it 503) | No | `8` | api | SDE-2 |
+| `DOWNLOAD_STALL_TIMEOUT_MS` | No (default 30000: a reader that takes nothing for this long is cut off) | No | `30000` | api | SDE-2 |
 | `JWT_SIGNING_KEY` | Yes | Yes | `<at-least-32-random-bytes-base64>` | api (HS256 access tokens) | SDE-1 |
 | `JWT_ISSUER` | Yes | No | `credx-local` | api | SDE-1 |
 | `ACCESS_TOKEN_TTL_SECONDS` | No (default `900`) | No | `900` | api | SDE-1 |

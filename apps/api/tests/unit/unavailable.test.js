@@ -35,6 +35,8 @@ describe('ADR-0021 store-unavailable classification', () => {
   it('treats a MongoDB that cannot be reached or stopped answering as unavailable, a missing chunk not', () => {
     for (const E of [MongoNetworkError, MongoNetworkTimeoutError])
       expect(isUnavailable(new E('connection 3 to 127.0.0.1:27017 closed'))).toBe(true);
+    for (const message of ['Server selection timed out after 5000 ms', 'Topology is closed'])
+      expect(isUnavailable(new Error(message))).toBe(true);
     expect(isUnavailable(new MongoGridFSChunkError('ChunkIsMissing'))).toBe(false);
   });
 

@@ -1,6 +1,7 @@
 // documents module (FR-DOC-01, FR-DOC-02): routes over the documents service.
+import { once } from 'node:events';
 import { schemas } from '@credx/contracts';
-import { AppError } from '@credx/contracts/errors';
+import { AppError, validation } from '@credx/contracts/errors';
 import { z } from 'zod';
 import { route } from '../../http/router.js';
 import { sendData, sendList } from '../../http/respond.js';
@@ -33,6 +34,8 @@ export function createDocumentsModule(deps) {
   // Bodies being read now, at most UPLOAD_CONCURRENCY. After reading, a body waits for the scan pool (2 running, 16
   // queued, beyond that 503), so the buffered uploads stay bounded by both limits together.
   let reading = 0;
+  // Documents being sent now, at most DOWNLOAD_CONCURRENCY, each counted until its connection is done with it.
+  let downloading = 0;
   const routes = [
     route({
       method: 'post',
@@ -51,7 +54,11 @@ export function createDocumentsModule(deps) {
         /** @type {Buffer} */
         let body;
         try {
-          body = await readLimited(req, MAX_UPLOAD_BYTES + 64 * 1024);
+          body = await readLimited(req, MAX_UPLOAD_BYTES + 64 * 1024).catch((err) => {
+            if (err instanceof AppError) throw err;
+            // The client went away: no failure of the server, which the error handler would take it for.
+            throw validation('The upload was cut off.', [{ path: 'file', message: 'incomplete' }]);
+          });
         } finally {
           reading -= 1;
         }
@@ -91,15 +98,25 @@ export function createDocumentsModule(deps) {
       tenantScoped: true,
       schemas: { params: schemas.IdParams },
       handler: async (req, res) => {
-        const { row, data } = await service.content(req.valid.params.id, req.auth.userId);
-        const ext = row.content_type === 'text/csv' ? '.csv' : '.pdf';
-        res.setHeader('Content-Type', row.content_type);
-        res.setHeader('Content-Disposition', `attachment; filename="document-${row.id}${ext}"`);
-        res.send(data);
+        if (downloading >= config.DOWNLOAD_CONCURRENCY)
+          throw new AppError('SERVICE_UNAVAILABLE', 'Too many downloads are in progress; retry shortly.');
+        downloading += 1;
+        try {
+          const { row, data } = await service.content(req.valid.params.id, req.auth.userId);
+          if (res.destroyed) return; // the reader left meanwhile, and `close` will not come again
+          const ext = row.content_type === 'text/csv' ? '.csv' : '.pdf';
+          res.setHeader('Content-Type', row.content_type);
+          res.setHeader('Content-Disposition', `attachment; filename="document-${row.id}${ext}"`);
+          res.setTimeout(config.DOWNLOAD_STALL_TIMEOUT_MS, () => res.destroy());
+          res.send(data);
+          await once(res, 'close');
+        } finally {
+          downloading -= 1;
+        }
       },
     }),
   ];
-  // Upload bodies being read and the scan pool's state, for readiness checks and tests that wait on them.
-  const activity = { reading: () => reading, scans: () => scanner.stats() };
+  // Transfers under way and the scan pool's state, for readiness checks and tests that wait on them.
+  const activity = { reading: () => reading, downloading: () => downloading, scans: () => scanner.stats() };
   return { routes, service, activity };
 }

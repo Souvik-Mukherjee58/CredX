@@ -32,7 +32,8 @@ const ALLOWED = {
   idempotencyDeleted: 'count',
   streamEntriesTrimmed: 'count',
   orphansDeleted: 'count',
-  store: 'postgres or redis',
+  store: 'postgres, mongo or redis',
+  metric: 'name of a metric, fixed in the code',
   suppressed: 'count of like messages held back',
 };
 const CALL = /\blogger\??\.(trace|debug|info|warn|error|fatal)\(/g;

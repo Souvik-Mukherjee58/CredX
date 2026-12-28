@@ -4,11 +4,12 @@
 import client from 'prom-client';
 import { timeoutKind } from './db.js';
 import { onTiming } from './timings.js';
+import { storeGauges } from './store-gauge.js';
 import { registerStreamMetrics } from './stream-metrics.js';
 
 /**
  * @typedef {{ db: import('knex').Knex, redis?: import('ioredis').Redis,
- *   groups?: import('./stream-metrics.js').WatchedGroup[] }} MetricsDeps
+ *   groups?: import('./stream-metrics.js').WatchedGroup[], logger?: import('pino').Logger }} MetricsDeps
  */
 
 /** Route pattern of each request, recorded by the router when a route matches. @type {WeakMap<import('express').Request, string>} */
@@ -56,10 +57,11 @@ function watchTimeouts(db, count) {
 }
 
 /** @param {MetricsDeps} deps */
-export function createMetrics({ db, redis, groups = [] }) {
+export function createMetrics({ db, redis, groups = [], logger }) {
   const registry = new client.Registry();
   client.collectDefaultMetrics({ register: registry });
-  if (redis) registerStreamMetrics(registry, { redis, groups });
+  const gauge = storeGauges(registry, logger);
+  if (redis) registerStreamMetrics(gauge, { redis, groups });
   const requests = new client.Counter({
     name: 'credx_http_requests_total',
     help: 'HTTP requests by method, route pattern and status',
@@ -81,42 +83,39 @@ export function createMetrics({ db, redis, groups = [] }) {
       oldest: rows[0]?.oldest ? new Date(rows[0].oldest) : null,
     };
   };
-  new client.Gauge({
-    name: 'credx_outbox_pending_events',
-    help: 'Outbox events not yet published (queue depth)',
-    registers: [registry],
-    async collect() {
-      this.set((await outboxStats()).pending);
+  /** Seconds since `at`; 0 when nothing waits. @param {Date | null} at */
+  const ageOf = (at) => (at === null ? 0 : Math.max((Date.now() - at.getTime()) / 1000, 0));
+  gauge(
+    { name: 'credx_outbox_pending_events', help: 'Outbox events not yet published (queue depth)' },
+    async () => [{ value: (await outboxStats()).pending }],
+  );
+  gauge(
+    {
+      name: 'credx_outbox_oldest_unpublished_age_seconds',
+      help: 'Age of the oldest unpublished outbox event (relay lag); alert above 60 s',
     },
-  });
-  new client.Gauge({
-    name: 'credx_outbox_oldest_unpublished_age_seconds',
-    help: 'Age of the oldest unpublished outbox event (relay lag); alert above 60 s',
-    registers: [registry],
-    async collect() {
-      const { oldest } = await outboxStats();
-      this.set(oldest === null ? 0 : Math.max((Date.now() - oldest.getTime()) / 1000, 0));
+    async () => [{ value: ageOf((await outboxStats()).oldest) }],
+  );
+  gauge(
+    {
+      name: 'credx_outbox_dead_letters_waiting',
+      help: 'Outbox events that failed every attempt and wait for a replay; alert above 0',
     },
-  });
-  new client.Gauge({
-    name: 'credx_outbox_dead_letters_waiting',
-    help: 'Outbox events that failed every attempt and wait for a replay; alert above 0',
-    registers: [registry],
-    async collect() {
+    async () => {
       const { rows } = await db.raw('SELECT credx_outbox_dead_letters_waiting() AS n');
-      this.set(Number(rows[0].n));
+      return [{ value: Number(rows[0].n) }];
     },
-  });
-  new client.Gauge({
-    name: 'credx_underwriting_oldest_unclaimed_case_age_seconds',
-    help: 'Age of the oldest underwriting case nobody has claimed yet (NEW or QUEUED), over every tenant',
-    registers: [registry],
-    async collect() {
+  );
+  gauge(
+    {
+      name: 'credx_underwriting_oldest_unclaimed_case_age_seconds',
+      help: 'Age of the oldest underwriting case nobody has claimed yet (NEW or QUEUED), over every tenant',
+    },
+    async () => {
       const { rows } = await db.raw('SELECT credx_oldest_unclaimed_case() AS oldest');
-      const oldest = rows[0]?.oldest ? new Date(rows[0].oldest).getTime() : null;
-      this.set(oldest === null ? 0 : Math.max((Date.now() - oldest) / 1000, 0));
+      return [{ value: ageOf(rows[0]?.oldest ? new Date(rows[0].oldest) : null) }];
     },
-  });
+  );
   // Task 8: the two places a write can wait, measured apart: a free connection from the pool, and the tenant's audit
   // chain head (its row lock serializes the tenant's audited writes until commit).
   const poolWait = new client.Histogram({
@@ -150,16 +149,15 @@ export function createMetrics({ db, redis, groups = [] }) {
   watchTimeouts(db, (kind) => timeouts.inc({ kind }));
   /** @type {() => Promise<{ model: string, feature: string, psi: number }[]>} */
   let driftSource = async () => [];
-  new client.Gauge({
-    name: 'credx_model_feature_psi',
-    help: 'Population stability index of a scorecard feature on recent live inputs; alert above 0.25',
-    labelNames: ['model', 'feature'],
-    registers: [registry],
-    async collect() {
-      this.reset();
-      for (const d of await driftSource()) this.set({ model: d.model, feature: d.feature }, d.psi);
+  gauge(
+    {
+      name: 'credx_model_feature_psi',
+      help: 'Population stability index of a scorecard feature on recent live inputs; alert above 0.25',
+      labelNames: ['model', 'feature'],
     },
-  });
+    async () =>
+      (await driftSource()).map(({ model, feature, psi }) => ({ labels: { model, feature }, value: psi })),
+  );
 
   /** @returns {import('express').RequestHandler} */
   function middleware() {
